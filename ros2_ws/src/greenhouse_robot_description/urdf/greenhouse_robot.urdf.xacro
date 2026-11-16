@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<!--
+  Greenhouse harvesting robot - top-level description.
+
+  Args
+    sim_mode                 mock | gazebo | gazebo_effort | real   (ros2_control hardware plugin; gazebo_effort = torque-driven joints)
+    use_ros2_control         true | false           (false = pure kinematic description, e.g. for display)
+    hardware_plugin          plugin name used when sim_mode:=real (PLACEHOLDER)
+    controllers_file         absolute path of controllers.yaml (needed by gazebo_ros2_control)
+    enable_camera            true | false           (Gazebo depth camera; disable on GPU-less machines)
+    steering_linkage_visuals true | false           (show the frozen steering rack / tie rods)
+    lift_upper               lift travel [m]; default 0.42 = CAD travel 0.4415 minus 20 mm margin
+    tank_fill_1..4           pesticide tank fill level 0..1 (3 L each, water density); default 0 = empty
+
+  xacro greenhouse_robot.urdf.xacro sim_mode:=mock > robot.urdf && check_urdf robot.urdf
+-->
+<robot name="greenhouse_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="sim_mode" default="mock"/>
+  <xacro:arg name="use_ros2_control" default="true"/>
+  <xacro:arg name="hardware_plugin" default="greenhouse_robot_hardware/GreenhouseRobotSystem"/>
+  <xacro:arg name="controllers_file" default=""/>
+  <xacro:arg name="enable_camera" default="true"/>
+  <xacro:arg name="steering_linkage_visuals" default="true"/>
+  <xacro:arg name="lift_upper" default="0.42"/>
+  <xacro:arg name="wheel_friction_rear" default="0"/>   <!-- rolling resistance torque per rear wheel [N m] -->
+  <xacro:arg name="wheel_friction_front" default="0"/>  <!-- per front wheel [N m] -->
+  <xacro:arg name="mu" default="0.5"/>
+  <xacro:arg name="wheel_slip" default="0"/>   <!-- ODE force-dependent slip of the tyres [(m/s)/N], 0 = off -->
+  <xacro:arg name="mu_rear_left" default=""/>   <!-- optional per-tyre friction (empty = mu) -->
+  <xacro:arg name="mu_rear_right" default=""/>
+  <xacro:arg name="kp" default="500000"/>
+  <xacro:arg name="kd" default="3000"/>
+  <xacro:arg name="tank_fill_1" default="0"/>
+  <xacro:arg name="tank_fill_2" default="0"/>
+  <xacro:arg name="tank_fill_3" default="0"/>
+  <xacro:arg name="tank_fill_4" default="0"/>
+
+  <xacro:property name="sim_mode" value="$(arg sim_mode)"/>
+  <xacro:if value="${sim_mode not in ['mock', 'gazebo', 'gazebo_effort', 'real']}">
+    <xacro:ERROR_sim_mode_must_be_mock_gazebo_or_real/>
+  </xacro:if>
+
+  <xacro:include filename="$(find greenhouse_robot_description)/urdf/materials.xacro"/>
+  <xacro:include filename="$(find greenhouse_robot_description)/urdf/greenhouse_robot_body.xacro"/>
+  <xacro:include filename="$(find greenhouse_robot_description)/urdf/greenhouse_robot.ros2_control.xacro"/>
+  <xacro:include filename="$(find greenhouse_robot_description)/urdf/greenhouse_robot.gazebo.xacro"/>
+
+  <xacro:greenhouse_robot_body steering_linkage_visuals="$(arg steering_linkage_visuals)" lift_upper="$(arg lift_upper)"
+    tank_fill_1="$(arg tank_fill_1)" tank_fill_2="$(arg tank_fill_2)" tank_fill_3="$(arg tank_fill_3)" tank_fill_4="$(arg tank_fill_4)"
+    wheel_friction_rear="$(arg wheel_friction_rear)" wheel_friction_front="$(arg wheel_friction_front)"/>
+
+  <xacro:if value="$(arg use_ros2_control)">
+    <xacro:greenhouse_robot_ros2_control sim_mode="${sim_mode}" hardware_plugin="$(arg hardware_plugin)" lift_upper="$(arg lift_upper)"/>
+  </xacro:if>
+
+  <xacro:if value="${sim_mode in ['gazebo', 'gazebo_effort']}">
+    <xacro:greenhouse_robot_gazebo controllers_file="$(arg controllers_file)" enable_camera="$(arg enable_camera)"
+      mu="$(arg mu)" kp="$(arg kp)" kd="$(arg kd)" mu_rear_left="$(arg mu_rear_left)" mu_rear_right="$(arg mu_rear_right)" wheel_slip="$(arg wheel_slip)"/>
+  </xacro:if>
+</robot>

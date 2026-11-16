@@ -1,0 +1,5 @@
+<library path="greenhouse_arm_ik_plugin">
+  <class name="greenhouse_arm/AnalyticArmIK" type="greenhouse_arm::AnalyticArmIK" base_class_type="kinematics::KinematicsBase">
+    <description>Exact closed-form IK of the greenhouse arm: TCP position + tool pitch (heading follows from the position).</description>
+  </class>
+</library>

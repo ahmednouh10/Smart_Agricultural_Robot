@@ -1,0 +1,2 @@
+M2b.1 (IKFast) is not obtainable for this arm: the generated solver is degenerate (M2B_PLAN.md section 12).
+Kept as evidence of that result, but no longer built, so its broken plugin cannot be selected in MoveIt by mistake.

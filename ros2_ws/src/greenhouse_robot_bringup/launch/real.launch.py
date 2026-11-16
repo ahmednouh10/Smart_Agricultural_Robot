@@ -1,0 +1,67 @@
+"""Real robot bringup (TEMPLATE: the hardware plugin does not exist yet).
+
+ros2 launch greenhouse_robot_bringup real.launch.py hardware_plugin:=<pkg>/<SystemInterface> [camera:=true] [use_ekf:=false]
+
+- ros2_control with sim_mode:=real and your hardware_interface::SystemInterface plugin.
+- Optional Intel RealSense D405 driver (sudo apt install ros-humble-realsense2-camera).
+  IMPORTANT: the driver is started with publish_tf:=false. The URDF already contains camera_link,
+  camera_color_frame, camera_*_optical_frame (same names as the driver's defaults) published by
+  robot_state_publisher; a second publisher would make the TF tree fight. Replace the CAD camera pose in the
+  URDF with the hand-eye calibration result instead of letting the driver publish its own extrinsics.
+"""
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition, UnlessCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.substitutions import FindPackageShare
+
+BASE_REMAPS = [
+    ("/ackermann_steering_controller/tf_odometry", "/tf"),
+    ("/ackermann_steering_controller/odometry", "/odom"),
+    ("/ackermann_steering_controller/reference_unstamped", "/cmd_vel"),
+]
+
+
+def generate_launch_description():
+    desc = FindPackageShare("greenhouse_robot_description")
+    bringup = FindPackageShare("greenhouse_robot_bringup")
+    use_ekf = LaunchConfiguration("use_ekf")
+    robot_description = {"robot_description": ParameterValue(Command([
+        "xacro ", PathJoinSubstitution([desc, "urdf", "greenhouse_robot.urdf.xacro"]),
+        " sim_mode:=real hardware_plugin:=", LaunchConfiguration("hardware_plugin")]), value_type=str)}
+    common = ["--controller-manager", "/controller_manager", "--controller-manager-timeout", "30"]
+
+    return LaunchDescription([
+        DeclareLaunchArgument("hardware_plugin", default_value="greenhouse_robot_hardware/GreenhouseRobotSystem", description="ros2_control SystemInterface plugin (pkg/Class) for the real robot"),
+        DeclareLaunchArgument("camera", default_value="false", description="start realsense2_camera (D405)"),
+        DeclareLaunchArgument("use_ekf", default_value="false", description="true = robot_localization owns odom->base_footprint (odometry TF off)"),
+        Node(package="robot_state_publisher", executable="robot_state_publisher",
+             parameters=[robot_description], output="screen"),
+        Node(package="controller_manager", executable="ros2_control_node",
+             parameters=[PathJoinSubstitution([bringup, "config", "controllers.yaml"])],
+             remappings=BASE_REMAPS + [("~/robot_description", "/robot_description")], output="screen"),
+        *[Node(package="controller_manager", executable="spawner", arguments=[c] + common)
+          for c in ["joint_state_broadcaster", "arm_controller", "blade_controller"]],
+        Node(package="controller_manager", executable="spawner", condition=UnlessCondition(use_ekf),
+             arguments=["ackermann_steering_controller"] + common),
+        Node(package="controller_manager", executable="spawner", condition=IfCondition(use_ekf),
+             arguments=["ackermann_steering_controller", "--param-file",
+                        PathJoinSubstitution([bringup, "config", "ekf_odom_tf_off.yaml"])] + common),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution(
+                [FindPackageShare("realsense2_camera"), "launch", "rs_launch.py"])),
+            condition=IfCondition(LaunchConfiguration("camera")),
+            launch_arguments={
+                "camera_name": "camera",
+                "camera_namespace": "",
+                "publish_tf": "false",                       # URDF owns the camera frames
+                "enable_color": "true",
+                "enable_depth": "true",
+                "align_depth.enable": "true",
+                "depth_module.depth_profile": "848x480x30",  # D405 native 16:9, 87x58 deg
+                "depth_module.color_profile": "848x480x30",
+            }.items()),
+    ])

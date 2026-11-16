@@ -1,0 +1,152 @@
+[
+ {
+  "i": 0,
+  "as_planned": false,
+  "base_shifted": true
+ },
+ {
+  "i": 1,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 2,
+  "as_planned": true,
+  "base_shifted": false
+ },
+ {
+  "i": 3,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 4,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 5,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 6,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 7,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 8,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 9,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 10,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 11,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 12,
+  "as_planned": false,
+  "base_shifted": true
+ },
+ {
+  "i": 13,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 14,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 15,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 16,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 17,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 18,
+  "as_planned": false,
+  "base_shifted": true
+ },
+ {
+  "i": 19,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 20,
+  "as_planned": false,
+  "base_shifted": true
+ },
+ {
+  "i": 21,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 22,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 23,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 24,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 25,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 26,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 27,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 28,
+  "as_planned": true,
+  "base_shifted": true
+ },
+ {
+  "i": 29,
+  "as_planned": true,
+  "base_shifted": true
+ }
+]

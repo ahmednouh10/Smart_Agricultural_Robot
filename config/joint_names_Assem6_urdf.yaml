@@ -1,0 +1,1 @@
+controller_joint_names: ['', 'RR WHEEL joint ', 'RL WHEEL JOINT ', 'PRISMATIC JOINT', 'R11 JOINT ', 'R2 JOINT ', 'R3 JOINT ', 'RIGHT BLADE JOINT', 'LEFT BLADE JOINT', 'steering joint ', 'SJ1 JOINT ', 'SJ M1 JOINT ', 'SJ L JOINT ', 'FL WHEEL JOINT ', 'SJ M2 JOINT ', 'SJ R JOINT', 'FR wheel joint ', ]

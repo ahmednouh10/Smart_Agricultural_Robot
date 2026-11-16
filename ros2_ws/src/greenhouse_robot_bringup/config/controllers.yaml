@@ -1,0 +1,92 @@
+# ros2_control controllers for the greenhouse robot (ROS 2 Humble, ros2_controllers 2.53).
+# Used by both mock_components (mock.launch.py) and gazebo_ros2_control (sim.launch.py).
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    ackermann_steering_controller:
+      type: ackermann_steering_controller/AckermannSteeringController
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    blade_controller:
+      type: position_controllers/GripperActionController
+
+
+ackermann_steering_controller:
+  ros__parameters:
+    # Humble steering_controllers_library: wheel lists are ordered [RIGHT, LEFT].
+    # front_steering: true -> front_wheels_names are the STEERING joints, rear_wheels_names the TRACTION joints.
+    front_steering: true
+    rear_wheels_names: [rear_right_wheel_joint, rear_left_wheel_joint]
+    # DRIVETRAIN (2026-11-09): ONE rear DC gearmotor + open bevel differential (i = 3). The two traction joints are a valid
+    # kinematic model of the differential (per-wheel speeds split by turn radius). Real hardware: command ONE motor at
+    # mean(wheel speeds) x 3 x gearmotor ratio. Future effort mode: apply an EQUAL torque split. See MASS_AND_DRIVETRAIN.md 7.
+    front_wheels_names: [front_right_steering_joint, front_left_steering_joint]
+
+    # Geometry measured from the CAD (see URDF_ANALYSIS.md)
+    wheelbase: 0.39            # rear axle (x=-0.20) to kingpin axis (x=+0.19)
+    front_wheel_track: 0.28    # kingpin-to-kingpin distance (wheel-contact track is ~0.439)
+    rear_wheel_track: 0.28     # KINGPIN track (real rear tyre track is 0.440). Humble 2.53 uses this value for the
+                               # inner/outer steering angles; odometry yaw comes from the steering angles. front_wheel_track is
+                               # declared but unused. 0.28 = exact steering + better odometry (Gazebo arc yaw err +1.2 % vs
+                               # +3.9 % at 0.44); cost: rear speed split computed for a 0.28 track. See URDF_ANALYSIS.md 3.3.
+    front_wheels_radius: 0.103
+    rear_wheels_radius: 0.103
+
+    # Humble: use_stamped_vel=false -> geometry_msgs/Twist on ~/reference_unstamped (remapped to /cmd_vel
+    # in the launch files so teleop_twist_keyboard / Nav2-Humble work out of the box).
+    use_stamped_vel: false
+    reference_timeout: 0.5     # s, wheels stop if /cmd_vel goes silent
+    open_loop: false
+    position_feedback: false   # traction feedback from the velocity state interface
+    velocity_rolling_window_size: 10
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    enable_odom_tf: true       # published on ~/tf_odometry (remapped to /tf). Launch with use_ekf:=true to turn it
+                               # off (config/ekf_odom_tf_off.yaml) so robot_localization owns odom->base_footprint.
+    pose_covariance_diagonal: [0.001, 0.001, 0.0, 0.0, 0.0, 0.01]
+    twist_covariance_diagonal: [0.001, 0.0, 0.0, 0.0, 0.0, 0.01]
+
+
+arm_controller:
+  ros__parameters:
+    joints:
+      - lift_joint
+      - shoulder_joint
+      - elbow_joint
+      - wrist_pitch_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    open_loop_control: false
+    allow_nonzero_velocity_at_trajectory_end: false
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 0.5
+      lift_joint: {trajectory: 0.05, goal: 0.005}
+      shoulder_joint: {trajectory: 0.2, goal: 0.02}
+      elbow_joint: {trajectory: 0.2, goal: 0.02}
+      wrist_pitch_joint: {trajectory: 0.2, goal: 0.02}
+
+
+blade_controller:
+  ros__parameters:
+    # Shear: q = opening angle of the right blade [rad]; 0 = closed (cut), 0.1745 = fully open.
+    # left_blade_joint follows via the ros2_control mimic parameter.
+    joint: right_blade_joint
+    goal_tolerance: 0.01
+    max_effort: 2.0          # PLACEHOLDER: servo stall torque [Nm]
+    allow_stalling: true     # a closing shear stalls on the stem; the action then SUCCEEDS with result.stalled=true
+                             # and reached_goal=false -> the BT cut check MUST read stalled/reached_goal, not just status.
+    stall_velocity_threshold: 0.001
+    stall_timeout: 0.5

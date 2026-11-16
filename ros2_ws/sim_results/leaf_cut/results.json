@@ -1,0 +1,60 @@
+{
+ "infected_leaves": 59,
+ "on_lines_beside_an_aisle": 44,
+ "stalk_towards_aisle_within_40deg": 6,
+ "cuttable_reach_and_direction": 2,
+ "tested": 2,
+ "cut": 2,
+ "leaves": [
+  {
+   "leaf": "infected_leaf_17",
+   "aisle_y": 1.6,
+   "aisle_side": "right",
+   "cut_point": [
+    6.865,
+    1.136,
+    0.674
+   ],
+   "distance_from_stem_mm": 49,
+   "jaw_position_error_mm": [
+    -0.6,
+    -0.2,
+    -0.0
+   ],
+   "ik_error_mm": 0.0,
+   "alignment_error_mm": [
+    0.6
+   ],
+   "cut_message": "infected_leaf_17 F_left=20.835461 F_right=20.879499",
+   "leaf_moved_from_plant_m": 0.447,
+   "leaf_height_drop_after_release_m": 0.454,
+   "leaf_fate": "fell",
+   "cut": true
+  },
+  {
+   "leaf": "infected_leaf_41",
+   "aisle_y": -1.6,
+   "aisle_side": "right",
+   "cut_point": [
+    10.961,
+    -2.033,
+    0.474
+   ],
+   "distance_from_stem_mm": 49,
+   "jaw_position_error_mm": [
+    -0.2,
+    0.1,
+    -0.0
+   ],
+   "ik_error_mm": 0.0,
+   "alignment_error_mm": [
+    0.2
+   ],
+   "cut_message": "infected_leaf_41 F_left=20.923207 F_right=21.077665",
+   "leaf_moved_from_plant_m": 0.246,
+   "leaf_height_drop_after_release_m": 0.262,
+   "leaf_fate": "fell",
+   "cut": true
+  }
+ ]
+}

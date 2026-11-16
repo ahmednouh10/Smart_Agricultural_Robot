@@ -1,0 +1,7 @@
+# Pilz LIN/CIRC Cartesian limits for the TCP (Stage B). Slow approach to the stem: ASSUMED design values, not derived from motors
+# (the joint limits in joint_limits.yaml still bound every joint).
+cartesian_limits:
+  max_trans_vel: 0.10
+  max_trans_acc: 0.20
+  max_trans_dec: -0.20
+  max_rot_vel: 1.0

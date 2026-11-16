@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<library path="greenhouse_robot_arm_moveit_ikfast_plugin">
+  <class name="greenhouse_robot_arm/IKFastKinematicsPlugin" type="greenhouse_robot_arm::IKFastKinematicsPlugin" base_class_type="kinematics::KinematicsBase">
+    <description>IKFast61 plugin for closed-form kinematics of greenhouse_robot arm</description>
+  </class>
+</library>

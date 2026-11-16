@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- Flat test world: ground plane + a 30 m straight lane (visual only) along +x from the spawn point.
+     Physics: 1 ms step, ODE quick solver. Wheel-soil friction/stiffness are set on the tyres (sim.launch.py mu/kp/kd). -->
+<sdf version="1.6">
+  <world name="flat_30m">
+    <include><uri>model://ground_plane</uri></include>
+    <include><uri>model://sun</uri></include>
+    <model name="lane_30m">
+      <static>true</static>
+      <link name="lane">
+        <visual name="strip">
+          <pose>15 0 0.001 0 0 0</pose>
+          <geometry><box><size>30 0.75 0.001</size></box></geometry>
+          <material><ambient>0.45 0.35 0.25 1</ambient><diffuse>0.45 0.35 0.25 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <physics name="default_physics" default="0" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <ode>
+        <solver><type>quick</type><iters>50</iters><sor>1.3</sor></solver>
+        <constraints><cfm>0</cfm><erp>0.2</erp><contact_max_correcting_vel>100</contact_max_correcting_vel><contact_surface_layer>0.001</contact_surface_layer></constraints>
+      </ode>
+    </physics>
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"><ros><namespace>/gazebo</namespace></ros><update_rate>100</update_rate></plugin>
+  </world>
+</sdf>

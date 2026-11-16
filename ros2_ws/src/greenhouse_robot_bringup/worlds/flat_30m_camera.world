@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<!-- Same as flat_30m.world + a camera that saves frames to /tmp/gh_frames (moved by tools/compare_motors.py with the video option
+     through /set_entity_state to follow the robot). Rendering needs a display.
+     Flat test world: ground plane + a 30 m straight lane (visual only) along +x from the spawn point.
+     Physics: 1 ms step, ODE quick solver. Wheel-soil friction/stiffness are set on the tyres (sim.launch.py mu/kp/kd). -->
+<sdf version="1.6">
+  <world name="flat_30m_camera">
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"><ros><namespace>/</namespace></ros><update_rate>20</update_rate></plugin>
+    <model name="follow_cam">
+      <static>true</static>
+      <pose>0.3 -2.6 1.4 0 0.42 1.5708</pose>
+      <link name="link">
+        <sensor name="cam" type="camera">
+          <always_on>1</always_on>
+          <update_rate>5</update_rate>
+          <camera>
+            <horizontal_fov>1.2</horizontal_fov>
+            <image><width>640</width><height>480</height></image>
+            <clip><near>0.1</near><far>100</far></clip>
+            <save enabled="true"><path>/tmp/gh_frames</path></save>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+    <!-- lane markers every 2 m, so the motion is visible in the following camera -->
+    <include><uri>model://ground_plane</uri></include>
+    <include><uri>model://sun</uri></include>
+    <model name="lane_30m">
+      <static>true</static>
+      <link name="lane">
+        <visual name="strip">
+          <pose>15 0 0.001 0 0 0</pose>
+          <geometry><box><size>30 0.75 0.001</size></box></geometry>
+          <material><ambient>0.45 0.35 0.25 1</ambient><diffuse>0.45 0.35 0.25 1</diffuse></material>
+        </visual>
+        <visual name="mark_0"><pose>0 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_2"><pose>2 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_4"><pose>4 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_6"><pose>6 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_8"><pose>8 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_10"><pose>10 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_12"><pose>12 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_14"><pose>14 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_16"><pose>16 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_18"><pose>18 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_20"><pose>20 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_22"><pose>22 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_24"><pose>24 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_26"><pose>26 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_28"><pose>28 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <visual name="mark_30"><pose>30 0.45 0.002 0 0 0</pose><geometry><box><size>0.05 0.15 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <physics name="default_physics" default="0" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <ode>
+        <solver><type>quick</type><iters>50</iters><sor>1.3</sor></solver>
+        <constraints><cfm>0</cfm><erp>0.2</erp><contact_max_correcting_vel>100</contact_max_correcting_vel><contact_surface_layer>0.001</contact_surface_layer></constraints>
+      </ode>
+    </physics>
+  </world>
+</sdf>

@@ -1,0 +1,798 @@
+ORIGINAL STUDY
+
+Teleoperated Mobile Robot for Pesticide Spraying
+and Greenhouse Navigation: Numerical Analysis
+
+Wessam Atwa a,b, Zakaria Ismail a, Mohsen Egela b, Mohamed G. Alkalla c,d,*
+
+a
+  Department of Agricultural Engineering, Faculty of Agriculture, Mansoura University, Mansoura, Egypt
+b
+  Department of Biological Engineering, Agricultural Engineering Research Institute, AEnRI, Dokki, Egypt
+c
+  Department of Mechatronics and Robotics Engineering, Egypt-Japan University of Science and Technology (E-JUST), Alexandria,
+Egypt
+d
+  Department of Production Engineering and Mechanical Design, Faculty of Engineering, Mansoura University, Mansoura, Egypt
+
+
+Abstract
+
+  Pesticide spraying in greenhouses is a dangerous process, as the operator should wear protective suits and masks
+against the chemicals, which cause skin and eye irritation, respiratory issues, and even cancer. Other severe conditions
+involve elevated temperature and humidity in the confined greenhouse atmosphere. Therefore, this article proposes a
+novel teleoperated mobile robot for pesticide spraying called AMR-BPS to address such issues. It aims to keep the
+human securely outside during the spraying process. AMR-BPS has a novel design incorporating many innovative
+mechanisms, such as an extendable spraying boom, independent control of each spraying side, adjustable nozzle an­
+gles, and two dimensional-Light Detection and Ranging for mapping/navigation. The article is mainly investigating the
+validity of the proposed design in terms of dynamics performance and controller design responses. This is accom­
+plished by co-simulation of the system by MSC-ADAMS and MATLAB/Simulink. A proportional integral derivative
+controller is applied to control the robot's speed to meet the desired spraying rate, and the simulation results
+demonstrate the design's validity. It validates the force analysis and actuation selection, as well as showing stability
+and maintaining a constant navigation/spraying speed of 0.2 m/s at various soil coefficients of friction (μs = 0:3 − 0:5).
+The controller's response to follow the reference speed of 0.2 m/s shows that the rise time is 0.04 s while the steady-state
+settling time is 0.07 s. In addition, the mapping and navigation are tested by using a dynamic simulation of Gazebo in
+ROS to simulate the robot mobility and Light Detection and Ranging functionality, avoiding the surrounding obsta­
+cles.
+
+Keywords: Greenhouse navigation, Pesticide spraying, Plant disease detection, Spraying nozzle angle
+
+1. Introduction                                                                   significant role in human life. It was the first cul­
+                                                                                  tural and civilized activity throughout history,
+                                                                                  which constituted the establishment of cities and
+R      ecently, greenhouse cultivation has played
+       an important role, especially with the
+increasing human population, extreme climate
+                                                                                  empires. Agriculture is the economic cornerstone
+                                                                                  for most countries worldwide, and without it, no
+fluctuations due to global warming, and other nat­                                human can guarantee survival. Hence, the contin­
+ural disasters such as thunderstorms and hurri­                                   uation of scientific research for agricultural devel­
+canes. The greenhouses provide plants with an                                     opment is a crucial demand. In conjunction with the
+environment that closely replicates their natural                                 increased population all over the world, extensive
+habitat. Nowadays, agricultural robotics has                                      use of greenhouses with different designs and
+become a very popular and thriving field not only                                 structures, as shown in Fig. 1, is an ideal solution to
+because of the emerging robotic applications across                               increase the productivity of vegetable yields and
+various domains, but also because of agriculture's                                some types of fruits, especially with the climate
+
+
+Received 11 April 2026; revised 8 July 2026; accepted 8 July 2026.
+Available online ▪ ▪ ▪
+
+* Corresponding author.
+E-mail addresses: m_elkalla@mans.edu.eg, mohamed.gouda@ejust.edu.eg (M.G. Alkalla).
+
+https://doi.org/10.58491/2735-4202.3519
+2735-4202/© 2026 Faculty of Engineering, Mansoura University. This is an open access article under the CC BY 4.0 license
+(https://creativecommons.org/licenses/by/4.0/).
+2                                          W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+Fig. 1. Massive area in Greenhouse with different designs/constructions/terrains, (left (Zafar, 2024), middle (Farmbiosecurity, 2026), right (Beck,
+2022)).
+
+
+change the whole world is witnessing. In fact, the                             Due to the severe effects of direct pesticide
+greenhouse interior conditions provide an ideal                             spraying on human health, the world has turned to
+environment for plant pathogens to develop (Tsit­                           find alternative solutions. Nevertheless, pesticides
+sigiannis et al., 2008). Also, its importance has                           are still the most successful methods for efficiently
+increased over the last couple of decades, as it                            annihilating both pests and weeds. Therefore, due
+provides a suitable planting environment year-                              to the inevitable use of pesticides and the expo­
+round. It reduces exposure to extreme weather                               nential increase in the population, which imposes
+conditions such as torrential rain, storms, and                             the utilization of precision agricultural techniques,
+droughts. Most importantly, it reduces exposure to                          developing an autonomous robotic system for
+harmful insects, pests, or animals that would                               spraying pesticides inside greenhouses is a must to
+destroy the plants. In addition, the plants will be in                      guarantee the operator's safety. Throughout the
+a stable environment, not at the mercy of the ele­                          survey performed by (Tangarife et al., 2017) on ro­
+ments, including highly fluctuating temperatures,                           botics under greenhouses, it is found that the most
+excessive rain, or wind. Hence, as the conditions are                       common robotic systems can be classified as:
+more consistent, they're likely to be healthier (Zafar,                     spraying vehicles driven by operators Agrometal
+2024).                                                                      (2026), robotic arms used for harvesting/picking
+  On the other hand, spraying pesticides inside                             fruits, precise fertilizing (Belforte et al., 2006), or
+greenhouses exposes the farmers to carcinogenic                             rail-guided vehicles with limited maneuverability
+chemicals and adverse neurological disorders,                               (Sammons et al., 2005). A remote-controlled spray­
+which contravene the WHO recommendations.                                   ing robot proposed by Rinc�    on et al. (Rinc�o et al.,
+The agricultural pesticides have serious negative                           2020) evaluated different nozzles and air-assisted
+effects on human health. For example (Chakra­                               spraying guns; it presented an insightful compari­
+borty et al., 2009), investigated the influence of                          son of these parameters based on spray deposition
+pesticides on the workers and noticed a reduction                           on the canopy, spray coverage, and losses on the
+in lung function by 22.7%. Also (Nicolopoulou-                              soil. A smart weed control system has been
+Stamati et al., 2016), reported that exposure to                            designed by Aravind et al. (2015), utilizing a vision
+organophosphorus pesticides is one of the fatal                             system with an image processing algorithm for
+factors causing cardiovascular diseases. Hence,                             detecting the weeds and localizing the herbicide
+the hazards of greenhouse pesticide spraying can                            spray on them, as shown in Fig. 2. This is accom­
+be summarized as: repetitive injuries, toxic dose                           plished by converting the images to binary black/
+exposure, high-temperature and humidity expo­                               white and calculating the number of white pixels. If
+sure (Sammons et al., 2005), increased perspiration                         it exceeds a certain threshold, then it is considered a
+rate (Damalas and Eleftherohorinos, 2011), and                              weed. A similar system has been accomplished by
+respiratory and ophthalmic issues. The high-tem­                            Shirzadifar (2013) for detecting and spraying the
+perature and humidity levels of a greenhouse                                weeds in the corn yields. In addition, an intelligent
+during the ordinary working hours of the day can                            wireless-controlled spraying pesticide robot has
+be quite high (up to 40 ◦ C), making it very hot and                        been developed by Jian-Sheng (2014), which is
+uncomfortable for somebody wearing the heavy                                considered a semi-autonomous robot. In addition
+protective gear. Therefore, it is crucial to maintain                       Senthil Pandi et al. (Senthil Pandi et al., 2025),
+higher levels of protection and safety; conse­                              proposed an efficient deep learning model for
+quently, developing spray techniques is the                                 timely detecting the plant-diseases, called the
+optimal solution.                                                           Ensemble Deep Transfer-based Hybrid Crossover
+                                           W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                                            3
+
+
+
+
+Fig. 2. Wheeled robot on tray of ragi (i.e. Eleusine coracana) (left), real image of weeds (middle), and binary image (right) (Aravind et al., 2015).
+
+Oppositional Firefly model, while (Pounambal and                               (a) Proposing a compact Bluetooth-teleoperated
+Vellingiri, 2025) proposed a deep learning paradigm                                mobile robot for pesticide spraying to avoid
+known as the Gradient Weighted DenseNet-201 for                                    exposing the workers to harmful pesticides
+plant leaf disease classification, focusing mainly on                              inside greenhouses, to be extended to fully
+plants such as corn, banana, rose, and rice. Further                               autonomous plant disease detection and
+(Sellam et al., 2025), developed a novel Attention                                 spraying in the next experimental work.
+Convolutional Bidirectional Gated Recurrent based                              (b) Proposing a versatile spraying mobile robot
+Modified Leaf in Wind Algorithm for assessing the                                  suitable for various plant types, heights, and
+disease of the plants and environmental monitoring                                 growth levels. This will be accomplished by
+by integrating both AI (Artificial Intelligence) and                               adapting the robot's training to define,
+IoT. Similarly, an AI-IoT (Internet-of-Things) smart                               recognize, and handle these various plants.
+agriculture pivot was proposed by (Ibrahim et al.,                             (c) Proposing a novel mechanism for changing
+2025) as a good candidate for plant disease detec­                                 the nozzles' altitude and angle, in addition to
+tion, which augmented a dataset of 25 940 images to                                independent control of the nozzles' spraying
+classify 11-classes of plant leaves using a pre-                                   on both sides.
+trained ResNet50 model. On the other hand, the                                 (d) Validation of the novel design by multi-body
+AgriLiteNet robot proposed by Yang et al. (2025) as                                dynamics tools (i.e. MSC-ADAMS) and also
+a lightweight neural network integrating a mobile                                  proportional integral derivative (PID) control
+robot for the detection of nine tomato pests and                                   paradigm by co-simulation of Adams and
+diseases, but with limitations on precision pesticide                              MATLAB/Simulink
+spraying and other robotic functions. Other
+research work used CNN deep learning algorithms
+to achieve identification of plants and diseases,                            2. The robot concept and design
+such as Deepa et al. and Yashodha et al. (Deepa                                The conceptual design concentrates on the
+et al., 2025; Yashodha et al., 2025), while others used                      versatility of spraying a wide range of plants inside
+Hybrid Vision Graph Neural Networks (HV-GNN)                                 greenhouses. As a result, a couple of ideas have
+to detect coffee plantation diseases (Maruthai et al.,                       been proposed to fulfill that. This includes adding
+2025).                                                                       an extendable spraying boom on the robot platform
+  The shortage of the most surveyed work can be                              with controllable height, holding the spraying
+concluded in one major aspect, which is the fixed                            nozzles on a rocking/oscillating 4-bar mechanism
+targeted spraying altitude or location on plants or                          for covering a wide range of spraying angles, and,
+ground herbicides. No protocols of spraying pesti­                           most importantly, adapting a chemical pesticide
+cides at different plant heights nor at different                            spraying strategy for environmental and human
+spraying rates were taken into consideration. Thus,                          health and safety precautions. In addition, the robot
+the proposed robot has an autonomy feature                                   will apply an AI strategy for the detection of plant
+without the intervention of the operator during the                          types and their diseases after extensive training
+spraying process, and with a capability of accom­                            with advanced vision algorithms. The robot mainly
+modating different greenhouse structures and plant                           consists of three major subsystems. The first one is
+types or heights. Therefore, concisely, this research                        the driving/locomotion system, which contains the
+proposal aims at:                                                            mobile robot chassis and the driving units, such as
+4                               W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+wheels, DC motors, and chains/sprockets for                     Table 1. AMR-BPS robot specifications.
+driving the four wheels by two motors only. The                 Symbol        Properties                      Values
+second system is the spraying unit, which consists              M             Total mass (with full tank)     70 kg
+of 16 l tank, three pumps (two for independently                a             Length of wheelbase             430 mm
+controlling the spraying nozzles on each side and               b             Width of wheelbase              400 mm
+one for continuous circulation of spraying sub­                 l             Entire length                   750 mm
+                                                                w             Entire width                    520 mm
+stances to prevent deposition/separation of the                 h             Nozzles height                  1400 mm
+chemical or biological material apart from water/               hmax          Max. extendable height          1720 mm
+solvent), an extendable boom with a stepper motor               Vtank         Capacity of the spraying tank   16 L
+and leadscrew, and small DC motor for the 4-bar                 -             Chassis material                Steel 304
+mechanism, as shown in Fig. 3. The third one is the             Ti            Wheel motor torque              19.4 N m
+                                                                d             Wheel diameter                  250 mm
+electric power and control system; it consists of four          —             Battery total power             24 V & 196 AH
+Ultracell batteries, each rated at 12 V, 7 Ah (20 h),           Pp            Spraying pump max. pressure     0.6 MPa
+provide power in total of 24 V and 196 AH to the                Qp            Spraying pump max. flow rate    3.6 l/min
+wheels' motor driver (H—bridge), boom stepper—
+motor driver, and the circulating pump and the                  2011) used a range of 800—1500 kPa and 0.98—1.65 l/
+relay of the other two pumps. Besides, two micro-               min, and (Rinc�o et al., 2017) used a varied range of
+controlling units of Raspberry Pi 4 (Model B) and               980—2010 kPa and 2.29—6.43 l/min.
+Arduino Uno are attached to distribute the signal
+loads on them. The Raspberry Pi board is mainly
+used for vision and AI algorithms, while Arduino is
+                                                                3. Force analysis
+used for driving and controlling the robot. A                     It is essential to study the equilibrium/force
+RPLiDAR-A1 unit for mapping the greenhouse                      analysis in order to accurately define the size of
+environment and helping the robot navigate                      each robot component, such as chassis, motors,
+autonomously is connected to the Raspberry Pi                   battery, driver capacity, etc. The tank has been
+board. Table 1 illustrates the specifications of the            selected to have a volume of 16 l, which is enough to
+robot's dimensions, actuation values, and capacity.             spray the entire greenhouse with a coverage area of
+The pump selected for the spraying task has a                   around 150 m2 while preserving the compactness of
+pressure of 600 kPa and a flow rate of 3.6 l/min,               the tank size to be fitted into the robot body. The
+which is suitable for such tasks, as (S�
+                                       anchez- et al.,          robot has a wheelbase size of 430 mm × 400 mm
+
+
+
+
+                                               Fig. 3. AMR-BPS subsystems.
+                                      W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                              5
+
+
+
+
+and an outer size of 750 mm × 520 mm × 1400 mm,                       applied on the wheels should not exceed the torque
+in length, width, and height. With the maximum                        capacity to prevent any slippage (i.e., Ti ≤ Ffi · d2 ).
+extension of the boom, the height of the nozzles                      Then, the max. allowed torque is:
+reaches 1720 mm. The free—body diagram, shown                                      d
+in Fig. 4, is used to define the normal and friction                  Ti = Ffi ·                                              (5)
+                                                                                   2
+reaction forces and the motor torques necessary to
+drive the robot. The system of equations can be                       where Fri and Ffi are normal and friction forces on
+defined with the following assumptions: (a) The                       wheel i, M is the robot mass including the tank, Ti is
+forces in the lateral direction (x-axis) will be                      the wheel i torque, and Tmi is the torque of the
+neglected for simplicity, and they are not applicable                 motor on each side. As the total mass of the robot is
+in the case of equilibrium. (b) The slippage of the                   70 kg, the maximum allowed torque on each wheel
+wheels is canceled. (c) Each wheel contacts the                       is at the max. coefficient of friction (μ = 0.5) will be
+ground at a single point. (d) All wheels have the                     10.73 N m (i.e., obtained from solving the above
+same size and material. (e) The center of mass                        equations system). Based on (3) and (4), the motor
+(CoM) is almost in the middle of the robot. (f)                       torque for powering each side is 21.45 N m. The
+Lateral forces are neglected (not significant) as the                 closest standard commercial DC motor found in the
+system's main locomotion is heading forward.                          market has 19.4 N m, so it has been selected for
+Hence, the system of equations can be derived as                      driving the differential system. Based on the range
+follows:                                                              of the coefficient of friction μ = 0.38—0.4 for soils
+Fr1 + Fr2 + Fr2 + Fr2 = M・g                                   (1)     such as the Norfolk sandy loam and Decatur clay
+                                                                      loam (Varghese et al., 2012), the maximum coeffi­
+                                                        M·g           cient of friction, μmax , is set to be 0.5. Fig. 5 shows the
+So, the normal reaction force Fri will be 4 . To
+determine the maximum torque capacity for each                        maximum variable torque applied to each motor of
+wheel, Ti , and consequently, the motor sizes and                     the driving and locomotion system as a function of
+specifications, the following equations are applied;                  the variable weight of the robot due to the varying
+                                                                      liquid amount in the tank during the spraying
+Ffi = μ Fri ∀ i = 1; …; 4                                     (2)
+                                                                      process. Hence, the range of the actuation torque of
+     The robot is mobilized by a differential driving                 each motor for all possible coefficients of friction
+system with a single motor on each side; hence,                       (ranging from 0.3 to 0.5) lies between 10 and
+T1 + T2 = Tm1                                                 (3)     21.5 N m.
+                                                                         As mentioned above, this condition (i.e., Ffi =
+T3 + T4 = Tm2                                                 (4)      μ Fri ) should be satisfied to guarantee sufficient
+    The friction forces have a relationship with the                  traction capacity. Also, the torque applied to the
+torques generated on the wheels, as the torque                        motors should not exceed the allowed traction ca­
+                                                                      pacity (i.e., Ti ≤ Ffi · d2 ) to avoid wheel slippage.
+                                                                      Therefore, we can check the validity of the design
+                                                                      using these two aforementioned conditions (Alkalla
+                                                                      et al., 2017).
+                                                                         Fig. 6 shows the difference between the CoM
+                                                                      height from the ground in the case of emptiness or
+                                                                      fullness of the spraying tank. The difference be­
+                                                                      tween the two cases is only around 18 mm, which is
+                                                                      relatively small compared with the overall di­
+                                                                      mensions. In addition, the influence of the boom
+                                                                      mass on the static CoM location is relatively small
+                                                                      because its mass is significantly lower than that of
+                                                                      the fully loaded tank. Nevertheless, its dynamic
+                                                                      effect due to the increased moment arm is not
+                                                                      considered in the present analytical model. How­
+                                                                      ever, unlike the simplified analytical model, the
+                                                                      multi-body simulation includes the complete three-
+                                                                      dimensional robot geometry, body masses and in­
+                                                                      ertial properties, articulated mechanisms, and
+                                                                      wheel—soil interaction under varying operating
+          Fig. 4. Free-body diagram (FBD) of AMR-BPS.                 conditions.
+6                                         W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+         Fig. 5. Maximum torque required for the differential driving motor vs. the varying weight of the robot in terms of tank level.
+
+
+
+  It is important to study the instability or spinning-                    should be countered by the lateral friction on the
+out of the robot while turning around a center with                        wheels.
+radius R, as shown in Fig. 7, to check the slippage or
+spinning-out condition. The robot has a centripetal                        ∑
+                                                                           4
+                                                                                           Mvx 2
+               2
+force Fc = MvRx due to the turning, which normally                               Ffl i ≥                                                     (6)
+                                                                           i=1
+                                                                                            R
+
+
+
+
+Fig. 6. Effect of the tank liquid on the center of mass: (left) Empty tank CoM from ground is 272 mm; (right) Full tank (16 l) CoM is 299 mm from
+ground.
+                                              W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                                      7
+
+
+
+
+                                                                                rate. Therefore, turning around greenhouse corners
+                                                                                with the predefined velocity is within the safety
+                                                                                zone. In addition, by considering the centrifugal
+                                                                                force as a dynamic effect of turning around a center,
+                                                                                it is important to derive the lateral acceleration, as it
+                                                                                                                                ( 2)
+                                                                                is not just a function of speed and radius vRx . It
+                                                                                accounts for both the rotation of the chassis and its
+                                                                                sideways sliding velocity:
+                                                                                ay = v_y + vx ω                                               (9)
+
+                                                                                where vy is the linear lateral velocity, and ω is the
+                                                                                angular turning velocity. The lateral friction force
+                                                                                due to skid-steering Ffl follows the friction circle
+                                                                                theory (Muhamad, 2019), and it will be the differ­
+Fig. 7. Effect of centripetal force during turning around a center with
+                                                                                ence between the longitudinal driving force Ff = Td
+                                                                                                                                    2
+radius R.                                                                       and the traction capacity FT = μ Fr as follows:
+                                                                                     √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+                                                                                                         ( )2
+                                                                                                 2          2T
+Where vx is the heading linear velocity, R is the                               Ffl = (μ Fr ) −                                  (10)
+                                                                                                              d
+turning curvature radius. The lateral friction forces
+could be replaced with the coefficient of friction as                                 The dynamic limit of a vehicle is reached when
+multiplication with the normal forces as follows:                               the outward centrifugal force matches the vecto­
+                                                                                rially capped lateral tire friction, satisfying the total
+     ∑
+     4
+                    Mvx 2
+μl         Fr i ≥                                                     (7)       system balance:
+                     R                                                                              √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+                                                                                                                         (         )2
+     i=1
+                                                                                  (         ) ∑  4
+                                                                                                                 2          2 Ti
+                                                                                M v_y + vx ω =       (μ Fri ) −                           (11)
+Where the normal forces are equal to the weight of                                              i=1
+                                                                                                                               d
+the robot, hence,
+                                                                                     If considering a constant turning speed, then
+        vx 2                                                                    the term v_y = 0:
+μl g ≥                                           (8)
+         R                                                                        Also, it is crucial to study the tipping or tilting of
+    If the cornering radius inside the greenhouse is                            the robot around the front or rear side and also
+0.4 m, then the heading speed of the robot at μl =                              around its sides, as shown in Fig. 8, where the
+0:4 should not exceed 1.4 m/s. The robot is                                     conditions for stability for both cases against
+controlled in the next section to move with 0.2 m/s                             tipping around rear contact wheels and left wheels,
+in order to have a uniform and reasonable spraying                              respectively, are:
+
+
+
+
+                Fig. 8. Force and equilibrium analysis in case of tilting around front and rear (left) and tipping/tilting to side (right).
+8                                       W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+   (         (a     ) (                                                 behavior and functionalities of the designed sys­
+sgn Mg cos θ − h − (Fr2 + Fr4 )(a)                                      tems. The obsective of this simulation is to evaluate
+              2 )                                             (12)
+                  )                                                     the performance of the driving/locomotion system
+     + Mg sin θ(e) > 0                                                  of the robots while interacting with the simulated
+   (         (      )                                                   terrain with exactly the same coefficient of friction
+               b      (
+sgn Mg cos ψ − f − (Fr3 + Fr4 )(b)                                      and contact parameters between the wheels and
+               2                                                        ground as the real agricultural soil. The model has
+                    )                                         (13)
+                  )                                                     been exported from SolidWorks, and all physical
+     + Mg sin ψ(e) > 0
+                                                                        properties, such as mass, material, density, inertia,
+                                                                        geometry, etc., were defined, along with the joints
+Where θ and ψ are the tilting angles in the heading                     between all bodies and the actuation of the wheels.
+and lateral directions, respectively, e is the height of                For robustly modeling the contact between the
+the CoM from the wheel contact point with the                           wheels and the soil, the contact option as a special
+ground, h and f are the offsets of the CoM from the                     force in ADAMS is used to define the stiffness of
+robot frame center. The static force analysis is                        the wheels, the damping coefficient, penetration
+intended as a preliminary design tool for actuator                      depth into the soil, and Coulomb's friction param­
+and traction sizing under nominal operating condi­                      eters, such as static friction, dynamic friction, and
+tions. Variations in the CoM due to tank depletion                      stiction and friction transition velocity, as shown in
+and boom extension are not explicitly included in                       Fig. 9 (right). Based on the measurements of the
+the analytical formulation The shifting of the liquid                   characteristics of rubber tires of tractors on an
+CoM (sloshing) inside the tank needs either a nu­                       agricultural soil by (Yoo et al., 2021), it is found that
+merical analysis by a hydrodynamics simulation                          the stiffness and the damping coefficient range
+tool (i.e. Fluent) to be coupled with MBD or an                         from 409.42 to 570.69 kN/m and from 2.21 to
+experimental investigation and trials, which will be                    4.52 kN s/m, respectively. Therefore, they are set to
+accomplished in future work. The above-derived                          500 kN/m and 3 kN s/m, respectively.
+equations represent a safety check to be integrated
+in the robot controller against tipping over. This will
+be achieved by adding an IMU sensor for measuring                       4.2. Dynamic simulation results
+the tilting angle and deciding whether the robot
+should navigate such a ramp or negotiate around it.                       The robot is tested on various terrains, particu­
+                                                                        larly with different coefficients of friction, while
+                                                                        keeping all the parameters constant. The robot's
+4. Dynamics simulation
+                                                                        performance on such terrains is crucial for
+4.1. Multi-body dynamics modeling                                       providing a realistic indication of its interaction
+                                                                        with the greenhouse environment. It is necessary to
+   The AMR-BPS robot is exported to the MSC-                            study the effect of changing the coefficient of fric­
+ADAMS simulation environment shown in Fig. 9                            tion on the robot motion, such as displacement and
+(left). This software enables the researchers to test                   velocity, and also on the reaction forces on the
+dynamically and realistically (in real-time) the                        wheels. Three cases are studied at static coefficient
+
+
+
+
+Fig. 9. Multi-body dynamics simulation using MSC-ADAMS software (left), (right) Contact parameters between the wheels and the soil (right).
+                                          W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                                          9
+
+
+
+
+of friction μs1 = 0.3, μs2 = 0.4, and μs3 = 0.5, and the                   values by using a low-pass filter with an order of 2
+corresponding dynamic coefficient of friction as                           and a cutoff frequency (scaled) of 0.02. Therefore,
+μd1 = 0.2, μd2 = 0.3, and μd3 = 0.4, respectively.                         the average normal reaction force and torque on the
+Moreover, the robot will be tested on obstacles to                         rear left wheel are 165.21 N and 4.866 N m,
+check its capability to overcome them easily. For the                      respectively. This torque that is generated on the
+first case, at μs1 = 0.3 and μd1 = 0.2, the range of                       wheels as a traction for movement is considered
+torque applied to the robot should not exceed                              within the torque capacity before slippage happens
+10—13 N m. At this range, the robot deviates                               (plotted in Fig. 5), where at the full weight and
+significantly from the straight path due to high ac­                       μs = 0.5, the torque capacity is 20.75/2 = 10.37 N m.
+celeration. The entire length of the plantable                               Practically, the robot does not maintain a constant
+greenhouse (plant rows) is 24.16 m, the proper rate                        speed of motion without applying a controller;
+of robot motion is considered to be 0.2 m/s to have                        hence, the input of motion is swapped from a
+good coverage of spray substances on the plants.                           constant angular velocity to a constant torque to
+Based on the wheel diameter, the angular velocity                          investigate the interaction of AMR-BPS with the
+of the wheels (ωi ) should be 2V d = 1.6 rad/s, which is                   soil. A torque of 5 N m is chosen as actuation for
+equivalent to 91.67 deg/s. Therefore, the robot                            each wheel at three different wheel contact condi­
+should reach the end of the greenhouse within                              tions, particularly the static and dynamic co­
+120.8 s.                                                                   efficients of friction (μs = 0.5, 0.4, 0.3 and μd = 0.4,
+   Fig. 10 shows the simulation of the robot at a fixed                    0.3, 0.2). Consequently, the same nominated result
+angular velocity of the wheels equal to 91.67 deg/s,                       parameters (i.e., linear displacement and velocity,
+and the results plotted in the figure are depicted for                     wheel's normal reaction force, torque, and angular
+linear displacement, linear velocity, and the rear                         velocity) are plotted in Fig. 11 for a comparison with
+left wheel's normal force and torque. The total                            only μs = 0.5 case. The results show that despite the
+displacement achieved by the robot is 24.102 m                             application of fixed actuation torque, the linear
+within a duration of 120 s, and the linear speed is                        velocity is increasing (starting from 0 to 8 m/s), and
+0.2008 m/s. The displacement decreases from posi­                          also the robot cuts a distance of 25 m in 6.25 s, which
+tive to negative as it is measured along the z-axis,                       is a very quick rate.
+and the origin of coordinates is located in the                              The torque measured on the wheel varies with an
+middle of the greenhouse. Also, the figure shows                           average of 5.6 N m. Table 2 summarizes the results
+the exact normal force and torque and their filtered                       of the three cases of the coefficient of friction. The
+
+
+
+
+Fig. 10. MSC-Adams simulation results; robot linear displacement and velocity, normal force, torque and angular velocity of the rear left wheel at
+μs = 0.5, μd = 0.4 at angular velocity of each wheel ωi = 91.67 deg/s.
+10                                         W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+Fig. 11. MSC-Adams simulation results; robot linear displacement and velocity, normal force, torque, and angular velocity of the rear left wheel at
+μs = 0.5, μd = 0.4, and input torque of 5 N m.
+
+
+analysis shows that the maximum consumed torque
+does not exceed 5.79 N m, but the robot is acceler­
+ating with an undesirable increasing speed. To
+tackle this problem, a controller should be designed
+to control the robot's speed, as will be discussed in
+the next section. Some bumpers and obstacles are
+added to the ground with a height of one-quarter of
+the wheel diameter to check the robot's ability to
+overcome the obstacles, as shown in Fig. 12. By
+testing the robot with torques starting from 2 and
+up to 7.5 N m, it is found that there is slippage at the
+bumpers and the robot is not able to overcome
+them. Increasing the torque above this value dem­                           Fig. 12. Testing the robot on bumpers with a height of one-quarter of
+onstrates that it can overcome them easily, which is                        the wheel diameter.
+in the range of the allowed wheel torque and the
+capability of the wheel motors (i.e., 20 N m).                              the inputs of the system which are wheel torques,
+                                                                            Ti , and the outputs as; position, linear velocity, ac­
+                                                                            celeration in z—direction, besides, the angular ve­
+5. Controller simulation
+                                                                            locity of the left and right wheels, into the Simulink
+  A co-simulation between Adams and MATLAB/                                 controller facility, as shown in Fig. 13. It is assumed
+Simulink is established by exporting the dynamic                            that the encoders on the motors of each side pro­
+model from Adams controls plug-in, after defining                           vide the feedback signals. The robot is controlled to
+
+Table 2. AMR-BPS dynamics simulation results at different coefficients of friction.
+Coefficient             DISPLACEMENT (M)         Max. Lin. Vel. (m/s)        Normal force (N)          Wheel torque (N.m)           Angular Vel.
+of friction                                                                                                                         (deg/s)
+Case 1: μs = 0.5        27.557                   8.716                       176.478                   5.654                        3852.94
+Case 2: μs = 0.4        27.619                   8.722                       178.923                   5.789                        3909.66
+Case 3: μs = 0.3        27.461                   8.699                       182.698                   5.797                        3914.58
+                                W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                         11
+
+
+
+
+                             Fig. 13. Exporting ADAMS dynamic model into Simulink/MATLAB.
+
+
+move with a constant linear speed of 0.2 m/s, which             In addition, the equivalent angular velocity is equal
+is equivalent to 91.67 deg/s (the angular velocity of           to 91.67 deg/s, as shown in the bottom right plot. It
+the wheels allocated in the previous section). This             is also compared with the reference value of
+linear speed is sufficient for a regular and proper             angular velocity for better comparison of the system
+spraying process. PID control is used as a robust               response. This later plot shows ripples in the
+and simple controller with tuned gains of kP = 1.1,             readings, which could be varying and caused by the
+kI = 0.001, and kD = 0.001. The system is not line­             stiction and friction transition velocities and the
+arized automatically in Simulink, so it is tuned                nature of the terra-mechanics characteristics. The
+manually by the Simulink tuning tool with a                     figure also includes the actuation torque signal as
+balanced trade-off between the fast response and                input to the system; both right and left are identical,
+overshoot occurrence to get a fine, stable, and quick           so only the left wheel torque was plotted.
+response. Since the controller was designed for the                There is a saturation block on the torque signal
+nonlinear Adams—Simulink co-simulation model,                   feeding to the wheels with a limit of 10 N m to
+robustness was evaluated through time-domain                    guarantee that the wheels will not deplete more
+simulations over multiple operating conditions                  than the motor's torque capacity. To get a closer
+rather than classical frequency-domain gain and                 look on the response of the velocity once the robot
+phase margin analysis, which would require line­                starts moving, a zoom-in view of the linear velocity
+arization around an operating point.                            curve is depicted in Fig. 15. It shows that the
+   The results of co-simulation, shown in Fig. 14,              response time to reach 0.2 m/s is nearly 0.075 s and
+demonstrate that the displacement/position plot is              the time constant is around 0.055 s, while the rise
+exactly linear. It changes from a position of 9.315 to          time to reach 90% of the desired output is 0.04 s.
+− 14.85 m with a total displacement of 24.165 m, the            This is an indication of the fast response of the
+total length of the greenhouse. The linear velocity             controller. Therefore, the robot can be controlled
+in the same figure is found to be exactly 0.2 m/s;              easily for any required linear speed based on the
+also, the linearity of the displacement reading im­             spraying task (e.g., plant density and type, etc.) The
+plies that the linear velocity is completely constant.          result file of Adams/Simulink co-simulation is
+12                                      W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+                                     Fig. 14. Result of velocity control at 0.2 m/s plotted in MATLAB.
+
+
+exported again to ADAMS/view, particularly to                           started at 9.315 m along the (− ve) z axis until
+Postrocessing, in order to visualize the dynamic                        arriving at the location of − 3 m exactly at 60 s, and
+simulation along with plotting all necessary results,                   then the robot position became fixed for the
+as shown in Fig. 16.                                                    remaining simulation time. Correspondingly, at this
+   To further test the controller and check its po­                     time, the plot of linear velocity shows that it drop­
+tential, the position control is applied while main­                    ped from − 0.2 m/s to zero. Similarly, the bottom
+taining the constant velocity of the robot. It is                       right plot of the wheel angular speed presents a
+important to get the robot to stop exactly at a                         comparison between the reference value and the
+certain location in order to perform a specific task,                   actual angular speed. It illustrates that the actual ω
+such as focusing the spraying deposition on a type                      follows exactly the reference step function, and
+of plant, or adding an excess dosage on some                            both dropped from 91.67 deg/s to zero. Finally, the
+leaves. The controller is adjusted to get the robot to                  actuation torque of the left wheel is depicted on the
+stop exactly in the middle of the greenhouse after                      top right plot in Fig. 17, which demonstrates a
+moving with a constant speed of 0.2 m/s. The                            fluctuation in the reading from high to low limit
+reference signal of the angular velocity of the                         between 10 and zero N · m, also presents a drop in
+wheels to the controller is allocated as a step with a                  the torque, interestingly to a low value once the
+high value of 91.67 deg/s and drops to zero after                       robot stopped. It is a remarkable observation as it
+half the time. The result of the position control is                    did not drop to zero, as evidence that the robot
+illustrated in Fig. 17. It shows that the robot position                needs a braking torque to halt in its location. The
+                                                                        presented numerical analysis provides a foundation
+                                                                        for future experimental validation of the proposed
+                                                                        robot, as not all literature work included such
+                                                                        extensive analysis based on dynamics and control
+                                                                        simulation.
+
+                                                                        6. Mapping/navigation simulation using
+                                                                        Light Detection and Ranging
+                                                                          The main purpose of the robot is to autonomously
+                                                                        navigate in the greenhouses and have a degree of
+                                                                        autonomy to decide how much the amount of spray
+                                                                        to apply and the location to deposit it. In order to do
+                                                                        this task, a mapping should be accomplished by
+        Fig. 15. Zoom-in on the linear velocity response.               using Light Detection and Ranging (LiDAR) to scan
+                                   W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                        13
+
+
+
+
+                     Fig. 16. The result of velocity control after exporting them to the ADAMS Postprocessor.
+
+
+any object ahead. The robot's operating system is                   autonomous operation. LiDAR sensor is crucial for
+ROS2 Humble, operating on Ubuntu Mate 22.04. By                     mapping and navigation. Integration with ROS2
+installing the Gazebo simulator as a dynamic en­                    involves setting up a driver package to handle its
+gine for ROS (Robot Operation System), as shown                     data and publish it to ROS2 ecosystem; hence,
+in Fig. 18, the robot can be dynamically simulated in               rplidar_node file was adapted to fit the system
+real-time. It is planned to use a 360◦ t LiDAR A1M8                 specifications such as baud rate, scan frequency,
+for mapping the region inside the greenhouse and                    and data format. The LiDAR has a sampling rate of
+detecting any obstacles around the robot. This                      8000 times/s, a range of up to 6 m, a distance res­
+helps in avoiding these obstacles and also helps the                olution of less than 0.5 mm, and an angular reso­
+robot build its path independently in case of fully                 lution of less than 1◦ . By modeling and distributing
+
+
+
+
+                           Fig. 17. Results of controlling the position at the middle of the greenhouse.
+14                               W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+                             Fig. 18. Modeling the robot and greenhouse environment in Gazebo.
+
+
+the plants on the ground, the robot can easily create            choice was motivated by its computational efficiency
+a two dimensional map of the domestic region                     and satisfactory performance in the simulated
+around it with the aid of the slam_toolbox that                  greenhouse environment considered in this study,
+provides localization algorithms based on tech­                  and its low computational overhead relative to graph-
+niques such as particle filters, Kalman filters, and             based alternatives such as Cartographer or RTAB-
+scan matching.                                                   Map, which were considered but found unnecessary
+  The simulated LiDAR sensor in Gazebo was                       given the constrained workspace geometry. Although
+configured using the Gaussian noise plugin, with a               GMapping provides reliable localization for the
+mean of 0.0 m and a standard deviation of 0.01 m,                simulated greenhouse scenarios considered in this
+consistent with the noise characteristics of the RPLI­           work, larger commercial greenhouses containing
+DAR-A1 used in the physical design. Range was                    long repetitive corridors may benefit from graph-
+capped at 12 m with an angular resolution of 1◦ .                based SLAM or LiDAR odometry approaches that
+GMapping algorithm (particle filter—based SLAM) is               provide improved loop-closure consistency and
+employed via the slam_toolbox ROS2 package. This                 reduced      particle  degeneracy.     Comparative
+
+
+
+
+                                    Fig. 19. Simulating and visualizing the robot in Rviz.
+Table 3. Comparison between AMR-BPS and the state-of-the-art research work.
+System/Robot              Platform type       Autonomy level     Spraying             Adj. nozzle    Indep. side   Plant inspected/       Sensing/navigation   Test location/
+name (ref., year)                                                mechanism            height/angle   spray control crop                                        environment
+Autonomous pesti­         Rail-guided vehicle Semi-auto          Fixed boom           No             No             (General green­       Rail guidance only   Greenhouse
+  cide spraying                                                  sprayer                                            house plants)                              (Australia)
+  robot (Sammons
+  et al., 2005)
+Greenhouse robot          Rail-guided robotic Semi-auto          Arm-based            Partial (arm   No             General green­        Rail guidance        Greenhouse (Italy)
+  (Belforte et al.,       arm                                    fertilizing          DOF)                          house crops
+  2006)
+
+
+
+
+                                                                                                                                                                                     W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+Weed detection &          Wheeled mobile      Semi-auto          Targeted herbicide   No             No             Corn (weeds)          Vision-based weed    Open field (Iran)
+  sprayer robot           robot                                  spray                                                                    detection
+  (Shirzadifar,
+  2013)
+Intelligent spraying      Wheeled mobile      Semi-auto          Spray gun            No             No             (General              Wireless remote      General agricul­
+  robot (Jian-            robot               (wireless)                                                            agricultural)         control              tural field (China)
+  Sheng, 2014)
+Weed detection            Wheeled mobile      Semi-auto          Targeted herbicide   No             No             Ragi (Eleusine cor­   Vision (binary       Open field/lab
+  and herbicide           robot                                  spray                                              acana) weed           image processing)    (India)
+  sprayer (Aravind                                                                                                  detection
+  et al., 2015)
+Self-propelled            Self-propelled      Operator-driven    Boom sprayer         No             No             Tomato                None                 Greenhouse
+  sprayer                 vehicle                                                                                                                              (Spain)
+  (S�
+    anchez- et al.,
+  2011)
+Hand-held spray           Hand-held sprayer   Manual             Hand-held spray      Manual only No                Pepper                None                 Greenhouse
+  gun study (Rinc�   o                                           gun                                                                                           (Spain)
+  et al., 2017)
+Remote-controlled         Remote-controlled   Teleoperated       Nozzle/spray gun     No             No             Tomato                Remote control       Greenhouse
+  sprayer proto­          vehicle                                with air assist                                                          only                 (Spain)
+  type (Rinc� o et al.,
+  2020)
+IDM Fumimatic             Operator-driven     Manual             Boom sprayer         No             No             (General              None                Greenhouse (com­
+  (Agrometal,             vehicle                                                                                   greenhouse)                               mercial product,
+  2026)                                                                                                                                                       Spain/EU)
+AMR-BPS (Pro­             4WD diff. drive     Teleoperated →     Extendable           Yes (1400      Yes (3 inde­   Multi-plant/versa­    2D LiDAR + ROS2 Simulation (Ga­
+  posed, 2026)            mobile robot        autonomous         boom + motorized     —1720 mm,      pendent        tile (greenhouse)     (mapping and        zebo/ROS2+MSC-
+                                                                 4-bar oscillating    motorized)     pumps)                               obstacle avoidance) Adams/Simulink);
+                                                                 nozzles                                                                                      Field trials planned
+                                                                                                                                                              in Egypt
+
+
+
+
+                                                                                                                                                                                     15
+16                                W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17
+
+
+
+
+evaluation of these methods will be investigated                  the influence of wheel traction under representative
+during the experimental implementation of the pro­                soil conditions. Future work will incorporate un­
+posed platform. In addition, Global path planning                 certainty quantification and parametric sensitivity
+was handled by the NavFn planner (Dijkstra-based),                analysis, considering spatial variations in soil stiff­
+while local obstacle avoidance used the Dynamic                   ness, damping, moisture content, and sinkage
+Window Approach local planner within the ROS2                     characteristics, to further assess the robustness of
+Navigation2 (Nav2) stack. Costmaps were con­                      the proposed platform under realistic field condi­
+structed with a 5 cm resolution inflation layer around            tions. Further, it will extend the analytical model by
+detected obstacles.                                               incorporating time-varying center-of-mass and
+   Therefore, the robot can navigate between the                  inertia effects associated with tank depletion and
+plants. The model is visualized in the ROS visuali­               boom articulation, enabling a more comprehensive
+zation package RViz, which shows exactly what the                 dynamic stability analysis during autonomous
+LiDAR scans, as shown in Fig. 19. It shows that the               spraying operations. In addition, it will investigate
+robot can detect the objects/obstacles surrounding                model-based controller design using a linearized
+it, as indicates in red color in the left view.                   plant to enable formal stability analysis through
+                                                                  gain and phase margins, as well as advanced robust
+6.1. Conclusion                                                   control techniques such as gain scheduling and
+                                                                  Model Predictive Control. AI-based plant disease
+   This article presents a numerical study of an                  and type identification will be investigated to
+autonomous mobile robot for pesticide spraying in                 enable adaptive spray dosing and precise nozzle
+greenhouse environments (AMR-BPS). The robot                      positioning, further advancing the system toward
+features a 4-wheeled differential drive system with               fully intelligent autonomous operation.
+high-traction wheels suited to varied agricultural
+soil conditions, and a novel motorized 4-bar mech­                Author contribution statement
+anism that enables both boom extension (1.4—1.7 m)
+and variable spraying angle, accommodating a range                  It is a genuine statement of author's contribu­
+of plant heights without manual adjustment. In                    tion to the article entitled “Autonomous Mobile
+addition, AMR-BPS with a wheel-base width of                      Robot for Plant-Diseases Detection and Pesticide
+400 mm suits different greenhouse sizes and geom­                 Spraying”.
+etry, allowing it to accommodate such a variety, and                The authors, named as follows, contributed
+it can move easily between the planting rows. A                   equally to complete this research work:
+structured comparison against state-of-the-art sys­
+tems, shown in Table 3, confirmed that no existing                  1. Wessam Atwa: Collecting data from the green­
+platform combines independent bilateral nozzle                         houses, Terra-mechanics of the soil, Plant
+control, adjustable boom geometry, LiDAR-based                         characteristics and types, Study conception or
+autonomous navigation, and dynamic performance                         design of the work. Drafting the article.
+within a single design.                                             2. Zakaria Ismail: Project administration, Supervi­
+   Force analysis determined motor and pump                            sion, Study conception, Final approval of the
+sizing compatible with the robot's weight and tank                     version to be published.
+capacity. Dynamic/Control co-simulation in MSC-                     3. Mohsen Egela: Data collection and tools, Data
+ADAMS/MATLAB-Simulink               verified     robot's               analysis and interpretation.
+ground interaction across flat and obstructed                       4. Mohamed G. Alkalla: Force analysis, Dynamic
+terrain at varying friction coefficients, revealing the                and Control simulation, Critical revision of the
+need for closed-loop speed control. A PID                              article, Visualization, Methodology, Software •
+controller, tuned and validated through MATLAB/                        Funding acquisition
+Simulink coupled with ADAMS MBD, demon­
+strated stable velocity tracking and precise stopping
+at target spray locations, ensuring spray uniformity.             Declaration of competing interest
+Mapping and navigation were evaluated in Gazebo                      There are no conflicts of interest.
+using ROS2, confirming the robot's ability to
+autonomously plan paths and avoid obstacles in­
+                                                                  Acknowledgments
+side greenhouse corridors without human inter­
+vention, thereby eliminating operator exposure to                   The authors are grateful to the Academy of Sci­
+chemical hazards. The contact stiffness and damp­                 entific Research & Technology (ASRT), Ministry of
+ing coefficients were maintained constant to isolate              Higher Education (MoHE), Egypt, for the
+                                           W. Atwa et al. / Mansoura Engineering Journal xx (2026) 1—17                                     17
+
+
+
+
+(graduation project) research grant with an amount                            health: the urgent need for a new concept in agriculture.
+of 75,000 EGP. Also, the authors would like to thank                          Front. Public Health 4, 148.
+                                                                           Pounambal, M., Vellingiri, J., 2025. Advancing agricultural sus­
+Eng. Beshoy Yousry and his colleagues for the                                 tainability with gradient weighted Densenet-201 model for
+valuable help in the design and fabrication of the                            accurate detection of plant leaf diseases. Environ. Dev. Sus­
+robot, which is really appreciated.                                           tain. 1—27. https://doi.org/https://doi.org/10.1007/s10668-025-
+                                                                              06314-0.
+                                                                           Rinc�on, V.J., Sanchez-Hermosilla, J., Paez, F., Perez-Alonso, J.,
+References                                                                    Callej�     �
+                                                                                     on, A.J., 2017. Assessment of the influence of working
+Agrometal, I., 2026. IDM Fumimatic. Pulverizador, fumig                       pressure and application rate on pesticide spray application
+    ador, aspersor, sprayer para Invernadero, Greenhouse [On­                 with a hand-held spray gun on greenhouse pepper crops.
+    line]. Available: https://www.idm-agrometal.com/en/soil-                  Crop Prot. 96, 7—13.
+    greenhouses/fumimatic/. (Accessed 28 March 2026).                      Rinc�on, V.J., Grella, M., Marucco, P., Alcatr~  ao, L.E., Sanchez-
+Alkalla, M.G., Fanni, M.A., Mohamed, A.M., Hashimoto, S., 2017.               Hermosilla, J., Balsari, P., 2020. Spray performance assess­
+    Tele-operated propeller-type climbing robot for inspection of             ment of a remote-controlled vehicle prototype for pesticide
+    petrochemical vessels. Ind. Robot: Int. J. 44, 166—177.                   application in greenhouse tomato crops. Sci. Total Environ.
+Amir, H., Kargar, B., Ali, M., Shirzadifar, 2013. Automatic weed              726, 138509.
+    detection system and smart herbicide sprayer robot for corn            Sammons, P.J., Furukawa, T., Bulgin, A., 2005. Autonomous
+    fields. In: 2013 First RSI/ISM International Conference on                pesticide spraying robot for use in a greenhouse. In:
+    Robotics and Mechatronics (ICRoM). IEEE, Iran, pp. 468—473.               Australian Conference on Robotics and Automation.
+Aravind, R., Daman, M., Kariyappa, B., 2015. Design and devel­                Commonwealth Scientific and Industrial Research Organi­
+    opment of automatic weed detection and smart herbicide                    sation Canberra, Australia, pp. 1—9.
+    sprayer robot. In: 2015 IEEE Recent Advances in Intelligent            S�
+                                                                            anchez-Hermosilla, J., Rinc�    on, V.J., P�aez, F., Agüera, F.,
+    Computational Systems (RAICS). IEEE, India, pp. 257—261.                  Carvajal, F., 2011. Field evaluation of a self-propelled sprayer
+Beck, K., 2022. How Does A Greenhouse Work? [Online]. Sci­                    and effects of the application rate on spray deposition and
+    encing.com. https://www.sciencing.com/a-greenhouse-work-                  losses to the ground in greenhouse tomato crops. Pest
+    4564037/. (Accessed 28 March 2026).                                       Manag. Sci. 67, 942—947.
+Belforte, G., Deboli, R., Gay, P., Piccarolo, P., Aimonino, D.R.,          Sellam, V., Kannan, N., Pandi, S.S., Manju, I., 2025. Enhancing
+    2006. Robot design and testing for greenhouse applications.               sustainable agriculture using attention convolutional bidi­
+    Biosyst. Eng. 95, 309—321.                                                rectional gated recurrent based modified leaf in wind algo­
+Chakraborty, S., Mukherjee, S., Roychoudhury, S., Siddique, S.,               rithm: integrating ai and iot for efficient farming. Sustainable
+    Lahiri, T., Ray, M.R., 2009. Chronic exposures to cholinesterase-         Comput. Inf. Syst. 47, 101160.
+    inhibiting pesticides adversely affect respiratory health of           Senthil Pandi, S., Reshmy, A., Muruganandam, S., Manju, I.,
+    agricultural workers in India. J. Occup. Health 51, 488—497.              2025. Hybrid crossover oppositional firefly optimization for
+Damalas, C.A., Eleftherohorinos, I.G., 2011. Pesticide exposure,              enhanced deep transfer learning in plant leaf disease classi­
+    safety issues, and risk assessment indicators. Int. J. Environ.           fication. J. Crop Health 77, 146.
+    Res. Publ. Health 8, 1402—1419.                                        Tangarife, H.I., Díaz, A.E., 2017. Robotic applications in the
+Deepa, R., Srinivasulu, S., Navaneethakrishnan, S.R.,                         automation of agricultural production under greenhouse: a
+    Surendran, R., 2025. AI-Powered plant disease detection                   review. In: 2017 IEEE 3rd Colombian Conference on Auto­
+    System using CNN for precision agriculture-geospatial data.               matic Control (CCAC). IEEE, Colombia, pp. 1—6.
+    In: 2025 International Conference on Computing and Com­                Tsitsigiannis, D.I., Antoniou, P.P., Tjamos, S.E., Paplomatas, E.J.,
+    munications (COMPUTINGCON). IEEE, India, pp. 1—8.                         2008. Major diseases of tomato, pepper and egg plant in green
+Farmbiosecurity, 2026. Managing Greenhouse Pests and Dis­                     houses. Eur. J. Plant Sci. Biotechnol. 2, 106—124.
+    eases to Reduce Costs and Losses [Online]. Animal Health               Varghese, A.G., Turner, J.L., Way, T.R., Johnson, C.E.,
+    Australia and Plant Health Australia Limited, Australia.                  Dorfi, H.R., 2012. Traction prediction of a smooth rigid wheel
+    https://www.farmbiosecurity.com.au/managing-greenhouse-                   in soil using coupled Eulerian-Lagrangian analysis. In: 2012
+    pests-and-diseases-to-reduce-costs-and-losses/#:~:text=a%20               SIMULA Community Conference.
+    clean%20greenhouse.-,Maintain%20a%205%2D10%20metre                     Yang, C., Zhao, B., Mansurova, M., Zhou, T., Liu, Q., Bao, J.,
+    %20wide%20clean%20and%20clear%20buffer,as%20a%                            Zheng, D., 2025. AgriLiteNet: lightweight multi-scale tomato
+    20crop%20is%20finished. (Accessed 28 March 2026).                         pest and disease detection for agricultural robots. Horti­
+Ibrahim, A.S., Mohsen, S., Selim, I., Alroobaea, R., Alsafyani, M.,           culturae 11, 671.
+    Baqasah, A.M., Eassa, M., 2025. AI-IoT based smart agricul­            Yashodha,       G.,   Rajakumar,     B.,    Krishnamoorthy,     M.,
+    ture pivot for plant diseases detection and treatment. Sci.               Surendran, R., 2025. Efficient plant disease detection using K-
+    Rep. 15, 16576.                                                           Means clustering and DenseNet-based classification. In: 2025
+Jian-Sheng, P., 2014. An intelligent robot system for spraying                International Conference on Electronics and Renewable
+    pesticides. Open Electr. Electron. Eng. J. 8, 435—444.                    Systems (ICEARS). IEEE, India, pp. 1197—1204.
+Maruthai, S., Selvanarayanan, R., Thanarajan, T., Rajendran, S.,           Yoo, H., Oh, J., Chung, W.-J., Han, H.-W., Kim, J.-T., Park, Y.-J.,
+    2025. Hybrid vision GNNs based early detection and protection             Park, Y., 2021. Measurement of stiffness and damping coef­
+    against pest diseases in coffee plants. Sci. Rep. 15, 11778.              ficient of rubber tractor tires using dynamic cleat test based
+Muhamad, W.M.W., 2019. Vehicle steering dynamic calculation and               on point contact model. Int. J. Agric. Biol. Eng. 14, 157—164.
+    simulation. Int. J. Innovat. Technol. Interdisciplin. Sci. 2, 87—97.   Zafar, S., 2024. What to Know About Having a Greenhouse
+Nicolopoulou-Stamati, P., Maipas, S., Kotampasi, C.,                          [Online]. EcoMENA. https://www.ecomena.org/having-a-
+    Stamatis, P., Hens, L., 2016. Chemical pesticides and human               greenhouse/. (Accessed 28 March 2026).
+

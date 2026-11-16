@@ -1,0 +1,16 @@
+{
+ "N": 20000,
+ "skipped_near_singular": 6,
+ "roundtrip_pos_max_m": 5.338891568193822e-16,
+ "joint_recovery_max": 5.826450433232822e-13,
+ "not_recovered": 0,
+ "own_fk_vs_kdl_pos_max_m": 2.423651445728339e-16,
+ "own_fk_vs_kdl_rot_max": 5.551115123125783e-16,
+ "solve_time_mean_us": 36.03633059756248,
+ "singular_elbow_q2_at_pitch0": 0.13306195683882754,
+ "pass_rules": {
+  "pos": 1e-09,
+  "q": 1e-09
+ },
+ "PASS": true
+}

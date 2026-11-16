@@ -1,0 +1,3565 @@
+[
+ {
+  "i": 1,
+  "method": "M1",
+  "tcp_err_mm": 0.09466446655881254,
+  "pitch_err_deg": 0.023548960381491898,
+  "max_load_pct": 12.00626933483983,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.521655603642433,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 5.154652149383837,
+     "rpm_cmd": 177.03152405309288,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.435210383554177,
+     "rpm_cmd": 6.908111174048418,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.671128124457644,
+     "rpm_cmd": 42.97183463481174,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.057897031289254,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.747657531110864,
+     "rpm_cmd": 0.00018722082550937102,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6607247142418036,
+     "rpm_cmd": 10.819525529487365,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.5274165188253765,
+     "rpm_cmd": 12.287355223039372,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.00626933483983,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 1,
+  "method": "M2",
+  "tcp_err_mm": 0.1940936196711176,
+  "pitch_err_deg": 1.1433841946866163,
+  "max_load_pct": 11.3382859842513,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 2.521405377,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.607908427277471,
+     "rpm_cmd": 147.2304628899103,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.408872897149891,
+     "rpm_cmd": 6.920430687734114,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.60478610022617,
+     "rpm_cmd": 42.97183463481233,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.54995876276868,
+     "rpm_cmd": 0.26164687265879344,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.4700329884580245,
+     "rpm_cmd": 17.855054541347087,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.441331909802573,
+     "rpm_cmd": 9.853328297029428,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.5336746132299472,
+     "rpm_cmd": 11.120336734029896,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.3382859842513,
+     "rpm_cmd": 0.15655114298661585,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 1,
+  "method": "M3",
+  "tcp_err_mm": 0.19773379528667154,
+  "pitch_err_deg": 0.023459745847512953,
+  "max_load_pct": 11.448814637228464,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.521668684,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.642988371814425,
+     "rpm_cmd": 177.03152405309334,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.398092749572392,
+     "rpm_cmd": 6.908111174048501,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.617007519544282,
+     "rpm_cmd": 42.97183463481207,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.545100152175516,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.4411065944092165,
+     "rpm_cmd": 0.0001707764762937103,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.437142824998955,
+     "rpm_cmd": 9.863169971433784,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.5320760500350152,
+     "rpm_cmd": 11.129539201813424,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.448814637228464,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M1",
+  "tcp_err_mm": 0.24533875705032185,
+  "pitch_err_deg": 0.0261746643020817,
+  "max_load_pct": 12.128577400767792,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 3.961313384453459,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.546834258759693,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.557076019281581,
+     "rpm_cmd": 0.8194061640270652,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.480411506278029,
+     "rpm_cmd": 16.979973920702022,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.089094963397246,
+     "rpm_cmd": 1.0280158582377477,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.565736676064649,
+     "rpm_cmd": 169.30337035252708,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.4927865193684724,
+     "rpm_cmd": 10.447522505368674,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.432948525569027,
+     "rpm_cmd": 10.87646525432242,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.128577400767792,
+     "rpm_cmd": 1.6962958301138757e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M2",
+  "tcp_err_mm": 0.20081975764811266,
+  "pitch_err_deg": 30.052830509320277,
+  "max_load_pct": 10.32870867581042,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 6.027765772,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.79511325663325,
+     "rpm_cmd": 300.0000000001145,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.346529799800597,
+     "rpm_cmd": 0.45408052571171387,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.1405279350296627,
+     "rpm_cmd": 9.766385435074385,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.692686246869718,
+     "rpm_cmd": 0.5449369173831631,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.453893965662402,
+     "rpm_cmd": 27.072954824001666,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.046765599649093,
+     "rpm_cmd": 8.903171548713837,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.2435656226378917,
+     "rpm_cmd": 9.168134294721433,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 10.32870867581042,
+     "rpm_cmd": 1.170439463093002,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M3",
+  "tcp_err_mm": 0.15599267882835,
+  "pitch_err_deg": 0.026232120382970903,
+  "max_load_pct": 12.305382425960765,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 3.9613210690000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.895707753615194,
+     "rpm_cmd": 300.00000000009703,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.559741045574018,
+     "rpm_cmd": 0.8194061640273088,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.470657213277903,
+     "rpm_cmd": 16.97997392070711,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.087337272296205,
+     "rpm_cmd": 1.0280158582380432,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.5168108814928525,
+     "rpm_cmd": 154.43279100241236,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.266205322279615,
+     "rpm_cmd": 9.548758643067979,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.365238026064824,
+     "rpm_cmd": 9.870194818117161,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.305382425960765,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M1",
+  "tcp_err_mm": 0.09131862427701021,
+  "pitch_err_deg": 0.022911525652034612,
+  "max_load_pct": 12.02733633650344,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.6152029747815284,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 5.149430180022665,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.777775147456238,
+     "rpm_cmd": 5.1615594156590365,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.88452385494515,
+     "rpm_cmd": 40.389702877032015,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.968155891866212,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.755330396942989,
+     "rpm_cmd": 0.00018722082550937102,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6248228810780034,
+     "rpm_cmd": 10.864830917350544,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.503073478491753,
+     "rpm_cmd": 11.655715103334812,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.02733633650344,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M2",
+  "tcp_err_mm": 0.18471116378052632,
+  "pitch_err_deg": 2.7871397262139617,
+  "max_load_pct": 11.191106316985826,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 2.590895508,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.729789694184945,
+     "rpm_cmd": 255.2404146708959,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.79055385886381,
+     "rpm_cmd": 5.5422658726708285,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.379818939190121,
+     "rpm_cmd": 42.97183463481466,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.566869990876187,
+     "rpm_cmd": 0.5638329525477608,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.501217050009295,
+     "rpm_cmd": 35.78193866737023,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.441718600877112,
+     "rpm_cmd": 9.878609908472429,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.488186503717696,
+     "rpm_cmd": 10.531831563703058,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.191106316985826,
+     "rpm_cmd": 0.3141996501537952,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M3",
+  "tcp_err_mm": 0.13270715888903237,
+  "pitch_err_deg": 0.022922915975884164,
+  "max_load_pct": 11.445642608497597,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.615211112,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.808957947832565,
+     "rpm_cmd": 300.0000000000629,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.7635128714593,
+     "rpm_cmd": 5.161559415660189,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.938716957986232,
+     "rpm_cmd": 40.38970287704066,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.554128296652644,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.503689657377053,
+     "rpm_cmd": 0.0001707764762937103,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.4475078446088485,
+     "rpm_cmd": 9.922130834528442,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4904337157321526,
+     "rpm_cmd": 10.569975275421934,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.445642608497597,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M1",
+  "tcp_err_mm": 0.2076281908562681,
+  "pitch_err_deg": 0.02095866822361838,
+  "max_load_pct": 9.430011454998942,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.04527304194175,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.543707870210229,
+     "rpm_cmd": 300.00000000000006,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.4826292211805505,
+     "rpm_cmd": 2.1921962856221753,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.3256361805955255,
+     "rpm_cmd": 11.361371985794852,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.233006370606422,
+     "rpm_cmd": 0.7401261949615224,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.668685103156108,
+     "rpm_cmd": 169.3037280702525,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.5287565860056347,
+     "rpm_cmd": 10.331622192395438,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4473938966273363,
+     "rpm_cmd": 11.489544989297617,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.430011454998942,
+     "rpm_cmd": 1.6962958301138757e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M2",
+  "tcp_err_mm": 0.12277495036911067,
+  "pitch_err_deg": 33.59485368689007,
+  "max_load_pct": 12.368614374392932,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 2.818224929,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.821549109343611,
+     "rpm_cmd": 300.0000000000108,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 13.174977298165897,
+     "rpm_cmd": 5.636496774607493,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.788559238524321,
+     "rpm_cmd": 28.147020164275308,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.122107592518546,
+     "rpm_cmd": 2.1518907489193384,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.53271887345688,
+     "rpm_cmd": 2.9318022593378954,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.8649764440228367,
+     "rpm_cmd": 8.458612171740967,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.171867100915932,
+     "rpm_cmd": 9.366734906227839,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.368614374392932,
+     "rpm_cmd": 1.4323459832184124,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M3",
+  "tcp_err_mm": 0.17924357879309208,
+  "pitch_err_deg": 0.020960078912786926,
+  "max_load_pct": 9.616936666977649,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.0452783310000004,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.662996436516458,
+     "rpm_cmd": 300.00000000004127,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.4732455692232715,
+     "rpm_cmd": 2.1921962856224857,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.316093241430059,
+     "rpm_cmd": 11.361371985796,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.424094770698007,
+     "rpm_cmd": 0.7401261949616288,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.7279239068784396,
+     "rpm_cmd": 154.43311730041765,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.214359424398771,
+     "rpm_cmd": 9.425726161910065,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.3915535435203745,
+     "rpm_cmd": 10.414547356941837,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.616936666977649,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M1",
+  "tcp_err_mm": 0.06296662391606415,
+  "pitch_err_deg": 0.014086996931899182,
+  "max_load_pct": 10.298978278254992,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.2635749466522235,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 5.234075142350099,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.441841694563475,
+     "rpm_cmd": 12.437223366552352,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 10.06962823108868,
+     "rpm_cmd": 41.68749108152954,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.231808467492549,
+     "rpm_cmd": 3.762556367123094,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.9167653716321995,
+     "rpm_cmd": 169.30372807024253,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.1163049770585785,
+     "rpm_cmd": 13.800767048035903,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.44473569623776,
+     "rpm_cmd": 17.786818688302617,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 10.298978278254992,
+     "rpm_cmd": 6.785183320455503e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M2",
+  "skipped": true
+ },
+ {
+  "i": 5,
+  "method": "M3",
+  "tcp_err_mm": 0.20822694165876843,
+  "pitch_err_deg": 0.014208245288722015,
+  "max_load_pct": 9.518862715250966,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.2635869570000002,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.817453053042803,
+     "rpm_cmd": 288.61972820826674,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.458410293767123,
+     "rpm_cmd": 11.965426759065819,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 10.035814710486996,
+     "rpm_cmd": 40.10610781878452,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.534815037323282,
+     "rpm_cmd": 3.6198266534910575,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.725816088884002,
+     "rpm_cmd": 154.43311730041765,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.723418205164615,
+     "rpm_cmd": 12.372033441545021,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.4332912163389926,
+     "rpm_cmd": 15.840690586899091,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.518862715250966,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 6,
+  "method": "M1",
+  "tcp_err_mm": 0.11441784123038026,
+  "pitch_err_deg": 0.0023224030812608247,
+  "max_load_pct": 9.42135675826373,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.60128056896915,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.50138032686109,
+     "rpm_cmd": 53.52575068474472,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.25946138994347,
+     "rpm_cmd": 21.588846948160953,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.943082190376611,
+     "rpm_cmd": 42.97183463481174,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.799396579513159,
+     "rpm_cmd": 2.6607521263935743,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.669488862841966,
+     "rpm_cmd": 169.30372807025583,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.996759590551342,
+     "rpm_cmd": 10.48512382978197,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.43129211807257,
+     "rpm_cmd": 10.18544114360921,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.42135675826373,
+     "rpm_cmd": 6.785183320455503e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 6,
+  "method": "M2",
+  "skipped": true
+ },
+ {
+  "i": 6,
+  "method": "M3",
+  "tcp_err_mm": 0.1134818533324353,
+  "pitch_err_deg": 0.0022777697434002244,
+  "max_load_pct": 9.555097746283069,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.601290156,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.498481560536168,
+     "rpm_cmd": 53.52575068474916,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.250329035236415,
+     "rpm_cmd": 21.58884694816193,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.88358719335798,
+     "rpm_cmd": 42.97183463481336,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.79923841621458,
+     "rpm_cmd": 2.660752126393683,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.726486609880246,
+     "rpm_cmd": 154.43311730042595,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.788699076881156,
+     "rpm_cmd": 9.544843273381932,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4060458267494216,
+     "rpm_cmd": 9.201458234329621,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.555097746283069,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M1",
+  "tcp_err_mm": 0.3535040223335028,
+  "pitch_err_deg": 0.014812126229857343,
+  "max_load_pct": 14.538450330901203,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.8936953101513865,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.894839369980282,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.577705263910798,
+     "rpm_cmd": 1.8651774538655552,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.9589338071946982,
+     "rpm_cmd": 7.273432247620293,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.221266208642051,
+     "rpm_cmd": 0.6070627451647731,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.265702284390723,
+     "rpm_cmd": 169.30337035253373,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.779691757925527,
+     "rpm_cmd": 12.712260522856273,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.182793775589579,
+     "rpm_cmd": 15.678821814402895,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.538450330901203,
+     "rpm_cmd": 6.785183320455503e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M2",
+  "tcp_err_mm": 0.17376181001413363,
+  "pitch_err_deg": 64.75473041816895,
+  "max_load_pct": 4.715853357748671,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 2.325781204,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.669435606894089,
+     "rpm_cmd": 202.94266764592436,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.39933775578554,
+     "rpm_cmd": 42.971834634812,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.21886593165726,
+     "rpm_cmd": 5.299426079622175,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.86191244736112,
+     "rpm_cmd": 12.264198397563685,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.715853357748671,
+     "rpm_cmd": 149.34297222749942,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 1.4908557398759723,
+     "rpm_cmd": 0.696114779281453,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.2690822657308525,
+     "rpm_cmd": 3.5938115855891772,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 4.567854020179591,
+     "rpm_cmd": 4.319732072861028,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M3",
+  "tcp_err_mm": 0.3579491482091725,
+  "pitch_err_deg": 0.0148493748131852,
+  "max_load_pct": 13.28027699920378,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.893697664,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.881669071119436,
+     "rpm_cmd": 300.00000000009567,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.575105646209596,
+     "rpm_cmd": 1.8651774538662944,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.957289679869741,
+     "rpm_cmd": 7.273432247623364,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.192053023206164,
+     "rpm_cmd": 0.6070627451650079,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.975726579002464,
+     "rpm_cmd": 154.43279100241236,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.417287428972002,
+     "rpm_cmd": 11.452815635779826,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.214613946395392,
+     "rpm_cmd": 14.031405058955995,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.28027699920378,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 8,
+  "method": "M1",
+  "tcp_err_mm": 0.24995890061055928,
+  "pitch_err_deg": 0.020721566727926632,
+  "max_load_pct": 13.253395195034058,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.4925977496503355,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.845140148974639,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.875540878412122,
+     "rpm_cmd": 1.252365025901019,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.07013093451344,
+     "rpm_cmd": 11.779367875681796,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.350672462565823,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.1571244592403485,
+     "rpm_cmd": 0.00018722082550937102,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.504604758111791,
+     "rpm_cmd": 11.958719909507108,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.939735278659858,
+     "rpm_cmd": 13.51140016675731,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.253395195034058,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 8,
+  "method": "M2",
+  "skipped": true
+ },
+ {
+  "i": 8,
+  "method": "M3",
+  "tcp_err_mm": 0.25525541249940836,
+  "pitch_err_deg": 0.020718932637993587,
+  "max_load_pct": 12.090734198934358,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.492602771,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.844268035840088,
+     "rpm_cmd": 300.00000000004195,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.861136528419951,
+     "rpm_cmd": 1.2523650259011905,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.059167038212676,
+     "rpm_cmd": 11.779367875683352,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.337736888740944,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.8636257069539335,
+     "rpm_cmd": 0.0001707764762937103,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.251336739236347,
+     "rpm_cmd": 10.832244631735811,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.028228762967585,
+     "rpm_cmd": 12.151497952662789,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.090734198934358,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M1",
+  "tcp_err_mm": 0.2183733149527869,
+  "pitch_err_deg": 0.025169983985830376,
+  "max_load_pct": 12.070382386213536,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.521968066822329,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.662599902239607,
+     "rpm_cmd": 191.13931670847757,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.687240494175693,
+     "rpm_cmd": 5.24425667630034,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.511010545492066,
+     "rpm_cmd": 42.97183463481174,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.927706906496788,
+     "rpm_cmd": 2.8723392134592465,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.501121643895812,
+     "rpm_cmd": 169.3033703525204,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.51049232110697,
+     "rpm_cmd": 10.32740611431111,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4745570230005376,
+     "rpm_cmd": 11.726227014209192,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.070382386213536,
+     "rpm_cmd": 6.785183320455503e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M2",
+  "tcp_err_mm": 0.22407854543254987,
+  "pitch_err_deg": 16.88240709691339,
+  "max_load_pct": 11.702356306144514,
+  "motors_ok": true,
+  "R4": false,
+  "duration": 2.5443234720000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.4600386183274425,
+     "rpm_cmd": 125.3530157446715,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.193003218619724,
+     "rpm_cmd": 4.252830849964524,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.208917183069834,
+     "rpm_cmd": 42.97183463481224,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.468103646107958,
+     "rpm_cmd": 0.03235233788415156,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.511123667300851,
+     "rpm_cmd": 150.69964688689888,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.222271609924631,
+     "rpm_cmd": 9.41959914681658,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.403824041016564,
+     "rpm_cmd": 10.44757390376509,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.702356306144514,
+     "rpm_cmd": 0.03271783285268797,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M3",
+  "tcp_err_mm": 0.2125182660982362,
+  "pitch_err_deg": 0.02517975406190538,
+  "max_load_pct": 12.308583434893798,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5219811400000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.659105652001871,
+     "rpm_cmd": 191.13931670848405,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.64968469624287,
+     "rpm_cmd": 5.24425667630066,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.455775532935927,
+     "rpm_cmd": 42.97183463481438,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.930584991516389,
+     "rpm_cmd": 2.8723392134594277,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.513568921919104,
+     "rpm_cmd": 154.43279100241236,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.238984463551314,
+     "rpm_cmd": 9.415767655020547,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.42673774095609,
+     "rpm_cmd": 10.62450234446475,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.308583434893798,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M1",
+  "tcp_err_mm": 0.4694620008475088,
+  "pitch_err_deg": 0.0005202828035977639,
+  "max_load_pct": 14.284417793381564,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.6498865822949496,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.8751906327607495,
+     "rpm_cmd": 300.0,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 9.559455010366795,
+     "rpm_cmd": 6.1307962545268335,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.634678791399915,
+     "rpm_cmd": 10.40810525615211,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.194430435961648,
+     "rpm_cmd": 0.6401348362478455,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.239283509842354,
+     "rpm_cmd": 169.3033703525071,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.0170552762899256,
+     "rpm_cmd": 10.46526938713651,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4433647607931006,
+     "rpm_cmd": 10.095264093893519,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.284417793381564,
+     "rpm_cmd": 6.785183320455503e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M2",
+  "skipped": true
+ },
+ {
+  "i": 10,
+  "method": "M3",
+  "tcp_err_mm": 0.47422940185698487,
+  "pitch_err_deg": 0.0004836571186636229,
+  "max_load_pct": 13.173791609795728,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.649891702000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.875296684862503,
+     "rpm_cmd": 300.00000000008134,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 9.529582054146493,
+     "rpm_cmd": 6.130796254528212,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.620696443327842,
+     "rpm_cmd": 10.408105256154391,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.19428103800074,
+     "rpm_cmd": 0.6401348362479874,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.959968610603472,
+     "rpm_cmd": 154.43279100241236,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.799373481086877,
+     "rpm_cmd": 9.52816222596368,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4268784736591344,
+     "rpm_cmd": 9.121073834880578,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.173791609795728,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 1,
+  "method": "M2c",
+  "tcp_err_mm": 0.2176345809968462,
+  "pitch_err_deg": 0.02233697992705553,
+  "max_load_pct": 11.44193899820371,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.515733485,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.770331971235658,
+     "rpm_cmd": 177.96015974794503,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.455128370633632,
+     "rpm_cmd": 6.972910186607997,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.626562865570959,
+     "rpm_cmd": 42.97183463481127,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.855431627809407,
+     "rpm_cmd": 0.00018214682564531446,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.551880404968241,
+     "rpm_cmd": 5.500660780108357,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.041875032031141,
+     "rpm_cmd": 9.824289453273115,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4271710319610427,
+     "rpm_cmd": 11.15187170724595,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.44193899820371,
+     "rpm_cmd": 0.0009560316831766588,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M2c",
+  "tcp_err_mm": 0.24395240599385135,
+  "pitch_err_deg": 0.025738205523938476,
+  "max_load_pct": 12.349909728195177,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 3.961936347,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.548280541732676,
+     "rpm_cmd": 300.00000000007424,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.5443547013694285,
+     "rpm_cmd": 0.8157646975784915,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.463695537028694,
+     "rpm_cmd": 16.96616000544633,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.089585499849662,
+     "rpm_cmd": 1.027696013591102,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.532921576732562,
+     "rpm_cmd": 165.96416821936347,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.66049685502402,
+     "rpm_cmd": 9.733187902502763,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.419603715542307,
+     "rpm_cmd": 10.02822137246719,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.349909728195177,
+     "rpm_cmd": 0.012903347100797373,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M2c",
+  "tcp_err_mm": 0.11469111147089922,
+  "pitch_err_deg": 0.023006520817002135,
+  "max_load_pct": 11.501204471077875,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.613957149,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.80093846455666,
+     "rpm_cmd": 300.0000000000065,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.781252828355194,
+     "rpm_cmd": 5.167786543882303,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.930963648074837,
+     "rpm_cmd": 40.29830761277033,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.82420647039969,
+     "rpm_cmd": 0.00013460165654132647,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.5589489750401695,
+     "rpm_cmd": 10.033490602177897,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.28797871473503,
+     "rpm_cmd": 9.82640895466264,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.652681682293705,
+     "rpm_cmd": 10.585981141999543,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.501204471077875,
+     "rpm_cmd": 0.02093835355578999,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M2c",
+  "tcp_err_mm": 0.22234041809352542,
+  "pitch_err_deg": 0.02047796988004491,
+  "max_load_pct": 9.622107225372593,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.043885305,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.5457704877127885,
+     "rpm_cmd": 300.0000000000302,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.477096966964377,
+     "rpm_cmd": 2.194425717025397,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.317568657363138,
+     "rpm_cmd": 11.360218564083874,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.240028959905503,
+     "rpm_cmd": 0.7402719270622626,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.726085231953642,
+     "rpm_cmd": 155.21764953486533,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.273149423036938,
+     "rpm_cmd": 9.388540496809302,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.2159227217513933,
+     "rpm_cmd": 10.410708537761456,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.622107225372593,
+     "rpm_cmd": 0.006665659232500577,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M2c",
+  "skipped": true
+ },
+ {
+  "i": 6,
+  "method": "M2c",
+  "tcp_err_mm": 0.24738139853219832,
+  "pitch_err_deg": 0.0015209992831789183,
+  "max_load_pct": 9.596693091115498,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.6015050750000004,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.770093219012388,
+     "rpm_cmd": 53.12301481284118,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.270463487533977,
+     "rpm_cmd": 21.589244030409404,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.880924114206904,
+     "rpm_cmd": 42.97183463481498,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.803268421327088,
+     "rpm_cmd": 2.66179913677293,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.723805419039713,
+     "rpm_cmd": 157.1829631029788,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.09599021945757,
+     "rpm_cmd": 9.778289537328556,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.2943241180953127,
+     "rpm_cmd": 9.550980708598232,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.596693091115498,
+     "rpm_cmd": 0.0052608139753065625,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M2c",
+  "skipped": true
+ },
+ {
+  "i": 8,
+  "method": "M2c",
+  "tcp_err_mm": 0.2698866958460225,
+  "pitch_err_deg": 0.020644445554053356,
+  "max_load_pct": 12.089508044514316,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.492164849,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.844109415704479,
+     "rpm_cmd": 300.00000000008777,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.880919355223897,
+     "rpm_cmd": 1.255100813777968,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.067134386149778,
+     "rpm_cmd": 11.772623472641207,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.338022040369179,
+     "rpm_cmd": 4.946847450012933e-06,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.864512900139295,
+     "rpm_cmd": 2.87887837619738,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.729884899623067,
+     "rpm_cmd": 10.846715462630065,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.906503164084856,
+     "rpm_cmd": 12.18903662221784,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.089508044514316,
+     "rpm_cmd": 0.006771646495069825,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M2c",
+  "tcp_err_mm": 0.24346387371292266,
+  "pitch_err_deg": 0.022002983739724927,
+  "max_load_pct": 12.406483334213245,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5209393,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.660231145441702,
+     "rpm_cmd": 191.5298367122674,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.683928881814337,
+     "rpm_cmd": 5.2410128383821375,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.453824102233115,
+     "rpm_cmd": 42.97183463481549,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.92725784521776,
+     "rpm_cmd": 2.874113863248772,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.525230224322124,
+     "rpm_cmd": 158.3269061813025,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.142554697333482,
+     "rpm_cmd": 9.305861961110189,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.2772622396225812,
+     "rpm_cmd": 10.465466958330115,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.406483334213245,
+     "rpm_cmd": 0.0057161653795128105,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M2c",
+  "skipped": true
+ },
+ {
+  "i": 1,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.09520084355449078,
+  "pitch_err_deg": 0.023504790023027456,
+  "max_load_pct": 11.455960662607836,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.521668684,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.769679478201853,
+     "rpm_cmd": 177.03152405310004,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.433119519265986,
+     "rpm_cmd": 6.90811117404844,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.616630056543087,
+     "rpm_cmd": 42.97183463481208,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.850156023198267,
+     "rpm_cmd": 6.379872987898102e-15,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.555423837105045,
+     "rpm_cmd": 0.00017077647421204212,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.4475647413718455,
+     "rpm_cmd": 9.86319020639747,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.5253125333775266,
+     "rpm_cmd": 11.129559958849828,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.455960662607836,
+     "rpm_cmd": 5.300925480176965e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.24322507111509667,
+  "pitch_err_deg": 0.026175991651226815,
+  "max_load_pct": 12.30537168411929,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 3.9613210690000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.548238365882818,
+     "rpm_cmd": 300.0000000000969,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.553940233302149,
+     "rpm_cmd": 0.8194061640273086,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.469408371153501,
+     "rpm_cmd": 16.979973920707103,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.089183339085073,
+     "rpm_cmd": 1.0280158582380492,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.51359873548545,
+     "rpm_cmd": 154.43279100241443,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.262436219706838,
+     "rpm_cmd": 9.548777212265502,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.367573628540014,
+     "rpm_cmd": 9.870212106234275,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.30537168411929,
+     "rpm_cmd": 4.240739575284689e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.0930463773588823,
+  "pitch_err_deg": 0.02299404461596938,
+  "max_load_pct": 11.461273257612804,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.615211112,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.800232324476258,
+     "rpm_cmd": 300.0000000000629,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.772582640639307,
+     "rpm_cmd": 5.161559415660189,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.93175169933518,
+     "rpm_cmd": 40.38970287704066,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.820440076150174,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.559909023365484,
+     "rpm_cmd": 0.00017077648045704663,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.452495654482152,
+     "rpm_cmd": 9.92215164950494,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4888439839862704,
+     "rpm_cmd": 10.56999548381501,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.461273257612804,
+     "rpm_cmd": 3.1805551869990685e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.20759060492300405,
+  "pitch_err_deg": 0.021045150447881637,
+  "max_load_pct": 9.616818329718491,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.0452783310000004,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.545962134484626,
+     "rpm_cmd": 300.0000000000426,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.474697721545345,
+     "rpm_cmd": 2.1921962856224133,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.316689272591175,
+     "rpm_cmd": 11.36137198579604,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.24296572300206,
+     "rpm_cmd": 0.7401261949616256,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.728140861829782,
+     "rpm_cmd": 154.43311730041765,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.215343951857269,
+     "rpm_cmd": 9.42574326930124,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.3921484617259607,
+     "rpm_cmd": 10.4145648121249,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.616818329718491,
+     "rpm_cmd": 4.7708320221952755e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.06430773536639234,
+  "pitch_err_deg": 0.014315136874624068,
+  "max_load_pct": 9.601389082391588,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.2635869570000002,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.809912921708678,
+     "rpm_cmd": 288.6197282082667,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.447158072554515,
+     "rpm_cmd": 11.965426759065814,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 10.032743561008584,
+     "rpm_cmd": 40.10610781878451,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.895523805086869,
+     "rpm_cmd": 3.6198266534910926,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.7245917649803255,
+     "rpm_cmd": 154.4331173004218,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.724395201020435,
+     "rpm_cmd": 12.372263087808312,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.4343959636722716,
+     "rpm_cmd": 15.841046662704446,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.601389082391588,
+     "rpm_cmd": 4.240739575284689e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 6,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.10959544969262894,
+  "pitch_err_deg": 0.002284021869441269,
+  "max_load_pct": 9.555849489792468,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.601290156,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.498477600123873,
+     "rpm_cmd": 53.52575068474869,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.245392542191304,
+     "rpm_cmd": 21.588846948161823,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.88371822339988,
+     "rpm_cmd": 42.97183463481347,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.802801038475492,
+     "rpm_cmd": 2.660752126393696,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.726424283842213,
+     "rpm_cmd": 154.4331173004218,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.793082334627844,
+     "rpm_cmd": 9.54486231922642,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.404970507152048,
+     "rpm_cmd": 9.201479926002424,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.555849489792468,
+     "rpm_cmd": 5.3009244691058615e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.35812602019696715,
+  "pitch_err_deg": 0.014702982247538384,
+  "max_load_pct": 13.281573639359763,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.893697664,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.881618232109903,
+     "rpm_cmd": 300.0000000001147,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.572487766329842,
+     "rpm_cmd": 1.8651774538662191,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.9534179382352557,
+     "rpm_cmd": 7.273432247623227,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.191916541228293,
+     "rpm_cmd": 0.60706274516501,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.976249738137564,
+     "rpm_cmd": 154.4327910024165,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.421413237929525,
+     "rpm_cmd": 11.452921484664943,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.210433023991312,
+     "rpm_cmd": 14.031564218980026,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.281573639359763,
+     "rpm_cmd": 5.831016916016447e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 8,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.2528374459879882,
+  "pitch_err_deg": 0.02061446524314001,
+  "max_load_pct": 12.083371167905307,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.492602771,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.8436254572238076,
+     "rpm_cmd": 300.0000000000327,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.861125916373906,
+     "rpm_cmd": 1.2523650259011883,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.061283691627589,
+     "rpm_cmd": 11.779367875683338,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.337353984695385,
+     "rpm_cmd": 9.585755412328578e-16,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.861271600471853,
+     "rpm_cmd": 0.0001707764762937103,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.249411026044541,
+     "rpm_cmd": 10.832290554521157,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 3.0232739968467457,
+     "rpm_cmd": 12.151560715396,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.083371167905307,
+     "rpm_cmd": 5.300924974641413e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.2187592315329626,
+  "pitch_err_deg": 0.025318469305765912,
+  "max_load_pct": 12.308631831981172,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5219811400000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.659952972880746,
+     "rpm_cmd": 191.13931670848487,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.687530824040437,
+     "rpm_cmd": 5.244256676300658,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.455921785300188,
+     "rpm_cmd": 42.97183463481435,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.929682993527704,
+     "rpm_cmd": 2.8723392134594548,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.513533276785273,
+     "rpm_cmd": 154.43279100241443,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.245559217627681,
+     "rpm_cmd": 9.415784731369843,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.422766509286388,
+     "rpm_cmd": 10.624519366005455,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.308631831981172,
+     "rpm_cmd": 2.6504622345529307e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M2b.2",
+  "tcp_err_mm": 0.47519126038039644,
+  "pitch_err_deg": 0.0007115427137919105,
+  "max_load_pct": 13.176071955136802,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.649891702000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.875250391472331,
+     "rpm_cmd": 300.000000000096,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 9.56317376976048,
+     "rpm_cmd": 6.130796254528446,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.637125324568776,
+     "rpm_cmd": 10.408105256154478,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.194514164487755,
+     "rpm_cmd": 0.6401348362480188,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.960991144061927,
+     "rpm_cmd": 154.43279100241236,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.803212118040006,
+     "rpm_cmd": 9.52818080494905,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.4252452676924023,
+     "rpm_cmd": 9.121094125051185,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.176071955136802,
+     "rpm_cmd": 5.831016916016447e-14,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 1,
+  "method": "M3d",
+  "tcp_err_mm": 0.07531045836506794,
+  "pitch_err_deg": 0.023505698740809648,
+  "max_load_pct": 11.976535749296815,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5870720160000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.77084423632641,
+     "rpm_cmd": 177.03152405309334,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.424165780673938,
+     "rpm_cmd": 6.908111174048501,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.613354936654167,
+     "rpm_cmd": 42.97183463481207,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.85217374966148,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.743093826830434,
+     "rpm_cmd": 0.00356578165881004,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6737063996540456,
+     "rpm_cmd": 11.03228122103808,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.546584277161491,
+     "rpm_cmd": 12.533512538584734,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.976535749296815,
+     "rpm_cmd": 3.1206613896752625e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M3d",
+  "tcp_err_mm": 0.2437091229915387,
+  "pitch_err_deg": 0.02624653387003893,
+  "max_load_pct": 12.101768888205127,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.026724401000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.548145855576661,
+     "rpm_cmd": 300.00000000009703,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.553111293005554,
+     "rpm_cmd": 0.8194061640273088,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.468704950072007,
+     "rpm_cmd": 16.97997392070711,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.089319893643703,
+     "rpm_cmd": 1.0280158582380432,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.5565738610029936,
+     "rpm_cmd": 172.63153212763612,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.5086311929128673,
+     "rpm_cmd": 10.651481636889555,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4490691686067099,
+     "rpm_cmd": 11.093326080290492,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.101768888205127,
+     "rpm_cmd": 3.1208740740036864e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M3d",
+  "tcp_err_mm": 0.07220041280534205,
+  "pitch_err_deg": 0.02298852396666132,
+  "max_load_pct": 12.004901749764981,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.6806144440000006,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.799815680686033,
+     "rpm_cmd": 300.0000000000629,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.77024465856446,
+     "rpm_cmd": 5.161559415660189,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.930425320196647,
+     "rpm_cmd": 40.38970287704066,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.81944538601177,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.75165014091277,
+     "rpm_cmd": 0.0035657816504829874,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6383698648347713,
+     "rpm_cmd": 11.077409461676908,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.5199917718704756,
+     "rpm_cmd": 11.888521153465717,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.004901749764981,
+     "rpm_cmd": 3.1206613896749244e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M3d",
+  "tcp_err_mm": 0.1901107525659785,
+  "pitch_err_deg": 0.021049161937126446,
+  "max_load_pct": 9.438564455090132,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.110681663000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.546058374967729,
+     "rpm_cmd": 300.00000000004127,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.473656956222243,
+     "rpm_cmd": 2.1921962856224857,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.3162394434361016,
+     "rpm_cmd": 11.361371985796,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.241117385898937,
+     "rpm_cmd": 0.7401261949616288,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.681182724348672,
+     "rpm_cmd": 172.6320212235459,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.539633928335438,
+     "rpm_cmd": 10.534365837065273,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4632763682660843,
+     "rpm_cmd": 11.719303457284962,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.438564455090132,
+     "rpm_cmd": 3.120448895268233e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M3d",
+  "tcp_err_mm": 0.08988417351198669,
+  "pitch_err_deg": 0.021106229863281353,
+  "max_load_pct": 10.289431944947122,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.3489902890000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.809350651259696,
+     "rpm_cmd": 288.61972820826674,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.449051668378214,
+     "rpm_cmd": 11.965426759065819,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 10.03108169587196,
+     "rpm_cmd": 40.10610781878452,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.895251454178291,
+     "rpm_cmd": 3.6198266534910575,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.923582685388422,
+     "rpm_cmd": 174.85126777207452,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.0037681796046805,
+     "rpm_cmd": 13.806574262606903,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.459603542998571,
+     "rpm_cmd": 17.757796457606823,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 10.289431944947122,
+     "rpm_cmd": 0.024684876578643756,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 6,
+  "method": "M3d",
+  "tcp_err_mm": 0.10839291001649475,
+  "pitch_err_deg": 0.002237979940951644,
+  "max_load_pct": 9.42591294726345,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.666693488000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.498535194868216,
+     "rpm_cmd": 53.52575068474916,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.249935054688883,
+     "rpm_cmd": 21.58884694816193,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.883720105483492,
+     "rpm_cmd": 42.97183463481336,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.80293767478155,
+     "rpm_cmd": 2.660752126393683,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.674106022346671,
+     "rpm_cmd": 172.63202122015343,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.0014415301759265,
+     "rpm_cmd": 10.692284496245353,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4597144476896868,
+     "rpm_cmd": 10.391054346311728,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.42591294726345,
+     "rpm_cmd": 3.120448521612163e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M3d",
+  "tcp_err_mm": 0.32784032380014555,
+  "pitch_err_deg": 0.013322807179676776,
+  "max_load_pct": 14.527109582398527,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.9391009960000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.882627316440982,
+     "rpm_cmd": 300.00000000009567,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.576552712398949,
+     "rpm_cmd": 1.8651774538662944,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.954782066730104,
+     "rpm_cmd": 7.273432247623364,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.1948708387731,
+     "rpm_cmd": 0.6070627451650079,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.2610656513229905,
+     "rpm_cmd": 172.63153231897144,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.794206788380078,
+     "rpm_cmd": 12.969607821124495,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.2079420878391685,
+     "rpm_cmd": 16.001618727274053,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.527109582398527,
+     "rpm_cmd": 0.00492052641652546,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 8,
+  "method": "M3d",
+  "tcp_err_mm": 0.23576209006383686,
+  "pitch_err_deg": 0.020593962735310296,
+  "max_load_pct": 13.241763460644567,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.558006103,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.843532256222535,
+     "rpm_cmd": 300.00000000004195,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.873952493982862,
+     "rpm_cmd": 1.2523650259011905,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.064703313827098,
+     "rpm_cmd": 11.779367875683352,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.337528479747379,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.157953719494382,
+     "rpm_cmd": 0.00356578165048337,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.515447561652015,
+     "rpm_cmd": 12.197911603008267,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.9706705675505412,
+     "rpm_cmd": 13.786859973681883,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.241763460644567,
+     "rpm_cmd": 3.12066138967523e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M3d",
+  "tcp_err_mm": 0.21760100705519342,
+  "pitch_err_deg": 0.02528577601120196,
+  "max_load_pct": 12.079844332573607,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5873844720000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.660853164540746,
+     "rpm_cmd": 191.13931670848405,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.684068803090108,
+     "rpm_cmd": 5.24425667630066,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.454737976439262,
+     "rpm_cmd": 42.97183463481438,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.927674345525896,
+     "rpm_cmd": 2.8723392134594277,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.499720340260731,
+     "rpm_cmd": 172.63153220048764,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.524820086859352,
+     "rpm_cmd": 10.530435827364217,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4929623264356584,
+     "rpm_cmd": 11.96097380916105,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.079844332573607,
+     "rpm_cmd": 3.1208740735575854e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M3d",
+  "tcp_err_mm": 0.44581564054643946,
+  "pitch_err_deg": 0.0006823600436620714,
+  "max_load_pct": 14.266039517833336,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.715295034000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.874460183922147,
+     "rpm_cmd": 300.00000000008134,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 9.562939209371146,
+     "rpm_cmd": 6.130796254528212,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.636984847411221,
+     "rpm_cmd": 10.408105256154391,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.19425775135333,
+     "rpm_cmd": 0.6401348362479874,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.233437730097703,
+     "rpm_cmd": 172.6315322413245,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.0328042022149946,
+     "rpm_cmd": 10.671959596689293,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.474669501224836,
+     "rpm_cmd": 10.299002974334373,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.266039517833336,
+     "rpm_cmd": 3.1208740721622876e-05,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 1,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.08209079372308799,
+  "pitch_err_deg": 0.02350221748684616,
+  "max_load_pct": 11.981838838643112,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.527072016000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.772853057246615,
+     "rpm_cmd": 177.03152405309334,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 12.4225008439504,
+     "rpm_cmd": 6.908111174048501,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.613383170435545,
+     "rpm_cmd": 42.97183463481207,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.856807296988016,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.744177557665138,
+     "rpm_cmd": 0.021220163224114255,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6522273716029865,
+     "rpm_cmd": 10.940083231703895,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.529539798788308,
+     "rpm_cmd": 12.420522285178484,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.981838838643112,
+     "rpm_cmd": 0.00018434988072337131,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 2,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.2518981380548774,
+  "pitch_err_deg": 0.023589927656689123,
+  "max_load_pct": 12.101029616490113,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 3.986724401000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.5444531795709295,
+     "rpm_cmd": 300.00000000009703,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 7.552137443395715,
+     "rpm_cmd": 0.8194061640273088,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.468644886691991,
+     "rpm_cmd": 16.97997392070711,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.08683194749768,
+     "rpm_cmd": 1.0280158582380432,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.556384400958983,
+     "rpm_cmd": 173.295437925435,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.495136672410081,
+     "rpm_cmd": 10.593618813276747,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.437961255577776,
+     "rpm_cmd": 11.027294531829623,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.101029616490113,
+     "rpm_cmd": 0.006491453812648102,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 3,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.07436184459867033,
+  "pitch_err_deg": 0.022994653100310375,
+  "max_load_pct": 12.007318672216723,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.6206144440000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.799558149870636,
+     "rpm_cmd": 300.0000000000629,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.770216373598902,
+     "rpm_cmd": 5.161559415660189,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 8.930199326762462,
+     "rpm_cmd": 40.38970287704066,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.81822018130682,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.751921349734743,
+     "rpm_cmd": 0.015523940045117389,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.6304365773410905,
+     "rpm_cmd": 11.011477754287228,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.5101015941183502,
+     "rpm_cmd": 11.811303211139787,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.007318672216723,
+     "rpm_cmd": 0.00013441468381518424,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 4,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.18016681482650448,
+  "pitch_err_deg": 0.02582809284766465,
+  "max_load_pct": 9.43361412460645,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.050681663000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.544338271652437,
+     "rpm_cmd": 300.00000000004127,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 6.473798654844066,
+     "rpm_cmd": 2.1921962856224857,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.316299685147801,
+     "rpm_cmd": 11.361371985796,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.240471830625484,
+     "rpm_cmd": 0.7401261949616288,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.682761624157457,
+     "rpm_cmd": 173.5941338222693,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.5228577247779977,
+     "rpm_cmd": 10.452354067127878,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4487204264705251,
+     "rpm_cmd": 11.620607454204475,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.43361412460645,
+     "rpm_cmd": 0.00926068833343951,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 5,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.10450169726645925,
+  "pitch_err_deg": 0.019467443096742677,
+  "max_load_pct": 10.30262936176072,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5689902890000007,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.8098351908138035,
+     "rpm_cmd": 288.61972820826674,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 18.44749506767994,
+     "rpm_cmd": 11.965426759065819,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 10.032551407722822,
+     "rpm_cmd": 40.10610781878452,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.898348573823611,
+     "rpm_cmd": 3.6198266534910575,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.929640424193879,
+     "rpm_cmd": 179.81994638665574,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.8822742889163693,
+     "rpm_cmd": 13.091150117648036,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.3900669866697997,
+     "rpm_cmd": 16.699909281806107,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 10.30262936176072,
+     "rpm_cmd": 0.06709146631985839,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 6,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.1221847976532434,
+  "pitch_err_deg": 0.004348741354327728,
+  "max_load_pct": 9.42563726427645,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.6066934880000003,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.4986933101799,
+     "rpm_cmd": 53.52575068474916,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 19.249737771936672,
+     "rpm_cmd": 21.58884694816193,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 11.883166941711156,
+     "rpm_cmd": 42.97183463481336,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.802311571332634,
+     "rpm_cmd": 2.660752126393683,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.676379400603078,
+     "rpm_cmd": 173.91106807272524,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.978059506275541,
+     "rpm_cmd": 10.566267505278567,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4539106067301784,
+     "rpm_cmd": 10.231972896971667,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 9.42563726427645,
+     "rpm_cmd": 0.012334386223316533,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 7,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.32326072028792413,
+  "pitch_err_deg": 0.009633338762029075,
+  "max_load_pct": 14.525011124444434,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 6.119100996000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.8948669161572225,
+     "rpm_cmd": 300.00000000009567,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 4.577004545415153,
+     "rpm_cmd": 1.8651774538662944,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.955139769570841,
+     "rpm_cmd": 7.273432247623364,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.220909511074284,
+     "rpm_cmd": 0.6070627451650079,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.260786745139907,
+     "rpm_cmd": 177.6718440952233,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.6377114440306766,
+     "rpm_cmd": 12.32513616508855,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 2.1666943229489077,
+     "rpm_cmd": 15.073336594841594,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.525011124444434,
+     "rpm_cmd": 0.04720285544883233,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 8,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.24895730666734112,
+  "pitch_err_deg": 0.020599392022624997,
+  "max_load_pct": 13.254580692033471,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 4.598006103,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.843497214610444,
+     "rpm_cmd": 300.00000000004195,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 5.872264522226029,
+     "rpm_cmd": 1.2523650259011905,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 4.065188560655748,
+     "rpm_cmd": 11.779367875683352,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.339683084765758,
+     "rpm_cmd": 0.0,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.157926662976903,
+     "rpm_cmd": 0.05541713111170739,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 3.4380572483272336,
+     "rpm_cmd": 11.881622754566886,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.956004426991688,
+     "rpm_cmd": 13.34876781663549,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 13.254580692033471,
+     "rpm_cmd": 0.0004841776709880983,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 9,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.23369564404216792,
+  "pitch_err_deg": 0.02005182125346382,
+  "max_load_pct": 12.080049358403313,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 2.5273844720000005,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.660898830429107,
+     "rpm_cmd": 191.13931670848405,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 11.685636122287303,
+     "rpm_cmd": 5.24425667630066,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 9.453702688630552,
+     "rpm_cmd": 42.97183463481438,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 11.92763679220438,
+     "rpm_cmd": 2.8723392134594277,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 4.500795855247136,
+     "rpm_cmd": 173.6863527203563,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.49955760588445,
+     "rpm_cmd": 10.43779737486426,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4765743187582516,
+     "rpm_cmd": 11.847602336142987,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.080049358403313,
+     "rpm_cmd": 0.010104004441878919,
+     "ok": true
+    }
+   }
+  }
+ },
+ {
+  "i": 10,
+  "method": "M3d-cal",
+  "tcp_err_mm": 0.4516168150213654,
+  "pitch_err_deg": 0.005442001257315847,
+  "max_load_pct": 14.26962795094861,
+  "motors_ok": true,
+  "R4": true,
+  "duration": 5.655295034000001,
+  "loads": {
+   "move": {
+    "lift_joint": {
+     "pct": 4.874574837873175,
+     "rpm_cmd": 300.00000000008134,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 9.563907587354684,
+     "rpm_cmd": 6.130796254528212,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 5.637601524081422,
+     "rpm_cmd": 10.408105256154391,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 12.194070846665074,
+     "rpm_cmd": 0.6401348362479874,
+     "ok": true
+    }
+   },
+   "approach": {
+    "lift_joint": {
+     "pct": 5.234596854453739,
+     "rpm_cmd": 173.82772828661817,
+     "ok": true
+    },
+    "shoulder_joint": {
+     "pct": 2.997978269998717,
+     "rpm_cmd": 10.55132897794564,
+     "ok": true
+    },
+    "elbow_joint": {
+     "pct": 1.4690609537484054,
+     "rpm_cmd": 10.147354755000611,
+     "ok": true
+    },
+    "wrist_pitch_joint": {
+     "pct": 14.26962795094861,
+     "rpm_cmd": 0.011515165793661832,
+     "ok": true
+    }
+   }
+  }
+ }
+]

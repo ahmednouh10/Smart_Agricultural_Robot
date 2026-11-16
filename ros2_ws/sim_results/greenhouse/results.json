@@ -1,0 +1,39 @@
+{
+ "rest": {
+  "z_mm": -1.24,
+  "y_mm": -0.0
+ },
+ "reach_left": {
+  "tcp_world": [
+   2.954,
+   0.554,
+   0.857
+  ],
+  "lateral_from_aisle_centre": 0.554,
+  "plant_line": 0.5,
+  "margin_line_mm": 54,
+  "tcp_height": 0.857,
+  "plant_top": 0.81,
+  "margin_top_mm": 47
+ },
+ "reach_right": {
+  "tcp_world": [
+   2.858,
+   -0.558,
+   0.857
+  ],
+  "lateral_from_aisle_centre": 0.558,
+  "plant_line": 0.5,
+  "margin_line_mm": 58,
+  "tcp_height": 0.857,
+  "plant_top": 0.81,
+  "margin_top_mm": 47
+ },
+ "aisle_drive": {
+  "x_end": 10.87,
+  "lateral_drift_mm": 7.2,
+  "yaw_deg": 0.12,
+  "clearance_mm": 105,
+  "cruise_speed": 0.2
+ }
+}

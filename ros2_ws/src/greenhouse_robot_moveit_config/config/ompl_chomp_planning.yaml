@@ -1,0 +1,60 @@
+# OMPL (RRTConnect) + CHOMP post-processing via chomp/OptimizerAdapter (Stage B). Generated from
+# ompl_planning.yaml + chomp_planning.yaml; edit those and regenerate.
+planning_plugin: ompl_interface/OMPLPlanner
+request_adapters: default_planner_request_adapters/AddTimeOptimalParameterization
+  default_planner_request_adapters/ResolveConstraintFrames default_planner_request_adapters/FixWorkspaceBounds
+  default_planner_request_adapters/FixStartStateBounds default_planner_request_adapters/FixStartStateCollision
+  default_planner_request_adapters/FixStartStatePathConstraints chomp/OptimizerAdapter
+start_state_max_bounds_error: 0.1
+planner_configs:
+  RRTConnectkConfigDefault:
+    type: geometric::RRTConnect
+    range: 0.0
+  RRTstarkConfigDefault:
+    type: geometric::RRTstar
+    range: 0.0
+    goal_bias: 0.05
+    delay_collision_checking: 1
+  PRMkConfigDefault:
+    type: geometric::PRM
+    max_nearest_neighbors: 10
+arm:
+  default_planner_config: RRTConnectkConfigDefault
+  planner_configs:
+  - RRTConnectkConfigDefault
+  - RRTstarkConfigDefault
+  - PRMkConfigDefault
+  projection_evaluator: joints(shoulder_joint,elbow_joint)
+  longest_valid_segment_fraction: 0.005
+end_effector:
+  default_planner_config: RRTConnectkConfigDefault
+  planner_configs:
+  - RRTConnectkConfigDefault
+planning_time_limit: 5.0
+max_iterations: 200
+max_iterations_after_collision_free: 5
+smoothness_cost_weight: 0.1
+obstacle_cost_weight: 1.0
+learning_rate: 0.01
+animate_path: false
+add_randomness: false
+smoothness_cost_velocity: 0.0
+smoothness_cost_acceleration: 1.0
+smoothness_cost_jerk: 0.0
+hmc_discretization: 0.01
+hmc_stochasticity: 0.01
+hmc_annealing_factor: 0.99
+use_hamiltonian_monte_carlo: false
+ridge_factor: 0.0
+use_pseudo_inverse: false
+pseudo_inverse_ridge_factor: 1e-4
+animate_endeffector: false
+animate_endeffector_segment: wrist_link
+joint_update_limit: 0.1
+collision_clearance: 0.05
+collision_threshold: 0.02
+random_jump_amount: 1.0
+use_stochastic_descent: true
+enable_failure_recovery: true
+max_recovery_attempts: 5
+trajectory_initialization_method: fillTrajectory

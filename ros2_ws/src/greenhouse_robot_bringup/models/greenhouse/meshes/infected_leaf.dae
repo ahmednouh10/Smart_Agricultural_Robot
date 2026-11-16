@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.0.1</authoring_tool>
+    </contributor>
+    <created>2026-11-10T22:17:23</created>
+    <modified>2026-11-10T22:17:23</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="leaf_infected-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.62 0.5 0.12 1</color>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.45</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="leaf_stalk-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.3 0.45 0.18 1</color>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.45</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="leaf_infected-material" name="leaf_infected">
+      <instance_effect url="#leaf_infected-effect"/>
+    </material>
+    <material id="leaf_stalk-material" name="leaf_stalk">
+      <instance_effect url="#leaf_stalk-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="infected_leaf-mesh" name="infected_leaf">
+      <mesh>
+        <source id="infected_leaf-mesh-positions">
+          <float_array id="infected_leaf-mesh-positions-array" count="207">0 -0.002999961 0 5.21755e-4 0.00149995 -0.002545118 -5.21755e-4 0.00149995 0.002545118 0.08749997 -0.002199947 0.01793748 0.0874238 0.001099944 0.01603376 0.08757615 0.001099944 0.01984119 0.175 -0.00149995 -0.006999969 0.1746439 7.5e-4 -0.008249282 0.175356 7.5e-4 -0.005750656 0.08749997 0 0.01793748 0.1180428 0.008179843 0.02042537 0.08231103 0.03119051 0.02042537 0.1298125 0.03587579 0.004057765 0.1026563 0.05336385 0.004057765 0.1297565 0.06561738 -0.01349937 0.08749997 0 0.01793748 0.1180428 0.008179843 0.02042537 0.08231103 0.03119051 0.02042537 0.1298125 0.03587579 0.004057765 0.1026563 0.05336385 0.004057765 0.1297565 0.06561738 -0.01349937 0.08749997 0 0.01793748 0.08579391 -0.034837 0.01978874 0.1207216 -0.01062321 0.01978874 0.1099451 -0.06072288 0.001541852 0.1364901 -0.04232043 0.001541852 0.1400259 -0.07576715 -0.0191977 0.08749997 0 0.01793748 0.08579391 -0.034837 0.01978874 0.1207216 -0.01062321 0.01978874 0.1099451 -0.06072288 0.001541852 0.1364901 -0.04232043 0.001541852 0.1400259 -0.07576715 -0.0191977 0.175 0 -0.006999969 0.2064301 0.01350826 -0.005021452 0.1690244 0.03368407 -0.005021452 0.2180626 0.04581791 -0.02289271 0.1896342 0.0611515 -0.02289271 0.2174241 0.07865399 -0.04299628 0.175 0 -0.006999969 0.2064301 0.01350826 -0.005021452 0.1690244 0.03368407 -0.005021452 0.2180626 0.04581791 -0.02289271 0.1896342 0.0611515 -0.02289271 0.2174241 0.07865399 -0.04299628 0.175 0 -0.006999969 0.1668273 -0.03071874 -0.004546046 0.2046771 -0.01138871 -0.004546046 0.1849887 -0.05506718 -0.02101397 0.2137545 -0.04037642 -0.02101397 0.2108407 -0.07017916 -0.03874093 0.175 0 -0.006999969 0.1668273 -0.03071874 -0.004546046 0.2046771 -0.01138871 -0.004546046 0.1849887 -0.05506718 -0.02101397 0.2137545 -0.04037642 -0.02101397 0.2108407 -0.07017916 -0.03874093 0.175 0 -0.006999969 0.20389 -0.02499997 -0.02091449 0.20389 0.02499997 -0.02091449 0.2277099 -0.01899999 -0.05580198 0.2277099 0.01899999 -0.05580198 0.2437887 0 -0.09055936 0.175 0 -0.006999969 0.20389 -0.02499997 -0.02091449 0.20389 0.02499997 -0.02091449 0.2277099 -0.01899999 -0.05580198 0.2277099 0.01899999 -0.05580198 0.2437887 0 -0.09055936</float_array>
+          <technique_common>
+            <accessor source="#infected_leaf-mesh-positions-array" count="69" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="infected_leaf-mesh-normals">
+          <float_array id="infected_leaf-mesh-normals-array" count="147">0.009338796 -0.9999549 0.001709043 -0.02169901 0.5664641 -0.8238008 0.01290941 -0.9914647 0.1297354 -0.1650792 0.4999986 0.8501472 0.1832695 0.4998177 -0.8465191 0.04123175 0.4506503 0.891748 0.006866693 -0.9999743 -0.002105772 0.244765 0.4999676 0.8307361 -0.2304179 0.4998391 -0.8349064 -0.05720847 -0.08883547 0.9944021 0.2616096 0.4062368 0.8755182 0.3113773 0.4835177 0.8180801 0.05720847 0.08883547 -0.9944021 -0.2616097 -0.4062368 -0.8755182 -0.3113773 -0.4835177 -0.8180801 -0.03805011 0.05488634 0.9977674 0.2631837 -0.3796352 0.8869113 0.3276575 -0.4726368 0.8180801 0.03805011 -0.05488634 -0.9977674 -0.2631836 0.3796352 -0.8869112 -0.3276575 0.4726368 -0.8180801 -0.03493916 -0.06477689 0.997288 0.2210827 0.4098854 0.8849388 0.2730161 0.5061696 0.8180799 0.03493916 0.06477689 -0.997288 -0.2210826 -0.4098858 -0.8849385 -0.2730161 -0.5061696 -0.8180799 -0.0469594 0.09195047 0.9946558 0.2191715 -0.4291561 0.8762357 0.2615708 -0.5121779 0.8180798 0.0469594 -0.09195047 -0.9946558 -0.2191715 0.4291561 -0.8762357 -0.2615708 0.5121779 -0.8180798 0.4339288 0 0.9009472 0.8258649 0 0.5638682 0.9075914 0 0.4198548 -0.4339288 0 -0.9009472 -0.8258648 0 -0.5638682 -0.9075914 0 -0.4198548 0.2616097 0.4062368 0.8755182 -0.2616096 -0.4062368 -0.8755182 0.2631837 -0.3796352 0.8869113 -0.2631837 0.3796352 -0.8869113 0.2210826 0.4098858 0.8849385 -0.2210827 -0.4098854 -0.8849388 0.2191714 -0.4291564 0.8762355 -0.2191714 0.4291564 -0.8762355 0.8258648 0 0.5638683 -0.8258649 0 -0.5638683</float_array>
+          <technique_common>
+            <accessor source="#infected_leaf-mesh-normals-array" count="49" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="infected_leaf-mesh-vertices">
+          <input semantic="POSITION" source="#infected_leaf-mesh-positions"/>
+        </vertices>
+        <triangles material="leaf_infected-material" count="40">
+          <input semantic="VERTEX" source="#infected_leaf-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#infected_leaf-mesh-normals" offset="1"/>
+          <p>9 9 10 9 11 9 10 10 13 10 11 10 12 11 14 11 13 11 15 12 17 12 16 12 16 13 19 13 18 13 18 14 19 14 20 14 21 15 22 15 23 15 24 16 23 16 22 16 24 17 26 17 25 17 27 18 29 18 28 18 29 19 30 19 28 19 30 20 31 20 32 20 33 21 34 21 35 21 34 22 37 22 35 22 36 23 38 23 37 23 39 24 41 24 40 24 40 25 43 25 42 25 42 26 43 26 44 26 45 27 46 27 47 27 48 28 47 28 46 28 48 29 50 29 49 29 51 30 53 30 52 30 53 31 54 31 52 31 54 32 55 32 56 32 57 33 58 33 59 33 60 34 59 34 58 34 60 35 62 35 61 35 63 36 65 36 64 36 65 37 66 37 64 37 66 38 67 38 68 38 10 39 12 39 13 39 16 40 17 40 19 40 24 41 25 41 23 41 29 42 31 42 30 42 34 43 36 43 37 43 40 44 41 44 43 44 48 45 49 45 47 45 53 46 55 46 54 46 60 47 61 47 59 47 65 48 67 48 66 48</p>
+        </triangles>
+        <triangles material="leaf_stalk-material" count="12">
+          <input semantic="VERTEX" source="#infected_leaf-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#infected_leaf-mesh-normals" offset="1"/>
+          <p>0 0 4 1 3 2 2 3 4 1 1 4 2 3 3 2 5 5 4 1 6 6 3 2 4 1 8 7 7 8 3 2 8 7 5 5 0 0 1 4 4 1 2 3 5 5 4 1 2 3 0 0 3 2 4 1 7 8 6 6 4 1 5 5 8 7 3 2 6 6 8 7</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="infected_leaf" name="infected_leaf" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <instance_geometry url="#infected_leaf-mesh" name="infected_leaf">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="leaf_infected-material" target="#leaf_infected-material"/>
+              <instance_material symbol="leaf_stalk-material" target="#leaf_stalk-material"/>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

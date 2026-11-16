@@ -1,0 +1,117 @@
+# Motor data per actuated joint: the single source of the URDF joint limits.
+# tools/generate_body.py reads this file and writes, for each joint:
+#   effort   = torque x ratio x efficiency / shared_by         (revolute joints, N m)
+#   effort   = 2 pi x efficiency x torque / lead               (lift, N)
+#   velocity = max_speed / ratio                               (rad/s)  or  max_speed / (2 pi) x lead (lift, m/s)
+# torque     = peak usable motor torque [N m] (stepper: pull-out torque at working speed; DC/servo: stall)
+# rated      = continuous torque [N m] (for reports only)
+# max_speed  = motor shaft speed [rad/s]
+# ratio      = motor turns per joint turn (belt x gearbox x final drive)
+# shared_by  = number of joints that share the motor (open differential: 2)
+# joint_velocity = OPERATING joint speed limit [rad/s] (arm joints): the motion envelope the motors were sized for
+#              (tools/arm_model.py, 50 %-of-holding-torque rule, all joints moving together). The URDF velocity limit is
+#              min(max_speed / ratio, joint_velocity); joint_limits.yaml (MoveIt) uses the same value plus the acceleration.
+# PLACEHOLDER = not from a datasheet yet: replace with the real values, then re-run tools/generate_body.py.
+
+# Rear drive (student, 2026-11-11): ONE DC motor -> ONE open differential, final drive 2:1 (wheels turn at half the
+# motor speed with twice its torque). Chosen with sim.launch.py drive:=<name> (default_drive below);
+# tools/generate_body.py writes default_drive into the URDF. See VALIDATION_PLAN.md and VALIDATION.md.
+default_drive: sg775
+drive_options:
+  sg775:                # SELECTED by the student 2026-11-11 (the cheaper of the two motors that fit; see VALIDATION.md)
+    motor: SG775125000-60K 12 V DC geared motor (775 motor + spur gearbox), RAM Electronics, 1,950 EGP
+    # source: ram-e-shop.com product page, read 2026-11-11: no-load 83 r/min, 500 mA; load torque 28.5 kg cm (2.79 N m)
+    #   at 63 r/min, 4 A; stall current 14 A; output power 20 W; weight 800-1000 g. Stall torque NOT stated.
+    torque: 10.8        # ESTIMATE of stall torque: k_t = 2.79 N m / (4 - 0.5) A = 0.797 N m/A; (14 - 0.5) A x k_t = 10.8 N m
+                        #   (the straight line through no-load and rated speed gives 11.6 N m; the lower value is used)
+    rated: 2.79         # load (rated) torque, page value
+    max_speed: 8.69     # no-load speed 83 r/min, page value
+    ratio: 2.0          # final drive 2:1 (student)
+    efficiency: 0.85    # drivetrain efficiency (math model)
+    shared_by: 2        # open differential: equal torque split
+    no_load_current: 0.5
+    rated_current: 4.0
+    stall_current: 14.0
+    price_egp: 1950
+  ideal:                # TEST SOURCE ONLY (T1-T4 in VALIDATION.md): torque and speed far above any need, so the motor
+    motor: ideal torque source (no torque-speed limit in practice)    #   limit never acts. Not a real motor.
+    torque: 1000.0
+    rated: 1000.0
+    max_speed: 1000.0
+    ratio: 2.0
+    efficiency: 0.85
+    shared_by: 2
+  twin_36gp555:         # SUPERSEDED 2026-11-11 (was approved 2026-11-09). Kept only to reproduce the earlier study.
+    motor: 2 x 36GP-555 12 V 118 rpm on the differential input + 5:1 to the wheels
+    torque: 7.26
+    rated: 2.16
+    max_speed: 12.36
+    ratio: 5.0
+    efficiency: 0.85
+    shared_by: 2
+  32gp31zy_30rpm:       # SUPERSEDED (rejected 2026-11-09). Kept only to reproduce the earlier study.
+    motor: 32GP-31ZY 12 V 30 rpm (262:1), final drive 1:1
+    torque: 12.16
+    rated: 3.34
+    max_speed: 3.14
+    ratio: 1.0
+    efficiency: 0.85
+    shared_by: 2
+# DC motor: torque limit is linear in speed, |T| <= torque * (1 - |w| / max_speed) (applied in the base controller)
+
+steering:               # front_left_steering_joint, front_right_steering_joint
+  motor: NEMA 17 17HS8401 (1.7 A) + 2:1 belt + M8x1.25 screw + bell-crank   # motor = student choice; linkage = OUR proposal
+  torque: 0.52          # holding torque
+  rated: 0.52
+  max_speed: 83.8       # PLACEHOLDER ~800 rpm at 12 V (pull-out falls linearly to 0 there)
+  ratio: 176.0          # PROPOSAL (MASS_AND_DRIVETRAIN.md 6.0): 2 (belt) x 88 (screw + linkage), not in the student's CAD
+  efficiency: 0.30      # M8 screw, self-locking
+  shared_by: 2          # one motor steers both kingpins
+  step_deg: 1.8         # full step: missed steps when the kingpin lags the command by > 1.8 deg / ratio
+
+# ARM (final selection 2026-11-14, design/CAD unchanged; docs/Arm_Model_and_Motor_Sizing.pdf, tools/arm_model.py).
+# Steppers: 'torque' = holding torque; the sizing rule uses <= 50 % of it at <= 300 rpm (max_speed below), because the
+# pull-out curves of these store motors are not published. 'rated' = the 50 % usable torque (reports only).
+lift_joint:
+  motor: 17HS8401S NEMA 17 (Ampere Electronics, 500 EGP) + T8 lead screw 8 mm lead (not self-locking, drops with power off)
+  torque: 0.52          # holding torque (store data)
+  rated: 0.26           # 50 % rule
+  max_speed: 31.4       # 300 rpm -> 0.04 m/s (sizing limit)
+  lead: 0.008           # m per turn
+  efficiency: 0.64      # T8 screw (math model eta_l = 0.639; arm model 0.66)
+
+shoulder_joint:
+  motor: 17HS8401S NEMA 17 (Ampere Electronics, 500 EGP) + 20:60 belt (CAD)
+  torque: 0.52
+  rated: 0.26
+  max_speed: 31.4
+  joint_velocity: 1.5   # operating limit: 300 rpm cap would allow 10.47 rad/s, but the torque rule fails above ~2-3 rad/s       # 300 rpm
+  ratio: 3.0
+  efficiency: 0.95
+
+elbow_joint:
+  motor: 17HS8401S NEMA 17 (Ampere Electronics, 500 EGP) + 20:60 belt (CAD)
+  torque: 0.52
+  rated: 0.26
+  max_speed: 31.4
+  joint_velocity: 1.5   # operating limit: 300 rpm cap would allow 10.47 rad/s, but the torque rule fails above ~2-3 rad/s
+  ratio: 3.0
+  efficiency: 0.95
+
+wrist_pitch_joint:
+  motor: MG995 servo (Makers, 180 EGP), 6 V, direct
+  torque: 1.18          # stall torque 12 kg cm at 6 V (store data)
+  rated: 0.59           # 50 % of stall (continuous holding rule)
+  max_speed: 6.545      # 0.16 s / 60 deg at 6 V
+  joint_velocity: 2.0   # operating limit (arm sizing: 37 % of stall at 2.0 rad/s, 3.0 rad/s2)
+  ratio: 1.0
+  efficiency: 1.0
+
+right_blade_joint:      # shear; left blade mimics it. ONE servo drives BOTH blades through a 1:1 gear (CAD)
+  motor: FT5835M servo (RAM, 2,100 EGP, to be ordered), 7.4 V, direct
+  torque: 3.48          # stall torque 35.5 kg cm at 7.4 V (store data)
+  rated: 1.74           # 50 % of stall
+  max_speed: 5.454      # 0.192 s / 60 deg at 7.4 V
+  ratio: 1.0
+  efficiency: 0.9       # blade gear coupling (arm model ETA_SHEAR)
+  shared_by: 2          # per blade: 3.48 x 0.9 / 2 = 1.57 N m -> 56 N at the 28 mm cut point (stall)

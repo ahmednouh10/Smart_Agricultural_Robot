@@ -1,0 +1,101 @@
+# Controllers for sim_mode:=gazebo_effort (physical actuators: every actuated joint is torque/force driven).
+# Base chain:  /cmd_vel -> ackermann_steering_controller (kinematics + odometry)
+#                        -> differential_effort_controller (one speed PID + equal torque split, steering PIDs)
+#                        -> wheel / kingpin effort
+# PID gains are a first tuning (see SIMULATION.md); effort limits come from motors.yaml via the URDF.
+controller_manager:
+  ros__parameters:
+    update_rate: 1000  # Hz = physics rate; stiff joint loops on light links need it
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    differential_effort_controller:
+      type: greenhouse_robot_controllers/DifferentialEffortController
+    ackermann_steering_controller:
+      type: ackermann_steering_controller/AckermannSteeringController
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+    blade_controller:
+      type: effort_controllers/GripperActionController
+
+
+differential_effort_controller:
+  ros__parameters:
+    rear_wheels: [rear_right_wheel_joint, rear_left_wheel_joint]
+    steering_joints: [front_right_steering_joint, front_left_steering_joint]
+    speed_pid: {p: 20.0, i: 40.0, d: 0.0, i_clamp: 0.3}     # error = mean wheel speed [rad/s]; output = axle torque [N m] (I term <= 12 N m)
+    steering_pid: {p: 60.0, i: 10.0, d: 2.0, i_clamp: 0.3}  # error = kingpin angle [rad]; output = kingpin torque [N m]
+    # motor models (motors.yaml): the controller never asks for more than the motor curve allows
+    # Defaults only: sim.launch.py overwrites drive_motor / steer_motor from motors.yaml and the final_drive arg.
+    drive_motor: {stall_torque: 10.8, no_load_speed: 8.69, ratio: 2.0, efficiency: 0.85}   # SG775125000-60K + 2:1 differential
+    steer_motor: {holding_torque: 0.52, max_speed: 83.8, ratio: 176.0, efficiency: 0.30}   # 17HS8401 + proposed linkage
+    max_wheel_accel: 3.88      # rad/s2 = a / r = 0.4 / 0.103 (math model start-up acceleration)
+
+
+ackermann_steering_controller:
+  ros__parameters:
+    # Chained: the "joints" are the reference interfaces of differential_effort_controller,
+    # while odometry reads the real joint states. Lists are [right, left].
+    front_steering: true
+    rear_wheels_names: [differential_effort_controller/rear_right_wheel_joint, differential_effort_controller/rear_left_wheel_joint]
+    front_wheels_names: [differential_effort_controller/front_right_steering_joint, differential_effort_controller/front_left_steering_joint]
+    rear_wheels_state_names: [rear_right_wheel_joint, rear_left_wheel_joint]
+    front_wheels_state_names: [front_right_steering_joint, front_left_steering_joint]
+    wheelbase: 0.39
+    front_wheel_track: 0.28
+    rear_wheel_track: 0.28     # kingpin track: exact steering angles (see URDF_ANALYSIS.md 3.3)
+    front_wheels_radius: 0.103
+    rear_wheels_radius: 0.103
+    use_stamped_vel: false
+    reference_timeout: 0.5
+    open_loop: false
+    position_feedback: false
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    enable_odom_tf: true
+
+
+arm_controller:
+  ros__parameters:
+    joints: [lift_joint, shoulder_joint, elbow_joint, wrist_pitch_joint]
+    command_interfaces: [effort]
+    state_interfaces: [position, velocity]
+    state_publish_rate: 50.0
+    allow_nonzero_velocity_at_trajectory_end: false
+    gains:  # effort = p*e + i*integral(e) + d*de/dt ; i_clamp limits the integral contribution
+      lift_joint:        {p: 3000.0, i: 1000.0, d: 150.0, i_clamp: 30.0}   # [N], gravity load ~11.6 N
+      shoulder_joint:    {p: 15.0,   i: 5.0,    d: 0.8,   i_clamp: 0.5}    # [N m]
+      elbow_joint:       {p: 10.0,   i: 5.0,    d: 0.4,   i_clamp: 0.5}
+      wrist_pitch_joint: {p: 8.0,    i: 20.0,   d: 0.15,  i_clamp: 0.6}    # gravity load ~0.2 N m
+    # Tolerances derived from the cut requirement (COMPARISON_PLAN.md R3/R4: approach within 1 mm of the line, final TCP
+    # <= 2 mm, pitch <= 1 deg; student decisions 2026-11-16). Per joint, a joint error alone may move the TCP at most
+    # 2 mm at the goal: joint tolerance = TCP budget / lever arm, levers from the IK model at full stretch (worst case):
+    #   shoulder 0.559 m (a + b), elbow 0.361 m (b), wrist pitch 0.157 m (pitch axis to TCP), lift 1:1;
+    #   pitch goal = min(1 deg, 2 mm / 0.157 m) = 0.0128 rad.
+    # GOAL tolerance (every motion): the 2 mm budget below. Before 2026-11-16: 0.03 rad (~15 mm at the TCP).
+    # PATH tolerance: 0.0 here = not checked for TRANSIT moves (the requirements bind only the cut). The CUT APPROACH sends
+    #   its own path tolerance with each goal (FollowJointTrajectory.path_tolerance, 5 mm at the TCP per joint), from
+    #   config/cut_tolerances.yaml. Check of 2026-11-16: a 5 mm path tolerance on every motion aborted 8 of 14 replayed
+    #   trajectories (mostly transit moves) with the tuned gains.
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 2.0
+      lift_joint: {trajectory: 0.0, goal: 0.002}
+      shoulder_joint: {trajectory: 0.0, goal: 0.00358}
+      elbow_joint: {trajectory: 0.0, goal: 0.00554}
+      wrist_pitch_joint: {trajectory: 0.0, goal: 0.01276}
+
+
+blade_controller:
+  ros__parameters:
+    joint: right_blade_joint
+    gains:
+      # The integral term models a position servo that is blocked: its torque builds up to the stall torque (about 1 s).
+      # With p alone, a stalk between the jaws is squeezed with only ~2 N. FT5835M (motors.yaml): 3.48 N m x 0.9 / 2 blades
+      # = 1.57 N m per blade = 56 N at the 28 mm cut point at stall.
+      right_blade_joint: {p: 1.0, i: 10.0, d: 0.01, i_clamp: 1.566}
+    goal_tolerance: 0.02
+    max_effort: 1.566          # per-blade share of the FT5835M stall torque (motors.yaml)
+    allow_stalling: true
+    stall_velocity_threshold: 0.001
+    stall_timeout: 0.5

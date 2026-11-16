@@ -1,0 +1,122 @@
+{
+"docs/model_src/build/ackermann.png": [
+332,
+594
+],
+"docs/model_src/build/eq01.png": [
+682,
+73
+],
+"docs/model_src/build/eq02.png": [
+1162,
+95
+],
+"docs/model_src/build/eq03.png": [
+782,
+73
+],
+"docs/model_src/build/eq04.png": [
+1012,
+96
+],
+"docs/model_src/build/eq05.png": [
+1330,
+74
+],
+"docs/model_src/build/eq06.png": [
+1074,
+89
+],
+"docs/model_src/build/eq07.png": [
+912,
+99
+],
+"docs/model_src/build/eq08.png": [
+884,
+111
+],
+"docs/model_src/build/eq09.png": [
+1354,
+93
+],
+"docs/model_src/build/eq10.png": [
+767,
+159
+],
+"docs/model_src/build/eq11.png": [
+497,
+115
+],
+"docs/model_src/build/eq12.png": [
+1496,
+93
+],
+"docs/model_src/build/eq13.png": [
+1369,
+105
+],
+"docs/model_src/build/eq14.png": [
+1257,
+96
+],
+"docs/model_src/build/eq15.png": [
+885,
+99
+],
+"docs/model_src/build/eq16.png": [
+1130,
+92
+],
+"docs/model_src/build/fbd.png": [
+686,
+502
+],
+"docs/model_src/build/torque.png": [
+1306,
+606
+],
+"ros2_ws/sim_results/motor_comparison/E1_full.png": [
+1170,
+900
+],
+"ros2_ws/sim_results/motor_comparison/E1_empty.png": [
+1170,
+900
+],
+"ros2_ws/sim_results/motor_comparison/E2_mu0.5.png": [
+1170,
+900
+],
+"ros2_ws/sim_results/motor_comparison/dominance.png": [
+1530,
+612
+],
+"ros2_ws/sim_results/validation/V2_climb.png": [
+960,
+800
+],
+"ros2_ws/sim_results/validation/V6_tipping.png": [
+880,
+320
+],
+"ros2_ws/sim_results/base_motors/drive_motor.png": [
+1040,
+400
+],
+"docs/pptx_assets/gazebo_cover.png": [
+1280,
+720
+],
+"docs/pptx_assets/gazebo_frame.png": [
+1280,
+720
+],
+"docs/pptx_assets/plots_cover.png": [
+1280,
+720
+],
+"ros2_ws/sim_results/hillstart/hillstart_mu0.4_vs_mu0.15.png": [
+1430,
+1430
+]
+}

@@ -1,0 +1,5 @@
+# M2b.2: exact closed-form 4-DOF IK plugin (port of tools/arm_ik.py). Goal = TCP position + tool pitch (orientation's blade
+# direction); requested heading/roll are ignored (heading follows from the position on this arm).
+arm:
+  kinematics_solver: greenhouse_arm/AnalyticArmIK
+  kinematics_solver_timeout: 0.005

@@ -1,0 +1,6 @@
+# M2b.1 IKFast: NOT USABLE. The generated solver is degenerate and the package is no longer built (COLCON_IGNORE).
+# M2b.1: IKFast plugin (OpenRAVE 0.9, IK type TranslationZAxisAngle4D, generated from the arm chain of the CAD-only URDF;
+# angle extraction patched, see src/greenhouse_arm_ikfast_plugin). Goal = TCP position + angle of the blade direction.
+arm:
+  kinematics_solver: greenhouse_robot_arm/IKFastKinematicsPlugin
+  kinematics_solver_timeout: 0.005

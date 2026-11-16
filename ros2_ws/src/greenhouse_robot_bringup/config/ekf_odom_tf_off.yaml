@@ -1,0 +1,5 @@
+# Loaded by the ackermann spawner when use_ekf:=true: robot_localization publishes odom->base_footprint,
+# so the controller must not (two publishers of one TF fight).
+ackermann_steering_controller:
+  ros__parameters:
+    enable_odom_tf: false

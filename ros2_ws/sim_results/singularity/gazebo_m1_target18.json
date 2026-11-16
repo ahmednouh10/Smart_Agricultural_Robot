@@ -1,0 +1,8 @@
+{
+ "target": 18,
+ "line_dev_max_mm": 4.229857603327235,
+ "elbow_track_err_max_deg": 5.565125113342496,
+ "elbow_load_max_pct": 4.154420468553943,
+ "end_err_mm": 0.8287653731198492,
+ "samples": 1813
+}

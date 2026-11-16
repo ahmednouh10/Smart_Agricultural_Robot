@@ -1,0 +1,12 @@
+# pick_ik, with orientation (rotation_scale 0.5): goals must use a REACHABLE orientation (yaw = q1+q2+0.0743, roll 0) (Stage B, B1).
+arm:
+  kinematics_solver: pick_ik/PickIkPlugin
+  kinematics_solver_timeout: 0.05
+  mode: global
+  position_scale: 1.0
+  rotation_scale: 0.5
+  position_threshold: 0.0005
+  orientation_threshold: 0.0175
+  cost_threshold: 0.0001
+  minimal_displacement_weight: 0.0
+  gd_step_size: 0.0001

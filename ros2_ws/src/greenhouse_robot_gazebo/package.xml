@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_robot_gazebo</name>
+  <version>0.1.0</version>
+  <description>Gazebo Classic plugins for the greenhouse robot simulation (leaf cutting).</description>
+  <maintainer email="todo@example.com">TODO</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>gazebo_dev</depend>
+  <depend>gazebo_ros</depend>
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

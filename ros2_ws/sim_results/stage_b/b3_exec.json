@@ -1,0 +1,966 @@
+[
+ {
+  "i": 0,
+  "label": "hybrid",
+  "skipped": true
+ },
+ {
+  "i": 0,
+  "label": "CHOMP (extra)",
+  "skipped": true
+ },
+ {
+  "i": 1,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.7416263412128385,
+    "rpm_cmd": 4.720840641415808,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.6250956115724471,
+    "rpm_cmd": 0.1842162979746245,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.4099892876489888,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.758314275737433,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.44006786720321,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.314151489335512,
+    "rpm_cmd": 9.863169971433784,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.039268030614479,
+    "rpm_cmd": 11.129539201813424,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.257517657146478,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.1927175645625898,
+  "pitch_err_deg": 0.023486213233281563,
+  "duration": 38.564306708000004,
+  "ok": true
+ },
+ {
+  "i": 1,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.643502349060642,
+    "rpm_cmd": 177.03152405309334,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 12.406984183825942,
+    "rpm_cmd": 6.908111174048501,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 9.616424979365885,
+    "rpm_cmd": 42.97183463481207,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.542415514411609,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.439971926618515,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.445456559441515,
+    "rpm_cmd": 9.863169971433784,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.527454087540631,
+    "rpm_cmd": 11.129539201813424,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.447591063370536,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.19558452802357476,
+  "pitch_err_deg": 0.0234910875720751,
+  "duration": 2.521668684,
+  "ok": true
+ },
+ {
+  "i": 2,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.441527731991522,
+    "rpm_cmd": 20.24588958051125,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.47969531817639166,
+    "rpm_cmd": 0.05529868906160751,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.3516809202873121,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.964549167183836,
+    "rpm_cmd": 0.06937698517631984,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.478761732764465,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.262300179110545,
+    "rpm_cmd": 9.548758643067979,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.362976654298334,
+    "rpm_cmd": 9.870194818117161,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.305594729265806,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.21014419912931706,
+  "pitch_err_deg": 0.02623307068733275,
+  "duration": 42.467670565,
+  "ok": true
+ },
+ {
+  "i": 2,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.7957167757731725,
+    "rpm_cmd": 300.00000000009703,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 7.568680926681557,
+    "rpm_cmd": 0.8194061640273088,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 5.475779496246723,
+    "rpm_cmd": 16.97997392070711,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.087888903442531,
+    "rpm_cmd": 1.0280158582380432,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.513104642006887,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.267026935439549,
+    "rpm_cmd": 9.548758643067979,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.363805605171326,
+    "rpm_cmd": 9.870194818117161,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.305756146543734,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.18016385262408033,
+  "pitch_err_deg": 0.026217431984709872,
+  "duration": 3.9613210690000003,
+  "ok": true
+ },
+ {
+  "i": 3,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.7227426427876775,
+    "rpm_cmd": 8.511443575733374,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.5750568530622036,
+    "rpm_cmd": 0.14644107243059068,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.3870470247066436,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.70932926083697,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.439878449852255,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.449925387995372,
+    "rpm_cmd": 9.922130834528442,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.4853527096233456,
+    "rpm_cmd": 10.569975275421934,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.445487271186341,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.18645257421894013,
+  "pitch_err_deg": 0.023003507737449566,
+  "duration": 41.203282624,
+  "ok": true
+ },
+ {
+  "i": 3,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.829649903347685,
+    "rpm_cmd": 300.0000000000629,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 11.770460866023681,
+    "rpm_cmd": 5.161559415660189,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 8.940037816735696,
+    "rpm_cmd": 40.38970287704066,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.555020833906353,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.49280098559046,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.455046158913068,
+    "rpm_cmd": 9.922130834528442,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.486132096483216,
+    "rpm_cmd": 10.569975275421934,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.446027832892266,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.13831742505410033,
+  "pitch_err_deg": 0.02301403158652706,
+  "duration": 2.615211112,
+  "ok": true
+ },
+ {
+  "i": 4,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.443626124872665,
+    "rpm_cmd": 30.258200990894068,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.6343696567753159,
+    "rpm_cmd": 0.22110638607282396,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.4284539448327154,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.136386180368081,
+    "rpm_cmd": 0.07464962388590464,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.699334668996644,
+    "rpm_cmd": 154.43311730041765,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.21539361469843,
+    "rpm_cmd": 9.425726161910065,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.386081388934459,
+    "rpm_cmd": 10.414547356941837,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.614531734045878,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.17148720690042205,
+  "pitch_err_deg": 0.021065408069683916,
+  "duration": 39.551065651,
+  "ok": true
+ },
+ {
+  "i": 4,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.837605944935054,
+    "rpm_cmd": 300.00000000004127,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 6.470723129690335,
+    "rpm_cmd": 2.1921962856224857,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 4.313498127804966,
+    "rpm_cmd": 11.361371985796,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.777410673184395,
+    "rpm_cmd": 0.7401261949616288,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.72761061691491,
+    "rpm_cmd": 154.43311730041765,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.215611383447681,
+    "rpm_cmd": 9.425726161910065,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.391011850226982,
+    "rpm_cmd": 10.414547356941837,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.615309848609382,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.151048020492211,
+  "pitch_err_deg": 0.021052997648767564,
+  "duration": 5.0452783310000004,
+  "ok": true
+ },
+ {
+  "i": 5,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.763880027164153,
+    "rpm_cmd": 8.246470779595802,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.763127140436237,
+    "rpm_cmd": 0.34187733023860034,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.489604171461622,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.795309911402313,
+    "rpm_cmd": 0.10342603712687579,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.6874931284010986,
+    "rpm_cmd": 154.43311730041765,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.637218839659867,
+    "rpm_cmd": 12.372033441545021,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.41505347108949,
+    "rpm_cmd": 15.840690586899091,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.51761227263504,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.22092454504385392,
+  "pitch_err_deg": 0.01420922193797133,
+  "duration": 28.873511324000003,
+  "ok": true
+ },
+ {
+  "i": 5,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.804964443460805,
+    "rpm_cmd": 288.61972820826674,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 18.45862205130831,
+    "rpm_cmd": 11.965426759065819,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 10.03771381633586,
+    "rpm_cmd": 40.10610781878452,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.533116624418696,
+    "rpm_cmd": 3.6198266534910575,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.725847139560626,
+    "rpm_cmd": 154.43311730041765,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.658732291708534,
+    "rpm_cmd": 12.372033441545021,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.4186299418923722,
+    "rpm_cmd": 15.840690586899091,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.516524421834884,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.21584209956967143,
+  "pitch_err_deg": 0.014264260659918562,
+  "duration": 2.2635869570000002,
+  "ok": true
+ },
+ {
+  "i": 6,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.445201041418654,
+    "rpm_cmd": 1.4273533515931924,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.9695405625205847,
+    "rpm_cmd": 0.5757025852842921,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.5812178262006052,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.135577218290933,
+    "rpm_cmd": 0.07095339003716197,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.6994561939468005,
+    "rpm_cmd": 154.43311730042595,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.742251042046671,
+    "rpm_cmd": 9.544843273381932,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.389653652308568,
+    "rpm_cmd": 9.201458234329621,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.555647597294914,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.0895024425976417,
+  "pitch_err_deg": 0.0022666463084785697,
+  "duration": 41.550242907,
+  "ok": true
+ },
+ {
+  "i": 6,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.498707577399815,
+    "rpm_cmd": 53.52575068474916,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 19.247571363468595,
+    "rpm_cmd": 21.58884694816193,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 11.883613003512139,
+    "rpm_cmd": 42.97183463481336,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.801207408059199,
+    "rpm_cmd": 2.660752126393683,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.7264029262494525,
+    "rpm_cmd": 154.43311730042595,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.769413068198487,
+    "rpm_cmd": 9.544843273381932,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.4060245860617724,
+    "rpm_cmd": 9.201458234329621,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 9.5552406928856,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.1051399991206423,
+  "pitch_err_deg": 0.0022198593258630087,
+  "duration": 2.601290156,
+  "ok": true
+ },
+ {
+  "i": 7,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.490653598393066,
+    "rpm_cmd": 47.264436565140144,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.6935489028902428,
+    "rpm_cmd": 0.29385520483652705,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.4560450382201134,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.936755287690604,
+    "rpm_cmd": 0.09564159536633418,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.482387982182677,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.395270942698542,
+    "rpm_cmd": 11.452815635779826,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.2019135054195837,
+    "rpm_cmd": 14.031405058955995,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.299801477498718,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.234184126415706,
+  "pitch_err_deg": 0.014808640376861672,
+  "duration": 31.127975892000002,
+  "ok": true
+ },
+ {
+  "i": 7,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.882768223285363,
+    "rpm_cmd": 300.00000000009567,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.564999935606694,
+    "rpm_cmd": 1.8651774538662944,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.9489679032032305,
+    "rpm_cmd": 7.273432247623364,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.19698799524408,
+    "rpm_cmd": 0.6070627451650079,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.890223363528478,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.407772320952368,
+    "rpm_cmd": 11.452815635779826,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.208437026780545,
+    "rpm_cmd": 14.031405058955995,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 13.080856952016592,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.2663627124414235,
+  "pitch_err_deg": 0.014724710974379438,
+  "duration": 5.893697664,
+  "ok": true
+ },
+ {
+  "i": 8,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.46977958508384,
+    "rpm_cmd": 29.1844758315264,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.5647969605561732,
+    "rpm_cmd": 0.12183205610219074,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.39079223596541235,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.18565500738393,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.439564089615633,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.232317754907618,
+    "rpm_cmd": 10.832244631735811,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.0155524072166444,
+    "rpm_cmd": 12.151497952662789,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.397923286041594,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.22229739141394453,
+  "pitch_err_deg": 0.02064973774561013,
+  "duration": 35.281781935,
+  "ok": true
+ },
+ {
+  "i": 8,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.84365787856378,
+    "rpm_cmd": 300.00000000004195,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.857615462609506,
+    "rpm_cmd": 1.2523650259011905,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 4.057210947453968,
+    "rpm_cmd": 11.779367875683352,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.339954080115833,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.793243697561893,
+    "rpm_cmd": 0.0001707764762937103,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 5.2422302345944285,
+    "rpm_cmd": 10.832244631735811,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 3.020214655584682,
+    "rpm_cmd": 12.151497952662789,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.93761568590624,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.17931372630218198,
+  "pitch_err_deg": 0.0207132445294457,
+  "duration": 4.492602771,
+  "ok": true
+ },
+ {
+  "i": 9,
+  "label": "hybrid",
+  "planner": "Pilz PTP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.448206272579049,
+    "rpm_cmd": 5.097048445559401,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 0.6065700472128037,
+    "rpm_cmd": 0.13984684470134237,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 0.4171903093256904,
+    "rpm_cmd": 1.1459155902616462,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.951091934727295,
+    "rpm_cmd": 0.07659571235891321,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.4790151143941,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.234595475038031,
+    "rpm_cmd": 9.415767655020547,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.423235293156982,
+    "rpm_cmd": 10.62450234446475,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.30863856281845,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.21050557516839533,
+  "pitch_err_deg": 0.025404055029733683,
+  "duration": 38.576024077,
+  "ok": true
+ },
+ {
+  "i": 9,
+  "label": "CHOMP (extra)",
+  "planner": "CHOMP",
+  "approach": {
+   "lift_joint": {
+    "pct": 4.659924924972344,
+    "rpm_cmd": 191.13931670848405,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 11.650002298062104,
+    "rpm_cmd": 5.24425667630066,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 9.459533260885658,
+    "rpm_cmd": 42.97183463481438,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 11.929158102095029,
+    "rpm_cmd": 2.8723392134594277,
+    "ok": true
+   }
+  },
+  "lin": {
+   "lift_joint": {
+    "pct": 4.513572356728706,
+    "rpm_cmd": 154.43279100241236,
+    "ok": true
+   },
+   "shoulder_joint": {
+    "pct": 4.240919262682366,
+    "rpm_cmd": 9.415767655020547,
+    "ok": true
+   },
+   "elbow_joint": {
+    "pct": 2.4222849819231076,
+    "rpm_cmd": 10.62450234446475,
+    "ok": true
+   },
+   "wrist_pitch_joint": {
+    "pct": 12.308170203823696,
+    "rpm_cmd": 0.0,
+    "ok": true
+   }
+  },
+  "tcp_err_mm": 0.21432221158825862,
+  "pitch_err_deg": 0.02536850977496607,
+  "duration": 2.5219811400000003,
+  "ok": true
+ }
+]

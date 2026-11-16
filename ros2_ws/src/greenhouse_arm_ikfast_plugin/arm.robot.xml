@@ -1,0 +1,60 @@
+<Robot name="greenhouse_arm">
+  <KinBody>
+    <Body name="base_link" type="dynamic"/>
+    <Body name="lift_link" type="dynamic">
+      <offsetfrom>base_link</offsetfrom>
+      <Translation>0.033736 -0.001863 0.30013</Translation>
+      <RotationMat>1 0 0 0 1 0 -0 0 1</RotationMat>
+    </Body>
+    <Joint name="lift_joint" type="slider">
+      <Body>base_link</Body>
+      <Body>lift_link</Body>
+      <offsetfrom>lift_link</offsetfrom>
+      <axis>0 0 1</axis>
+      <limits>0.0 0.42</limits>
+    </Joint>
+    <Body name="arm_link1" type="dynamic">
+      <offsetfrom>lift_link</offsetfrom>
+      <Translation>0.11071 0.000176 0.011537</Translation>
+      <RotationMat>1 0 0 0 1 0 -0 0 1</RotationMat>
+    </Body>
+    <Joint name="shoulder_joint" type="hinge">
+      <Body>lift_link</Body>
+      <Body>arm_link1</Body>
+      <offsetfrom>arm_link1</offsetfrom>
+      <axis>0 0 1</axis>
+      <limitsrad>-1.57 1.57</limitsrad>
+    </Joint>
+    <Body name="arm_link2" type="dynamic">
+      <offsetfrom>arm_link1</offsetfrom>
+      <Translation>0.197503 0 -0.0316</Translation>
+      <RotationMat>1 0 0 0 1 0 -0 0 1</RotationMat>
+    </Body>
+    <Joint name="elbow_joint" type="hinge">
+      <Body>arm_link1</Body>
+      <Body>arm_link2</Body>
+      <offsetfrom>arm_link2</offsetfrom>
+      <axis>0 0 1</axis>
+      <limitsrad>-2.5 2.5</limitsrad>
+    </Joint>
+    <Body name="wrist_link" type="dynamic">
+      <offsetfrom>arm_link2</offsetfrom>
+      <Translation>0.208807 0 -0.065687</Translation>
+      <RotationMat>0.99724132151 -0.0742276678346 0 0.0742276678346 0.99724132151 0 -0 0 1</RotationMat>
+    </Body>
+    <Joint name="wrist_pitch_joint" type="hinge">
+      <Body>arm_link2</Body>
+      <Body>wrist_link</Body>
+      <offsetfrom>wrist_link</offsetfrom>
+      <axis>0 1 0</axis>
+      <limitsrad>-1.57 1.57</limitsrad>
+    </Joint>
+  </KinBody>
+  <Manipulator name="arm">
+    <base>base_link</base>
+    <effector>wrist_link</effector>
+    <Translation>0.145275 -0.058872 0.00071</Translation>
+    <RotationMat>6.12323399574e-17 0 1 0 1 0 -1 0 6.12323399574e-17</RotationMat>
+    <direction>0 0 1</direction>
+  </Manipulator>
+</Robot>

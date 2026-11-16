@@ -1,0 +1,17 @@
+# Per-goal tolerances for the straight CUT APPROACH (sent with each FollowJointTrajectory goal as path_tolerance /
+# goal_tolerance; transit moves use the controller defaults in controllers_effort.yaml). Student decision 2026-11-16.
+# Derivation: a joint error alone may move the TCP at most 5 mm during the approach and 2 mm at its end;
+#   joint tolerance = TCP budget / lever arm, levers from the IK model at full stretch (worst case):
+#   shoulder 0.559 m, elbow 0.361 m, wrist pitch 0.157 m, lift 1:1. Pitch goal = min(1 deg, 2 mm / 0.157 m).
+# Units: rad (revolute), m (lift).
+approach:
+  path:
+    lift_joint: 0.005
+    shoulder_joint: 0.00895
+    elbow_joint: 0.01384
+    wrist_pitch_joint: 0.0319
+  goal:
+    lift_joint: 0.002
+    shoulder_joint: 0.00358
+    elbow_joint: 0.00554
+    wrist_pitch_joint: 0.01276

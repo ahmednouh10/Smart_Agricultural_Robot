@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control interfaces for the greenhouse robot.
+
+  sim_mode:
+    mock           -> mock_components/GenericSystem (no physics; commands are mirrored to states)
+    gazebo         -> gazebo_ros2_control, KINEMATIC actuators: position/velocity commands set the joints
+                      directly, so gravity and loads never resist them and no torque is computed.
+    gazebo_effort  -> gazebo_ros2_control, PHYSICAL actuators: every actuated joint takes an EFFORT command
+                      (torque/force, clamped by the URDF <limit effort> from motors.yaml) and the controllers close
+                      the loop with PID gains. Use this mode to see real joint torques.
+    real           -> ${hardware_plugin} (PLACEHOLDER: write your own hardware_interface::SystemInterface)
+
+  Every joint exports position, velocity and effort state interfaces.
+  Shear: right_blade_joint is driven; left_blade_joint mimics it (multiplier 1).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- one joint: cmd = position | velocity | effort | none (state only) -->
+  <xacro:macro name="gh_joint" params="name cmd">
+    <joint name="${name}">
+      <xacro:if value="${cmd != 'none'}">
+        <command_interface name="${cmd}"/>
+      </xacro:if>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="greenhouse_robot_ros2_control" params="sim_mode hardware_plugin lift_upper:=0.42">
+    <!-- command interface per joint group -->
+    <xacro:property name="effort_mode" value="${sim_mode == 'gazebo_effort'}"/>
+    <xacro:property name="arm_cmd" value="${'effort' if effort_mode else 'position'}"/>
+    <xacro:property name="wheel_cmd" value="${'effort' if effort_mode else 'velocity'}"/>
+
+    <ros2_control name="GreenhouseRobotSystem" type="system">
+      <hardware>
+        <xacro:if value="${sim_mode == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+        </xacro:if>
+        <xacro:if value="${sim_mode in ['gazebo', 'gazebo_effort']}">
+          <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+        </xacro:if>
+        <xacro:if value="${sim_mode == 'real'}">
+          <plugin>${hardware_plugin}</plugin>
+        </xacro:if>
+      </hardware>
+
+      <!-- base: rear wheels driven (one motor + differential), kingpins steered, front wheels passive -->
+      <xacro:gh_joint name="rear_right_wheel_joint" cmd="${wheel_cmd}"/>
+      <xacro:gh_joint name="rear_left_wheel_joint" cmd="${wheel_cmd}"/>
+      <xacro:gh_joint name="front_right_steering_joint" cmd="${arm_cmd}"/>
+      <xacro:gh_joint name="front_left_steering_joint" cmd="${arm_cmd}"/>
+      <xacro:gh_joint name="front_right_wheel_joint" cmd="none"/>
+      <xacro:gh_joint name="front_left_wheel_joint" cmd="none"/>
+
+      <!-- arm -->
+      <xacro:gh_joint name="lift_joint" cmd="${arm_cmd}"/>
+      <xacro:gh_joint name="shoulder_joint" cmd="${arm_cmd}"/>
+      <xacro:gh_joint name="elbow_joint" cmd="${arm_cmd}"/>
+      <xacro:gh_joint name="wrist_pitch_joint" cmd="${arm_cmd}"/>
+
+      <!-- shear -->
+      <xacro:gh_joint name="right_blade_joint" cmd="${arm_cmd}"/>
+      <joint name="left_blade_joint">
+        <param name="mimic">right_blade_joint</param>
+        <param name="multiplier">1.0</param>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+        <state_interface name="effort"/>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+</robot>

@@ -1,0 +1,16 @@
+<robot name="t">
+  <link name="w">
+    <inertial><mass value="1"/><inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+    <collision><geometry><sphere radius="0.1"/></geometry></collision>
+  </link>
+  <gazebo reference="w">
+    <mu1>0.5</mu1><mu2>0.5</mu2>
+    <collision>
+      <surface>
+        <friction>
+          <torsional><coefficient>0.5</coefficient><use_patch_radius>true</use_patch_radius><patch_radius>0.02</patch_radius></torsional>
+        </friction>
+      </surface>
+    </collision>
+  </gazebo>
+</robot>

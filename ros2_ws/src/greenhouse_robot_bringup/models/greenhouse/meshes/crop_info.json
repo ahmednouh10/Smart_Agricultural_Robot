@@ -1,0 +1,776 @@
+{
+ "plants": 235,
+ "tallest": 0.8099946975708008,
+ "infected_leaves": [
+  {
+   "petiole_base": [
+    2.3791,
+    2.7018,
+    0.6819
+   ],
+   "az": 0.659,
+   "length": 0.1203,
+   "name": "infected_leaf_0",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0421
+  },
+  {
+   "petiole_base": [
+    2.8315,
+    2.6881,
+    0.4156
+   ],
+   "az": 3.7877,
+   "length": 0.2832,
+   "name": "infected_leaf_1",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0057,
+   "stalk_to": 0.0991
+  },
+  {
+   "petiole_base": [
+    2.839,
+    2.6887,
+    0.5281
+   ],
+   "az": 2.3807,
+   "length": 0.2325,
+   "name": "infected_leaf_2",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0814
+  },
+  {
+   "petiole_base": [
+    4.6457,
+    2.6874,
+    0.5242
+   ],
+   "az": 0.4028,
+   "length": 0.2325,
+   "name": "infected_leaf_3",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0814
+  },
+  {
+   "petiole_base": [
+    4.6449,
+    2.6986,
+    0.6364
+   ],
+   "az": 5.1198,
+   "length": 0.2326,
+   "name": "infected_leaf_4",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0814
+  },
+  {
+   "petiole_base": [
+    5.9911,
+    2.6959,
+    0.4843
+   ],
+   "az": 3.5757,
+   "length": 0.2621,
+   "name": "infected_leaf_5",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0052,
+   "stalk_to": 0.0917
+  },
+  {
+   "petiole_base": [
+    5.9782,
+    2.7121,
+    0.5927
+   ],
+   "az": 2.2865,
+   "length": 0.2411,
+   "name": "infected_leaf_6",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0048,
+   "stalk_to": 0.0844
+  },
+  {
+   "petiole_base": [
+    8.2344,
+    2.6902,
+    0.3101
+   ],
+   "az": 4.1798,
+   "length": 0.21,
+   "name": "infected_leaf_7",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0042,
+   "stalk_to": 0.0735
+  },
+  {
+   "petiole_base": [
+    9.604,
+    2.7044,
+    0.4247
+   ],
+   "az": 1.3011,
+   "length": 0.285,
+   "name": "infected_leaf_8",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0057,
+   "stalk_to": 0.0997
+  },
+  {
+   "petiole_base": [
+    10.9397,
+    2.7107,
+    0.367
+   ],
+   "az": 5.7513,
+   "length": 0.2637,
+   "name": "infected_leaf_9",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0053,
+   "stalk_to": 0.0923
+  },
+  {
+   "petiole_base": [
+    10.9201,
+    2.7057,
+    0.4315
+   ],
+   "az": 1.6242,
+   "length": 0.2763,
+   "name": "infected_leaf_10",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0055,
+   "stalk_to": 0.0967
+  },
+  {
+   "petiole_base": [
+    3.9559,
+    2.1085,
+    0.6748
+   ],
+   "az": 3.1735,
+   "length": 0.126,
+   "name": "infected_leaf_11",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0025,
+   "stalk_to": 0.0441
+  },
+  {
+   "petiole_base": [
+    10.2519,
+    2.0892,
+    0.308
+   ],
+   "az": 5.3751,
+   "length": 0.2338,
+   "name": "infected_leaf_12",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0818
+  },
+  {
+   "petiole_base": [
+    3.292,
+    1.0882,
+    0.5349
+   ],
+   "az": 3.6301,
+   "length": 0.2648,
+   "name": "infected_leaf_13",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0053,
+   "stalk_to": 0.0927
+  },
+  {
+   "petiole_base": [
+    4.6542,
+    1.1029,
+    0.5153
+   ],
+   "az": 0.0541,
+   "length": 0.2283,
+   "name": "infected_leaf_14",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0046,
+   "stalk_to": 0.0799
+  },
+  {
+   "petiole_base": [
+    6.4548,
+    1.096,
+    0.3038
+   ],
+   "az": 0.7819,
+   "length": 0.262,
+   "name": "infected_leaf_15",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0052,
+   "stalk_to": 0.0917
+  },
+  {
+   "petiole_base": [
+    6.4603,
+    1.0982,
+    0.5286
+   ],
+   "az": 4.1972,
+   "length": 0.2335,
+   "name": "infected_leaf_16",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0817
+  },
+  {
+   "petiole_base": [
+    6.8867,
+    1.0936,
+    0.6653
+   ],
+   "az": 2.0354,
+   "length": 0.2186,
+   "name": "infected_leaf_17",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0044,
+   "stalk_to": 0.0765
+  },
+  {
+   "petiole_base": [
+    10.0657,
+    1.0971,
+    0.5289
+   ],
+   "az": 3.0949,
+   "length": 0.2684,
+   "name": "infected_leaf_18",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0054,
+   "stalk_to": 0.0939
+  },
+  {
+   "petiole_base": [
+    3.0621,
+    0.4894,
+    0.6837
+   ],
+   "az": 0.1119,
+   "length": 0.1085,
+   "name": "infected_leaf_19",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0022,
+   "stalk_to": 0.038
+  },
+  {
+   "petiole_base": [
+    5.3139,
+    0.5153,
+    0.3518
+   ],
+   "az": 1.1277,
+   "length": 0.2159,
+   "name": "infected_leaf_20",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0043,
+   "stalk_to": 0.0756
+  },
+  {
+   "petiole_base": [
+    5.7813,
+    0.4799,
+    0.6944
+   ],
+   "az": 2.077,
+   "length": 0.1188,
+   "name": "infected_leaf_21",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0416
+  },
+  {
+   "petiole_base": [
+    7.5655,
+    0.5014,
+    0.6743
+   ],
+   "az": 2.4837,
+   "length": 0.1209,
+   "name": "infected_leaf_22",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0423
+  },
+  {
+   "petiole_base": [
+    8.0099,
+    0.5049,
+    0.6366
+   ],
+   "az": 0.8087,
+   "length": 0.2288,
+   "name": "infected_leaf_23",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0046,
+   "stalk_to": 0.0801
+  },
+  {
+   "petiole_base": [
+    2.3787,
+    -0.5006,
+    0.576
+   ],
+   "az": 3.5114,
+   "length": 0.1039,
+   "name": "infected_leaf_24",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0021,
+   "stalk_to": 0.0364
+  },
+  {
+   "petiole_base": [
+    4.1901,
+    -0.5094,
+    0.536
+   ],
+   "az": 5.2851,
+   "length": 0.2493,
+   "name": "infected_leaf_25",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.005,
+   "stalk_to": 0.0873
+  },
+  {
+   "petiole_base": [
+    6.4751,
+    -0.4888,
+    0.3545
+   ],
+   "az": 3.5548,
+   "length": 0.2658,
+   "name": "infected_leaf_26",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0053,
+   "stalk_to": 0.093
+  },
+  {
+   "petiole_base": [
+    11.395,
+    -0.5066,
+    0.6187
+   ],
+   "az": 4.1764,
+   "length": 0.1217,
+   "name": "infected_leaf_27",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0426
+  },
+  {
+   "petiole_base": [
+    1.2586,
+    -1.1142,
+    0.4567
+   ],
+   "az": 1.1712,
+   "length": 0.2387,
+   "name": "infected_leaf_28",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0048,
+   "stalk_to": 0.0835
+  },
+  {
+   "petiole_base": [
+    1.725,
+    -1.0922,
+    0.3739
+   ],
+   "az": 0.6756,
+   "length": 0.2503,
+   "name": "infected_leaf_29",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.005,
+   "stalk_to": 0.0876
+  },
+  {
+   "petiole_base": [
+    5.7818,
+    -1.0901,
+    0.466
+   ],
+   "az": 1.1539,
+   "length": 0.2721,
+   "name": "infected_leaf_30",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0054,
+   "stalk_to": 0.0952
+  },
+  {
+   "petiole_base": [
+    6.2194,
+    -1.1038,
+    0.5887
+   ],
+   "az": 4.1728,
+   "length": 0.1263,
+   "name": "infected_leaf_31",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0025,
+   "stalk_to": 0.0442
+  },
+  {
+   "petiole_base": [
+    8.4749,
+    -1.0904,
+    0.5853
+   ],
+   "az": 2.2305,
+   "length": 0.1214,
+   "name": "infected_leaf_32",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0425
+  },
+  {
+   "petiole_base": [
+    10.7147,
+    -1.0957,
+    0.5137
+   ],
+   "az": 2.787,
+   "length": 0.2834,
+   "name": "infected_leaf_33",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0057,
+   "stalk_to": 0.0992
+  },
+  {
+   "petiole_base": [
+    2.8559,
+    -2.1117,
+    0.4208
+   ],
+   "az": 0.2408,
+   "length": 0.2903,
+   "name": "infected_leaf_34",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0058,
+   "stalk_to": 0.1016
+  },
+  {
+   "petiole_base": [
+    3.7515,
+    -2.0974,
+    0.6925
+   ],
+   "az": 4.2403,
+   "length": 0.099,
+   "name": "infected_leaf_35",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.002,
+   "stalk_to": 0.0347
+  },
+  {
+   "petiole_base": [
+    6.8884,
+    -2.1082,
+    0.4658
+   ],
+   "az": 5.9952,
+   "length": 0.2218,
+   "name": "infected_leaf_36",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0044,
+   "stalk_to": 0.0776
+  },
+  {
+   "petiole_base": [
+    7.3491,
+    -2.1104,
+    0.3427
+   ],
+   "az": 3.7867,
+   "length": 0.2528,
+   "name": "infected_leaf_37",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0051,
+   "stalk_to": 0.0885
+  },
+  {
+   "petiole_base": [
+    7.3425,
+    -2.0938,
+    0.403
+   ],
+   "az": 0.1764,
+   "length": 0.2255,
+   "name": "infected_leaf_38",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0045,
+   "stalk_to": 0.0789
+  },
+  {
+   "petiole_base": [
+    8.2644,
+    -2.1155,
+    0.3645
+   ],
+   "az": 4.5293,
+   "length": 0.2384,
+   "name": "infected_leaf_39",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0048,
+   "stalk_to": 0.0834
+  },
+  {
+   "petiole_base": [
+    10.0501,
+    -2.1033,
+    0.5997
+   ],
+   "az": 4.2434,
+   "length": 0.1091,
+   "name": "infected_leaf_40",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0022,
+   "stalk_to": 0.0382
+  },
+  {
+   "petiole_base": [
+    10.956,
+    -2.0814,
+    0.4651
+   ],
+   "az": 1.4628,
+   "length": 0.2212,
+   "name": "infected_leaf_41",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0044,
+   "stalk_to": 0.0774
+  },
+  {
+   "petiole_base": [
+    5.3411,
+    -2.7026,
+    0.5739
+   ],
+   "az": 0.8574,
+   "length": 0.2742,
+   "name": "infected_leaf_42",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0055,
+   "stalk_to": 0.096
+  },
+  {
+   "petiole_base": [
+    5.7468,
+    -2.6944,
+    0.4089
+   ],
+   "az": 2.4922,
+   "length": 0.247,
+   "name": "infected_leaf_43",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0049,
+   "stalk_to": 0.0864
+  },
+  {
+   "petiole_base": [
+    5.7589,
+    -2.6751,
+    0.6312
+   ],
+   "az": 5.7107,
+   "length": 0.1067,
+   "name": "infected_leaf_44",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0021,
+   "stalk_to": 0.0373
+  },
+  {
+   "petiole_base": [
+    6.2212,
+    -2.6927,
+    0.6366
+   ],
+   "az": 1.7547,
+   "length": 0.2295,
+   "name": "infected_leaf_45",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0046,
+   "stalk_to": 0.0803
+  },
+  {
+   "petiole_base": [
+    7.5954,
+    -2.6937,
+    0.5059
+   ],
+   "az": 4.3745,
+   "length": 0.2801,
+   "name": "infected_leaf_46",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0056,
+   "stalk_to": 0.098
+  },
+  {
+   "petiole_base": [
+    8.0143,
+    -2.6969,
+    0.621
+   ],
+   "az": 2.0479,
+   "length": 0.1084,
+   "name": "infected_leaf_47",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0022,
+   "stalk_to": 0.0379
+  },
+  {
+   "petiole_base": [
+    1.0726,
+    -3.7041,
+    0.5767
+   ],
+   "az": 0.1495,
+   "length": 0.262,
+   "name": "infected_leaf_48",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0052,
+   "stalk_to": 0.0917
+  },
+  {
+   "petiole_base": [
+    3.2907,
+    -3.7053,
+    0.6844
+   ],
+   "az": 1.9218,
+   "length": 0.124,
+   "name": "infected_leaf_49",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0025,
+   "stalk_to": 0.0434
+  },
+  {
+   "petiole_base": [
+    6.4369,
+    -3.7043,
+    0.4756
+   ],
+   "az": 0.579,
+   "length": 0.248,
+   "name": "infected_leaf_50",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.005,
+   "stalk_to": 0.0868
+  },
+  {
+   "petiole_base": [
+    8.7079,
+    -3.7054,
+    0.5822
+   ],
+   "az": 3.9295,
+   "length": 0.1042,
+   "name": "infected_leaf_51",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0021,
+   "stalk_to": 0.0365
+  },
+  {
+   "petiole_base": [
+    9.5926,
+    -3.7007,
+    0.5476
+   ],
+   "az": 0.8323,
+   "length": 0.233,
+   "name": "infected_leaf_52",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0047,
+   "stalk_to": 0.0815
+  },
+  {
+   "petiole_base": [
+    9.5946,
+    -3.7088,
+    0.6654
+   ],
+   "az": 5.2205,
+   "length": 0.1182,
+   "name": "infected_leaf_53",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0414
+  },
+  {
+   "petiole_base": [
+    10.9593,
+    -3.6986,
+    0.6165
+   ],
+   "az": 3.888,
+   "length": 0.2444,
+   "name": "infected_leaf_54",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0049,
+   "stalk_to": 0.0855
+  },
+  {
+   "petiole_base": [
+    5.7801,
+    -4.304,
+    0.3684
+   ],
+   "az": 2.2742,
+   "length": 0.2758,
+   "name": "infected_leaf_55",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0055,
+   "stalk_to": 0.0965
+  },
+  {
+   "petiole_base": [
+    5.7638,
+    -4.315,
+    0.5205
+   ],
+   "az": 2.5624,
+   "length": 0.2672,
+   "name": "infected_leaf_56",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0053,
+   "stalk_to": 0.0935
+  },
+  {
+   "petiole_base": [
+    6.6743,
+    -4.292,
+    0.3059
+   ],
+   "az": 4.1997,
+   "length": 0.2664,
+   "name": "infected_leaf_57",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0053,
+   "stalk_to": 0.0932
+  },
+  {
+   "petiole_base": [
+    11.1658,
+    -4.293,
+    0.5903
+   ],
+   "az": 5.1681,
+   "length": 0.1177,
+   "name": "infected_leaf_58",
+   "stalk_angle": 0.1887,
+   "stalk_from": 0.0024,
+   "stalk_to": 0.0412
+  }
+ ],
+ "crop_triangles": 126524,
+ "structure_triangles": 1400,
+ "cover_triangles": 192
+}

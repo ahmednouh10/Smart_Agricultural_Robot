@@ -1,0 +1,80 @@
+{
+ "M2b.2": {
+  "kinematics": "kinematics_analytic_plugin.yaml",
+  "V1": {
+   "poses": 20000,
+   "skipped_near_singular": 6,
+   "requests": 29790,
+   "failed": 0,
+   "pos_err_max_m": 2.8441001681421824e-16,
+   "pitch_err_max_deg": 2.244660021702952e-05,
+   "branch_returned": 29790,
+   "branch_rate": 1.0,
+   "joint_diff_max_rad": 0.0003051530106689404,
+   "call_time_median_ms": 0.5618410000352014,
+   "PASS": true
+  },
+  "V2": {
+   "n": 200,
+   "feasible": 147,
+   "success": 147,
+   "success_feasible": 147,
+   "false_rejections": 0,
+   "returned_colliding": 0,
+   "pos_err_max_mm": 2.305551267378102e-13,
+   "pitch_ok": 147,
+   "time_median_ms": 0.5820885003231524,
+   "fail_codes": [
+    "-31"
+   ],
+   "PASS": true
+  },
+  "V3": {
+   "n": 30,
+   "success": 26,
+   "dev_max_mm": 3.38255504585189e-13,
+   "pitch_drift_max_deg": 1.872524449712154e-05,
+   "yaw_change_max_deg": 3.3823842748691004,
+   "PASS": true
+  }
+ },
+ "M2b.1": {
+  "kinematics": "kinematics_ikfast.yaml",
+  "V1": {
+   "poses": 20000,
+   "skipped_near_singular": 6,
+   "requests": 29790,
+   "failed": 29790,
+   "pos_err_max_m": null,
+   "pitch_err_max_deg": null,
+   "branch_returned": 0,
+   "branch_rate": 0.0,
+   "joint_diff_max_rad": null,
+   "call_time_median_ms": 0.48423549969811575,
+   "PASS": false
+  },
+  "V2": {
+   "n": 200,
+   "feasible": 147,
+   "success": 0,
+   "success_feasible": 0,
+   "false_rejections": 147,
+   "returned_colliding": 0,
+   "pos_err_max_mm": NaN,
+   "pitch_ok": 0,
+   "time_median_ms": 0.5094725001981715,
+   "fail_codes": [
+    "-31"
+   ],
+   "PASS": false
+  },
+  "V3": {
+   "n": 30,
+   "success": 0,
+   "dev_max_mm": NaN,
+   "pitch_drift_max_deg": NaN,
+   "yaw_change_max_deg": NaN,
+   "PASS": false
+  }
+ }
+}

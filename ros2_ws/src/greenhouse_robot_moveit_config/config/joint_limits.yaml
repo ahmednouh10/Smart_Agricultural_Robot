@@ -1,0 +1,41 @@
+# MoveIt joint limits = the OPERATING envelope the selected motors were sized for (2026-11-14 motor selection,
+# tools/arm_model.py -> sim_results/arm_sizing/arm_results.json; rule: stepper torque <= 50 % of holding torque at
+# <= 300 rpm, servo <= 50 % of stall, all joints at their limits together, worst slope). Velocities equal the URDF
+# limits (motors.yaml joint_velocity); accelerations exist only here. Checked 2026-11-16 by re-running the sizing model:
+#   shoulder/elbow 1.5 rad/s, 2.0 rad/s2 -> motion torque 41 % / 22 % of holding (17HS8401S, 3:1 belt). The rule allows at
+#   most 3.04 rad/s2 at 1.5 rad/s and 2.32 rad/s2 at 2.0 rad/s; at >= 3 rad/s it fails even without acceleration, so
+#   the 300 rpm motor cap (10.47 rad/s) is NOT a usable joint speed. Raising these values changes the R6 gate and every
+#   comparison / DLS / singularity result (COMPARISON_PLAN.md).
+default_velocity_scaling_factor: 0.5
+default_acceleration_scaling_factor: 0.5
+joint_limits:
+  lift_joint:
+    has_velocity_limits: true
+    max_velocity: 0.04  # = 300 rpm x 8 mm lead (17HS8401S on T8; arm sizing 8 % of holding torque)
+    has_acceleration_limits: true
+    max_acceleration: 0.1   # arm sizing motion value
+  shoulder_joint:  # 17HS8401S + 20:60 belt
+    has_velocity_limits: true
+    max_velocity: 1.5
+    has_acceleration_limits: true
+    max_acceleration: 2.0
+  elbow_joint:  # 17HS8401S + 20:60 belt
+    has_velocity_limits: true
+    max_velocity: 1.5
+    has_acceleration_limits: true
+    max_acceleration: 2.0
+  wrist_pitch_joint:  # MG995 servo, direct: arm sizing 37 % of stall at these values (servo no-load 6.5 rad/s)
+    has_velocity_limits: true
+    max_velocity: 2.0
+    has_acceleration_limits: true
+    max_acceleration: 3.0
+  right_blade_joint:  # FT5835M servo (no-load 5.45 rad/s); 3.0 rad/s: design value, above the 1.16 rad/s average needed to close 10 deg in 0.15 s (arm_model SHEAR_CLOSE)
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: false
+    max_acceleration: 0.0
+  left_blade_joint:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: false
+    max_acceleration: 0.0
