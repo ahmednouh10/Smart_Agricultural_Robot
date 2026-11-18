@@ -1,180 +1,238 @@
-# Plan: re-simulating the mobile base in MuJoCo (rolling resistance from the contact model)
+# Plan: the mobile base in MuJoCo (two tracks)
 
-Status: PLAN ONLY, nothing executed (student request, 2026-11-18). Pass rules in §6 are fixed before any run; any later
-change is added as a dated, labelled amendment.
+Status: PLAN ONLY, nothing executed.
+- Revision 2, 2026-11-18, after the student's notes on MuJoCo's capabilities: Track B (motor in the loop, scripted
+  dynamics) added; open differential as a tendon.
+- Revision 1 of the same date is in git (commit 859de24).
 
-## 1. Purpose and scope
+Pass rules (§7) are fixed before any run; later changes are added as dated, labelled amendments.
 
-**Why MuJoCo for the base (student decision, 2026-11-18).** MuJoCo's contact model has a rolling-friction term. Gazebo
-Classic (ODE), used so far, has none, so rolling resistance was imposed as a fixed Coulomb friction torque
-C_rr · N_i · r on each wheel joint, with N_i the static load (`sim.launch.py`, `wheel_friction()`).
+## 1. Purpose
 
-That approximation has three consequences:
-- The torque does not follow load transfer (5° slope, acceleration, drawbar pull, unequal grip).
-- It does not change with the real normal force when a wheel is unloaded.
-- Several Gazebo comparisons are therefore *by construction*, not independent (VALIDATION.md §6.13: T3 flat cruise,
-  T5 wheel torque, T7 motor torque).
+**Why MuJoCo for the base (student decision, 2026-11-18).**
+- **Rolling resistance acts through the contact.** Rolling and torsional friction come from the contact model
+  (`condim="6"`). The rolling coefficient is a length; the resisting torque is that coefficient times the normal force.
+  - Gazebo Classic (ODE) has no such term. Rolling resistance was a fixed Coulomb friction torque C_rr · N_static · r on
+    each wheel joint (`sim.launch.py`, `wheel_friction()`).
+  - So the Gazebo torque did not follow load transfer, and T3 flat cruise, T5 wheel torque and T7 motor torque were
+    *by construction* (VALIDATION.md §6.13).
+- **The real actuator can be put in the loop.** A `general` actuator with a gear ratio, force limits and a
+  velocity-dependent bias reproduces a DC motor's linear torque–speed line. Together with a tendon model of the open
+  differential, the real drivetrain is simulated physically instead of being emulated in controller code.
+- **Practical advantages:**
+  - CPU physics, runs on this laptop;
+  - built-in sensors (actuator force, joint torque, force/torque at any site, contact forces);
+  - Python bindings for scripted scenarios;
+  - much faster than real time, so batch sweeps of hundreds of runs are practical.
 
-In MuJoCo, rolling resistance comes from the wheel–ground contact, proportional to the actual normal force at every
-step.
+**Two tracks:**
 
-**Goal.** Re-run the base validation (VALIDATION_PLAN.md T1–T8, T9, C1–C3) with:
-- the same robot model;
-- the same controllers (`ackermann_steering_controller` chained into `DifferentialEffortController`);
-- the same motor data and the same pass rules;
-- MuJoCo as the physics engine, through `mujoco_ros2_control`.
-
-Each result is compared:
-1. with the analytical model: the pass/fail check;
-2. with the Gazebo result: reported, not a gate.
+| | Track A: ROS 2 cross-engine re-run | Track B: motor-in-the-loop dynamic analysis |
+|---|---|---|
+| Question | Do the Gazebo validation results (T1–T9, C1–C3) hold in a second physics engine? | What torques, currents, speeds and margins does the real drivetrain see in demanding scenarios, and how sensitive are they to the motor and to C_rr? |
+| Runs through | `mujoco_ros2_control`, the **same** controllers as Gazebo (`ackermann` → `DifferentialEffortController`) | MuJoCo Python bindings, standalone (no ROS), batch |
+| Drivetrain | as in Gazebo: two wheel effort joints, equal split and motor line inside the controller (same code) | physical: one DC-motor actuator on a fixed tendon (open differential), motor line in the actuator |
+| Result type | pass/fail against the analytical model; MuJoCo vs Gazebo reported | cross-checked on overlap cases (pass/fail), then sweeps and scenarios reported |
 
 **Out of scope:**
-- the arm (it stays on the existing Gazebo baseline; perception and arm work go to Isaac Sim on a GPU machine);
-- Nav2 and row following;
-- T10 (ODE force-dependent slip calibrated to Brixius: there is no equivalent ODE slip parameter in MuJoCo; see §9);
+- the arm (stays on the Gazebo baseline; perception and arm work later in Isaac Sim on a GPU machine);
+- Nav2;
+- T10 (ODE force-dependent slip calibration, §11);
 - real hardware.
 
-## 2. Fixed inputs (unchanged from VALIDATION_PLAN.md §2)
+## 2. Fixed inputs (unchanged)
 
 - **Robot model:** the URDF generated from the CAD (`greenhouse_robot.urdf.xacro`): the same links, joints, masses,
-  inertias and limits. CAD-only rule: no joint, part or sensor is added.
-- **Motor data:** `motors.yaml`: SG775 drive (`drive:=sg775`), ideal source (`drive:=ideal`) for T1–T4, steering stepper.
-- **Tuned parameters:** μ (0.5 default), C_rr = 0.10, controller gains (`controllers_effort.yaml`, base part), the speed
-  ramp of 0.4 m/s². No retuning without the student's approval.
-- **Tank fill:** `tank_fill` 0 and 1, as before. The MJCF is regenerated per fill.
-- **Slope:** tilted gravity, as before.
+  inertias and limits. CAD-only rule: no part, joint or sensor added. A tendon is a model of the existing differential,
+  not a new part.
+- **Motor data:** `motors.yaml`: SG775 (selected), `ideal` source (T1–T4), the superseded candidates (for Track B sweeps
+  only), steering stepper.
+- **Tuned parameters:** μ = 0.5 default, C_rr = 0.10, controller gains (`controllers_effort.yaml` base part), speed ramp
+  0.4 m/s². No retuning without the student's approval.
+- **Tank fill:** 0 and 1. Slope by tilted gravity.
 
-## 3. Phase 0: feasibility checks (read-only plus installs; installs need the student's approval)
+## 3. Phase 0: feasibility checks (both tracks; installs need the student's approval)
 
-Each item must be answered before Phase 1. Its answer is written into §10 with the source.
-
-| # | Question | How it is checked | If no |
+| # | Question | Track | If no |
 |---|---|---|---|
-| F1 | Is `ros-humble-mujoco-ros2-control` installable? (Not found in the local apt index on 2026-11-18; the index may be stale.) | `apt update` + `apt-cache policy` (approval: system change); else a source build in the workspace | Source build; if that fails, stop and report |
-| F2 | Does its hardware interface expose **effort** command interfaces and run **chained** controllers (`ackermann` → `DifferentialEffortController`)? | Its docs and source; a minimal 1-joint effort test | Stop. Fallback (student decision): a standalone MuJoCo loop with the controller logic ported. The controllers would then no longer be identical, which lowers the value of the comparison |
-| F3 | Rolling friction semantics: confirm in the **official** MuJoCo XML reference that `condim="6"` plus the third `friction` coefficient bound a rolling torque = μ_roll · N, with μ_roll a length | Official docs (`geom/friction`, `condim`) + the M0 controls (§5) | Rework the mapping in §4.3 |
-| F4 | Friction combination: MuJoCo combines two geoms' friction by **maximum** by default (Gazebo/ODE took the minimum). Confirm, and choose explicit `<contact><pair>` or `priority` so that each tyre–ground pair has exactly the intended μ and μ_roll | Official docs + a static test with mismatched μ | Must be solved before T4/T8 |
-| F5 | Measurement: normal force per wheel, axle torque, ground-truth pose and speed. Available as `ros2_control` state or sensor interfaces, or MJCF sensors published by the plugin? | Plugin docs; a test publish | Read `mjData` contact forces via a small plugin-side or offline tool (to be designed) |
-| F6 | URDF → MJCF route: is there a supported converter in the package, or MuJoCo's own URDF compiler (meshes, inertias, mimic joints)? | Docs; convert once and run the mass/inertia check of §4.1 | Write the generator ourselves (§4) |
+| F1 | Install `ros-humble-mujoco-ros2-control` (official ros-controls package, young: 0.0.x–0.1.x). Not found in the local apt index on 2026-11-18, which may be stale: `apt update`, else a source build | A | Stop Track A; Track B is unaffected |
+| F2 | Does its hardware interface give **effort** command interfaces and run **chained** controllers? | A | Student decision: stop Track A, or port the controller (comparison loses identity) |
+| F3 | Official XML reference: `condim="6"` + the third `friction` value = rolling coefficient (length), torque = coefficient × normal force | A, B | Rework §4.3 |
+| F4 | Friction combination: MuJoCo uses the **maximum** of two geoms by default (ODE used the minimum). Use explicit `<contact><pair>` (or `priority`) so each tyre–ground pair has the intended μ and μ_roll | A, B | Required before T4, T8, B-scenarios |
+| F5 | Measurements via ROS: wheel normal force, axle torque, ground truth (plugin sensors or `ros2_control` sensor interfaces) | A | Read contact forces offline; Track B reads them directly |
+| F6 | URDF → MJCF: the package's converter or MuJoCo's URDF compiler; then the §4.1 identity check | A, B | Write the generator ourselves |
+| F7 | `general` actuator on a fixed tendon: bias with velocity term, `gear`, `forcerange`, `ctrlrange` behave as §4.2 (one-joint test against the analytical motor line) | B | Model the motor in Python (torque computed per step) |
+| F8 | The plugin's base *velocity* plugin is **not** used: it drives the base kinematically and would bypass the dynamics under study | A | n/a (rule) |
 
-## 4. Phase 1: the MuJoCo model (generated, never hand-edited)
+## 4. The MuJoCo model (one generator, used by both tracks)
 
-New package `greenhouse_robot_mujoco` (MJCF generator, launch, config) and `tools/mujoco_base/` (tests, analysis).
+**4.1 Generator.** A script writes the MJCF from the expanded URDF, per tank fill and per track variant. It is never
+hand-edited.
+- An identity check compares URDF and MJCF and **must** agree to 1e-6 on every mass, inertia element and COM.
+- Its result is logged with the MJCF hash and the git commit.
 
-**4.1 Generator.** A script writes the MJCF from the expanded URDF (the same xacro arguments, per tank fill):
-- bodies, joints, limits, masses, inertias and centres of mass are copied;
-- a check script compares URDF and MJCF and **must** agree to 1e-6 on every mass, inertia element and COM;
-- the result is recorded in the run log.
+**4.2 Drivetrain.**
+- **Track A:** `motor` (torque) actuators on the two rear wheels and the two kingpins, `ctrlrange` = the URDF effort
+  limits. The motor line and the equal split stay in `DifferentialEffortController`, exactly as in Gazebo.
+- **Track B, open differential:** one fixed tendon L = ½ q_rl + ½ q_rr. Its velocity is the carrier (mean wheel) speed,
+  and a force on it splits equally between the wheels, which is the open-differential law.
+- **Track B, DC motor:** a `general` actuator on that tendon. Control u ∈ [−1, 1] is the PWM duty (the real ESP32
+  command). The motor torque line is τ_m = T_stall · u − (T_stall / ω_0) · ω_m, with
+  ω_m = n · ω_carrier, n = 2 the final drive (actuator `gear`). Gain, bias and limits are generated from `motors.yaml`
+  (T_stall, ω_0, n, η).
+  - **Efficiency η:** applied as a torque scale on the driving output (gain and bias × η). This is an approximation in
+    the braking quadrant; the approximation is stated in the report.
+  - **Current:** I = I_0 + τ_m / k_t, with k_t from `motors.yaml` (rated torque/current), derived per step for
+    battery/driver figures.
+- **Track B, steering:** kingpins as position actuators with `forcerange` = the stepper pull-out torque at the joint
+  (`motors.yaml` steering).
+- **Arm (both tracks):** in the model (its mass and COM change the wheel loads), held by actuators at a scenario-defined
+  configuration (home, or extended for §6 B4).
 
-**4.2 Actuators.**
-- One `motor` (torque) actuator per driven joint: the two rear wheels and the two kingpins.
-- Arm joints get torque actuators so the arm holds its home pose under its own controller. The arm stays in the
-  model, because its mass and centre of mass matter for the wheel loads.
-- `ctrlrange` = the URDF effort limits, which come from `motors.yaml`.
-- The torque–speed limits are still applied in `DifferentialEffortController`, exactly as in Gazebo.
+**4.3 Wheel–ground contact (both tracks).**
 
-**4.3 Wheel–ground contact.**
-
-| Quantity | Gazebo (now) | MuJoCo (plan) |
+| Quantity | Gazebo (now) | MuJoCo |
 |---|---|---|
-| Sliding friction | μ on tyre and soil, minimum taken | μ per tyre–ground pair (explicit, F4) |
-| Torsional friction | patch radius 0.02 m | second friction coefficient = μ · 0.02 · 3π/16 (same ODE formula), `condim="6"` |
-| Rolling resistance | joint friction torque C_rr · N_static · r | contact rolling coefficient μ_roll = C_rr · r = 0.10 × 0.103 = 0.0103 m. Wheel-joint `frictionloss` = 0, so it is **not double counted** |
-| Contact stiffness, damping | kp = 5e5 N/m, kd = 3000 N·s/m | `solref` in direct mode (negative values = stiffness, damping), if F3/F6 confirm it; else the time-constant form matched to the same values |
+| Sliding friction | μ, minimum of tyre/soil | μ per explicit tyre–ground pair (F4) |
+| Torsional friction | patch radius 0.02 m | μ · 0.02 · 3π/16 (same formula), `condim="6"` |
+| Rolling resistance | joint friction torque C_rr · N_static · r | contact rolling coefficient μ_roll = C_rr · r (= 0.10 × 0.103 = 0.0103 m). Wheel-joint `frictionloss` = 0, so it is **not counted twice** |
+| Contact stiffness, damping | kp = 5e5 N/m, kd = 3000 N·s/m | `solref` direct mode (negative = stiffness, damping) if F3/F6 confirm it, else time-constant form matched to these values. MuJoCo contacts are soft (small penetration): C3 still checks the sensitivity |
 
 **4.4 Solver.**
-- Timestep 1 ms, the same as Gazebo; `controller_manager` at 1000 Hz.
-- Integrator, cone type (elliptic for anisotropic sliding) and iterations are recorded.
-- C1 checks the step size.
+- Timestep 1 ms (C1 halves it); integrator, cone type (elliptic) and iterations are logged.
+- Track A: `controller_manager` at 1000 Hz.
+- Track B: controller at 1000 Hz in the Python loop.
 
-**4.5 Slope.** `<option gravity>` tilted by 5°, as in Gazebo.
+## 5. Gate controls (both tracks; nothing else runs until these pass)
 
-## 5. Phase 2: integration, then the controls that must pass before any T-test
+- **M0a static loads:** at rest, flat. N_r and N_f match the analytical model within ±10 %.
+- **M0b rolling resistance, positive control:** steady 0.2 m/s on the flat, ideal source. Total resistance =
+  C_rr · M · g within ±10 %, empty and full.
+- **M0c rolling resistance, negative control:** M0b with μ_roll = 0. Resistance falls below 10 % of M0b's (no hidden
+  joint friction, no double counting).
+- **M0d load following:** 5° start. Per wheel, rolling torque / (N · r) = C_rr within ±10 %. This is impossible in
+  Gazebo by construction.
+- **M0e motor model (Track B):**
+  - a one-joint test against the analytical line: stall torque, no-load speed and the operating point at rated torque
+    within ±5 % of `motors.yaml`;
+  - the tendon split: L/R wheel torque ratio 1 ± 0.02 with unequal wheel speeds.
 
-**Integration:**
-- the launch file starts `mujoco_ros2_control` with the base part of `controllers_effort.yaml` (unchanged), the same
-  `motor_setup()` drive data, `robot_state_publisher` and the spawners;
-- the stale-simulation guard and the shutdown-on-failure handler, as in `sim.launch.py`;
-- live parameter values are read at the start of each run (runtime provenance) and logged.
+If a control fails: stop, report its data, and do not run the tests that depend on it.
 
-**Positive and negative controls (gate for Phase 3):**
-- **M0a static loads:** robot at rest, flat. N_r and N_f must match T1 within ±10 %. This checks the model transfer.
-- **M0b rolling resistance, positive control:** steady tow (or drive) at 0.2 m/s on the flat with the ideal source.
-  Total resistance force = C_rr · M · g within ±10 %, empty and full.
-- **M0c rolling resistance, negative control:** the same run with μ_roll = 0. The resistance must drop to below 10 % of
-  M0b's. This shows the effect comes from the contact parameter and nothing else (no hidden joint friction, no
-  double counting).
-- **M0d load following (the new evidence):** 5° start. The rolling torque on each wheel must follow its measured
-  normal force (torque / (N · r) = C_rr within ±10 % on each wheel). In Gazebo this is impossible by construction.
+## 6. Test matrix
 
-If M0a–M0c fail, stop: no T-test is run, and the failure is reported with its data.
-
-## 6. Pass rules (fixed before the runs, 2026-11-18)
-
-The rules of VALIDATION_PLAN.md §5 and §11, unchanged:
-- independent quantities within **±10 %** of the analytical model;
-- the T4 traction threshold within **one μ step (0.02)** of the traction-only prediction;
-- T9 DP_max and ΔN_r within ±10 %;
-- numerical checks (C1–C3) change by less than **2 %**; C3 threshold within one μ step.
-
-Labels as before:
-- **independent**, **by construction**, **consistency**, **sizing value**.
-- Quantities that were *by construction* in Gazebo because of the joint-friction rolling resistance (T3 flat cruise,
-  T5 wheel torque, T7 motor torque) are re-labelled **independent** in MuJoCo and judged by the ±10 % rule.
-
-**MuJoCo vs Gazebo:** reported for every quantity (difference in %), **not** a pass/fail gate. Differences above 10 %
-are explained in the report (contact model, rolling resistance, friction combination).
-
-## 7. Phase 3: the test matrix (same runs as Gazebo)
+**Track A (same runs as Gazebo; VALIDATION_PLAN.md §5 and §11):**
 
 | Test | MuJoCo runs | Note |
 |---|---|---|
 | T1 static loads | empty, full × 0°, 5° | |
 | T2 load transfer, 5° start | empty, full | |
-| T3 required axle torque | flat cruise, flat start, 5° start, 5° steady; empty, full | flat cruise now independent |
-| T4 traction threshold on 5° | μ 0.40 → 0.10 in 0.02 steps, empty, full (32 runs) | needs F4 |
+| T3 axle torque | flat cruise, flat start, 5° start, 5° steady; empty, full | flat cruise now **independent** |
+| T4 traction threshold, 5° | μ 0.40 → 0.10 step 0.02, empty, full (32) | needs F4 |
 | T5 paper E1, 120.8 s | SG775, empty, full, μ 0.4 | wheel torque now independent |
-| T6 paper E2, constant motor torque | SG775 rated torque, μ 0.5 / 0.4 / 0.3 | a = (nηT/r − C_rr M g)/M now independent of how C_rr is applied |
-| T7 SG775 operating points | flat cruise, 5° start and climb; empty, full | motor torque now independent |
-| T8 open differential, low grip | full, μ_low 0.15 and 0.10, other tyre 0.5 | needs F4 (per-tyre μ) |
-| T9 drawbar pull | ideal source μ 0.3/0.4/0.5, empty, full; SG775 μ 0.4 | rolling resistance under drawbar load transfer: new evidence |
-| C1 step size | 0.5 ms vs 1 ms, 5° start, full | |
-| C2 repeatability | 3 × 5° start, full | MuJoCo is deterministic: identical results expected; any spread is reported as a finding |
-| C3 contact stiffness | ½ and 2 × the stiffness, T4 threshold, empty | |
+| T6 paper E2, rated torque | μ 0.5 / 0.4 / 0.3 | |
+| T7 SG775 operating points | flat cruise, 5° start/climb; empty, full | motor torque now independent |
+| T8 open differential, low grip | full, μ_low 0.15 and 0.10 | needs F4 |
+| T9 drawbar pull | ideal μ 0.3/0.4/0.5 empty/full; SG775 μ 0.4 | rolling resistance under drawbar load transfer |
+| C1 / C2 / C3 | step 0.5 vs 1 ms; 3 repeats; contact stiffness ½ and 2× | C2: MuJoCo is deterministic, so any spread is a finding |
 
-Recorded per run: joint states (with effort), ground truth, wheel normal forces (F5), controller references, live
-parameters, and the MJCF hash and git commit.
+**Track B (Python, batch; motor in the loop):**
+- **B0 overlap cross-check (pass/fail):** flat cruise, flat start and 5° start, empty and full, SG775. Track B axle
+  torque, speed and N_r must agree with Track A and with the analytical model within ±10 %. This guards against
+  differences from the simplified Python controller and the physical drivetrain.
+- **Scenarios (reported, not pass/fail):**
 
-## 8. Phase 4: report and deliverables
+| # | Scenario | Variations |
+|---|---|---|
+| B1 | slope start and climb | 0°, 3°, 5°, 7°; empty, full |
+| B2 | bump / threshold crossing at 0.2 m/s | height: to be set by the student (§12), one or both wheels |
+| B3 | emergency stop and restart on the slope | 5°, full |
+| B4 | arm extended (COM shift) during a start | arm home vs fully extended sideways; empty, full |
+| B5 | unequal grip (open differential) | μ_low 0.10–0.30 on one rear tyre |
+| B6 | drawbar / towing | rising pull to stall, μ 0.3–0.5 |
 
-- `sim_results/mujoco_base/`: summary JSON and figures (raw arrays ignored by git, as before).
-- A report addendum, or a separate PDF built by a script (no hand-typed numbers):
-  - a three-way table (model / MuJoCo / Gazebo), mirroring VALIDATION.md §6.13;
-  - the M0 controls;
-  - a section on what changed because rolling resistance now follows the load.
-- Commits: this plan (pass rules) **before** the first run; the results after.
+- **Sweeps (reported, sensitivity):**
+  - motor candidates from `motors.yaml` (SG775 and the superseded entries) on B1 and B6;
+  - C_rr 0.05–0.15 on B1, B3 and B6;
+  - μ 0.3–0.5.
+- **Outputs per run:**
+  - motor torque, speed and current vs time;
+  - operating points drawn on the motor line;
+  - margins (peak/stall, continuous/rated);
+  - wheel loads, slip, energy per run;
+  - logged with the MJCF hash and git commit.
+- **Figures in the style of the reference paper's Adams analysis** (torque vs time per scenario), generated by script.
 
-## 9. Known limitations (stated before the runs)
+## 7. Pass rules (fixed before the runs, 2026-11-18)
 
-- **T10 is not repeated.** MuJoCo has no ODE force-dependent slip. MuJoCo's soft contact gives a different gradual-slip
-  behaviour, which would need its own calibration to Brixius (a separate decision).
-- **The rolling coefficient is still an input** (C_rr = 0.10, VALIDATION T11). MuJoCo changes *how* it acts (load
-  following), not *what* it is. The field towing test remains the real validation.
-- MuJoCo's soft contact and Gazebo's ODE contact differ. Disagreement between the two engines is evidence about the
-  engines, not automatically about the robot.
-- Tyre deformation, soil sinkage and bulldozing (Bekker) are modelled by neither engine.
+- **Track A:** the VALIDATION rules, unchanged:
+  - independent quantities ±10 % of the analytical model;
+  - T4 threshold within one μ step (0.02) of the traction-only prediction;
+  - T9 DP_max and ΔN_r ±10 %;
+  - C1–C3 changes < 2 % (C3: within one μ step).
+  - The quantities that were *by construction* in Gazebo (T3 flat cruise, T5 wheel torque, T7 motor torque) are judged
+    as **independent** in MuJoCo.
+- **Controls:** §5 rules.
+- **Track B:** B0 ±10 %. B1–B6 and the sweeps are reported, not pass/fail; they inform, they do not re-select the motor.
+  A motor re-selection, if the data suggest it, is the student's decision, with the VALIDATION_PLAN.md §7 rules.
+- **MuJoCo vs Gazebo:** reported for every Track A quantity, not a gate. Differences above 10 % are explained (contact,
+  rolling resistance, friction combination).
 
-## 10. Phase 0 answers (filled in during execution)
+## 8. Order of work
+
+1. Phase 0 (F1–F8).
+2. Generator + identity check.
+3. Gate controls M0a–M0e.
+4. **Track B first** (it runs standalone, needs no plugin, gives the dynamic figures), starting with B0.
+5. Track A (once F1/F2 pass).
+6. Report.
+
+Each step is committed. This plan (with the pass rules) is committed before the first run.
+
+## 9. Deliverables
+
+- Package `greenhouse_robot_mujoco`: MJCF generator, launch (Track A, with the stale-simulation guard and
+  shutdown-on-failure handler), config.
+- `tools/mujoco_base/`: controls, Track B scenarios and sweeps, analysis.
+- `sim_results/mujoco_base/`: summary JSON and figures (raw arrays ignored by git).
+- A report built by script (no hand-typed numbers):
+  - the model / MuJoCo / Gazebo table (as VALIDATION.md §6.13);
+  - the controls;
+  - the Track B scenarios and sensitivity figures;
+  - what changed because rolling resistance now follows the load.
+
+## 10. Known limitations (stated before the runs)
+
+- C_rr = 0.10 stays an **input** (VALIDATION T11). MuJoCo changes how rolling resistance acts (load-following), not its
+  value. The field towing test is the real validation.
+- **The DC-motor line is linear** (from stall and no-load data). The SG775 stall torque is itself an estimate
+  (`motors.yaml`). Efficiency as a torque scale is approximate in braking.
+- **Track B's controller is a Python port** of the speed loop. B0 checks that it matches; scenario results carry this
+  caveat.
+- MuJoCo soft contact and ODE contact differ. A disagreement between engines is evidence about the engines, not
+  automatically about the robot.
+- Tyre deformation, soil sinkage and bulldozing are modelled by neither engine. T10's ODE slip calibration has no MuJoCo
+  equivalent.
+- `mujoco_ros2_control` is young (0.0.x–0.1.x); rough edges are expected (Phase 0).
+
+## 11. Phase 0 answers (filled in during execution)
 
 | # | Answer | Source | Date |
 |---|---|---|---|
-| F1–F6 | (open) | | |
+| F1–F8 | (open) | | |
 
-## 11. Decisions needed from the student before Phase 1
+## 12. Decisions needed from the student before Phase 1
 
-1. **Install approval:** `ros-humble-mujoco-ros2-control` (apt, after `apt update`, or a source build) and the Python
-   `mujoco` package (for the generator and offline checks).
-2. **Rolling-coefficient mapping** μ_roll = C_rr · r = 0.0103 m (§4.3): accept?
-3. **Fallback if F2 fails** (no chained effort controllers on Humble): port the controller logic to a standalone MuJoCo
-   loop, or stop?
-4. **T10:** skip, as planned, or plan a separate MuJoCo slip calibration?
+1. **Install approval:** `ros-humble-mujoco-ros2-control` (after `apt update`, or a source build) and the Python
+   `mujoco` package.
+2. **Rolling coefficient** μ_roll = C_rr · r = 0.0103 m: accept?
+3. **Motor model:**
+   - PWM duty as the Track B command;
+   - efficiency as a torque scale;
+   - current from k_t = rated torque / (rated − no-load current).
+
+   Accept, or provide the SG775 datasheet values if available?
+4. **B2 bump height(s)** and which wheels; **B4 "arm extended"** configuration (default: the arm stretched sideways at
+   maximum reach, lift up).
+5. **If F2 fails** (no chained effort controllers): stop Track A, or port the controller?
+6. **T10:** skip (planned), or a separate MuJoCo slip calibration later?
