@@ -45,8 +45,13 @@ Pass rules (§7) are fixed before any run; later changes are added as dated, lab
 - **Robot model:** the URDF generated from the CAD (`greenhouse_robot.urdf.xacro`): the same links, joints, masses,
   inertias and limits. CAD-only rule: no part, joint or sensor added. A tendon is a model of the existing differential,
   not a new part.
-- **Motor data:** `motors.yaml`: SG775 (selected), `ideal` source (T1–T4), the superseded candidates (for Track B sweeps
-  only), steering stepper.
+- **Motor data:** `motors.yaml`: SG775 (selected; stall torque 11.6 N·m from the datasheet since 2026-11-18,
+  VALIDATION_PLAN.md §12), `ideal` source (T1–T4), the superseded candidates (Track B sweeps only), steering stepper.
+- **Gazebo reference values for comparison:**
+  - T1–T4 and C1–C3 (ideal source) are unaffected by the stall-torque change.
+  - The Gazebo SG775 results (T5–T9) used 10.8 N·m. For a like-for-like comparison, Track A's SG775 runs are compared
+    with the Gazebo SG775 re-run at 11.6 N·m (the open follow-up of VALIDATION_PLAN.md §12) if it exists; otherwise the
+    stall-torque difference is stated next to each SG775 comparison.
 - **Tuned parameters:** μ = 0.5 default, C_rr = 0.10, controller gains (`controllers_effort.yaml` base part), speed ramp
   0.4 m/s². No retuning without the student's approval.
 - **Tank fill:** 0 and 1. Slope by tilted gravity.
@@ -76,14 +81,25 @@ hand-edited.
   limits. The motor line and the equal split stay in `DifferentialEffortController`, exactly as in Gazebo.
 - **Track B, open differential:** one fixed tendon L = ½ q_rl + ½ q_rr. Its velocity is the carrier (mean wheel) speed,
   and a force on it splits equally between the wheels, which is the open-differential law.
-- **Track B, DC motor:** a `general` actuator on that tendon. Control u ∈ [−1, 1] is the PWM duty (the real ESP32
-  command). The motor torque line is τ_m = T_stall · u − (T_stall / ω_0) · ω_m, with
-  ω_m = n · ω_carrier, n = 2 the final drive (actuator `gear`). Gain, bias and limits are generated from `motors.yaml`
-  (T_stall, ω_0, n, η).
-  - **Efficiency η:** applied as a torque scale on the driving output (gain and bias × η). This is an approximation in
-    the braking quadrant; the approximation is stated in the report.
-  - **Current:** I = I_0 + τ_m / k_t, with k_t from `motors.yaml` (rated torque/current), derived per step for
-    battery/driver figures.
+- **Track B, DC motor (datasheet model, student decision 2026-11-18):** a `general` actuator on that tendon.
+  - **Command:** control u ∈ [−1, 1] is the PWM duty (the real ESP32 command).
+  - **Constants**, all generated from `motors.yaml` `sg775`, whose source is
+    `docs/datasheets/GF775125000_series_datasheet_103147.572.pdf`:
+
+    | Stage | Value |
+    |---|---|
+    | Bare 775 motor (12 V) | stall T_s = 264.4 mN·m, no-load n_0 = 5000 rpm (ω_0 = 523.6 rad/s), no-load current I_0 = 0.6 A (datasheet; store page 0.5 A), rated 63.7 mN·m at 3750 rpm and 4.0 A, stall current 14.0 A |
+    | Gearbox | i_g = 60.2 (5000 / 83 rpm), η_g = 0.73 (inferred: 0.727 from the store's rated point, 0.729 from the datasheet's 3-stage −134K entry; −60K is not tabulated) |
+    | Final drive | n = 2, η_f = 0.85 (unchanged) |
+
+  - **Torque line:** at the motor shaft, τ_m = T_s · u − (T_s / ω_0) · ω_m with ω_m = i_g · n · ω_carrier. The actuator
+    `gear` = i_g · n. Gain and bias are scaled by η_g · η_f on the driving output. Result: stall torque at the gearbox
+    output 11.6 N·m, the `motors.yaml` value, and the same line the Gazebo controller applies.
+  - **Line check:** the datasheet's rated point lies 3.8 % below the linear line through stall and no-load, so a linear
+    model is justified. M0e checks the actuator against this line.
+  - **Efficiency as a torque scale** is an approximation in the braking quadrant; the report states it.
+  - **Current:** I = I_0 + τ_m / k_t, k_t = T_s / (I_stall − I_0) = 19.7 mN·m/A (from the rated point: 18.7, 5 % apart;
+    both reported), derived per step for the battery and driver figures.
 - **Track B, steering:** kingpins as position actuators with `forcerange` = the stepper pull-out torque at the joint
   (`motors.yaml` steering).
 - **Arm (both tracks):** in the model (its mass and COM change the wheel loads), held by actuators at a scenario-defined
@@ -205,8 +221,10 @@ Each step is committed. This plan (with the pass rules) is committed before the 
 
 - C_rr = 0.10 stays an **input** (VALIDATION T11). MuJoCo changes how rolling resistance acts (load-following), not its
   value. The field towing test is the real validation.
-- **The DC-motor line is linear** (from stall and no-load data). The SG775 stall torque is itself an estimate
-  (`motors.yaml`). Efficiency as a torque scale is approximate in braking.
+- **The DC-motor line is linear.** The datasheet supports it (rated point within 3.8 %). The bare-motor constants come
+  from the datasheet, but **the −60K gearbox is not tabulated**: its ratio (60.2) and efficiency (0.73) are inferred,
+  and they agree with the store's rated point to within 1 %. A locked-rotor test on the real motor remains the
+  definitive check. Efficiency as a torque scale is approximate in braking.
 - **Track B's controller is a Python port** of the speed loop. B0 checks that it matches; scenario results carry this
   caveat.
 - MuJoCo soft contact and ODE contact differ. A disagreement between engines is evidence about the engines, not
@@ -226,12 +244,8 @@ Each step is committed. This plan (with the pass rules) is committed before the 
 1. **Install approval:** `ros-humble-mujoco-ros2-control` (after `apt update`, or a source build) and the Python
    `mujoco` package.
 2. **Rolling coefficient** μ_roll = C_rr · r = 0.0103 m: accept?
-3. **Motor model:**
-   - PWM duty as the Track B command;
-   - efficiency as a torque scale;
-   - current from k_t = rated torque / (rated − no-load current).
-
-   Accept, or provide the SG775 datasheet values if available?
+3. ~~Motor model~~ **Resolved 2026-11-18:** the datasheet model of §4.2 (bare 775 motor × 60.2:1 gearbox at 0.73 ×
+   2:1 final drive at 0.85, PWM duty command, current from k_t). `motors.yaml` stall torque updated to 11.6 N·m.
 4. **B2 bump height(s)** and which wheels; **B4 "arm extended"** configuration (default: the arm stretched sideways at
    maximum reach, lift up).
 5. **If F2 fails** (no chained effort controllers): stop Track A, or port the controller?

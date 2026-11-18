@@ -22,14 +22,23 @@ drive_options:
     motor: SG775125000-60K 12 V DC geared motor (775 motor + spur gearbox), RAM Electronics, 1,950 EGP
     # source: ram-e-shop.com product page, read 2026-11-11: no-load 83 r/min, 500 mA; load torque 28.5 kg cm (2.79 N m)
     #   at 63 r/min, 4 A; stall current 14 A; output power 20 W; weight 800-1000 g. Stall torque NOT stated.
-    torque: 10.8        # ESTIMATE of stall torque: k_t = 2.79 N m / (4 - 0.5) A = 0.797 N m/A; (14 - 0.5) A x k_t = 10.8 N m
-                        #   (the straight line through no-load and rated speed gives 11.6 N m; the lower value is used)
+    torque: 11.6        # stall torque at the gearbox output, from the DATASHEET (student decision 2026-11-18):
+                        #   bare 775 motor stall 264.4 mN m x gearbox 60.2:1 (5000 / 83 rpm) x gearbox efficiency 0.73
+                        #   = 11.58-11.61 N m (efficiency 0.727 from the store rated point, 0.729 from the datasheet's
+                        #   3-stage -134K entry). Before 2026-11-18: 10.8 N m (estimate from the store currents, 7 % low).
+    datasheet: docs/datasheets/GF775125000_series_datasheet_103147.572.pdf   # GF775125000 series (store sells SG775125000-60K;
+                        #   -60K is not in the datasheet table: gearbox stages/efficiency inferred, see MUJOCO_BASE_PLAN.md 4.2)
+    motor_stall_torque: 0.2644     # N m, bare motor (datasheet)
+    motor_no_load_rpm: 5000        # bare motor (datasheet)
+    motor_rated_torque: 0.0637     # N m at 3750 rpm, 4.0 A (datasheet)
+    gearbox_ratio: 60.2            # = 5000 / 83 (datasheet no-load speed / store output no-load speed)
+    gearbox_efficiency: 0.73       # inferred (store rated point 0.727; datasheet -134K 0.729)
     rated: 2.79         # load (rated) torque, page value
     max_speed: 8.69     # no-load speed 83 r/min, page value
     ratio: 2.0          # final drive 2:1 (student)
     efficiency: 0.85    # drivetrain efficiency (math model)
     shared_by: 2        # open differential: equal torque split
-    no_load_current: 0.5
+    no_load_current: 0.5          # store page; the datasheet gives 0.6 A (bare motor at 12 V)
     rated_current: 4.0
     stall_current: 14.0
     price_egp: 1950

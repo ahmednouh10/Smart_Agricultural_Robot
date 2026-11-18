@@ -27,7 +27,7 @@ differential_effort_controller:
     steering_pid: {p: 60.0, i: 10.0, d: 2.0, i_clamp: 0.3}  # error = kingpin angle [rad]; output = kingpin torque [N m]
     # motor models (motors.yaml): the controller never asks for more than the motor curve allows
     # Defaults only: sim.launch.py overwrites drive_motor / steer_motor from motors.yaml and the final_drive arg.
-    drive_motor: {stall_torque: 10.8, no_load_speed: 8.69, ratio: 2.0, efficiency: 0.85}   # SG775125000-60K + 2:1 differential
+    drive_motor: {stall_torque: 11.6, no_load_speed: 8.69, ratio: 2.0, efficiency: 0.85}   # SG775125000-60K + 2:1 differential
     steer_motor: {holding_torque: 0.52, max_speed: 83.8, ratio: 176.0, efficiency: 0.30}   # 17HS8401 + proposed linkage
     max_wheel_accel: 3.88      # rad/s2 = a / r = 0.4 / 0.103 (math model start-up acceleration)
 
