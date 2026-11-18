@@ -35,3 +35,7 @@ Teleoperated Mobile Robot for Pesticide Spraying and Greenhouse N.pdf
 .vscode/
 .idea/
 .DS_Store
+
+# ---- office lock files (LibreOffice / MS Office), created while a document is open
+.~lock.*#
+~$*
