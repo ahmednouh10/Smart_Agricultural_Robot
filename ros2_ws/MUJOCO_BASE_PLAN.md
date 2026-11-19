@@ -295,3 +295,16 @@ wheels and the two kingpins.
 
 **Stop condition:** if rule 1 fails (controllers do not load or chain), F2 = no. Report it, and ask for the fallback
 decision (§12 item 5) before any further work.
+
+**Amendment to §13 (2026-11-19, after run 1; rig correction, the pass rules are unchanged):**
+- **Run 1 result:** rules 1, 2, 5 passed (controllers active and chained, effort claimed, efforts within limits).
+  Rules 3 and 4 failed: wheels and kingpins did not move although the controllers commanded the full torque
+  (9.86 / 13.73 N·m). Rule 6 passed only trivially (nothing was moving).
+- **Diagnosis:** with the base fixed, the URDF import fuses the chassis into the world, and MuJoCo does not filter
+  world-vs-child contacts. The wheel collision boxes overlap the chassis boxes by 48–83 mm (16 contacts at rest),
+  which locked every wheel. With contacts disabled, 2 N·m spins a wheel to 127 rad/s in 0.5 s and turns a kingpin to
+  0.70 rad. The rig did not meet its own premise ("wheels free in the air").
+- **Correction:** contacts disabled in the rig MJCF (no ground is needed). The test is re-run with the same six rules.
+- **Consequence for Phase 1 (generator, §4):** the URDF collision boxes of the wheels overlap the chassis. The
+  generator must add explicit contact exclusions for these pairs (as the MoveIt SRDF does), or the free-base model
+  will jam the same way.

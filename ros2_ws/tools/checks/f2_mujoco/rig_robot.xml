@@ -1,0 +1,95 @@
+<mujoco model="greenhouse_robot">
+  <compiler angle="radian"/>
+
+  <option timestep="0.001">
+    <flag contact="disable"/>
+  </option>
+
+  <worldbody>
+    <frame pos="0 0 0.2231">
+      <geom size="0.265 0.165 0.0375" pos="0.015 0 -0.1375" type="box" rgba="0.792 0.82 0.933 1"/>
+      <geom size="0.35 0.25 0.1" type="box" rgba="0.792 0.82 0.933 1"/>
+      <geom size="0.16 0.1975 0.025" pos="-0.005 0.0175 0.125" type="box" rgba="0.792 0.82 0.933 1"/>
+      <geom size="0.195 0.25 0.15" pos="-0.155 0 0.3" type="box" rgba="0.792 0.82 0.933 1"/>
+      <geom size="0.04 0.1 0.1715" pos="0.01 -0.005 0.6215" type="box" rgba="0.792 0.82 0.933 1"/>
+      <body name="rear_right_wheel_link" pos="-0.19998 -0.22008 -0.12017">
+        <inertial pos="-1e-06 0.012991 8e-06" quat="0.510613 0.48917 0.489088 0.510667" mass="1.56013" diaginertia="0.00787652 0.00687966 0.00687921"/>
+        <joint name="rear_right_wheel_joint" actuatorfrcrange="-9.86 9.86" axis="0 1 0" limited="false"/>
+        <geom size="0.103" rgba="0.251 0.251 0.251 1"/>
+      </body>
+      <body name="rear_left_wheel_link" pos="-0.2 0.22008 -0.12016">
+        <inertial pos="-6e-06 -0.012991 1e-06" quat="0.695712 0.126734 0.126766 0.695596" mass="1.56013" diaginertia="0.00787652 0.00687967 0.0068792"/>
+        <joint name="rear_left_wheel_joint" actuatorfrcrange="-9.86 9.86" axis="0 1 0" limited="false"/>
+        <geom size="0.103" rgba="0.251 0.251 0.251 1"/>
+      </body>
+      <body name="front_right_steering_link" pos="0.19 -0.14 -0.120003">
+        <inertial pos="-0.004966 -0.033433 -0.002987" quat="0.792402 0.546384 0.201777 0.181243" mass="0.129573" diaginertia="0.00011651 0.00010839 4.18591e-05"/>
+        <joint name="front_right_steering_joint" range="-0.7 0.7" actuatorfrcrange="-13.73 13.73" damping="0.1"/>
+        <body name="front_right_wheel_link" pos="2e-06 -0.080307 0">
+          <inertial pos="0 0.000926 0" quat="0.466008 0.531825 0.531823 0.466007" mass="1.43931" diaginertia="0.00783949 0.00416753 0.00416751"/>
+          <joint name="front_right_wheel_joint" actuatorfrcrange="-20 20" axis="0 1 0" limited="false"/>
+          <geom size="0.103" rgba="0.251 0.251 0.251 1"/>
+        </body>
+      </body>
+      <body name="front_left_steering_link" pos="0.19 0.14 -0.120003">
+        <inertial pos="-0.004967 0.03342 -0.002987" quat="0.546384 0.792402 -0.181245 -0.201778" mass="0.129573" diaginertia="0.00011651 0.00010839 4.18593e-05"/>
+        <joint name="front_left_steering_joint" range="-0.7 0.7" actuatorfrcrange="-13.73 13.73" damping="0.1"/>
+        <body name="front_left_wheel_link" pos="1e-06 0.078694 0">
+          <inertial pos="0 -0.00025 0" quat="0.431516 0.560173 0.560171 0.431518" mass="1.43931" diaginertia="0.00783949 0.00416601 0.00416599"/>
+          <joint name="front_left_wheel_joint" actuatorfrcrange="-20 20" axis="0 1 0" limited="false"/>
+          <geom size="0.103" rgba="0.251 0.251 0.251 1"/>
+        </body>
+      </body>
+      <body name="lift_link" pos="0.033736 -0.001863 0.30013">
+        <inertial pos="0.048753 0.000199 -0.037016" quat="0.710352 -0.0178755 -0.018004 0.703389" mass="0.447" diaginertia="0.00135882 0.00132941 0.000961989"/>
+        <joint name="lift_joint" type="slide" range="0 0.42" actuatorfrcrange="-261.4 261.4" damping="20"/>
+        <geom size="0.0755 0.093 0.08975" pos="0.060774 0.000283 -0.036" type="box" rgba="0.792 0.82 0.933 1"/>
+        <body name="arm_link1" pos="0.11071 0.000176 0.011537">
+          <inertial pos="0.091196 -2e-06 -0.03727" quat="2.53407e-05 0.717099 3.29196e-05 0.696971" mass="0.219" diaginertia="0.00148654 0.00145226 4.59243e-05"/>
+          <joint name="shoulder_joint" range="-1.57 1.57" actuatorfrcrange="-1.482 1.482" damping="0.05"/>
+          <geom size="0.1285 0.0252225 0.01675" pos="0.1045 0 -0.030537" type="box" rgba="0.867 0.91 1 1"/>
+          <body name="arm_link2" pos="0.197503 0 -0.0316">
+            <inertial pos="0.132447 0.009087 -0.045485" quat="-0.0774248 0.747497 -0.0380643 0.658638" mass="0.234" diaginertia="0.00179315 0.00178245 7.12452e-05"/>
+            <joint name="elbow_joint" range="-2.5 2.5" actuatorfrcrange="-1.482 1.482" damping="0.05"/>
+            <geom size="0.128265 0.0450065 0.03625" pos="0.104266 0.01363 -0.047937" type="box" rgba="0.792 0.82 0.933 1"/>
+            <body name="wrist_link" pos="0.208807 0 -0.065687" quat="0.99931 5.99586e-06 2.22837e-07 0.0371395">
+              <inertial pos="0.040076 -0.054649 0.021118" quat="0.805713 -0.0595193 -0.160884 0.566922" mass="0.256231" diaginertia="0.000361177 0.000301295 0.000142124"/>
+              <joint name="wrist_pitch_joint" range="-1.57 1.57" actuatorfrcrange="-1.18 1.18" damping="0.02" axis="0 1 0"/>
+              <geom size="0.065176 0.037975 0.0645345" pos="0.037676 -0.052975 0.022035" type="box" rgba="0.792 0.82 0.933 1"/>
+              <body name="right_blade_link" pos="0.1164 -0.070142 0.004862">
+                <inertial pos="0.000285 0.000276 -0.004166" quat="-0.1327 0.718006 0.00968683 0.683201" mass="0.013493" diaginertia="5.21919e-06 4.92581e-06 6.71348e-07"/>
+                <joint name="right_blade_joint" range="0 0.1745" actuatorfrcrange="-1.566 1.566" damping="0.005" axis="0 0 -1"/>
+                <geom size="0.0187855 0.004 0.005" pos="0.022785 0.007892 -0.004861" type="box" rgba="0.75 0.75 0.78 1"/>
+              </body>
+              <body name="left_blade_link" pos="0.1164 -0.048334 0.005065">
+                <inertial pos="-0.000101 0.001616 -0.004424" quat="0.135964 0.719413 0.00104582 0.681144" mass="0.013276" diaginertia="5.10067e-06 4.77305e-06 6.9373e-07"/>
+                <joint name="left_blade_joint" range="0 0.1745" actuatorfrcrange="-1.566 1.566" damping="0.005"/>
+                <geom size="0.0187745 0.004 0.005" pos="0.022774 -0.005971 -0.005065" type="box" rgba="0.75 0.75 0.78 1"/>
+              </body>
+              <frame pos="0.145275 -0.058872 0.00071" quat="0.707107 0 0.707107 0"/>
+              <frame pos="0.0255 -0.059239 0.061542">
+                <frame quat="0.5 -0.5 0.5 -0.5"/>
+                <frame quat="0.5 -0.5 0.5 -0.5"/>
+              </frame>
+            </body>
+          </body>
+        </body>
+      </body>
+      <frame pos="-0.25 0.18 0.058"/>
+      <frame pos="-0.25 0.06 0.058"/>
+      <frame pos="-0.25 -0.06 0.058"/>
+      <frame pos="-0.25 -0.18 0.058"/>
+    </frame>
+  </worldbody>
+
+  <equality>
+    <joint joint1="left_blade_joint" joint2="right_blade_joint"/>
+  </equality>
+
+  <actuator>
+    <general name="rear_right_wheel_joint" joint="rear_right_wheel_joint" ctrlrange="-9.86 9.86" ctrllimited="true"/>
+    <general name="rear_left_wheel_joint" joint="rear_left_wheel_joint" ctrlrange="-9.86 9.86" ctrllimited="true"/>
+    <general name="front_right_steering_joint" joint="front_right_steering_joint" ctrlrange="-13.73 13.73" ctrllimited="true"/>
+    <general name="front_left_steering_joint" joint="front_left_steering_joint" ctrlrange="-13.73 13.73" ctrllimited="true"/>
+  </actuator>
+</mujoco>

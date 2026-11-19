@@ -1,0 +1,52 @@
+{
+ "rule1_active_and_chained": {
+  "active": {
+   "joint_state_broadcaster": true,
+   "differential_effort_controller": true,
+   "ackermann_steering_controller": true
+  },
+  "chained": true,
+  "PASS": true
+ },
+ "rule2_effort_claimed": {
+  "PASS": true
+ },
+ "rule3_wheel_speed": {
+  "mean_rad_s": 1.5323663105112343e-06,
+  "expected": 1.9417475728155342,
+  "err_pct": -99.999921083135,
+  "PASS": false
+ },
+ "rule4_steering": {
+  "kingpin_rad": [
+   0.008182380016827293,
+   0.008053942254875027
+  ],
+  "commanded_rad": [
+   0.450337247016685,
+   0.6373974206042753
+  ],
+  "PASS": false
+ },
+ "rule6_timeout_stop": {
+  "speed_after_1p5s": 3.5522452553004002e-06,
+  "threshold": 0.09708737864077671,
+  "PASS": true
+ },
+ "rule5_effort_limits": {
+  "max_effort": {
+   "rear_right_wheel_joint": 9.86,
+   "rear_left_wheel_joint": 9.86,
+   "front_right_steering_joint": 13.727998844063642,
+   "front_left_steering_joint": 13.727998844063642
+  },
+  "limits": {
+   "rear_right_wheel_joint": 9.86,
+   "rear_left_wheel_joint": 9.86,
+   "front_right_steering_joint": 13.73,
+   "front_left_steering_joint": 13.73
+  },
+  "PASS": true
+ },
+ "ALL_PASS": false
+}

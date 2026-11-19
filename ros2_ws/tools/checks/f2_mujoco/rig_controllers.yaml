@@ -1,0 +1,67 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 1000
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    differential_effort_controller:
+      type: greenhouse_robot_controllers/DifferentialEffortController
+    ackermann_steering_controller:
+      type: ackermann_steering_controller/AckermannSteeringController
+differential_effort_controller:
+  ros__parameters:
+    rear_wheels:
+    - rear_right_wheel_joint
+    - rear_left_wheel_joint
+    steering_joints:
+    - front_right_steering_joint
+    - front_left_steering_joint
+    speed_pid:
+      p: 20.0
+      i: 40.0
+      d: 0.0
+      i_clamp: 0.3
+    steering_pid:
+      p: 60.0
+      i: 10.0
+      d: 2.0
+      i_clamp: 0.3
+    drive_motor:
+      stall_torque: 11.6
+      no_load_speed: 8.69
+      ratio: 2.0
+      efficiency: 0.85
+    steer_motor:
+      holding_torque: 0.52
+      max_speed: 83.8
+      ratio: 176.0
+      efficiency: 0.3
+    max_wheel_accel: 3.88
+    drive_input: speed
+    motor_torque: 0.0
+ackermann_steering_controller:
+  ros__parameters:
+    front_steering: true
+    rear_wheels_names:
+    - differential_effort_controller/rear_right_wheel_joint
+    - differential_effort_controller/rear_left_wheel_joint
+    front_wheels_names:
+    - differential_effort_controller/front_right_steering_joint
+    - differential_effort_controller/front_left_steering_joint
+    rear_wheels_state_names:
+    - rear_right_wheel_joint
+    - rear_left_wheel_joint
+    front_wheels_state_names:
+    - front_right_steering_joint
+    - front_left_steering_joint
+    wheelbase: 0.39
+    front_wheel_track: 0.28
+    rear_wheel_track: 0.28
+    front_wheels_radius: 0.103
+    rear_wheels_radius: 0.103
+    use_stamped_vel: false
+    reference_timeout: 0.5
+    open_loop: false
+    position_feedback: false
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    enable_odom_tf: true
