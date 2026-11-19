@@ -39,3 +39,8 @@ Teleoperated Mobile Robot for Pesticide Spraying and Greenhouse N.pdf
 # ---- office lock files (LibreOffice / MS Office), created while a document is open
 .~lock.*#
 ~$*
+
+# ---- colcon output created when colcon runs outside ros2_ws
+/log/
+/build/
+/install/
