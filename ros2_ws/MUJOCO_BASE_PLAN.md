@@ -312,3 +312,34 @@ decision (§12 item 5) before any further work.
 **Run 2 (2026-11-19, corrected rig): all six rules PASS** (`tools/checks/f2_mujoco/f2_result.json`). **F2 = yes.**
 - Rule 6 is now meaningful: the wheels were turning at 1.94 rad/s before the stop.
 - The kingpins overshoot by about 6 % (within ±10 %); they are unloaded in the air, with no tyre friction.
+
+## 14. Phase 1 log (2026-11-19)
+
+**Generator written:** `src/greenhouse_robot_mujoco/scripts/generate_mjcf.py` (URDF → MJCF, one link = one body, Track A
+and Track B) and `scripts/check_mjcf.py` (identity + sanity). Inputs: `config/mujoco_model.yaml`.
+
+**Identity check (§4.1 rule): PASS on both tracks.**
+- All 17 links with mass match the URDF in mass, centre of mass and inertia tensor to 1e-6.
+- Total mass 35.604 kg (empty tanks).
+- No robot–robot contacts at the home pose: the SRDF exclusions resolve the wheel–chassis overlap found in the F2 rig.
+- Track B motor: stall 9.876 N·m per wheel (URDF 9.86; the 0.17 % comes from rounding the 60.2:1 ratio), no-load speed
+  523.6 rad/s.
+
+**Amendment to §4.3, contact stiffness (2026-11-19, before any gate test):**
+- **Finding:** the planned direct form solref = (−kp, −kd) = (−5e5, −3000) is **not** a spring in N/m. MuJoCo's direct
+  form is in acceleration units and mass-scaled. In the drop test the robot was launched 2 m on landing.
+- **Alternatives tested:** all stable, with the robot settling to Σ N = m·g = 349.3 N exactly:
+  - mass-normalised direct (−kp/m_w, −kd/m_w): sinkage 0.01–0.03 mm;
+  - time constant 0.005 s: sinkage 0.02–0.05 mm;
+  - MuJoCo default time constant 0.02 s, critical damping: sinkage 0.25 (rear) – 0.50 (front) mm.
+- **No setting reproduces Gazebo's linear spring** (N/kp ≈ 0.15–0.2 mm per wheel): MuJoCo scales contact stiffness by
+  the effective mass at each contact.
+- **Provisional default:** time constant 0.02 s, critical damping (MuJoCo's recommended form), pending the student's
+  decision.
+- C3 (contact sensitivity) will vary the chosen MuJoCo parameter ×½ and ×2 instead of kp.
+- Static loads, rolling resistance and traction thresholds are insensitive to it (sub-millimetre sinkage in every
+  case); transients (B2 bump, B3 e-stop) are not.
+
+**Preview of M0a (not the formal gate run):** settled flat, empty tanks, both tracks:
+- N_r = 96.6 + 102.9 = 199.5 N (model 199.7, Gazebo 199.4);
+- N_f = 71.9 + 77.9 = 149.8 N (model 149.5, Gazebo 149.7).

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_robot_mujoco</name>
+  <version>0.1.0</version>
+  <description>MuJoCo model of the greenhouse robot (MUJOCO_BASE_PLAN.md): MJCF generator from the URDF, identity check, launch.</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>greenhouse_robot_description</exec_depend>
+  <exec_depend>greenhouse_robot_bringup</exec_depend>
+  <exec_depend>greenhouse_robot_moveit_config</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>mujoco_ros2_control</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

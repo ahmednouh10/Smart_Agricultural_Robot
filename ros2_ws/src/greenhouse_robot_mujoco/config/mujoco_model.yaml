@@ -1,0 +1,28 @@
+# Inputs of the MuJoCo model (MUJOCO_BASE_PLAN.md §4). Geometry, masses, inertias and joint limits come from the URDF
+# (tools/generate_body.py output); motor data from greenhouse_robot_bringup/config/motors.yaml. Only the contact and
+# solver inputs below are not in the URDF. Each value names its source.
+contact:
+  mu: 0.5              # tyre-soil sliding friction, default (Gazebo xacro mu; VALIDATION_PLAN.md §2). Per tyre overridable.
+  crr: 0.10            # rolling-resistance coefficient C_rr (math model; VALIDATION T11). mu_roll = crr * r_wheel
+                       #   (student accepted 2026-11-19). r_wheel is read from the URDF wheel collision sphere.
+  patch_radius: 0.02   # tyre contact patch radius [m] for torsional friction, as Gazebo (greenhouse_robot.gazebo.xacro)
+  kp: 500000.0         # Gazebo contact stiffness [N/m] (reference paper). NOT transferable 1:1: MuJoCo's direct solref
+  kd: 3000.0           #   (-k, -b) is in acceleration units and mass-scaled; (-kp, -kd) launched the robot 2 m on
+                       #   landing (2026-11-19 drop test). Kept for the record and for solref_mode: direct_mass_normalised.
+  solref_mode: timeconst   # PROVISIONAL (awaiting the student's decision, plan §4.3 amendment):
+                           #   timeconst = (time constant, damping ratio) below, MuJoCo's recommended form;
+                           #   direct_mass_normalised = (-kp/m_w, -kd/m_w), m_w = robot mass / 4
+  timeconst: 0.02          # s, MuJoCo default (>= 2 x timestep)
+  dampratio: 1.0           # critical
+solver:
+  timestep: 0.001      # s, same as Gazebo (C1 halves it)
+  integrator: implicitfast
+  cone: elliptic
+  iterations: 50       # as the Gazebo ODE quick solver
+arm_hold:              # the arm is held at a fixed pose by MJCF position actuators (not by the arm controller)
+  kp_lift: 100000.0    # N/m: ~0.1 mm deflection under the ~11.6 N lift load
+  kp_revolute: 200.0   # N m/rad
+  kv_ratio: 0.05       # damping = kv_ratio * kp (s)
+steering_track_b:      # Track B kingpin position actuators (forcerange = stepper pull-out at the joint, from the URDF)
+  kp: 200.0            # N m/rad
+  kv: 5.0              # N m s/rad

@@ -1,0 +1,3 @@
+models/*.xml
+models/*.urdf
+models/*.json
