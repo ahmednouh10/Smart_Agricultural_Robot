@@ -138,9 +138,34 @@ def build(args):
     ET.SubElement(root, "option", timestep=fmt(s["timestep"]), integrator=s["integrator"], cone=s["cone"],
                   iterations=str(s["iterations"]), gravity=fmt([-g * math.sin(th), 0.0, -g * math.cos(th)]))
     asset = ET.SubElement(root, "asset")
+    ET.SubElement(asset, "texture", name="soil", type="2d", builtin="flat", width="512", height="512", rgb1="0.42 0.31 0.21",
+                  rgb2="0.30 0.22 0.15", mark="random", random="0.35", markrgb="0.52 0.40 0.28")
+    ET.SubElement(asset, "material", name="soil", texture="soil", texrepeat="40 40", reflectance="0")
+    ET.SubElement(asset, "texture", name="sky", type="skybox", builtin="gradient", rgb1="0.75 0.85 0.95", rgb2="0.95 0.97 1", width="256", height="256")
     world = ET.SubElement(root, "worldbody")
-    ET.SubElement(world, "light", pos="0 0 3", dir="0 0 -1", directional="true")
-    ET.SubElement(world, "geom", name="floor", type="plane", size="50 50 0.1", contype="0", conaffinity="0", rgba="0.55 0.45 0.35 1")
+    ET.SubElement(world, "light", pos="0 0 6", dir="0 0 -1", directional="true", castshadow="false")
+    ET.SubElement(world, "geom", name="floor", type="plane", size="60 60 0.1", contype="0", conaffinity="0", material="soil")
+    ground = ["floor"]                                   # geoms the tyres and the chassis contact (explicit pairs below)
+    if args.world == "greenhouse":
+        # the SAME 5 deg ramp as the Gazebo ramp world (greenhouse_robot_bringup/worlds/ramp_5deg.world, read from the file),
+        # plus a level platform and a 5 deg down-ramp of the same length (added so the robot cannot drive off the 0.7 m edge)
+        sdf = ET.parse(os.path.join(share("greenhouse_robot_bringup"), "worlds", "ramp_5deg.world")).getroot()
+        rm = next(mdl for mdl in sdf.iter("model") if mdl.get("name") == "ramp")
+        px, py, pz, _, pitch, _ = [float(v) for v in rm.find("pose").text.split()]
+        L, W, H = [float(v) for v in rm.find(".//collision/geometry/box/size").text.split()]
+        slope = -pitch; x_end = px + 0.5 * L * math.cos(slope) + 0.5 * H * math.sin(slope)      # top-surface far edge
+        z_top = (pz + 0.5 * L * math.sin(slope) + 0.5 * H * math.cos(slope))
+        P = args.platform_length
+        boxes = [("ramp_up", [px, py, pz], pitch, L), ("platform", [x_end + 0.5 * P, py, z_top - 0.5 * H], 0.0, P),
+                 ("ramp_down", [x_end + P + (x_end - px), py, pz], -pitch, L)]
+        for name, pos, pt, length in boxes:
+            ET.SubElement(world, "geom", name=name, type="box", size=fmt([0.5 * length, 0.5 * W, 0.5 * H]), pos=fmt(pos),
+                          euler=fmt([0, pt, 0]), contype="0", conaffinity="0", material="soil")
+            ground.append(name)
+        meta_world = dict(ramp_deg=math.degrees(slope), ramp_length=L, ramp_width=W, ramp_start_x=px - 0.5 * L * math.cos(slope),
+                          top_height=z_top, platform_length=P)
+    else:
+        meta_world = {}
 
     # base: free body at the base_footprint pose (footprint on the ground + clearance)
     fj = jby["base_footprint_joint"]; xyz0, R0 = origin(fj)
@@ -211,12 +236,13 @@ def build(args):
         if a in bodies and b in bodies and geoms.get(a) and geoms.get(b):
             ET.SubElement(contact, "exclude", body1=a, body2=b); n_ex += 1
     tors = mu * c["patch_radius"] * 3 * math.pi / 16
-    for w in wheels:
-        mw = mu_tire[w]
-        ET.SubElement(contact, "pair", name=f"tyre_{w}", geom1=geoms[w][0], geom2="floor", condim="6",
-                      friction=fmt([mw, mw, mw * c["patch_radius"] * 3 * math.pi / 16, mu_roll, mu_roll]), solref=solref)
-    for n in geoms.get("base_link", []):
-        ET.SubElement(contact, "pair", geom1=n, geom2="floor", condim="3", friction=fmt([mu, mu, 0.005, 0.0001, 0.0001]), solref=solref)
+    for gnd in ground:                                   # every ground surface: same tyre-soil parameters
+        for w in wheels:
+            mw = mu_tire[w]
+            ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="6",
+                          friction=fmt([mw, mw, mw * c["patch_radius"] * 3 * math.pi / 16, mu_roll, mu_roll]), solref=solref)
+        for n in geoms.get("base_link", []):
+            ET.SubElement(contact, "pair", geom1=n, geom2=gnd, condim="3", friction=fmt([mu, mu, 0.005, 0.0001, 0.0001]), solref=solref)
 
     # equality: the left blade mimics the right one
     eq = ET.SubElement(root, "equality")
@@ -260,6 +286,15 @@ def build(args):
         ET.SubElement(sen, t, name=f"base_{t}", objtype="site", objname="base_footprint")
     for n in rear + steer + [w for w in jorder if w.startswith("front") and w.endswith("wheel_joint")]:
         ET.SubElement(sen, "jointvel", name=f"vel_{n}", joint=n); ET.SubElement(sen, "jointpos", name=f"pos_{n}", joint=n)
+    # rear-wheel force/torque at the wheel joint, in the spinning wheel frame (as Gazebo's joint FT sensors, which
+    # live_plot.py reads). ft_site_flip rotates the site 180 deg about the wheel axis if MuJoCo's sign convention is the
+    # opposite of Gazebo's (verified against the contact force, see the launch README).
+    for jn in rear:
+        wl = jby[jn].find("child").get("link"); wb = next(b for b in root.iter("body") if b.get("name") == wl)
+        q = R_quat(rpy_R(0, math.pi, 0)) if args.ft_site_flip else np.array([1.0, 0, 0, 0])
+        ET.SubElement(wb, "site", name=f"{jn}_ft", pos="0 0 0", quat=fmt(q), size="0.01")
+        ET.SubElement(sen, "force", name=f"{jn}_ft_force", site=f"{jn}_ft")
+        ET.SubElement(sen, "torque", name=f"{jn}_ft_torque", site=f"{jn}_ft")
     for a_ in act: ET.SubElement(sen, "actuatorfrc", name=f"frc_{a_.get('name')}", actuator=a_.get("name"))
 
     # keyframes from the SRDF arm states (base on the ground, wheels at 0); ctrl holds the arm there
@@ -273,7 +308,8 @@ def build(args):
         ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), ctrl=fmt(ctrl))
 
     meta = dict(track=args.track, tank_fill=args.tank_fill, slope_deg=args.slope_deg, mu=mu, mu_tire=mu_tire, crr=crr,
-                r_wheel=r_w, mu_roll=mu_roll, solref=solref, excludes=n_ex, joints=jorder, actuators=a_names)
+                r_wheel=r_w, mu_roll=mu_roll, solref=solref, excludes=n_ex, world=args.world, **meta_world,
+                joints=jorder, actuators=a_names)
     root.insert(0, ET.Comment(" generated by greenhouse_robot_mujoco/scripts/generate_mjcf.py; do not edit. " +
                               " ".join(f"{k}={v}" for k, v in meta.items() if k not in ("joints", "actuators")) + " "))
     ET.indent(root)
@@ -291,6 +327,10 @@ def main():
     p.add_argument("--mu-rear-left", type=float); p.add_argument("--mu-rear-right", type=float)
     p.add_argument("--clearance", type=float, default=0.002, help="initial height of the footprint above the floor [m]")
     p.add_argument("--visual", action="store_true", help="add the CAD visual meshes (rendering only)")
+    p.add_argument("--world", choices=["flat", "greenhouse"], default="flat",
+                   help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp")
+    p.add_argument("--platform-length", type=float, default=3.0, help="level platform at the top of the ramp [m]")
+    p.add_argument("--ft-site-flip", action="store_true", help="rotate the wheel FT sites 180 deg about the wheel axis")
     p.add_argument("--config", default=os.path.join(HERE, "..", "config", "mujoco_model.yaml"))
     p.add_argument("--out", required=True)
     meta = build(p.parse_args())

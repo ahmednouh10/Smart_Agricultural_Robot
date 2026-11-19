@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
 project(greenhouse_robot_mujoco)
 find_package(ament_cmake REQUIRED)
-install(DIRECTORY config scripts DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY config scripts launch DESTINATION share/${PROJECT_NAME})
 ament_package()
