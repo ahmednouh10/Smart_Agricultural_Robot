@@ -163,7 +163,7 @@ If a control fails: stop, report its data, and do not run the tests that depend 
 | B1 | slope start and climb | 0°, 3°, 5°, 7°; empty, full |
 | B2 | bump / threshold crossing at 0.2 m/s | height: to be set by the student (§12), one or both wheels |
 | B3 | emergency stop and restart on the slope | 5°, full |
-| B4 | arm extended (COM shift) during a start | arm home vs fully extended sideways; empty, full |
+| B4 | arm extended (COM shift) during a start | arm folded vs home pose stretched straight forward (student, 2026-11-19); empty, full |
 | B5 | unequal grip (open differential) | μ_low 0.10–0.30 on one rear tyre |
 | B6 | drawbar / towing | rising pull to stall, μ 0.3–0.5 |
 
@@ -259,12 +259,39 @@ Each step is committed. This plan (with the pass rules) is committed before the 
 
 ## 12. Decisions needed from the student before Phase 1
 
-1. **Install approval:** `ros-humble-mujoco-ros2-control` (after `apt update`, or a source build) and the Python
-   `mujoco` package.
-2. **Rolling coefficient** μ_roll = C_rr · r = 0.0103 m: accept?
+1. ~~Install approval~~ **Resolved 2026-11-19:** source builds and the Python environment, MuJoCo 4.0.1 on both tracks (§11).
+2. ~~Rolling coefficient~~ **Resolved 2026-11-19:** μ_roll = C_rr · r = 0.0103 m accepted.
 3. ~~Motor model~~ **Resolved 2026-11-18:** the datasheet model of §4.2 (bare 775 motor × 60.2:1 gearbox at 0.73 ×
    2:1 final drive at 0.85, PWM duty command, current from k_t). `motors.yaml` stall torque updated to 11.6 N·m.
-4. **B2 bump height(s)** and which wheels; **B4 "arm extended"** configuration (default: the arm stretched sideways at
-   maximum reach, lift up).
+4. **B2 bump height(s)** and which wheels: open. **B4 "arm extended" resolved 2026-11-19:** the arm in its home pose,
+   stretched straight forward (q = 0, along +x), **not** sideways.
 5. **If F2 fails** (no chained effort controllers): stop Track A, or port the controller?
-6. **T10:** skip (planned), or a separate MuJoCo slip calibration later?
+6. ~~T10~~ **Resolved 2026-11-19:** skipped.
+
+## 13. F2 runtime test (pass rules fixed 2026-11-19, before the run)
+
+**Question:** do the base controllers run unchanged on `mujoco_ros2_control`? That is `ackermann_steering_controller`
+chained into `greenhouse_robot_controllers/DifferentialEffortController`, which commands **effort** on the two rear
+wheels and the two kingpins.
+
+**Rig (not a physics test):**
+- the robot URDF imported by MuJoCo with the base fixed (§11 F6), so the wheels spin in the air;
+- `motor` actuators (`ctrlrange` = URDF effort limits) on the 4 driven joints; front wheels state-only;
+- controller parameters = the base part of `controllers_effort.yaml` with the `motors.yaml` drive data (as
+  `sim.launch.py` `motor_setup()`), `controller_manager` 1000 Hz, timestep 1 ms, `headless`.
+- Files: `tools/checks/f2_mujoco/`.
+
+**Pass rules (all must hold):**
+1. `joint_state_broadcaster`, `differential_effort_controller` and `ackermann_steering_controller` all reach `active`,
+   with ackermann claiming the differential controller's reference interfaces (chained).
+2. The 4 effort command interfaces are claimed.
+3. `/cmd_vel` 0.2 m/s straight (published for 3 s): the mean rear-wheel speed reaches 0.2 / 0.103 = 1.94 rad/s
+   within ±5 % (wheels unloaded in the air).
+4. `/cmd_vel` with a turn (0.2 m/s, 0.3 rad/s): both kingpins turn to the same side as the ackermann steering
+   command, within ±10 % of the commanded angles read from the controller.
+5. Effort commands never exceed the URDF effort limits (wheel 9.86 N·m, kingpin 13.73 N·m).
+6. `/cmd_vel` stops: within 1 s after the 0.5 s reference timeout, the wheel speed falls below 5 % of 1.94 rad/s
+   (the timeout propagates through the chain).
+
+**Stop condition:** if rule 1 fails (controllers do not load or chain), F2 = no. Report it, and ask for the fallback
+decision (§12 item 5) before any further work.
