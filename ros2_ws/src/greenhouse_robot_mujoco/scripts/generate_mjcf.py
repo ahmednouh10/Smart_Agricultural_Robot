@@ -59,6 +59,29 @@ def origin(el):
     return xyz, rpy_R(*rpy)
 
 
+STL_FACE_LIMIT = 200000          # MuJoCo's STL decoder refuses more faces (3.x and 4.0.1); its OBJ decoder has no limit
+
+
+def mesh_for_mujoco(path, cache):
+    """Visual meshes only: a binary STL above MuJoCo's face limit is converted LOSSLESSLY to OBJ (identical vertices
+    welded, every triangle kept) in `cache`; other meshes are used as they are. The CAD files are not modified."""
+    import struct
+    if not path.lower().endswith(".stl"): return path
+    with open(path, "rb") as fh: raw = fh.read()
+    n = struct.unpack("<I", raw[80:84])[0]
+    if n <= STL_FACE_LIMIT or len(raw) != 84 + 50 * n: return path
+    os.makedirs(cache, exist_ok=True)
+    out = os.path.join(cache, os.path.splitext(os.path.basename(path))[0] + ".obj")
+    if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(path): return out
+    tri = np.frombuffer(raw[84:84 + 50 * n], dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))["v"].reshape(-1, 3)
+    v, idx = np.unique(tri, axis=0, return_inverse=True)
+    with open(out, "w") as f:
+        f.write(f"# lossless OBJ copy of {path} ({n} faces) for MuJoCo's viewer; generated, do not edit\n")
+        f.write("".join(f"v {a:.7g} {b:.7g} {c:.7g}\n" for a, b, c in v))
+        f.write("".join(f"f {i + 1} {j + 1} {k + 1}\n" for i, j, k in idx.reshape(-1, 3)))
+    return out
+
+
 def expand_urdf(tank_fill):
     xa = os.path.join(share("greenhouse_robot_description"), "urdf", "greenhouse_robot.urdf.xacro")
     out = subprocess.run(["xacro", xa, "use_ros2_control:=false", *[f"tank_fill_{k}:={tank_fill}" for k in (1, 2, 3, 4)]],
@@ -149,7 +172,8 @@ def build(args):
             for k, vis in enumerate(l.findall("visual")):
                 gm = vis.find("geometry")[0]
                 if gm.tag != "mesh": continue
-                f = gm.get("filename"); mn = f"m_{len(meshes)}"
+                f = mesh_for_mujoco(gm.get("filename"), os.path.join(os.path.dirname(os.path.abspath(args.out)), "meshes_obj"))
+                mn = f"m_{len(meshes)}"
                 if f not in meshes:
                     meshes[f] = mn; ET.SubElement(asset, "mesh", name=mn, file=f, scale=gm.get("scale", "1 1 1"))
                 xyz, R = origin(vis)

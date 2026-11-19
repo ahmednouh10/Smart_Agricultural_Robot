@@ -1,3 +1,4 @@
 models/*.xml
 models/*.urdf
 models/*.json
+models/meshes_obj/
