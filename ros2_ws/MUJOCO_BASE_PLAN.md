@@ -61,7 +61,7 @@ Pass rules (§7) are fixed before any run; later changes are added as dated, lab
 | # | Question | Track | If no |
 |---|---|---|---|
 | F1 | Install `ros-humble-mujoco-ros2-control` (official ros-controls package, young: 0.0.x–0.1.x). Not found in the local apt index on 2026-11-18, which may be stale: `apt update`, else a source build | A | Stop Track A; Track B is unaffected |
-| F2 | Does its hardware interface give **effort** command interfaces and run **chained** controllers? | A | Student decision: stop Track A, or port the controller (comparison loses identity) |
+| F2 | **Yes (runtime, 2026-11-19, run 2 of §13).** ackermann chained into DifferentialEffortController on `mujoco_ros2_control`, effort on wheels and kingpins: all six §13 rules pass. Wheel speed 1.9418 vs 1.9417 rad/s; kingpins 0.475/0.678 vs commanded 0.450/0.637 rad; timeout stop to 0.0007 rad/s. Run 1 failed rules 3-4 because of a rig defect (contacts, §13 amendment). Tendons stay outside the driver (docs) | `tools/checks/f2_mujoco/f2_result.json` | 2026-11-19 |
 | F3 | Official XML reference: `condim="6"` + the third `friction` value = rolling coefficient (length), torque = coefficient × normal force | A, B | Rework §4.3 |
 | F4 | Friction combination: MuJoCo uses the **maximum** of two geoms by default (ODE used the minimum). Use explicit `<contact><pair>` (or `priority`) so each tyre–ground pair has the intended μ and μ_roll | A, B | Required before T4, T8, B-scenarios |
 | F5 | Measurements via ROS: wheel normal force, axle torque, ground truth (plugin sensors or `ros2_control` sensor interfaces) | A | Read contact forces offline; Track B reads them directly |
@@ -265,7 +265,7 @@ Each step is committed. This plan (with the pass rules) is committed before the 
    2:1 final drive at 0.85, PWM duty command, current from k_t). `motors.yaml` stall torque updated to 11.6 N·m.
 4. **B2 bump height(s)** and which wheels: open. **B4 "arm extended" resolved 2026-11-19:** the arm in its home pose,
    stretched straight forward (q = 0, along +x), **not** sideways.
-5. **If F2 fails** (no chained effort controllers): stop Track A, or port the controller?
+5. ~~If F2 fails~~ **Not needed:** F2 passed on 2026-11-19 (§13).
 6. ~~T10~~ **Resolved 2026-11-19:** skipped.
 
 ## 13. F2 runtime test (pass rules fixed 2026-11-19, before the run)
@@ -308,3 +308,7 @@ decision (§12 item 5) before any further work.
 - **Consequence for Phase 1 (generator, §4):** the URDF collision boxes of the wheels overlap the chassis. The
   generator must add explicit contact exclusions for these pairs (as the MoveIt SRDF does), or the free-base model
   will jam the same way.
+
+**Run 2 (2026-11-19, corrected rig): all six rules PASS** (`tools/checks/f2_mujoco/f2_result.json`). **F2 = yes.**
+- Rule 6 is now meaningful: the wheels were turning at 1.94 rad/s before the stop.
+- The kingpins overshoot by about 6 % (within ±10 %); they are unloaded in the air, with no tyre friction.
