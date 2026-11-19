@@ -235,9 +235,27 @@ Each step is committed. This plan (with the pass rules) is committed before the 
 
 ## 11. Phase 0 answers (filled in during execution)
 
+**Environment (fixed 2026-11-19; both tracks on the same MuJoCo, student decision):**
+- **MuJoCo 4.0.1 on both tracks.**
+  - **Track A:** `mujoco_vendor` 0.1.2 built from source in `~/mujoco_ws` with `MUJOCO_VERSION` "4.0.1" (was 3.12.0). It
+    overrides `/opt/ros/humble` when `~/mujoco_ws/install/setup.bash` is sourced; `libmujoco_ros2_control.so` links
+    `libmujoco.so.4.0.1` (ldd).
+  - **Track B:** Python 3.12.13 venv `~/venvs/mujoco4` (uv-managed Python), `mujoco==4.0.1`, NumPy 2.5.5.
+- **Python:** MuJoCo 4.x requires Python ≥ 3.11 (PyPI metadata). The system Python 3.10.12 (ROS Humble) is unchanged,
+  so Track B runs in the separate environment and exchanges data with Track A through files.
+- **`mujoco_ros2_control`:** 0.1.4+ (`main` 89cfcc9), source build in `~/mujoco_ws`, `CMAKE_BUILD_TYPE=Release`.
+- **Sourcing order:** `/opt/ros/humble` → `~/mujoco_ws/install` → `Assem6_urdf/ros2_ws/install`.
+
 | # | Answer | Source | Date |
 |---|---|---|---|
-| F1–F8 | (open) | | |
+| F1 | **Yes (source build).** 5 packages built; plugin `mujoco_ros2_control/MujocoSystemInterface` registered; headless demo: 4 controllers active, `/joint_states` 50 Hz, sim time on `/clock`, position command 0.5/0.3 → 0.505/0.300. Same on MuJoCo 3.12 and 4.0.1. The apt binary is not in the Humble index used here | build logs, demo run | 2026-11-19 |
+| F2 | **Partly.** Docs: `effort` command interfaces are native for `motor`/`general` actuators; tendons are not controllable through the driver (as planned: Track A keeps the split in `DifferentialEffortController`); the package's own `ros2_control_node` must be used. **Open:** chained effort controllers with this robot (first Phase-1 runtime test) | `mujoco_ros2_control/docs/hardware_interface.rst` | 2026-11-19 |
+| F3 | **Confirmed numerically (smoke test).** Wheel r = 0.103 m on a plane, `condim="6"`, μ_roll = 0.0103 m: deceleration 0.652 m/s² vs theory (μ_roll g / r)/(1 + I/mr²) = 0.654 (0.3 %); μ_roll = 0 gives 0.0003 m/s². Identical on 3.17.0 and 4.0.1. The official XML reference is still to be cited in the report | `mj_check.py` smoke test | 2026-11-19 |
+| F4 | Open: friction combination (max by default), explicit pairs needed | | |
+| F5 | **Partly.** The plugin publishes free-joint odometry (ground truth) and maps MJCF force/torque sensor pairs to ROS sensors; wheel normal forces still to be wired | docs | 2026-11-19 |
+| F6 | **Direct URDF import is not usable as-is:** it loads (13 bodies, 12 joints) but with a fixed base (no free joint), the base-fixed parts are fused into the world (moving mass only 7.44 kg of 35.6 kg), mimic joints are uncoupled, and there are no actuators or contact parameters. **The generator of §4.1 is required** | URDF load test | 2026-11-19 |
+| F7 | **Works (smoke test).** `general` actuator on a fixed tendon (½, ½): stall output 0.2644 = datasheet, wheel torque split L/R = 1.000. Identical on 3.17.0 and 4.0.1 | `mj_check.py` | 2026-11-19 |
+| F8 | Rule (base velocity plugin not used) | plan | 2026-11-18 |
 
 ## 12. Decisions needed from the student before Phase 1
 
