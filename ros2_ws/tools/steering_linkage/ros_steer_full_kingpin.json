@@ -1,0 +1,73 @@
+{
+ "straight": {
+  "true_speed": 0.19940621349558124,
+  "yaw_rate": 0.0002523211072413387,
+  "nut_mm": NaN,
+  "nut_force_N_mean": NaN,
+  "nut_force_N_maxabs": NaN,
+  "stepper_torque_Nm_maxabs": NaN,
+  "kingpin_deg": {
+   "left": 0.25062240541167596,
+   "right": -0.2413662962278393
+  }
+ },
+ "left": {
+  "true_speed": 0.2012462157961559,
+  "yaw_rate": 0.1364135970191646,
+  "nut_mm": NaN,
+  "nut_force_N_mean": NaN,
+  "nut_force_N_maxabs": NaN,
+  "stepper_torque_Nm_maxabs": NaN,
+  "kingpin_deg": {
+   "left": 16.56610793616651,
+   "right": 13.861324575396026
+  },
+  "commanded_radius_m": 1.4554998149518623,
+  "true_radius_m": 1.4752650776291971,
+  "radius_error_pct": 1.3579708134822746,
+  "analytic_kingpin_deg_at_nut": null,
+  "steer_settle_s": NaN
+ },
+ "straight2": {
+  "true_speed": 0.19941222191808156,
+  "yaw_rate": -0.00252776340940381,
+  "nut_mm": NaN,
+  "nut_force_N_mean": NaN,
+  "nut_force_N_maxabs": NaN,
+  "stepper_torque_Nm_maxabs": NaN,
+  "kingpin_deg": {
+   "left": -0.5712024471530971,
+   "right": -0.0312848635626672
+  }
+ },
+ "right": {
+  "true_speed": 0.20124210975590637,
+  "yaw_rate": -0.13633979533773194,
+  "nut_mm": NaN,
+  "nut_force_N_mean": NaN,
+  "nut_force_N_maxabs": NaN,
+  "stepper_torque_Nm_maxabs": NaN,
+  "kingpin_deg": {
+   "left": -13.942171183120555,
+   "right": -16.54575595810276
+  },
+  "commanded_radius_m": 1.4554998149518623,
+  "true_radius_m": 1.4760335326703602,
+  "radius_error_pct": 1.4107674564820876,
+  "analytic_kingpin_deg_at_nut": null,
+  "steer_settle_s": NaN
+ },
+ "stop": {
+  "true_speed": 0.0037069556592936623,
+  "yaw_rate": 8.077561598823649e-05,
+  "nut_mm": NaN,
+  "nut_force_N_mean": NaN,
+  "nut_force_N_maxabs": NaN,
+  "stepper_torque_Nm_maxabs": NaN,
+  "kingpin_deg": {
+   "left": -0.25699826552545973,
+   "right": 1.2116412391263394
+  }
+ },
+ "delta_deg": 14.999999999999998
+}

@@ -77,6 +77,11 @@ steering:               # front_left_steering_joint, front_right_steering_joint
   efficiency: 0.30      # M8 screw, self-locking
   shared_by: 2          # one motor steers both kingpins
   step_deg: 1.8         # full step: missed steps when the kingpin lags the command by > 1.8 deg / ratio
+  # CAD linkage model (MuJoCo, steering_model: linkage): the motor drives the nut through the belt and the screw; the
+  # linkage ratio comes from the CAD geometry (greenhouse_robot_mujoco/config/steering_linkage.yaml), not from 'ratio'.
+  belt_ratio: 2.0       # from the motor line above (2:1 belt); MASS_AND_DRIVETRAIN.md 6.0 assumed 1:1: TO CONFIRM
+  screw_lead: 0.00125   # m per screw turn, M8x1.25
+  rotor_inertia: 6.8e-6 # kg m^2, 17HS8401 catalog value (CAT, not verified); reflected to the nut as joint armature
 
 # ARM (final selection 2026-11-14, design/CAD unchanged; docs/Arm_Model_and_Motor_Sizing.pdf, tools/arm_model.py).
 # Steppers: 'torque' = holding torque; the sizing rule uses <= 50 % of it at <= 300 rpm (max_speed below), because the

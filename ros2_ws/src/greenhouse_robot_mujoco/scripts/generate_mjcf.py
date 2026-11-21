@@ -18,6 +18,8 @@ import argparse, math, os, subprocess, sys, xml.etree.ElementTree as ET
 import numpy as np, yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from steering_linkage import Linkage, bicycle              # noqa: E402  (CAD steering linkage kinematics)
 
 
 def share(pkg):
@@ -82,9 +84,10 @@ def mesh_for_mujoco(path, cache):
     return out
 
 
-def expand_urdf(tank_fill):
+def expand_urdf(tank_fill, linkage_visuals=True):
     xa = os.path.join(share("greenhouse_robot_description"), "urdf", "greenhouse_robot.urdf.xacro")
-    out = subprocess.run(["xacro", xa, "use_ros2_control:=false", *[f"tank_fill_{k}:={tank_fill}" for k in (1, 2, 3, 4)]],
+    out = subprocess.run(["xacro", xa, "use_ros2_control:=false", f"steering_linkage_visuals:={str(linkage_visuals).lower()}",
+                          *[f"tank_fill_{k}:={tank_fill}" for k in (1, 2, 3, 4)]],
                          capture_output=True, text=True, check=True).stdout
     return out.replace("package://", os.path.dirname(share("greenhouse_robot_description")) + "/")
 
@@ -96,10 +99,102 @@ def srdf_info():
     return excl, states
 
 
+def _S(d): return float(d @ d) * np.eye(3) - np.outer(d, d)         # parallel-axis term
+
+
+def subtract_parts(m, com, I, parts):
+    """Chassis composite minus the linkage parts (all in the base_link frame, parts at the CAD export pose where the
+    mass model placed them): returns mass, COM and inertia about the new COM."""
+    com = np.asarray(com, float); ms = [p_["mass"] for p_ in parts]; cs = [np.array(p_["com"]) for p_ in parts]
+    m2 = m - sum(ms); c2 = (m * com - sum(mi * ci for mi, ci in zip(ms, cs))) / m2
+    I2 = I + m * _S(com - c2) - sum(np.array(p_["inertia_com"]) + mi * _S(ci - c2) for p_, mi, ci in zip(parts, ms, cs))
+    assert m2 > 0 and np.all(np.linalg.eigvalsh(I2) > 0), "chassis inertia not positive after removing the linkage"
+    return m2, c2, I2
+
+
+def Rz(a): c, s_ = math.cos(a), math.sin(a); return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
+
+
+def add_linkage(lk, base, scfg, smot, asset, jorder, args):
+    """The CAD steering linkage as MuJoCo bodies in the straight-ahead pose (= qpos0):
+    base -> steering_nut_link (slide y) -> steering_coupler_link (hinge z at N);
+    base -> steering_crank_link (hinge z at P) -> steering_tie_rod_{left,right}_link (hinge z at C);
+    loop closures (connect): coupler-crank at A, tie rods - knuckle arms at K (knuckles = front_*_steering_link).
+    Each part keeps the CAD mass properties of the mass model, moved rigidly from the export pose to qpos0."""
+    y = lk.y; pz = y["pin_z"]; q0 = lk.straight(); qe = dict(lk.exp, s=lk.exp["s"])
+    dead = min(q["s"] for q in lk.sweep(q0["s"] - 0.05, q0["s"], 20001))           # coupler-crank dead point (right turns)
+    hi_q = next((q for q in lk.sweep(q0["s"], q0["s"] + 0.08, 20001)[::1] if max(abs(q["delta"]["left"]), abs(q["delta"]["right"])) > 0.70), None)
+    s_lo = dead + scfg["dead_point_margin"] - q0["s"]; s_hi = (hi_q["s"] if hi_q else q0["s"] + 0.08) - q0["s"]
+    ang = lambda v: math.atan2(v[1], v[0])
+    v3 = lambda p, z: np.array([p[0], p[1], z])
+    N0, A0, C0, P = np.array([lk.xN, q0["s"]]), q0["A"], q0["C"], lk.P
+    Ne = np.array([lk.xN, qe["s"]])
+    d_cpl = ang(A0 - N0) - ang(lk.exp["A"] - Ne); d_crk = q0["phi"] - math.atan2(*(lk.exp["A"] - P)[::-1])
+    d_tr = {sd: ang(q0["K"][sd] - C0) - ang(lk.exp["K"][sd] - lk.exp["C"]) for sd in ("left", "right")}
+    cache = os.path.join(os.path.dirname(os.path.abspath(args.out)), "meshes_obj")
+    mesh_dir = os.path.join(HERE, "..")
+
+    def body(parent, name, pos_base, parent_pos_base, part, c_exp, c0, dth, joint):
+        """Part moved from the export pose by v' = c0 + Rz(dth)(v - c_exp) (z unchanged); body frame at pos_base (axes = base)."""
+        b = ET.SubElement(parent, "body", name=name, pos=fmt(pos_base - parent_pos_base))
+        ET.SubElement(b, "joint", **joint)
+        pr = y["parts"][part]; R = Rz(dth); t = np.array([*c0, 0.0]) - R @ np.array([*c_exp, 0.0]) - pos_base
+        com = R @ np.array(pr["com"]) + t; I = R @ np.array(pr["inertia_com"]) @ R.T
+        ET.SubElement(b, "inertial", pos=fmt(com), mass=fmt(pr["mass"]), fullinertia=fmt([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))
+        if args.visual:
+            ET.SubElement(asset, "mesh", name=f"m_{name}", file=os.path.abspath(os.path.join(mesh_dir, pr["mesh"])))
+            ET.SubElement(b, "geom", type="mesh", mesh=f"m_{name}", pos=fmt(t), quat=fmt(R_quat(R)), contype="0", conaffinity="0",
+                          group="2", rgba="0.55 0.57 0.6 1", mass="0")
+        jorder.append(joint["name"]); return b
+
+    # stepper rotor reflected to the nut: J_r (2 pi belt / lead)^2 ; nut force limit at holding torque (forward efficiency)
+    k_tr = 2 * math.pi * smot["belt_ratio"] / smot["screw_lead"]
+    arm = smot["rotor_inertia"] * k_tr ** 2; F = smot["torque"] * k_tr * smot["efficiency"]
+    pN = v3(N0, pz["N_nut_pin"]); pA = v3(A0, pz["A_crank_coupler"]); pP = v3(P, pz["P_crank_pivot"])
+    pCl = v3(C0, pz["C_tierod_left"]); pCr = v3(C0, pz["C_tierod_right"])
+    nut = body(base, "steering_nut_link", pN, np.zeros(3), "nut", Ne, N0, 0.0,
+               dict(name="steering_nut_joint", type="slide", axis="0 1 0", limited="true", range=fmt([s_lo, s_hi]), armature=fmt(arm),
+                    actuatorfrclimited="true", actuatorfrcrange=fmt([-F, F])))
+    cpl = body(nut, "steering_coupler_link", pN, pN, "coupler", Ne, N0, d_cpl, dict(name="steering_coupler_joint", type="hinge", axis="0 0 1"))
+    crk = body(base, "steering_crank_link", pP, np.zeros(3), "bell_crank", P, P, d_crk, dict(name="steering_crank_joint", type="hinge", axis="0 0 1"))
+    trs = {sd: body(crk, f"steering_tie_rod_{sd}_link", pc, pP, f"tie_rod_{sd}", lk.exp["C"], C0, d_tr[sd],
+                    dict(name=f"steering_tie_rod_{sd}_joint", type="hinge", axis="0 0 1")) for sd, pc in (("left", pCl), ("right", pCr))}
+    # connect sites (same world z on both sides of each pin; the z row is redundant for vertical pins)
+    connects = []
+    ET.SubElement(cpl, "site", name="pin_A_coupler", pos=fmt(pA - pN), size="0.003")
+    ET.SubElement(crk, "site", name="pin_A_crank", pos=fmt(pA - pP), size="0.003")
+    connects.append(("pin_A", "pin_A_coupler", "pin_A_crank"))
+    for sd, pc in (("left", pCl), ("right", pCr)):
+        kb = next(b for b in base.iter("body") if b.get("name") == f"front_{sd}_steering_link")
+        kpos = np.array([float(v) for v in kb.get("pos").split()])          # kingpin frame in base (axes = base at q = 0)
+        KP = lk.KP[sd]; Kk = KP + Rz(-lk.delta_exp[sd])[:2, :2] @ (lk.exp["K"][sd] - KP)   # knuckle arm pin at steer 0
+        zK = pz["KL_knuckle" if sd == "left" else "KR_knuckle"]
+        ET.SubElement(trs[sd], "site", name=f"pin_K_{sd}_tie_rod", pos=fmt(v3(q0["K"][sd], zK) - pc), size="0.003")
+        ET.SubElement(kb, "site", name=f"pin_K_{sd}_knuckle", pos=fmt(v3(Kk, zK) - kpos), size="0.003")
+        connects.append((f"pin_K_{sd}", f"pin_K_{sd}_tie_rod", f"pin_K_{sd}_knuckle"))
+    # export-pose joint values (relative joints): nut, coupler, crank, tie rods (relative to the crank), kingpins
+    ph_e = math.atan2(*(lk.exp["A"] - P)[::-1])
+    export_qpos = {"steering_nut_joint": qe["s"] - q0["s"], "steering_coupler_joint": -d_cpl, "steering_crank_joint": ph_e - q0["phi"],
+                   **{f"steering_tie_rod_{sd}_joint": -d_tr[sd] - (ph_e - q0["phi"]) for sd in ("left", "right")},
+                   "front_left_steering_joint": lk.delta_exp["left"], "front_right_steering_joint": lk.delta_exp["right"]}
+    # controller lookup table: single-track (Ackermann centre) angle -> nut joint position, over the nut stroke
+    sw = [q for q in lk.sweep(q0["s"] + s_lo, q0["s"] + s_hi, 20001) if s_lo - 1e-9 <= q["s"] - q0["s"] <= s_hi + 1e-9]
+    idx = np.unique(np.linspace(0, len(sw) - 1, 241).round().astype(int))
+    tab = [(bicycle(sw[i]["delta"]["left"], sw[i]["delta"]["right"], 0, 0), sw[i]["s"] - q0["s"]) for i in idx]
+    assert all(b_[0] > a_[0] for a_, b_ in zip(tab, tab[1:])), "linkage single-track angle not monotonic in the nut position"
+    return dict(nut_joint="steering_nut_joint", nut_straight_y=q0["s"], nut_range=[s_lo, s_hi], dead_point_rel=dead - q0["s"],
+                table_angle=[a_ for a_, _ in tab], table_position=[b_ for _, b_ in tab],
+                nut_force_max=F, nut_armature=arm, straight_residual_rad=[q0["delta"]["left"], q0["delta"]["right"]],
+                connects=connects, export_qpos=export_qpos)
+
+
 def build(args):
     cfg = yaml.safe_load(open(args.config))
     mot_all = yaml.safe_load(open(os.path.join(share("greenhouse_robot_bringup"), "config", "motors.yaml")))
-    urdf_s = expand_urdf(args.tank_fill)
+    steering_model = args.steering or ("linkage" if args.track == "A" else "kingpin")
+    if steering_model == "linkage" and args.track != "A": raise ValueError("the CAD steering linkage is implemented for Track A only")
+    # linkage: the frozen linkage visuals of the URDF are replaced by moving bodies (below)
+    urdf_s = expand_urdf(args.tank_fill, linkage_visuals=steering_model != "linkage")
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     open(os.path.splitext(args.out)[0] + ".urdf", "w").write(urdf_s)     # the exact source, for check_mjcf.py
     urdf = ET.fromstring(urdf_s)
@@ -160,6 +255,7 @@ def build(args):
             jn = next(j.get("name") for j in joints if j.find("child").get("link") == w)
             wheel_frictionloss[jn] = crr * static_N[w] * r_w
     elif rolling_model != "contact": raise ValueError("rolling_model must be joint_coulomb or contact")
+    linkage = Linkage(os.path.join(HERE, "..", "config", "steering_linkage.yaml")) if steering_model == "linkage" else None
     if c["solref_mode"] == "timeconst": solref = fmt([c["timeconst"], c["dampratio"]])
     elif c["solref_mode"] == "direct_mass_normalised":              # m_w = robot mass / 4 (one wheel's share)
         m_w = sum(mass(l) for l in links) / 4.0; solref = fmt([-c["kp"] / m_w, -c["kd"] / m_w])
@@ -217,7 +313,10 @@ def build(args):
                           [float(t.get("ixy")), float(t.get("iyy")), float(t.get("iyz"))],
                           [float(t.get("ixz")), float(t.get("iyz")), float(t.get("izz"))]])
             Ib = R @ I @ R.T                                         # inertia in the link (body) frame
-            ET.SubElement(body, "inertial", pos=fmt(xyz), mass=fmt(float(i.find("mass").get("value"))),
+            m_ = float(i.find("mass").get("value"))
+            if link == "base_link" and linkage is not None:          # the moving linkage parts leave the chassis composite
+                m_, xyz, Ib = subtract_parts(m_, xyz, Ib, linkage.y["parts"].values())
+            ET.SubElement(body, "inertial", pos=fmt(xyz), mass=fmt(m_),
                           fullinertia=fmt([Ib[0, 0], Ib[1, 1], Ib[2, 2], Ib[0, 1], Ib[0, 2], Ib[1, 2]]))
         for k, col in enumerate(l.findall("collision")):
             xyz, R = origin(col); gm = col.find("geometry")[0]; n = f"{link}_col{k}"
@@ -262,6 +361,7 @@ def build(args):
             x2, R2 = origin(j); add_sites(j.find("child").get("link"), body, xyz + R @ x2, R @ R2)
 
     add_link("base_link", base)
+    lk_info = add_linkage(linkage, base, cfg["steering"], mot_all["steering"], asset, jorder, args) if linkage is not None else None
 
     # contact: self-collision exclusions from the SRDF (single source with MoveIt), wheel-floor pairs, chassis-floor pairs
     contact = ET.SubElement(root, "contact")
@@ -292,14 +392,22 @@ def build(args):
             ET.SubElement(eq, "joint", joint1=j.get("name"), joint2=m.get("joint"),
                           polycoef=fmt([float(m.get("offset", 0)), float(m.get("multiplier", 1)), 0, 0, 0]))
 
+    if lk_info is not None:                              # loop closures of the steering linkage (pins = point coincidence)
+        for nm, s1, s2 in lk_info["connects"]:
+            ET.SubElement(eq, "connect", name=nm, site1=s1, site2=s2, solref=fmt(cfg["steering"]["connect_solref"]),
+                          solimp=fmt(cfg["steering"]["connect_solimp"]))
+
     # actuators
     act = ET.SubElement(root, "actuator")
     eff = {j.get("name"): float(j.find("limit").get("effort")) for j in joints if j.find("limit") is not None and j.find("limit").get("effort")}
     rear = ["rear_right_wheel_joint", "rear_left_wheel_joint"]; steer = ["front_right_steering_joint", "front_left_steering_joint"]
     held = [n for n in ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint", "right_blade_joint") if n in jorder]
     if args.track == "A":
-        for n in rear + steer:
+        for n in rear + (steer if lk_info is None else []):
             ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
+        if lk_info is not None:                          # ONE steering motor: force on the nut (stepper -> belt -> screw)
+            F = lk_info["nut_force_max"]
+            ET.SubElement(act, "motor", name=lk_info["nut_joint"], joint=lk_info["nut_joint"], ctrllimited="true", ctrlrange=fmt([-F, F]))
     else:
         md = mot_all["drive_options"][mot_all["default_drive"]]
         Ts = md["motor_stall_torque"]; w0 = md["motor_no_load_rpm"] * 2 * math.pi / 60
@@ -324,7 +432,7 @@ def build(args):
     sen = ET.SubElement(root, "sensor")
     for t in ("framepos", "framequat", "framelinvel", "frameangvel"):
         ET.SubElement(sen, t, name=f"base_{t}", objtype="site", objname="base_footprint")
-    for n in rear + steer + [w for w in jorder if w.startswith("front") and w.endswith("wheel_joint")]:
+    for n in rear + steer + [w for w in jorder if w.startswith("front") and w.endswith("wheel_joint")] + ([lk_info["nut_joint"]] if lk_info else []):
         ET.SubElement(sen, "jointvel", name=f"vel_{n}", joint=n); ET.SubElement(sen, "jointpos", name=f"pos_{n}", joint=n)
     # rear-wheel force/torque at the wheel joint, in the spinning wheel frame (as Gazebo's joint FT sensors, which
     # live_plot.py reads). ft_site_flip rotates the site 180 deg about the wheel axis if MuJoCo's sign convention is the
@@ -346,18 +454,26 @@ def build(args):
         qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder]
         ctrl = [st_.get(a.replace("hold_", ""), 0.0) if a.startswith("hold_") else 0.0 for a in a_names]
         ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), ctrl=fmt(ctrl))
+    if lk_info is not None:                              # CAD export pose of the linkage (left turn), for check_mjcf.py
+        st_ = dict(states.get("home", {})); st_.update(lk_info["export_qpos"])
+        qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder]
+        ET.SubElement(kf, "key", name="cad_export", qpos=fmt(qpos), ctrl=fmt([0.0] * len(a_names)))
 
     meta = dict(track=args.track, tank_fill=args.tank_fill, slope_deg=args.slope_deg, mu=mu, mu_tire=mu_tire, crr=crr,
                 r_wheel=r_w, rolling_model=rolling_model, mu_roll=mu_roll if rolling_model == "contact" else None,
                 static_wheel_loads_N={k: round(v, 2) for k, v in static_N.items()},
                 wheel_frictionloss_Nm={k: round(v, 4) for k, v in wheel_frictionloss.items()},
-                solref=solref, excludes=n_ex, world=args.world, **meta_world,
+                solref=solref, excludes=n_ex, world=args.world, **meta_world, steering_model=steering_model,
+                **({"linkage": {k: v for k, v in lk_info.items() if k not in ("connects", "export_qpos", "table_angle", "table_position")}} if lk_info else {}),
                 joints=jorder, actuators=a_names)
     root.insert(0, ET.Comment(" generated by greenhouse_robot_mujoco/scripts/generate_mjcf.py; do not edit. " +
                               " ".join(f"{k}={v}" for k, v in meta.items() if k not in ("joints", "actuators")) + " "))
     ET.indent(root)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     ET.ElementTree(root).write(args.out, encoding="unicode")
+    if lk_info is not None:                              # sidecar for the launch file (controller table, nut data)
+        import json
+        json.dump({k: v for k, v in lk_info.items() if k not in ("connects",)}, open(os.path.splitext(args.out)[0] + ".linkage.json", "w"), indent=1)
     return meta
 
 
@@ -374,6 +490,7 @@ def main():
                    help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp")
     p.add_argument("--platform-length", type=float, default=3.0, help="level platform at the top of the ramp [m]")
     p.add_argument("--rolling-model", choices=["joint_coulomb", "contact"], help="override config contact.rolling_model")
+    p.add_argument("--steering", choices=["linkage", "kingpin"], help="steering model (default: linkage on Track A, kingpin on Track B)")
     p.add_argument("--ft-site-flip", action="store_true", help="rotate the wheel FT sites 180 deg about the wheel axis")
     p.add_argument("--config", default=os.path.join(HERE, "..", "config", "mujoco_model.yaml"))
     p.add_argument("--out", required=True)

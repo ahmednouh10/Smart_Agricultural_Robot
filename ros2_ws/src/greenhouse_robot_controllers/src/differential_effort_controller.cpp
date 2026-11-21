@@ -3,7 +3,13 @@
 // Models the real drive train: ONE motor -> final drive -> OPEN differential -> two rear wheels.
 //  * Rear wheels: one speed PID on the MEAN rear-wheel speed gives one axle torque; an open differential
 //    splits it EQUALLY, so each rear wheel gets torque / 2.
-//  * Steering: one position PID per kingpin, output = effort (the steering stepper + linkage).
+//  * Steering, steering_mode "kingpin" (default, URDF/Gazebo model): one position PID per kingpin, output = effort.
+//  * Steering, steering_mode "nut" (MuJoCo CAD linkage model, as the real robot): ONE stepper drives the lead-screw
+//    nut of the closed-loop linkage. The two kingpin references of ackermann_steering_controller are reduced to one
+//    single-track angle (tan d = 2 tan dL tan dR / (tan dL + tan dR), the Ackermann centre), mapped to a nut position
+//    by the linkage table (nut.table_angle -> nut.table_position, generated from the CAD geometry), rate limited
+//    (stepper speed), then a position PID gives the nut force, limited by the stepper pull-out curve through the
+//    belt and screw: F <= T_po * 2 pi belt / lead * efficiency. The kingpins are passive (moved by the linkage).
 //  * The speed reference is ramped with max_wheel_accel [rad/s^2] (math model: a = 0.4 m/s^2 -> 0.4 / r).
 //  * drive_input "torque" (paper Fig. 11 test): no speed PID; the motor gives a CONSTANT torque motor_torque [N m]
 //    in the commanded direction while a speed is commanded (0 when none), still clamped by the motor curve below.
@@ -58,6 +64,12 @@ public:
                                  "steer_motor.ratio", "steer_motor.efficiency"}) auto_declare<double>(k, 0.0);
     auto_declare<double>("max_wheel_accel", 0.0);       // speed-reference ramp [rad/s^2], 0 = off
     auto_declare<std::string>("drive_input", "speed");  // speed (PID) | torque (constant motor_torque)
+    auto_declare<std::string>("steering_mode", "kingpin");   // kingpin | nut
+    auto_declare<std::string>("nut.joint", "");
+    auto_declare<std::vector<double>>("nut.table_angle", {});     // single-track angle [rad], strictly increasing
+    auto_declare<std::vector<double>>("nut.table_position", {});  // nut joint position [m]
+    for (const std::string k : {"nut.screw_lead", "nut.belt_ratio", "nut.max_speed_fraction"}) auto_declare<double>(k, 0.0);
+    for (const std::string k : {"p", "i", "d", "i_clamp"}) auto_declare<double>("nut_pid." + k, 0.0);
     auto_declare<double>("motor_torque", 0.0);          // [N m] at the motor, used when drive_input = torque
     return CallbackReturn::SUCCESS;
   }
@@ -98,6 +110,30 @@ public:
         return CallbackReturn::ERROR;
       }
     }
+    nut_mode_ = n->get_parameter("steering_mode").as_string() == "nut";
+    if (!nut_mode_ && n->get_parameter("steering_mode").as_string() != "kingpin") {
+      RCLCPP_ERROR(n->get_logger(), "steering_mode must be kingpin or nut");
+      return CallbackReturn::ERROR;
+    }
+    if (nut_mode_) {
+      nut_joint_ = n->get_parameter("nut.joint").as_string();
+      tab_a_ = n->get_parameter("nut.table_angle").as_double_array();
+      tab_s_ = n->get_parameter("nut.table_position").as_double_array();
+      lead_ = d("nut.screw_lead"); belt_ = d("nut.belt_ratio"); vfrac_ = d("nut.max_speed_fraction");
+      read_pid("nut_pid", nut_pid_);
+      bool ok = !nut_joint_.empty() && tab_a_.size() >= 2 && tab_a_.size() == tab_s_.size() && lead_ > 0.0 && belt_ > 0.0 &&
+                vfrac_ > 0.0 && vfrac_ <= 1.0 && nut_pid_.p >= 0.0 && nut_pid_.i >= 0.0 && nut_pid_.d >= 0.0 && nut_pid_.i_clamp >= 0.0;
+      for (size_t k = 1; ok && k < tab_a_.size(); ++k) ok = tab_a_[k] > tab_a_[k - 1];
+      if (!ok) {
+        RCLCPP_ERROR(n->get_logger(), "steering_mode nut: need nut.joint, nut.table_angle (strictly increasing) and "
+          "nut.table_position of equal size >= 2, screw_lead > 0, belt_ratio > 0, 0 < max_speed_fraction <= 1, gains >= 0");
+        return CallbackReturn::ERROR;
+      }
+      k_tr_ = 2.0 * M_PI * belt_ / lead_;                  // motor rad per metre of nut travel
+      RCLCPP_INFO(n->get_logger(), "steering_mode nut: joint %s, table %zu points, angle %.3f..%.3f rad, nut %.4f..%.4f m, "
+        "nut speed limit %.4f m/s", nut_joint_.c_str(), tab_a_.size(), tab_a_.front(), tab_a_.back(), tab_s_.front(), tab_s_.back(),
+        vfrac_ * steer_m_.speed / k_tr_);
+    }
     max_accel_ = n->get_parameter("max_wheel_accel").as_double();
     if (max_accel_ < 0.0) {
       RCLCPP_ERROR(n->get_logger(), "max_wheel_accel must be >= 0 (0 = no ramp)");
@@ -112,6 +148,7 @@ public:
   // Commands: effort on the 2 rear wheels and the 2 kingpins.
   InterfaceConfiguration command_interface_configuration() const override
   {
+    if (nut_mode_) return {interface_configuration_type::INDIVIDUAL, {wheels_[0] + "/effort", wheels_[1] + "/effort", nut_joint_ + "/effort"}};
     return {interface_configuration_type::INDIVIDUAL,
             {wheels_[0] + "/effort", wheels_[1] + "/effort", steer_[0] + "/effort", steer_[1] + "/effort"}};
   }
@@ -119,6 +156,9 @@ public:
   // States: wheel velocities, kingpin positions and velocities.
   InterfaceConfiguration state_interface_configuration() const override
   {
+    if (nut_mode_)
+      return {interface_configuration_type::INDIVIDUAL,
+              {wheels_[0] + "/velocity", wheels_[1] + "/velocity", nut_joint_ + "/position", nut_joint_ + "/velocity"}};
     return {interface_configuration_type::INDIVIDUAL,
             {wheels_[0] + "/velocity", wheels_[1] + "/velocity", steer_[0] + "/position", steer_[0] + "/velocity",
              steer_[1] + "/position", steer_[1] + "/velocity"}};
@@ -127,8 +167,9 @@ public:
   CallbackReturn on_activate(const rclcpp_lifecycle::State &) override
   {
     std::fill(reference_interfaces_.begin(), reference_interfaces_.end(), 0.0);
-    speed_pid_.integral = steer_pid_[0].integral = steer_pid_[1].integral = 0.0;
+    speed_pid_.integral = steer_pid_[0].integral = steer_pid_[1].integral = nut_pid_.integral = 0.0;
     v_ramp_ = 0.0;
+    if (nut_mode_) s_ramp_ = state_interfaces_[2].get_value();   // start from where the nut is
     return CallbackReturn::SUCCESS;
   }
 
@@ -179,6 +220,29 @@ protected:
     command_interfaces_[0].set_value(0.5 * axle);  // open differential: equal torque split
     command_interfaces_[1].set_value(0.5 * axle);
 
+    if (nut_mode_) {
+      // single-track angle of the two kingpin references (Ackermann centre), clamped to the linkage table
+      const double tl = std::tan(ref(3)), tr = std::tan(ref(2));
+      double delta = 0.0;
+      if (std::abs(tl + tr) > 1e-9 && tl * tr > 0.0) delta = std::atan(2.0 * tl * tr / (tl + tr));
+      else delta = 0.5 * (ref(2) + ref(3));
+      delta = std::clamp(delta, tab_a_.front(), tab_a_.back());
+      const size_t k = std::min<size_t>(std::max<size_t>(std::upper_bound(tab_a_.begin(), tab_a_.end(), delta) - tab_a_.begin(), 1), tab_a_.size() - 1);
+      const double f = (delta - tab_a_[k - 1]) / (tab_a_[k] - tab_a_[k - 1]);
+      const double s_target = tab_s_[k - 1] + f * (tab_s_[k] - tab_s_[k - 1]);
+      // stepper speed limit on the reference (step rate), then the position loop (D on the error rate)
+      const double v_lim = vfrac_ * steer_m_.speed / k_tr_;
+      const double s_prev = s_ramp_;
+      s_ramp_ += std::clamp(s_target - s_ramp_, -v_lim * dt, v_lim * dt);
+      const double v_ref = dt > 0.0 ? (s_ramp_ - s_prev) / dt : 0.0;
+      const double s = state_interfaces_[2].get_value(), v = state_interfaces_[3].get_value();
+      const double force = nut_pid_.step(s_ramp_ - s, v_ref - v, dt);
+      const double t_po = steer_m_.torque * std::clamp(1.0 - std::abs(k_tr_ * v) / steer_m_.speed, 0.0, 1.0);
+      const double f_max = t_po * k_tr_ * steer_m_.eff;
+      command_interfaces_[2].set_value(std::clamp(force, -f_max, f_max));
+      return return_type::OK;
+    }
+
     // Steering: position PID -> effort, per kingpin (D term acts on the measured velocity), limited by the stepper
     // pull-out curve (one motor for both kingpins: each kingpin gets half the motor torque x ratio x efficiency).
     const double ws = steer_m_.ratio * 0.5 * (state_interfaces_[3].get_value() + state_interfaces_[5].get_value());
@@ -199,6 +263,12 @@ private:
   struct Motor { double torque{0}, speed{1}, ratio{1}, eff{1}; } drive_, steer_m_;
   double max_accel_{0.0}, v_ramp_{0.0}, motor_torque_{0.0};
   bool torque_input_{false};
+  // steering_mode nut
+  bool nut_mode_{false};
+  std::string nut_joint_;
+  std::vector<double> tab_a_, tab_s_;
+  double lead_{0.0}, belt_{0.0}, vfrac_{1.0}, k_tr_{1.0}, s_ramp_{0.0};
+  Pid nut_pid_;
 };
 
 }  // namespace greenhouse_robot_controllers

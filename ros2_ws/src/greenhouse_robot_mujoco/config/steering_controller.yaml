@@ -1,0 +1,9 @@
+# Steering position loop of DifferentialEffortController, steering_mode nut (CAD linkage, MuJoCo).
+# PROPOSED gains, pending the student's approval (tuned parameters need approval):
+#   plant = nut slide with the stepper rotor reflected (armature J_r (2 pi belt / lead)^2 = 687 kg, motors.yaml) plus
+#   ~10 kg of linkage, knuckles and wheels reflected through the linkage at straight ahead -> m = 697 kg;
+#   critically damped PD at 10 Hz: p = m w^2, d = 2 m w (w = 2 pi 10); no integral (scrub torque 3.5 N m per kingpin
+#   needs ~140 N at the nut = 0.05 mm of error at this stiffness). Validated offline: tools/steering_linkage/check_linkage_mujoco.py.
+nut_pid: {p: 2.75e6, i: 0.0, d: 8.76e4, i_clamp: 0.0}   # error = nut position [m]; output = nut force [N]
+max_speed_fraction: 0.5   # reference rate <= 50 % of the stepper's no-torque speed: pull-out there = 50 % of holding
+                          #   (the stepper sizing rule of motors.yaml)

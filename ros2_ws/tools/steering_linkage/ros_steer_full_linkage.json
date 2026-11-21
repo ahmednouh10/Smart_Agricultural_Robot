@@ -1,0 +1,79 @@
+{
+ "straight": {
+  "true_speed": 0.1994017729480542,
+  "yaw_rate": 0.00020078376836194038,
+  "nut_mm": 0.0005323871007408432,
+  "nut_force_N_mean": -0.38526324835705367,
+  "nut_force_N_maxabs": 0.498302746188658,
+  "stepper_torque_Nm_maxabs": 0.0001652236358587313,
+  "kingpin_deg": {
+   "left": 0.010750770642932107,
+   "right": -0.005381594828831689
+  }
+ },
+ "left": {
+  "true_speed": 0.20120907710419458,
+  "yaw_rate": 0.1350297523529904,
+  "nut_mm": 15.066878076168814,
+  "nut_force_N_mean": 0.8202048945853708,
+  "nut_force_N_maxabs": 376.18179314182095,
+  "stepper_torque_Nm_maxabs": 0.12473164974936178,
+  "kingpin_deg": {
+   "left": 16.139851969146733,
+   "right": 14.002736410744415
+  },
+  "commanded_radius_m": 1.4554998149518623,
+  "true_radius_m": 1.4901092062895913,
+  "radius_error_pct": 2.3778355024300457,
+  "analytic_kingpin_deg_at_nut": {
+   "left": 16.128593431143013,
+   "right": 14.015943476497377
+  },
+  "steer_settle_s": 3.552999998999999
+ },
+ "straight2": {
+  "true_speed": 0.19941374257707012,
+  "yaw_rate": 0.003153695406359653,
+  "nut_mm": 0.29020528448544924,
+  "nut_force_N_mean": 0.0019725130923397764,
+  "nut_force_N_maxabs": 375.7468464421025,
+  "stepper_torque_Nm_maxabs": 0.12458743325510824,
+  "kingpin_deg": {
+   "left": 0.33365979850903454,
+   "right": 0.3118786421621072
+  }
+ },
+ "right": {
+  "true_speed": 0.20119172514281256,
+  "yaw_rate": -0.13451971748202848,
+  "nut_mm": -11.465315080284206,
+  "nut_force_N_mean": -2.6568200125997508,
+  "nut_force_N_maxabs": 376.9523137431969,
+  "stepper_torque_Nm_maxabs": 0.12498713342115995,
+  "kingpin_deg": {
+   "left": -13.981562472835279,
+   "right": -16.11126368513815
+  },
+  "commanded_radius_m": 1.4554998149518623,
+  "true_radius_m": 1.4956300006331138,
+  "radius_error_pct": 2.7571412424108557,
+  "analytic_kingpin_deg_at_nut": {
+   "left": -14.011900894090028,
+   "right": -16.12339833094925
+  },
+  "steer_settle_s": 2.7109999999999985
+ },
+ "stop": {
+  "true_speed": 0.0033080752868063995,
+  "yaw_rate": -0.0021631479877387938,
+  "nut_mm": -5.343003204570179,
+  "nut_force_N_mean": 18.815344744920512,
+  "nut_force_N_maxabs": 373.910225568757,
+  "stepper_torque_Nm_maxabs": 0.12397845973306931,
+  "kingpin_deg": {
+   "left": -6.241438829078591,
+   "right": -6.637953994953968
+  }
+ },
+ "delta_deg": 14.999999999999998
+}

@@ -27,6 +27,13 @@ arm_hold:              # the arm is held at a fixed pose by MJCF position actuat
   kp_lift: 100000.0    # N/m: ~0.1 mm deflection under the ~11.6 N lift load
   kp_revolute: 200.0   # N m/rad
   kv_ratio: 0.05       # damping = kv_ratio * kp (s)
+steering:
+  model: linkage         # Track A default. linkage = the CAD closed-loop linkage (nut slide, coupler, bell-crank, tie
+                         #   rods, connect equalities; config/steering_linkage.yaml); kingpin = two independent actuated
+                         #   kingpins (the URDF / Gazebo model). Track B supports kingpin only.
+  dead_point_margin: 0.001  # m: the nut stroke ends this far before the coupler-crank dead point (right turns)
+  connect_solref: [0.004, 1.0]        # pin constraints: time constant >= 2 timesteps; MuJoCo's default (0.02, 1) let
+  connect_solimp: [0.99, 0.999, 0.001] #   the pins stretch 0.46 mm in motion (2 deg steer error, tools/steering_linkage)
 steering_track_b:      # Track B kingpin position actuators (forcerange = stepper pull-out at the joint, from the URDF)
   kp: 200.0            # N m/rad
   kv: 5.0              # N m s/rad

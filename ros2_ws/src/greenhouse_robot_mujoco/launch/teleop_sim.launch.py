@@ -9,11 +9,14 @@ What runs:
   config/mujoco_model.yaml or the launch arguments); tanks empty (0) or full (1);
 - mujoco_ros2_control (MuJoCo window, or headless:=true) with the SAME base controllers as Gazebo:
   ackermann_steering_controller chained into DifferentialEffortController (SG775 motor line, open differential);
+- steering:=linkage (default): the CAD closed-loop steering linkage (lead-screw nut, coupler, bell-crank, tie rods;
+  config/steering_linkage.yaml) driven by ONE stepper on the nut (steering_mode nut, config/steering_controller.yaml);
+  the kingpins are passive. steering:=kingpin = the URDF/Gazebo model (two actuated kingpins);
 - force/torque sensors on the rear wheels (as Gazebo's joint FT sensors) and ground truth on /ground_truth;
 - live_plot.py (greenhouse_robot_bringup), the same live window as the Gazebo base demo.
 Sourcing: /opt/ros/humble, ~/mujoco_ws/install, Assem6_urdf/ros2_ws/install. The robot starts at x = 0; the ramp
 starts at x = 3 m (5 deg, 8 m, rises 0.70 m), then a 3 m platform and a 5 deg down-ramp back to the ground."""
-import os, subprocess, yaml
+import json, os, subprocess, yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction, Shutdown, TimerAction, LogInfo
@@ -26,7 +29,7 @@ STEER = ["front_right_steering_joint", "front_left_steering_joint"]
 PASSIVE = ["front_right_wheel_joint", "front_left_wheel_joint"]
 
 
-def ros2_control_block(mjcf, headless):
+def ros2_control_block(mjcf, headless, nut_joint=None):
     def joint(n, cmd):
         c = '      <command_interface name="effort"/>\n' if cmd else ""
         return (f'    <joint name="{n}">\n{c}      <state_interface name="position"/>\n'
@@ -40,11 +43,12 @@ def ros2_control_block(mjcf, headless):
             f'      <param name="mujoco_model">{mjcf}</param>\n      <param name="headless">{headless}</param>\n'
             '      <param name="initial_keyframe">home</param>\n'
             '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
-            '    </hardware>\n' + "".join(joint(n, True) for n in REAR + STEER) + "".join(joint(n, False) for n in PASSIVE)
+            '    </hardware>\n' + "".join(joint(n, True) for n in REAR + ([nut_joint] if nut_joint else STEER))
+            + "".join(joint(n, False) for n in (STEER if nut_joint else []) + PASSIVE)
             + "".join(fts(j) for j in REAR) + '  </ros2_control>\n')
 
 
-def controllers_yaml(path):
+def controllers_yaml(path, linkage=None):
     """Base part of controllers_effort.yaml + the motors.yaml drive data (as sim.launch.py motor_setup) + 2 FT broadcasters."""
     b = os.path.join(get_package_share_directory("greenhouse_robot_bringup"), "config")
     cfg = yaml.safe_load(open(os.path.join(b, "controllers_effort.yaml")))
@@ -56,6 +60,13 @@ def controllers_yaml(path):
     p["drive_input"], p["motor_torque"] = "speed", 0.0
     p["steer_motor"] = {"holding_torque": float(steer["torque"]), "max_speed": float(steer["max_speed"]),
                         "ratio": float(steer["ratio"]), "efficiency": float(steer["efficiency"])}
+    if linkage is not None:                              # ONE stepper on the nut of the CAD linkage
+        sc = yaml.safe_load(open(os.path.join(get_package_share_directory("greenhouse_robot_mujoco"), "config", "steering_controller.yaml")))
+        p["steering_mode"] = "nut"
+        p["nut"] = {"joint": linkage["nut_joint"], "table_angle": [float(v) for v in linkage["table_angle"]],
+                    "table_position": [float(v) for v in linkage["table_position"]], "screw_lead": float(steer["screw_lead"]),
+                    "belt_ratio": float(steer["belt_ratio"]), "max_speed_fraction": float(sc["max_speed_fraction"])}
+        p["nut_pid"] = {k: float(v) for k, v in sc["nut_pid"].items()}
     cm = cfg["controller_manager"]["ros__parameters"]
     out = {"controller_manager": {"ros__parameters": {
         "update_rate": cm["update_rate"], **{k: cm[k] for k in ("joint_state_broadcaster", "differential_effort_controller",
@@ -75,13 +86,15 @@ def setup(context):
     out = os.path.join(os.path.expanduser(os.environ.get("ROS_HOME", "~/.ros")), "greenhouse_mujoco"); os.makedirs(out, exist_ok=True)
     mjcf = os.path.join(out, f"robot_{arg('tank')}.xml")
     gen = os.path.join(get_package_share_directory("greenhouse_robot_mujoco"), "scripts", "generate_mjcf.py")
-    cmd = ["python3", gen, "--track", "A", "--world", "greenhouse", "--tank-fill", fill, "--out", mjcf]
+    cmd = ["python3", gen, "--track", "A", "--world", "greenhouse", "--tank-fill", fill, "--steering", arg("steering"), "--out", mjcf]
     if arg("visual") == "true": cmd.append("--visual")
     if arg("mu"): cmd += ["--mu", arg("mu")]
     if arg("crr"): cmd += ["--crr", arg("crr")]
     subprocess.run(cmd, check=True, capture_output=True, text=True)
-    desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace("</robot>", ros2_control_block(mjcf, arg("headless")) + "</robot>")
-    ctrl = os.path.join(out, "controllers.yaml"); controllers_yaml(ctrl)
+    linkage = json.load(open(os.path.splitext(mjcf)[0] + ".linkage.json")) if arg("steering") == "linkage" else None
+    desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace(
+        "</robot>", ros2_control_block(mjcf, arg("headless"), linkage["nut_joint"] if linkage else None) + "</robot>")
+    ctrl = os.path.join(out, f"controllers_{arg('tank')}.yaml"); controllers_yaml(ctrl, linkage)
     remaps = [("~/robot_description", "/robot_description"),
               ("/ackermann_steering_controller/reference_unstamped", "/cmd_vel"),
               ("/ackermann_steering_controller/odometry", "/odom"), ("/ackermann_steering_controller/tf_odometry", "/tf")]
@@ -109,6 +122,8 @@ def generate_launch_description():
         DeclareLaunchArgument("headless", default_value="false", description="true = no MuJoCo window"),
         DeclareLaunchArgument("plot", default_value="true", description="true = live plot window (live_plot.py)"),
         DeclareLaunchArgument("layout", default_value="base", choices=["base", "paper"], description="live plot layout"),
+        DeclareLaunchArgument("steering", default_value="linkage", choices=["linkage", "kingpin"],
+                              description="linkage = CAD closed-loop linkage, one stepper on the nut; kingpin = URDF model"),
         DeclareLaunchArgument("visual", default_value="true", description="true = CAD meshes in the MuJoCo window"),
         DeclareLaunchArgument("mu", default_value="", description="tyre-soil friction (empty = config/mujoco_model.yaml)"),
         DeclareLaunchArgument("crr", default_value="", description="rolling-resistance coefficient (empty = config/mujoco_model.yaml)"),

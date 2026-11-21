@@ -2,7 +2,9 @@
 """Identity and sanity check of a generated MJCF against its URDF (MUJOCO_BASE_PLAN.md §4.1).
 
 PASS rule (fixed in the plan): every URDF link with mass maps to an MJCF body whose mass, centre of mass and inertia
-tensor (in the link frame) agree to 1e-6 (relative, with an absolute floor of 1e-9). Reported, not gated here: total
+tensor (in the link frame) agree to 1e-6 (relative, with an absolute floor of 1e-9). With the CAD steering linkage
+(2026-11-21) the linkage parts are moving bodies taken out of the chassis composite, so base_link is checked as
+base_link + the 5 linkage bodies placed at the 'cad_export' keyframe (the pose of the mass model), same tolerance. Reported, not gated here: total
 mass, robot-robot contacts at rest, a 2 s settle from the 'home' keyframe (base drift, wheel penetration, sum of the
 wheel normal forces vs m g cos(theta)), and for Track B the motor stall output vs motors.yaml.
 
@@ -43,8 +45,23 @@ def main():
     res = dict(mujoco=mujoco.__version__, nbody=m.nbody, njnt=m.njnt, nu=m.nu, ntendon=m.ntendon, neq=m.neq)
     # identity: per-link mass, COM, inertia tensor (MuJoCo stores principal moments + frame; rebuild the tensor)
     U = urdf_inertials(a.urdf); fails = {}
+    names = [m.body(i).name for i in range(m.nbody)]
+    LINK = [n for n in ("steering_nut_link", "steering_coupler_link", "steering_crank_link", "steering_tie_rod_left_link",
+                        "steering_tie_rod_right_link") if n in names]
+    if LINK:   # CAD steering linkage: the chassis composite of the URDF = MJCF base_link + linkage bodies at the CAD export pose
+        mujoco.mj_resetDataKeyframe(m, d, m.keyframe("cad_export").id); mujoco.mj_kinematics(m, d)
+        b0 = m.body("base_link").id; Rb = d.xmat[b0].reshape(3, 3); pb = d.xpos[b0]; Mt, c, it = 0.0, np.zeros(3), []
+        for n in ["base_link"] + LINK:
+            i = m.body(n).id; Ri = Rb.T @ d.ximat[i].reshape(3, 3); ci = Rb.T @ (d.xipos[i] - pb)
+            it.append((m.body_mass[i], ci, Ri @ np.diag(m.body_inertia[i]) @ Ri.T)); Mt += m.body_mass[i]; c += m.body_mass[i] * ci
+        c /= Mt; Ic = sum(Ii + mi * (np.dot(ci - c, ci - c) * np.eye(3) - np.outer(ci - c, ci - c)) for mi, ci, Ii in it)
+        mass, com, I = U["base_link"]
+        if not (close(Mt, mass) and close(c, com) and close(Ic, I)):
+            fails["base_link+linkage"] = dict(mass=(Mt, mass), com=(c.tolist(), com.tolist()), dI=float(np.abs(Ic - I).max()))
+        res["linkage_composite"] = dict(bodies=LINK, checked_against="URDF base_link at keyframe cad_export")
     for name, (mass, com, I) in U.items():
-        b = m.body(name) if name in [m.body(i).name for i in range(m.nbody)] else None
+        if LINK and name == "base_link": continue
+        b = m.body(name) if name in names else None
         if b is None: fails[name] = "no MJCF body"; continue
         Rq = np.zeros(9); mujoco.mju_quat2Mat(Rq, b.iquat); Rq = Rq.reshape(3, 3)
         Im = Rq @ np.diag(b.inertia) @ Rq.T
