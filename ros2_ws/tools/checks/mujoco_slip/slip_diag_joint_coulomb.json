@@ -1,0 +1,34 @@
+{
+ "0": {
+  "settled_loads": {
+   "rear_right_wheel_link": 96.59382221475474,
+   "rear_left_wheel_link": 102.90808319603867,
+   "front_right_wheel_link": 71.89320921758852,
+   "front_left_wheel_link": 77.88013517841735
+  },
+  "run": {
+   "v": 0.19638950011663328,
+   "vy": 0.001095366666588768,
+   "wheel_v": 0.19916953524831513,
+   "slip_pct": 1.3958134351299445,
+   "axle_Nm": 3.9015921239033604,
+   "kingpin_max_rad": 0.01254168672094965
+  }
+ },
+ "1": {
+  "settled_loads": {
+   "rear_right_wheel_link": 164.15697189874422,
+   "rear_left_wheel_link": 171.6606710220818,
+   "front_right_wheel_link": 64.768179026624,
+   "front_left_wheel_link": 69.50938786044603
+  },
+  "run": {
+   "v": 0.1966584805365566,
+   "vy": 0.0008667530710180576,
+   "wheel_v": 0.19928717083117645,
+   "slip_pct": 1.319046421129988,
+   "axle_Nm": 5.094314558088144,
+   "kingpin_max_rad": 0.011114037723912978
+  }
+ }
+}

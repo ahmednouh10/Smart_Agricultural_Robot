@@ -5,6 +5,10 @@ contact:
   mu: 0.5              # tyre-soil sliding friction, default (Gazebo xacro mu; VALIDATION_PLAN.md §2). Per tyre overridable.
   crr: 0.10            # rolling-resistance coefficient C_rr (math model; VALIDATION T11). mu_roll = crr * r_wheel
                        #   (student accepted 2026-11-19). r_wheel is read from the URDF wheel collision sphere.
+  rolling_model: joint_coulomb  # joint_coulomb = C_rr N_static r as a Coulomb torque on each wheel joint (Gazebo's
+                       #   method; N_static from the URDF); contact = MuJoCo rolling friction (condim 6). The contact
+                       #   model shares the friction cone with traction and made the driven wheels slip ~20 %
+                       #   (tools/checks/mujoco_slip, 2026-11-21). Load-following resistance: planned (plugin).
   patch_radius: 0.02   # tyre contact patch radius [m] for torsional friction, as Gazebo (greenhouse_robot.gazebo.xacro)
   kp: 500000.0         # Gazebo contact stiffness [N/m] (reference paper). NOT transferable 1:1: MuJoCo's direct solref
   kd: 3000.0           #   (-k, -b) is in acceleration units and mass-scaled; (-kp, -kd) launched the robot 2 m on

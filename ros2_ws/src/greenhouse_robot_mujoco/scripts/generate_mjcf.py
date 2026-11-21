@@ -126,6 +126,40 @@ def build(args):
     if args.mu_rear_left is not None: mu_tire["rear_left_wheel_link"] = args.mu_rear_left
     if args.mu_rear_right is not None: mu_tire["rear_right_wheel_link"] = args.mu_rear_right
     mu_roll = crr * r_w
+    rolling_model = args.rolling_model or c.get("rolling_model", "joint_coulomb")
+
+    # static wheel loads from the URDF (home pose, flat ground): front/rear split by the centre of mass x (lever rule),
+    # left/right within each axle by its y. The 4-wheel support is statically indeterminate: an approximation, checked
+    # against MuJoCo's settled contact forces by check_mjcf.py.
+    def frames(link, T, out):
+        out[link] = T
+        for j in children.get(link, []):
+            x, R = origin(j); Tj = np.eye(4); Tj[:3, :3] = R; Tj[:3, 3] = x
+            frames(j.find("child").get("link"), T @ Tj, out)
+        return out
+    F = frames("base_link", np.eye(4), {})
+    Mtot, mc = 0.0, np.zeros(3)
+    for ln, T in F.items():
+        i = links[ln].find("inertial")
+        if i is not None and mass(ln) > 0: Mtot += mass(ln); mc += mass(ln) * (T @ np.append(origin(i)[0], 1.0))[:3]
+    cg = mc / Mtot; P = {w: F[w][:3, 3] for w in wheels}
+    rearw = [w for w in wheels if w.startswith("rear")]; frontw = [w for w in wheels if w.startswith("front")]
+    xr, xf = np.mean([P[w][0] for w in rearw]), np.mean([P[w][0] for w in frontw])
+    Wg = Mtot * 9.81; Nr = Wg * (xf - cg[0]) / (xf - xr); Nf = Wg - Nr
+    static_N = {}
+    for grp, Nax in ((rearw, Nr), (frontw, Nf)):
+        lft = next(w for w in grp if "left" in w); rgt = next(w for w in grp if "right" in w)
+        yl, yr = P[lft][1], P[rgt][1]
+        static_N[lft] = Nax * (cg[1] - yr) / (yl - yr); static_N[rgt] = Nax - static_N[lft]
+    # rolling resistance: joint_coulomb = Coulomb torque C_rr N_i r on each wheel joint (load from above, Gazebo's method);
+    # contact = MuJoCo rolling friction (condim 6). The latter shares the friction cone with traction and made driven
+    # wheels slip ~20 % (tools/checks/mujoco_slip, 2026-11-21), so joint_coulomb is the default.
+    wheel_frictionloss = {}
+    if rolling_model == "joint_coulomb":
+        for w in wheels:
+            jn = next(j.get("name") for j in joints if j.find("child").get("link") == w)
+            wheel_frictionloss[jn] = crr * static_N[w] * r_w
+    elif rolling_model != "contact": raise ValueError("rolling_model must be joint_coulomb or contact")
     if c["solref_mode"] == "timeconst": solref = fmt([c["timeconst"], c["dampratio"]])
     elif c["solref_mode"] == "direct_mass_normalised":              # m_w = robot mass / 4 (one wheel's share)
         m_w = sum(mass(l) for l in links) / 4.0; solref = fmt([-c["kp"] / m_w, -c["kd"] / m_w])
@@ -214,7 +248,8 @@ def build(args):
                 lim, dyn = j.find("limit"), j.find("dynamics")
                 a = dict(name=j.get("name"), type="slide" if j.get("type") == "prismatic" else "hinge", axis=fmt(ax),
                          damping=dyn.get("damping", "0") if dyn is not None else "0",
-                         frictionloss=dyn.get("friction", "0") if dyn is not None else "0")
+                         frictionloss=fmt(wheel_frictionloss[j.get("name")]) if j.get("name") in wheel_frictionloss
+                         else (dyn.get("friction", "0") if dyn is not None else "0"))
                 if j.get("type") in ("revolute", "prismatic"): a.update(limited="true", range=fmt([float(lim.get("lower")), float(lim.get("upper"))]))
                 else: a.update(limited="false")
                 if lim is not None and lim.get("effort"): a.update(actuatorfrclimited="true", actuatorfrcrange=fmt([-float(lim.get("effort")), float(lim.get("effort"))]))
@@ -239,8 +274,13 @@ def build(args):
     for gnd in ground:                                   # every ground surface: same tyre-soil parameters
         for w in wheels:
             mw = mu_tire[w]
-            ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="6",
-                          friction=fmt([mw, mw, mw * c["patch_radius"] * 3 * math.pi / 16, mu_roll, mu_roll]), solref=solref)
+            tw = mw * c["patch_radius"] * 3 * math.pi / 16
+            if rolling_model == "contact":
+                ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="6",
+                              friction=fmt([mw, mw, tw, mu_roll, mu_roll]), solref=solref)
+            else:                                        # sliding + torsional (steering at standstill), no rolling term
+                ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="4",
+                              friction=fmt([mw, mw, tw, 0, 0]), solref=solref)
         for n in geoms.get("base_link", []):
             ET.SubElement(contact, "pair", geom1=n, geom2=gnd, condim="3", friction=fmt([mu, mu, 0.005, 0.0001, 0.0001]), solref=solref)
 
@@ -308,7 +348,10 @@ def build(args):
         ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), ctrl=fmt(ctrl))
 
     meta = dict(track=args.track, tank_fill=args.tank_fill, slope_deg=args.slope_deg, mu=mu, mu_tire=mu_tire, crr=crr,
-                r_wheel=r_w, mu_roll=mu_roll, solref=solref, excludes=n_ex, world=args.world, **meta_world,
+                r_wheel=r_w, rolling_model=rolling_model, mu_roll=mu_roll if rolling_model == "contact" else None,
+                static_wheel_loads_N={k: round(v, 2) for k, v in static_N.items()},
+                wheel_frictionloss_Nm={k: round(v, 4) for k, v in wheel_frictionloss.items()},
+                solref=solref, excludes=n_ex, world=args.world, **meta_world,
                 joints=jorder, actuators=a_names)
     root.insert(0, ET.Comment(" generated by greenhouse_robot_mujoco/scripts/generate_mjcf.py; do not edit. " +
                               " ".join(f"{k}={v}" for k, v in meta.items() if k not in ("joints", "actuators")) + " "))
@@ -330,6 +373,7 @@ def main():
     p.add_argument("--world", choices=["flat", "greenhouse"], default="flat",
                    help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp")
     p.add_argument("--platform-length", type=float, default=3.0, help="level platform at the top of the ramp [m]")
+    p.add_argument("--rolling-model", choices=["joint_coulomb", "contact"], help="override config contact.rolling_model")
     p.add_argument("--ft-site-flip", action="store_true", help="rotate the wheel FT sites 180 deg about the wheel axis")
     p.add_argument("--config", default=os.path.join(HERE, "..", "config", "mujoco_model.yaml"))
     p.add_argument("--out", required=True)

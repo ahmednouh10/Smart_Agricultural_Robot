@@ -1,0 +1,48 @@
+{
+ "static_loads_N": {
+  "rear_right_wheel_link": 163.5,
+  "rear_left_wheel_link": 171.0,
+  "front_right_wheel_link": 65.4,
+  "front_left_wheel_link": 70.1
+ },
+ "condim6_rolling_friction": {
+  "v": 0.16047227430940747,
+  "vy": 0.003373390648374787,
+  "wheel_v": 0.19994533937824546,
+  "slip_pct": 19.74192806473225,
+  "axle_Nm": 4.757961397198203,
+  "kingpin_max_rad": 0.008062638650983488
+ },
+ "condim3_no_rolling_resistance": {
+  "v": 0.19664608494795033,
+  "vy": 1.942801799949878e-05,
+  "wheel_v": 0.19926961485089537,
+  "slip_pct": 1.3165729782275704,
+  "axle_Nm": 0.254783291270418,
+  "kingpin_max_rad": 0.0018226050375447977
+ },
+ "condim3_joint_frictionloss": {
+  "v": 0.19665449574803234,
+  "vy": 0.0009535173274508653,
+  "wheel_v": 0.19928621146982198,
+  "slip_pct": 1.3205709027130363,
+  "axle_Nm": 5.095141012257761,
+  "kingpin_max_rad": 0.011347051005270151
+ },
+ "condim3_joint_frictionloss_NO_steer_hold": {
+  "v": -0.19362829980758642,
+  "vy": -0.03343689709700329,
+  "wheel_v": 0.19999567543808844,
+  "slip_pct": 196.8162433429851,
+  "axle_Nm": 9.2035302916724,
+  "kingpin_max_rad": 0.7009070230653931
+ },
+ "condim6_NO_steer_hold": {
+  "v": 0.05604863367190878,
+  "vy": 0.12585017087732342,
+  "wheel_v": 0.1999692986568309,
+  "slip_pct": 71.97138058272918,
+  "axle_Nm": 7.796127730106976,
+  "kingpin_max_rad": 0.7003564165755515
+ }
+}
