@@ -19,7 +19,7 @@ import numpy as np, yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from steering_linkage import Linkage, ang, bicycle, nut_transmission   # noqa: E402  (CAD steering linkage kinematics)
+from steering_linkage import Linkage, ang, bicycle, kingpin_limit, nut_transmission   # noqa: E402  (CAD steering linkage kinematics)
 
 
 def share(pkg):
@@ -115,10 +115,6 @@ def subtract_parts(m, com, I, parts):
 def Rz(a): c, s_ = math.cos(a), math.sin(a); return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
 
 
-LINKAGE_BODIES = ["steering_nut_link", "steering_coupler_link", "steering_crank_link", "steering_tie_rod_left_link",
-                  "steering_tie_rod_right_link"]
-
-
 def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
     """The CAD steering linkage as MuJoCo bodies in the straight-ahead pose (= qpos0):
     base -> steering_nut_link (slide y) -> steering_coupler_link (hinge z at N);
@@ -134,6 +130,7 @@ def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
     d_cpl = ang(A0 - N0) - ang(lk.exp["A"] - Ne); d_crk = q0["phi"] - lk.exp["phi"]
     d_tr = {sd: ang(q0["K"][sd] - C0) - ang(lk.exp["K"][sd] - lk.exp["C"]) for sd in ("left", "right")}
     mesh_dir = os.path.join(HERE, "..")
+    built = []                                             # (body, part) of every linkage body, for the composite record
 
     def body(parent, name, pos_base, parent_pos_base, part, c_exp, c0, dth, joint):
         """Part moved from the export pose by v' = c0 + Rz(dth)(v - c_exp) (z unchanged); body frame at pos_base (axes = base)."""
@@ -146,7 +143,7 @@ def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
             ET.SubElement(asset, "mesh", name=f"m_{name}", file=os.path.abspath(os.path.join(mesh_dir, pr["mesh"])))
             ET.SubElement(b, "geom", type="mesh", mesh=f"m_{name}", pos=fmt(t), quat=fmt(R_quat(R)), contype="0", conaffinity="0",
                           group="2", rgba="0.55 0.57 0.6 1", mass="0")
-        jorder.append(joint["name"]); return b
+        jorder.append(joint["name"]); built.append((name, part)); return b
 
     # stepper rotor reflected to the nut: J_r (2 pi belt / lead)^2 ; nut force limit at holding torque (forward efficiency)
     k_tr = nut_transmission(smot)
@@ -178,13 +175,13 @@ def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
                    **{f"steering_tie_rod_{sd}_joint": -d_tr[sd] + d_crk for sd in ("left", "right")},
                    "front_left_steering_joint": lk.delta_exp["left"], "front_right_steering_joint": lk.delta_exp["right"]}
     # controller lookup table: single-track (Ackermann centre) angle -> nut joint position, over the nut stroke
-    sw = [q for q in sw if s_lo - 1e-9 <= q["s"] - q0["s"] <= s_hi + 1e-9]
     ss = np.array([q["s"] for q in sw])                    # 241 points evenly spaced in nut position
     idx = np.unique(np.searchsorted(ss, np.linspace(ss[0], ss[-1], 241)).clip(0, len(sw) - 1))
     tab = [(bicycle(sw[i]["delta"]["left"], sw[i]["delta"]["right"]), sw[i]["s"] - q0["s"]) for i in idx]
     # composite record for check_mjcf.py: these bodies were split off base_link; the URDF inertial matches their
     # composite at the cad_export keyframe
-    ET.SubElement(ET.SubElement(root, "custom"), "text", name="composite:base_link", data=" ".join(["cad_export", "base_link"] + LINKAGE_BODIES))
+    assert sorted(p_ for _, p_ in built) == sorted(y["parts"]), "every linkage part taken out of base_link must be a body"
+    ET.SubElement(ET.SubElement(root, "custom"), "text", name="composite:base_link", data=" ".join(["cad_export", "base_link"] + [b_ for b_, _ in built]))
     assert all(b_[0] > a_[0] for a_, b_ in zip(tab, tab[1:])), "linkage single-track angle not monotonic in the nut position"
     return dict(nut_joint="steering_nut_joint", nut_straight_y=q0["s"], nut_range=[s_lo, s_hi], dead_point_rel=dead_rel,
                 table_angle=[a_ for a_, _ in tab], table_position=[b_ for _, b_ in tab],
@@ -365,9 +362,7 @@ def build(args):
             x2, R2 = origin(j); add_sites(j.find("child").get("link"), body, xyz + R @ x2, R @ R2)
 
     add_link("base_link", base)
-    kp_lim = min(float(jby[n].find("limit").get(b)) * sg for n in ("front_left_steering_joint", "front_right_steering_joint")
-                 for b, sg in (("upper", 1), ("lower", -1)))              # kingpin joint limit (URDF), symmetric
-    lk_info = add_linkage(linkage, base, cfg["steering"], mot_all["steering"], kp_lim, root, asset, jorder, args) if linkage is not None else None
+    lk_info = add_linkage(linkage, base, cfg["steering"], mot_all["steering"], kingpin_limit(joints), root, asset, jorder, args) if linkage is not None else None
 
     # contact: self-collision exclusions from the SRDF (single source with MoveIt), wheel-floor pairs, chassis-floor pairs
     contact = ET.SubElement(root, "contact")

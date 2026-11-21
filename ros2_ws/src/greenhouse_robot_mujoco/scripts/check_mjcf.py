@@ -69,7 +69,6 @@ def main():
     res = dict(mujoco=mujoco.__version__, nbody=m.nbody, njnt=m.njnt, nu=m.nu, ntendon=m.ntendon, neq=m.neq)
     # identity: per-link mass, COM, inertia tensor (MuJoCo stores principal moments + frame; rebuild the tensor)
     U = urdf_inertials(a.urdf); fails = {}
-    names = [m.body(i).name for i in range(m.nbody)]
     comps = composites(m)
     for name, (mass, com, I) in U.items():
         if name in comps:              # URDF link split into several MJCF bodies (e.g. base_link + the steering linkage)
@@ -77,7 +76,7 @@ def main():
             if not (close(Mt, mass) and close(c, com) and close(Ic, I)):
                 fails[name] = dict(composite=bodies, mass=(Mt, mass), com=(c.tolist(), com.tolist()), dI=float(np.abs(Ic - I).max()))
             continue
-        b = m.body(name) if name in names else None
+        b = m.body(name) if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name) >= 0 else None
         if b is None: fails[name] = "no MJCF body"; continue
         Rq = np.zeros(9); mujoco.mju_quat2Mat(Rq, b.iquat); Rq = Rq.reshape(3, 3)
         Im = Rq @ np.diag(b.inertia) @ Rq.T

@@ -227,6 +227,14 @@ protected:
   }
 
 private:
+  // Single-track angle of a (left, right) steer pair = Ackermann centre: tan d = 2 tan dL tan dR / (tan dL + tan dR)
+  // (same formula as steering_linkage.bicycle in greenhouse_robot_mujoco, which builds the nut table).
+  static double single_track(double dl, double dr)
+  {
+    const double tl = std::tan(dl), tr = std::tan(dr);
+    return (std::abs(tl + tr) > 1e-9 && tl * tr > 0.0) ? std::atan(2.0 * tl * tr / (tl + tr)) : 0.5 * (dl + dr);
+  }
+
   // reference i, 0 when not finite (no command yet)
   double ref(size_t i) const { return std::isfinite(reference_interfaces_[i]) ? reference_interfaces_[i] : 0.0; }
 
@@ -234,10 +242,7 @@ private:
   // reference (stepper driver) -> position PID (D on the error rate) -> nut force, limited by the pull-out curve.
   void update_steering_nut(double dt)
   {
-    const double tl = std::tan(ref(3)), tr = std::tan(ref(2));
-    const double delta = std::clamp((std::abs(tl + tr) > 1e-9 && tl * tr > 0.0) ? std::atan(2.0 * tl * tr / (tl + tr))
-                                                                              : 0.5 * (ref(2) + ref(3)),
-                                    tab_a_.front(), tab_a_.back());
+    const double delta = std::clamp(single_track(ref(3), ref(2)), tab_a_.front(), tab_a_.back());
     const size_t k = std::clamp<size_t>(std::upper_bound(tab_a_.begin(), tab_a_.end(), delta) - tab_a_.begin(), 1, tab_a_.size() - 1);
     const double f = (delta - tab_a_[k - 1]) / (tab_a_[k] - tab_a_[k - 1]);
     const double s_target = tab_s_[k - 1] + f * (tab_s_[k] - tab_s_[k - 1]);

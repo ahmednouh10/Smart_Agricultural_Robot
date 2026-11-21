@@ -32,8 +32,8 @@ PASSIVE = ["front_right_wheel_joint", "front_left_wheel_joint"]
 def ros2_control_block(mjcf, headless, nut_joint=None):
     cmd = REAR + ([nut_joint] if nut_joint else STEER)            # linkage: ONE commanded steering joint (the nut)
     state_only = (STEER if nut_joint else []) + PASSIVE
-    def joint(n, cmd):
-        c = '      <command_interface name="effort"/>\n' if cmd else ""
+    def joint(n, commanded):
+        c = '      <command_interface name="effort"/>\n' if commanded else ""
         return (f'    <joint name="{n}">\n{c}      <state_interface name="position"/>\n'
                 f'      <state_interface name="velocity"/>\n      <state_interface name="effort"/>\n    </joint>\n')
     def fts(jn):

@@ -29,6 +29,19 @@ def bicycle(dl, dr):
     return math.atan(2 * tl * tr / (tl + tr)) if abs(tl + tr) > 1e-9 and tl * tr > 0 else 0.5 * (dl + dr)
 
 
+def kingpin_limit(joints):
+    """Symmetric kingpin joint limit [rad] from URDF <joint> elements (the expanded URDF): min of upper and -lower over
+    the steering joints."""
+    return min(sg * float(j.find("limit").get(b)) for j in joints if j.get("name", "").endswith("_steering_joint")
+               for b, sg in (("upper", 1), ("lower", -1)))
+
+
+def transmission_angles(q, KP):
+    """Transmission angles [deg] of a pose (90 = ideal, 0/180 = dead point): coupler-crank at A, tie rod-knuckle arm at K."""
+    return {"A": math.degrees(abs(_wrap(ang(q["A"] - q["N"]) - ang(q["A"] - q["P"])))),
+            **{f"K_{sd}": math.degrees(abs(_wrap(ang(q["K"][sd] - q["C"]) - ang(q["K"][sd] - KP[sd])))) for sd in ("left", "right")}}
+
+
 def nut_transmission(steer):
     """Motor rad per metre of nut travel (belt + lead screw), from the motors.yaml 'steering' block."""
     return 2 * math.pi * steer["belt_ratio"] / steer["screw_lead"]
@@ -55,10 +68,7 @@ class Linkage:
             K[sd] = _circ(C, self.t[sd], self.KP[sd], self.k[sd], nr["K"][sd])
             if K[sd] is None: return None
             d[sd] = _wrap(ang(K[sd] - self.KP[sd]) - ang(self.exp["K"][sd] - self.KP[sd]) + self.delta_exp[sd])
-        # transmission angles (90 deg ideal, 0/180 = dead point): coupler-crank at A, tie rod-knuckle arm at K
-        mu = {"A": math.degrees(abs(_wrap(ang(A - N) - ang(A - self.P)))),
-              **{f"K_{sd}": math.degrees(abs(_wrap(ang(K[sd] - C) - ang(K[sd] - self.KP[sd])))) for sd in ("left", "right")}}
-        return dict(s=s, N=N, A=A, C=C, K=K, delta=d, phi=ang(A - self.P), mu=mu)
+        return dict(s=s, N=N, A=A, C=C, K=K, P=self.P, delta=d, phi=ang(A - self.P))
 
     def _leg(self, target, n):
         """Branch-tracking sweep from the export pose to 'target'; stops at a dead point."""
@@ -88,11 +98,23 @@ class Linkage:
                 return self.pose(0.5 * (a + b), pa)
         raise RuntimeError("no straight-ahead nut position found")
 
-    def stroke(self, kingpin_limit, dead_margin, n=20001):
-        """Nut stroke relative to straight ahead, with ONE sweep: right-turn end = coupler-crank dead point + margin,
-        left-turn end = first nut position where a kingpin reaches its joint limit. Returns (q0, dead_rel, lo, hi, sweep)."""
+    def _bisect(self, good, bad, ok, it=50):
+        """Last nut position with ok(pose) between a good pose and a bad nut position (branch-tracked)."""
+        for _ in range(it):
+            q = self.pose(0.5 * (good["s"] + bad), good)
+            if q is not None and ok(q): good = q
+            else: bad = 0.5 * (good["s"] + bad)
+        return good
+
+    def stroke(self, kingpin_limit, dead_margin, n=2001):
+        """Nut stroke relative to straight ahead from ONE coarse sweep with both ends bisected: right-turn end =
+        coupler-crank dead point + margin, left-turn end = kingpin joint limit. Returns (q0, dead_rel, lo, hi, sweep),
+        the sweep trimmed to [lo, hi] (absolute nut positions in the poses)."""
         q0 = self.straight(); s0 = q0["s"]
+        inside = lambda q: max(abs(q["delta"]["left"]), abs(q["delta"]["right"])) <= kingpin_limit
         sw = self.sweep(s0 - 0.05, s0 + 0.08, n)
-        dead = sw[0]["s"] - s0
-        hi = next((q["s"] - s0 for q in sw if q["s"] > s0 and max(abs(q["delta"]["left"]), abs(q["delta"]["right"])) > kingpin_limit), sw[-1]["s"] - s0)
-        return q0, dead, dead + dead_margin, hi, sw
+        dead = self._bisect(sw[0], sw[0]["s"] - (sw[1]["s"] - sw[0]["s"]), lambda q: True)["s"] - s0
+        i = next(k for k, q in enumerate(sw) if q["s"] > s0 and not inside(q))
+        hi = self._bisect(sw[i - 1], sw[i]["s"], inside)["s"] - s0
+        lo = dead + dead_margin
+        return q0, dead, lo, hi, [q for q in sw if lo <= q["s"] - s0 <= hi]

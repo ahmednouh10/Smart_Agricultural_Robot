@@ -27,13 +27,13 @@ def connect_pairs(mm):
     return [mm.equality(i).name for i in e], mm.eq_obj1id[e], mm.eq_obj2id[e]
 
 
-def viol(dd, pairs): return 1e3 * np.linalg.norm(dd.site_xpos[pairs[1]] - dd.site_xpos[pairs[2]], axis=1)
+def viol(dd, s1, s2): return 1e3 * np.linalg.norm(dd.site_xpos[s1] - dd.site_xpos[s2], axis=1)
 
 
-pairs = connect_pairs(m); res["connect_violation_mm"] = {}
+names, s1, s2 = connect_pairs(m); res["connect_violation_mm"] = {}
 for key in ("home", "cad_export"):
     mujoco.mj_resetDataKeyframe(m, d, m.keyframe(key).id); mujoco.mj_forward(m, d)
-    res["connect_violation_mm"][key] = dict(zip(pairs[0], viol(d, pairs).tolist()))
+    res["connect_violation_mm"][key] = dict(zip(names, viol(d, s1, s2).tolist()))
 # 3. kinematics on a welded chassis (in the air)
 xml = open(xml_path).read().replace("<equality>", '<equality><weld name="hold_chassis" body1="base_link"/>', 1)
 cwd = os.getcwd(); os.chdir(os.path.dirname(os.path.abspath(xml_path)))
@@ -42,7 +42,7 @@ mujoco.mj_resetDataKeyframe(m2, d2, m2.keyframe("home").id); d2.qpos[2] += 0.15 
 mujoco.mj_forward(m2, d2)
 j = m2.joint("steering_nut_joint"); qa, va = j.qposadr[0], j.dofadr[0]; lo, hi = m2.jnt_range[j.id]
 kl, kr = m2.joint("front_left_steering_joint").qposadr[0], m2.joint("front_right_steering_joint").qposadr[0]
-a = m2.actuator("steering_nut_joint").id; pairs2 = connect_pairs(m2)
+a = m2.actuator("steering_nut_joint").id; _, t1, t2 = connect_pairs(m2)
 g = yaml.safe_load(open(os.path.join(WS, "src", "greenhouse_robot_mujoco", "config", "steering_controller.yaml")))["nut_pid"]
 kp, kd = float(g["p"]), float(g["d"])
 lk = Linkage(os.path.join(WS, "src", "greenhouse_robot_mujoco", "config", "steering_linkage.yaml")); s0 = lk.straight()["s"]
@@ -57,7 +57,7 @@ for k in range(int(T / dt)):
     t = k * dt; st = targets(t); vt = (targets(t + dt) - st) / dt
     d2.ctrl[a] = np.clip(kp * (st - d2.qpos[qa]) + kd * (vt - d2.qvel[va]), *m2.actuator_ctrlrange[a])
     mujoco.mj_step(m2, d2)
-    max_viol = max(max_viol, viol(d2, pairs2).max())
+    max_viol = max(max_viol, viol(d2, t1, t2).max())
     if k % 50 == 0:
         s = d2.qpos[qa]; q = lk.pose(s0 + s, prev)
         if q is not None:

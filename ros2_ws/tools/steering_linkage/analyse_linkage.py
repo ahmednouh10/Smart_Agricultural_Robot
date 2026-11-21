@@ -6,18 +6,18 @@ import os, sys, json, math, numpy as np, yaml
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__)); WS = os.path.join(HERE, "..", "..")
 sys.path.insert(0, os.path.join(WS, "src", "greenhouse_robot_mujoco", "scripts"))
-from steering_linkage import Linkage, bicycle, nut_transmission
+from steering_linkage import Linkage, bicycle, kingpin_limit, nut_transmission, transmission_angles
+from generate_mjcf import expand_urdf      # needs the workspace sourced (xacro, ament index)
 import xml.etree.ElementTree as ET
 lk = Linkage(os.path.join(WS, "src", "greenhouse_robot_mujoco", "config", "steering_linkage.yaml"))
 mot = yaml.safe_load(open(os.path.join(WS, "src", "greenhouse_robot_bringup", "config", "motors.yaml")))["steering"]
 ack = yaml.safe_load(open(os.path.join(WS, "src", "greenhouse_robot_bringup", "config", "controllers_effort.yaml")))["ackermann_steering_controller"]["ros__parameters"]
 WB, TRACK = ack["wheelbase"], ack["front_wheel_track"]          # same geometry as the ackermann controller
-body = ET.parse(os.path.join(WS, "src", "greenhouse_robot_description", "urdf", "greenhouse_robot_body.xacro")).getroot()
-LIM = min(float(j.find("limit").get("upper")) for j in body.iter("joint") if j.get("name", "").endswith("_steering_joint"))   # URDF kingpin limit
+LIM = kingpin_limit(ET.fromstring(expand_urdf(0.0)).findall("joint"))   # kingpin joint limit, expanded URDF (= generator)
 q0 = lk.straight(); s0 = q0["s"]
 sw = lk.sweep(s0 - 0.07, s0 + 0.07, 6001)
 s = np.array([q["s"] for q in sw]) - s0; dl = np.array([q["delta"]["left"] for q in sw]); dr = np.array([q["delta"]["right"] for q in sw])
-mu = np.array([[q["mu"]["A"], q["mu"]["K_left"], q["mu"]["K_right"]] for q in sw])
+mu = np.array([[m_["A"], m_["K_left"], m_["K_right"]] for m_ in (transmission_angles(q, lk.KP) for q in sw)])
 mu = np.minimum(mu, 180 - mu)                  # transmission angle folded to 0..90 deg (90 = ideal, 0 = dead point)
 inside = (np.abs(dl) <= LIM) & (np.abs(dr) <= LIM)
 # Ackermann: ideal outer angle for the linkage's inner angle; error = linkage outer - ideal outer
@@ -29,7 +29,7 @@ gl, gr = np.gradient(dl, s), np.gradient(dr, s)
 eta = mot["efficiency"]
 T_scrub = {"soil_stationary": 3.52, "concrete_stationary": 5.62, "rolling_correction": 1.05}   # N m per wheel, MASS_AND_DRIVETRAIN 6.0
 res = dict(straight_ahead=dict(s_nut=s0, delta_left=q0["delta"]["left"], delta_right=q0["delta"]["right"],
-                               crank_deg=math.degrees(q0["phi"]), mu_deg=q0["mu"]),
+                               crank_deg=math.degrees(q0["phi"]), mu_deg=transmission_angles(q0, lk.KP)),
            nut_travel_within_kingpin_limits_mm=[1e3 * float(s[inside].min()), 1e3 * float(s[inside].max())],
            steer_at_travel_ends_deg=dict(left=[math.degrees(dl[inside][0]), math.degrees(dl[inside][-1])], right=[math.degrees(dr[inside][0]), math.degrees(dr[inside][-1])]),
            min_transmission_angle_deg_within_limits=dict(zip(["A_coupler_crank", "K_left", "K_right"], [float(v) for v in mu[inside].min(0)])),
