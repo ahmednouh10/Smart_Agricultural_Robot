@@ -110,8 +110,9 @@ public:
         return CallbackReturn::ERROR;
       }
     }
-    nut_mode_ = n->get_parameter("steering_mode").as_string() == "nut";
-    if (!nut_mode_ && n->get_parameter("steering_mode").as_string() != "kingpin") {
+    const std::string mode = n->get_parameter("steering_mode").as_string();
+    nut_mode_ = mode == "nut";
+    if (!nut_mode_ && mode != "kingpin") {
       RCLCPP_ERROR(n->get_logger(), "steering_mode must be kingpin or nut");
       return CallbackReturn::ERROR;
     }
@@ -119,20 +120,22 @@ public:
       nut_joint_ = n->get_parameter("nut.joint").as_string();
       tab_a_ = n->get_parameter("nut.table_angle").as_double_array();
       tab_s_ = n->get_parameter("nut.table_position").as_double_array();
-      lead_ = d("nut.screw_lead"); belt_ = d("nut.belt_ratio"); vfrac_ = d("nut.max_speed_fraction"); amax_ = d("nut.max_accel");
+      const double lead = d("nut.screw_lead"), belt = d("nut.belt_ratio"), vfrac = d("nut.max_speed_fraction");
+      amax_ = d("nut.max_accel");
       read_pid("nut_pid", nut_pid_);
-      bool ok = !nut_joint_.empty() && tab_a_.size() >= 2 && tab_a_.size() == tab_s_.size() && lead_ > 0.0 && belt_ > 0.0 &&
-                vfrac_ > 0.0 && vfrac_ <= 1.0 && amax_ > 0.0 && nut_pid_.p >= 0.0 && nut_pid_.i >= 0.0 && nut_pid_.d >= 0.0 && nut_pid_.i_clamp >= 0.0;
+      bool ok = !nut_joint_.empty() && tab_a_.size() >= 2 && tab_a_.size() == tab_s_.size() && lead > 0.0 && belt > 0.0 &&
+                vfrac > 0.0 && vfrac <= 1.0 && amax_ > 0.0 && nut_pid_.p >= 0.0 && nut_pid_.i >= 0.0 && nut_pid_.d >= 0.0 && nut_pid_.i_clamp >= 0.0;
       for (size_t k = 1; ok && k < tab_a_.size(); ++k) ok = tab_a_[k] > tab_a_[k - 1];
       if (!ok) {
         RCLCPP_ERROR(n->get_logger(), "steering_mode nut: need nut.joint, nut.table_angle (strictly increasing) and "
           "nut.table_position of equal size >= 2, screw_lead > 0, belt_ratio > 0, 0 < max_speed_fraction <= 1, max_accel > 0, gains >= 0");
         return CallbackReturn::ERROR;
       }
-      k_tr_ = 2.0 * M_PI * belt_ / lead_;                  // motor rad per metre of nut travel
+      k_tr_ = 2.0 * M_PI * belt / lead;                    // motor rad per metre of nut travel
+      v_lim_ = vfrac * steer_m_.speed / k_tr_;               // reference speed limit (stepper step rate)
       RCLCPP_INFO(n->get_logger(), "steering_mode nut: joint %s, table %zu points, angle %.3f..%.3f rad, nut %.4f..%.4f m, "
         "nut speed limit %.4f m/s, acceleration %.3f m/s2", nut_joint_.c_str(), tab_a_.size(), tab_a_.front(), tab_a_.back(),
-        tab_s_.front(), tab_s_.back(), vfrac_ * steer_m_.speed / k_tr_, amax_);
+        tab_s_.front(), tab_s_.back(), v_lim_, amax_);
     }
     max_accel_ = n->get_parameter("max_wheel_accel").as_double();
     if (max_accel_ < 0.0) {
@@ -197,7 +200,6 @@ protected:
   return_type update_and_write_commands(const rclcpp::Time &, const rclcpp::Duration & period) override
   {
     const double dt = period.seconds();
-    auto ref = [&](size_t i) { return std::isfinite(reference_interfaces_[i]) ? reference_interfaces_[i] : 0.0; };
 
     // Drive: ONE speed loop on the mean rear-wheel speed (= differential carrier speed).
     double v_ref = 0.5 * (ref(0) + ref(1));
@@ -220,33 +222,40 @@ protected:
     command_interfaces_[0].set_value(0.5 * axle);  // open differential: equal torque split
     command_interfaces_[1].set_value(0.5 * axle);
 
-    if (nut_mode_) {
-      // single-track angle of the two kingpin references (Ackermann centre), clamped to the linkage table
-      const double tl = std::tan(ref(3)), tr = std::tan(ref(2));
-      double delta = 0.0;
-      if (std::abs(tl + tr) > 1e-9 && tl * tr > 0.0) delta = std::atan(2.0 * tl * tr / (tl + tr));
-      else delta = 0.5 * (ref(2) + ref(3));
-      delta = std::clamp(delta, tab_a_.front(), tab_a_.back());
-      const size_t k = std::min<size_t>(std::max<size_t>(std::upper_bound(tab_a_.begin(), tab_a_.end(), delta) - tab_a_.begin(), 1), tab_a_.size() - 1);
-      const double f = (delta - tab_a_[k - 1]) / (tab_a_[k] - tab_a_[k - 1]);
-      const double s_target = tab_s_[k - 1] + f * (tab_s_[k] - tab_s_[k - 1]);
-      // trapezoidal reference (stepper driver): speed <= v_lim, acceleration <= amax, braking distance respected;
-      // then the position loop (D on the error rate)
-      const double v_lim = vfrac_ * steer_m_.speed / k_tr_;
-      const double e = s_target - s_ramp_;
-      const double v_des = std::copysign(std::min(v_lim, std::sqrt(2.0 * amax_ * std::abs(e))), e);
-      v_nut_ += std::clamp(v_des - v_nut_, -amax_ * dt, amax_ * dt);
-      if (std::abs(e) <= std::abs(v_nut_) * dt) { s_ramp_ = s_target; v_nut_ = 0.0; }   // arrive without overshoot
-      else s_ramp_ += v_nut_ * dt;
-      const double v_ref = v_nut_;
-      const double s = state_interfaces_[2].get_value(), v = state_interfaces_[3].get_value();
-      const double force = nut_pid_.step(s_ramp_ - s, v_ref - v, dt);
-      const double t_po = steer_m_.torque * std::clamp(1.0 - std::abs(k_tr_ * v) / steer_m_.speed, 0.0, 1.0);
-      const double f_max = t_po * k_tr_ * steer_m_.eff;
-      command_interfaces_[2].set_value(std::clamp(force, -f_max, f_max));
-      return return_type::OK;
-    }
+    if (nut_mode_) update_steering_nut(dt); else update_steering_kingpin(dt);
+    return return_type::OK;
+  }
 
+private:
+  // reference i, 0 when not finite (no command yet)
+  double ref(size_t i) const { return std::isfinite(reference_interfaces_[i]) ? reference_interfaces_[i] : 0.0; }
+
+  // steering_mode nut: Ackermann references -> single-track angle -> nut position (linkage table) -> trapezoidal
+  // reference (stepper driver) -> position PID (D on the error rate) -> nut force, limited by the pull-out curve.
+  void update_steering_nut(double dt)
+  {
+    const double tl = std::tan(ref(3)), tr = std::tan(ref(2));
+    const double delta = std::clamp((std::abs(tl + tr) > 1e-9 && tl * tr > 0.0) ? std::atan(2.0 * tl * tr / (tl + tr))
+                                                                              : 0.5 * (ref(2) + ref(3)),
+                                    tab_a_.front(), tab_a_.back());
+    const size_t k = std::clamp<size_t>(std::upper_bound(tab_a_.begin(), tab_a_.end(), delta) - tab_a_.begin(), 1, tab_a_.size() - 1);
+    const double f = (delta - tab_a_[k - 1]) / (tab_a_[k] - tab_a_[k - 1]);
+    const double s_target = tab_s_[k - 1] + f * (tab_s_[k] - tab_s_[k - 1]);
+    const double e = s_target - s_ramp_;
+    const double v_des = std::copysign(std::min(v_lim_, std::sqrt(2.0 * amax_ * std::abs(e))), e);
+    v_nut_ += std::clamp(v_des - v_nut_, -amax_ * dt, amax_ * dt);
+    if (std::abs(e) <= std::abs(v_nut_) * dt) { s_ramp_ = s_target; v_nut_ = 0.0; }   // arrive without overshoot
+    else s_ramp_ += v_nut_ * dt;
+    const double s = state_interfaces_[2].get_value(), v = state_interfaces_[3].get_value();
+    const double force = nut_pid_.step(s_ramp_ - s, v_nut_ - v, dt);
+    const double t_po = steer_m_.torque * std::clamp(1.0 - std::abs(k_tr_ * v) / steer_m_.speed, 0.0, 1.0);
+    const double f_max = t_po * k_tr_ * steer_m_.eff;
+    command_interfaces_[2].set_value(std::clamp(force, -f_max, f_max));
+  }
+
+  // steering_mode kingpin: one position PID per kingpin (URDF/Gazebo model).
+  void update_steering_kingpin(double dt)
+  {
     // Steering: position PID -> effort, per kingpin (D term acts on the measured velocity), limited by the stepper
     // pull-out curve (one motor for both kingpins: each kingpin gets half the motor torque x ratio x efficiency).
     const double ws = steer_m_.ratio * 0.5 * (state_interfaces_[3].get_value() + state_interfaces_[5].get_value());
@@ -258,10 +267,8 @@ protected:
       const double tau = steer_pid_[k].step(ref(2 + k) - pos, -vel, dt);
       command_interfaces_[2 + k].set_value(std::clamp(tau, -tau_max, tau_max));
     }
-    return return_type::OK;
   }
 
-private:
   std::vector<std::string> wheels_, steer_;
   Pid speed_pid_, steer_pid_[2];
   struct Motor { double torque{0}, speed{1}, ratio{1}, eff{1}; } drive_, steer_m_;
@@ -271,7 +278,7 @@ private:
   bool nut_mode_{false};
   std::string nut_joint_;
   std::vector<double> tab_a_, tab_s_;
-  double lead_{0.0}, belt_{0.0}, vfrac_{1.0}, amax_{0.0}, k_tr_{1.0}, s_ramp_{0.0}, v_nut_{0.0};
+  double amax_{0.0}, k_tr_{1.0}, v_lim_{0.0}, s_ramp_{0.0}, v_nut_{0.0};
   Pid nut_pid_;
 };
 

@@ -12,7 +12,7 @@ found by a RANSAC hole search, 2026-11-21). The export pose is a left turn (fron
 Usage: python3 extract_linkage.py [export_dir]"""
 import sys, os, math, datetime, numpy as np, yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, ".."))
-from urdf_tools import load_urdf, fk, read_stl
+from urdf_tools import load_urdf, fk
 from shells import read_tris, shells, mass_props
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "/home/ahmednouh/Assem6_urdf"

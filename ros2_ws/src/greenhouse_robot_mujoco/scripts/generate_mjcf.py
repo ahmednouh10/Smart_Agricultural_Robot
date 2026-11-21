@@ -14,12 +14,12 @@ Both: the arm and shear are held at a keyframe pose by position actuators; wheel
 MoveIt SRDF; slope by tilted gravity. Pure XML: no MuJoCo import (runs with the system Python + xacro).
 
   python3 generate_mjcf.py --track B --tank-fill 1 --slope-deg 5 --out models/robot_B_full_5deg.xml"""
-import argparse, math, os, subprocess, sys, xml.etree.ElementTree as ET
+import argparse, json, math, os, subprocess, sys, xml.etree.ElementTree as ET
 import numpy as np, yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from steering_linkage import Linkage, bicycle              # noqa: E402  (CAD steering linkage kinematics)
+from steering_linkage import Linkage, ang, bicycle, nut_transmission   # noqa: E402  (CAD steering linkage kinematics)
 
 
 def share(pkg):
@@ -115,23 +115,24 @@ def subtract_parts(m, com, I, parts):
 def Rz(a): c, s_ = math.cos(a), math.sin(a); return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
 
 
-def add_linkage(lk, base, scfg, smot, asset, jorder, args):
+LINKAGE_BODIES = ["steering_nut_link", "steering_coupler_link", "steering_crank_link", "steering_tie_rod_left_link",
+                  "steering_tie_rod_right_link"]
+
+
+def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
     """The CAD steering linkage as MuJoCo bodies in the straight-ahead pose (= qpos0):
     base -> steering_nut_link (slide y) -> steering_coupler_link (hinge z at N);
     base -> steering_crank_link (hinge z at P) -> steering_tie_rod_{left,right}_link (hinge z at C);
     loop closures (connect): coupler-crank at A, tie rods - knuckle arms at K (knuckles = front_*_steering_link).
     Each part keeps the CAD mass properties of the mass model, moved rigidly from the export pose to qpos0."""
-    y = lk.y; pz = y["pin_z"]; q0 = lk.straight(); qe = dict(lk.exp, s=lk.exp["s"])
-    dead = min(q["s"] for q in lk.sweep(q0["s"] - 0.05, q0["s"], 20001))           # coupler-crank dead point (right turns)
-    hi_q = next((q for q in lk.sweep(q0["s"], q0["s"] + 0.08, 20001)[::1] if max(abs(q["delta"]["left"]), abs(q["delta"]["right"])) > 0.70), None)
-    s_lo = dead + scfg["dead_point_margin"] - q0["s"]; s_hi = (hi_q["s"] if hi_q else q0["s"] + 0.08) - q0["s"]
-    ang = lambda v: math.atan2(v[1], v[0])
+    y = lk.y; pz = y["pin_z"]
+    # nut stroke (one sweep): dead point + margin on the right-turn side, kingpin joint limit (URDF) on the left-turn side
+    q0, dead_rel, s_lo, s_hi, sw = lk.stroke(kingpin_limit, scfg["dead_point_margin"])
     v3 = lambda p, z: np.array([p[0], p[1], z])
     N0, A0, C0, P = np.array([lk.xN, q0["s"]]), q0["A"], q0["C"], lk.P
-    Ne = np.array([lk.xN, qe["s"]])
-    d_cpl = ang(A0 - N0) - ang(lk.exp["A"] - Ne); d_crk = q0["phi"] - math.atan2(*(lk.exp["A"] - P)[::-1])
+    Ne = np.array([lk.xN, lk.exp["s"]])
+    d_cpl = ang(A0 - N0) - ang(lk.exp["A"] - Ne); d_crk = q0["phi"] - lk.exp["phi"]
     d_tr = {sd: ang(q0["K"][sd] - C0) - ang(lk.exp["K"][sd] - lk.exp["C"]) for sd in ("left", "right")}
-    cache = os.path.join(os.path.dirname(os.path.abspath(args.out)), "meshes_obj")
     mesh_dir = os.path.join(HERE, "..")
 
     def body(parent, name, pos_base, parent_pos_base, part, c_exp, c0, dth, joint):
@@ -148,7 +149,7 @@ def add_linkage(lk, base, scfg, smot, asset, jorder, args):
         jorder.append(joint["name"]); return b
 
     # stepper rotor reflected to the nut: J_r (2 pi belt / lead)^2 ; nut force limit at holding torque (forward efficiency)
-    k_tr = 2 * math.pi * smot["belt_ratio"] / smot["screw_lead"]
+    k_tr = nut_transmission(smot)
     arm = smot["rotor_inertia"] * k_tr ** 2; F = smot["torque"] * k_tr * smot["efficiency"]
     pN = v3(N0, pz["N_nut_pin"]); pA = v3(A0, pz["A_crank_coupler"]); pP = v3(P, pz["P_crank_pivot"])
     pCl = v3(C0, pz["C_tierod_left"]); pCr = v3(C0, pz["C_tierod_right"])
@@ -173,16 +174,19 @@ def add_linkage(lk, base, scfg, smot, asset, jorder, args):
         ET.SubElement(kb, "site", name=f"pin_K_{sd}_knuckle", pos=fmt(v3(Kk, zK) - kpos), size="0.003")
         connects.append((f"pin_K_{sd}", f"pin_K_{sd}_tie_rod", f"pin_K_{sd}_knuckle"))
     # export-pose joint values (relative joints): nut, coupler, crank, tie rods (relative to the crank), kingpins
-    ph_e = math.atan2(*(lk.exp["A"] - P)[::-1])
-    export_qpos = {"steering_nut_joint": qe["s"] - q0["s"], "steering_coupler_joint": -d_cpl, "steering_crank_joint": ph_e - q0["phi"],
-                   **{f"steering_tie_rod_{sd}_joint": -d_tr[sd] - (ph_e - q0["phi"]) for sd in ("left", "right")},
+    export_qpos = {"steering_nut_joint": lk.exp["s"] - q0["s"], "steering_coupler_joint": -d_cpl, "steering_crank_joint": -d_crk,
+                   **{f"steering_tie_rod_{sd}_joint": -d_tr[sd] + d_crk for sd in ("left", "right")},
                    "front_left_steering_joint": lk.delta_exp["left"], "front_right_steering_joint": lk.delta_exp["right"]}
     # controller lookup table: single-track (Ackermann centre) angle -> nut joint position, over the nut stroke
-    sw = [q for q in lk.sweep(q0["s"] + s_lo, q0["s"] + s_hi, 20001) if s_lo - 1e-9 <= q["s"] - q0["s"] <= s_hi + 1e-9]
-    idx = np.unique(np.linspace(0, len(sw) - 1, 241).round().astype(int))
-    tab = [(bicycle(sw[i]["delta"]["left"], sw[i]["delta"]["right"], 0, 0), sw[i]["s"] - q0["s"]) for i in idx]
+    sw = [q for q in sw if s_lo - 1e-9 <= q["s"] - q0["s"] <= s_hi + 1e-9]
+    ss = np.array([q["s"] for q in sw])                    # 241 points evenly spaced in nut position
+    idx = np.unique(np.searchsorted(ss, np.linspace(ss[0], ss[-1], 241)).clip(0, len(sw) - 1))
+    tab = [(bicycle(sw[i]["delta"]["left"], sw[i]["delta"]["right"]), sw[i]["s"] - q0["s"]) for i in idx]
+    # composite record for check_mjcf.py: these bodies were split off base_link; the URDF inertial matches their
+    # composite at the cad_export keyframe
+    ET.SubElement(ET.SubElement(root, "custom"), "text", name="composite:base_link", data=" ".join(["cad_export", "base_link"] + LINKAGE_BODIES))
     assert all(b_[0] > a_[0] for a_, b_ in zip(tab, tab[1:])), "linkage single-track angle not monotonic in the nut position"
-    return dict(nut_joint="steering_nut_joint", nut_straight_y=q0["s"], nut_range=[s_lo, s_hi], dead_point_rel=dead - q0["s"],
+    return dict(nut_joint="steering_nut_joint", nut_straight_y=q0["s"], nut_range=[s_lo, s_hi], dead_point_rel=dead_rel,
                 table_angle=[a_ for a_, _ in tab], table_position=[b_ for _, b_ in tab],
                 nut_force_max=F, nut_armature=arm, straight_residual_rad=[q0["delta"]["left"], q0["delta"]["right"]],
                 connects=connects, export_qpos=export_qpos)
@@ -361,7 +365,9 @@ def build(args):
             x2, R2 = origin(j); add_sites(j.find("child").get("link"), body, xyz + R @ x2, R @ R2)
 
     add_link("base_link", base)
-    lk_info = add_linkage(linkage, base, cfg["steering"], mot_all["steering"], asset, jorder, args) if linkage is not None else None
+    kp_lim = min(float(jby[n].find("limit").get(b)) * sg for n in ("front_left_steering_joint", "front_right_steering_joint")
+                 for b, sg in (("upper", 1), ("lower", -1)))              # kingpin joint limit (URDF), symmetric
+    lk_info = add_linkage(linkage, base, cfg["steering"], mot_all["steering"], kp_lim, root, asset, jorder, args) if linkage is not None else None
 
     # contact: self-collision exclusions from the SRDF (single source with MoveIt), wheel-floor pairs, chassis-floor pairs
     contact = ET.SubElement(root, "contact")
@@ -472,7 +478,6 @@ def build(args):
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     ET.ElementTree(root).write(args.out, encoding="unicode")
     if lk_info is not None:                              # sidecar for the launch file (controller table, nut data)
-        import json
         json.dump({k: v for k, v in lk_info.items() if k not in ("connects",)}, open(os.path.splitext(args.out)[0] + ".linkage.json", "w"), indent=1)
     return meta
 

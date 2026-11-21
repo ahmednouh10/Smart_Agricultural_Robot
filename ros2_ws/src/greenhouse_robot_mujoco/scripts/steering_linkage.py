@@ -1,25 +1,37 @@
 #!/usr/bin/env python3
 """Planar kinematics of the CAD steering linkage (config/steering_linkage.yaml): nut position s (pin N, y in base_link)
 -> bell-crank angle -> knuckle steer angles delta_left(s), delta_right(s). Used by generate_mjcf.py (assembled pose
-of the linkage bodies), by the analysis (tools/steering_linkage/analyse_linkage.py) and to build the nut-position
-lookup table of the steering controller. Pure numpy (Python 3.10 and 3.12)."""
+of the linkage bodies, nut stroke, controller table), by the analysis (tools/steering_linkage/analyse_linkage.py) and
+the checks. Pure numpy (Python 3.10 and 3.12)."""
 import math, numpy as np, yaml
 
 
 def _circ(c0, r0, c1, r1, near):
     """Intersection of two circles (2D) nearest to 'near'; None if they do not intersect."""
-    d = np.linalg.norm(c1 - c0)
+    dx, dy = c1[0] - c0[0], c1[1] - c0[1]; d = math.hypot(dx, dy)
     if d > r0 + r1 or d < abs(r0 - r1) or d == 0: return None
-    a = (r0 ** 2 - r1 ** 2 + d ** 2) / (2 * d); h = math.sqrt(max(r0 ** 2 - a ** 2, 0.0))
-    m = c0 + a * (c1 - c0) / d; perp = np.array([-(c1 - c0)[1], (c1 - c0)[0]]) / d
-    s1, s2 = m + h * perp, m - h * perp
-    return s1 if np.linalg.norm(s1 - near) <= np.linalg.norm(s2 - near) else s2
+    a = (r0 * r0 - r1 * r1 + d * d) / (2 * d); h = math.sqrt(max(r0 * r0 - a * a, 0.0))
+    mx, my = c0[0] + a * dx / d, c0[1] + a * dy / d; px, py = -dy / d, dx / d
+    s1, s2 = np.array([mx + h * px, my + h * py]), np.array([mx - h * px, my - h * py])
+    return s1 if math.hypot(*(s1 - near)) <= math.hypot(*(s2 - near)) else s2
 
 
-def _ang(v): return math.atan2(v[1], v[0])
+def ang(v): return math.atan2(v[1], v[0])
 
 
 def _wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def bicycle(dl, dr):
+    """Single-track angle of a (left, right) steer pair = Ackermann centre: tan d = 2 tan dL tan dR / (tan dL + tan dR)
+    (same formula as DifferentialEffortController, steering_mode nut)."""
+    tl, tr = math.tan(dl), math.tan(dr)
+    return math.atan(2 * tl * tr / (tl + tr)) if abs(tl + tr) > 1e-9 and tl * tr > 0 else 0.5 * (dl + dr)
+
+
+def nut_transmission(steer):
+    """Motor rad per metre of nut travel (belt + lead screw), from the motors.yaml 'steering' block."""
+    return 2 * math.pi * steer["belt_ratio"] / steer["screw_lead"]
 
 
 class Linkage:
@@ -28,9 +40,9 @@ class Linkage:
         self.y = y; self.xN = y["screw"]["x"]; self.P = p["P_crank_pivot"]; self.KP = {"left": p["kingpin_left"], "right": p["kingpin_right"]}
         self.a, self.c, self.b = Lg["crank_PA"], Lg["coupler_NA"], Lg["crank_PC"]
         self.t = {"left": Lg["tie_rod_left"], "right": Lg["tie_rod_right"]}; self.k = {"left": Lg["knuckle_arm_left"], "right": Lg["knuckle_arm_right"]}
-        self.exp = dict(s=float(p["N_nut_pin"][1]), A=p["A_crank_coupler"], C=p["C_crank_tip"], K={"left": p["KL_knuckle"], "right": p["KR_knuckle"]})
+        self.exp = dict(s=float(p["N_nut_pin"][1]), A=p["A_crank_coupler"], C=p["C_crank_tip"], K={"left": p["KL_knuckle"], "right": p["KR_knuckle"]},
+                        phi=ang(p["A_crank_coupler"] - self.P))
         self.delta_exp = y["steer_export_rad"]
-        self._last = None
 
     def pose(self, s, near=None):
         """All pin positions for nut position s; near = previous pose (branch continuity), default the export pose."""
@@ -42,42 +54,45 @@ class Linkage:
         for sd in ("left", "right"):
             K[sd] = _circ(C, self.t[sd], self.KP[sd], self.k[sd], nr["K"][sd])
             if K[sd] is None: return None
-            d[sd] = _wrap(_ang(K[sd] - self.KP[sd]) - _ang(self.exp["K"][sd] - self.KP[sd]) + self.delta_exp[sd])
+            d[sd] = _wrap(ang(K[sd] - self.KP[sd]) - ang(self.exp["K"][sd] - self.KP[sd]) + self.delta_exp[sd])
         # transmission angles (90 deg ideal, 0/180 = dead point): coupler-crank at A, tie rod-knuckle arm at K
-        mu = {"A": math.degrees(abs(_wrap(_ang(A - N) - _ang(A - self.P)))),
-              **{f"K_{sd}": math.degrees(abs(_wrap(_ang(K[sd] - C) - _ang(K[sd] - self.KP[sd])))) for sd in ("left", "right")}}
-        return dict(s=s, N=N, A=A, C=C, K=K, delta=d, phi=_ang(A - self.P), mu=mu)
+        mu = {"A": math.degrees(abs(_wrap(ang(A - N) - ang(A - self.P)))),
+              **{f"K_{sd}": math.degrees(abs(_wrap(ang(K[sd] - C) - ang(K[sd] - self.KP[sd])))) for sd in ("left", "right")}}
+        return dict(s=s, N=N, A=A, C=C, K=K, delta=d, phi=ang(A - self.P), mu=mu)
+
+    def _leg(self, target, n):
+        """Branch-tracking sweep from the export pose to 'target'; stops at a dead point."""
+        prev, seg = self.exp, []
+        for s in np.linspace(self.exp["s"], target, n):
+            q = self.pose(s, prev)
+            if q is None: break
+            seg.append(q); prev = q
+        return seg
 
     def sweep(self, s_from, s_to, n=4001):
-        """Continuous sweep from the export pose to s_from and s_to (branch tracking); stops at a dead point."""
-        out = []
-        for target in (s_from, s_to):
-            prev, seg = self.exp, []
-            for s in np.linspace(self.exp["s"], target, n):
-                q = self.pose(s, prev)
-                if q is None: break
-                seg.append(q); prev = q
-            out.append(seg)
-        return out[0][::-1] + out[1][1:]
+        """Continuous sweep s_from -> s_to through the export pose (branch tracking); ends early at a dead point."""
+        return self._leg(s_from, n)[::-1] + self._leg(s_to, n)[1:]
 
-    def straight(self, prev=None):
-        """Nut position with delta_left = -delta_right (symmetric straight-ahead), bisection."""
-        f = lambda s: (lambda q: q["delta"]["left"] + q["delta"]["right"])(self.pose(s, prev))
-        lo, hi = self.exp["s"] - 0.08, self.exp["s"]
-        grid = [q for q in self.sweep(lo, hi, 2001)]
+    def straight(self, n=2001):
+        """Nut position with delta_left = -delta_right (symmetric straight-ahead): sign change on a sweep towards the
+        right-turn side (the export pose is a left turn), then bisection."""
+        g = lambda q: q["delta"]["left"] + q["delta"]["right"]
+        grid = self._leg(self.exp["s"] - 0.08, n)
         for q0, q1 in zip(grid, grid[1:]):
-            if (q0["delta"]["left"] + q0["delta"]["right"]) * (q1["delta"]["left"] + q1["delta"]["right"]) <= 0:
+            if g(q0) * g(q1) <= 0:
                 a, b, pa = q0["s"], q1["s"], q0
                 for _ in range(60):
-                    m = 0.5 * (a + b); qm = self.pose(m, pa)
-                    if (pa["delta"]["left"] + pa["delta"]["right"]) * (qm["delta"]["left"] + qm["delta"]["right"]) <= 0: b = m
-                    else: a, pa = m, qm
+                    qm = self.pose(0.5 * (a + b), pa)
+                    if g(pa) * g(qm) <= 0: b = qm["s"]
+                    else: a, pa = qm["s"], qm
                 return self.pose(0.5 * (a + b), pa)
         raise RuntimeError("no straight-ahead nut position found")
 
-
-def bicycle(dl, dr, L, w):
-    """Equivalent single-track angle of a (left, right) steer pair: cot = mean of the two cot (Ackermann centre)."""
-    if abs(dl) < 1e-9 and abs(dr) < 1e-9: return 0.0
-    cl = math.cos(dl) / math.sin(dl) if abs(dl) > 1e-12 else 1e12; cr = math.cos(dr) / math.sin(dr) if abs(dr) > 1e-12 else 1e12
-    return math.atan(1.0 / (0.5 * (cl + cr)))
+    def stroke(self, kingpin_limit, dead_margin, n=20001):
+        """Nut stroke relative to straight ahead, with ONE sweep: right-turn end = coupler-crank dead point + margin,
+        left-turn end = first nut position where a kingpin reaches its joint limit. Returns (q0, dead_rel, lo, hi, sweep)."""
+        q0 = self.straight(); s0 = q0["s"]
+        sw = self.sweep(s0 - 0.05, s0 + 0.08, n)
+        dead = sw[0]["s"] - s0
+        hi = next((q["s"] - s0 for q in sw if q["s"] > s0 and max(abs(q["delta"]["left"]), abs(q["delta"]["right"])) > kingpin_limit), sw[-1]["s"] - s0)
+        return q0, dead, dead + dead_margin, hi, sw

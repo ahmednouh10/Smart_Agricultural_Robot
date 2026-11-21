@@ -4,19 +4,21 @@ left turn, straight, right turn (single-track angle +-DELTA_DEG at 0.2 m/s: w = 
 Per turn (steady window): commanded vs true turning radius (ground truth), kingpin angles vs the analytic linkage at the
 measured nut position, nut force and the stepper torque it needs (F / (2 pi belt / lead * efficiency)).
 Usage: python3 ros_steer_check.py [delta_deg] [out.json]"""
-import sys, os, math, json, time, numpy as np, yaml, rclpy
+import sys, os, math, json, numpy as np, yaml, rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
 from ament_index_python.packages import get_package_share_directory as share
 sys.path.insert(0, os.path.join(share("greenhouse_robot_mujoco"), "scripts"))
-from steering_linkage import Linkage
-WB, V = 0.39, 0.2
+from steering_linkage import Linkage, nut_transmission
+V = 0.2
 DELTA = math.radians(float(sys.argv[1]) if len(sys.argv) > 1 else 15.0)
 lk = Linkage(os.path.join(share("greenhouse_robot_mujoco"), "config", "steering_linkage.yaml")); s0 = lk.straight()["s"]
 st = yaml.safe_load(open(os.path.join(share("greenhouse_robot_bringup"), "config", "motors.yaml")))["steering"]
-K_TR = 2 * math.pi * st["belt_ratio"] / st["screw_lead"]
+K_TR = nut_transmission(st)
+WB = yaml.safe_load(open(os.path.join(share("greenhouse_robot_bringup"), "config", "controllers_effort.yaml")))[
+    "ackermann_steering_controller"]["ros__parameters"]["wheelbase"]
 
 
 class C(Node):
@@ -32,7 +34,7 @@ class C(Node):
 rclpy.init(); n = C()
 while n.js is None or n.gt is None or n.t() < 3.0: rclpy.spin_once(n, timeout_sec=0.1)
 plan = [("straight", 6.0, 0.0), ("left", 16.0, DELTA), ("straight2", 6.0, 0.0), ("right", 16.0, -DELTA), ("stop", 2.0, None)]
-t0 = n.t(); res = {}
+res = {}
 for name, dur, dl in plan:
     ts = n.t(); rows = []
     while n.t() - ts < dur:
@@ -41,7 +43,8 @@ for name, dur, dl in plan:
         n.pub.publish(tw); rclpy.spin_once(n, timeout_sec=0.02)
         j = dict(zip(n.js.name, zip(n.js.position, n.js.velocity, n.js.effort or [0.0] * len(n.js.name))))
         tw_ = n.gt.twist.twist
-        rows.append((n.t() - ts, math.hypot(tw_.linear.x, tw_.linear.y), tw_.angular.z, j.get("steering_nut_joint", (math.nan,) * 3)[0], j.get("steering_nut_joint", (math.nan,) * 3)[2],
+        nut = j.get("steering_nut_joint", (math.nan,) * 3)              # absent in the kingpin model
+        rows.append((n.t() - ts, math.hypot(tw_.linear.x, tw_.linear.y), tw_.angular.z, nut[0], nut[2],
                      j["front_left_steering_joint"][0], j["front_right_steering_joint"][0]))
     R = np.array(rows); w = R[R[:, 0] > dur - 7.0] if dur > 8 else R[R[:, 0] > dur / 2]
     out = dict(true_speed=float(w[:, 1].mean()), yaw_rate=float(w[:, 2].mean()), nut_mm=1e3 * float(w[:, 3].mean()),
@@ -49,7 +52,7 @@ for name, dur, dl in plan:
                stepper_torque_Nm_maxabs=float(np.abs(R[:, 4]).max() / (K_TR * st["efficiency"])),
                kingpin_deg=dict(left=math.degrees(w[:, 5].mean()), right=math.degrees(w[:, 6].mean())))
     if dl:
-        q = lk.pose(s0 + w[:, 3].mean(), None if dl > 0 else lk.pose(s0, None)) if np.isfinite(w[:, 3]).all() else None
+        q = lk.pose(s0 + w[:, 3].mean(), None if dl > 0 else lk.pose(s0)) if np.isfinite(w[:, 3]).all() else None
         Rc = WB / math.tan(abs(dl)); Rt = out["true_speed"] / abs(out["yaw_rate"])
         out.update(commanded_radius_m=Rc, true_radius_m=Rt, radius_error_pct=100 * (Rt - Rc) / Rc,
                    analytic_kingpin_deg_at_nut=dict(left=math.degrees(q["delta"]["left"]), right=math.degrees(q["delta"]["right"])) if q else None,

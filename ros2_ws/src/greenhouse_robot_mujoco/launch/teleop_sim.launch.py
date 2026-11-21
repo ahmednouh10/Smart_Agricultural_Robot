@@ -30,6 +30,8 @@ PASSIVE = ["front_right_wheel_joint", "front_left_wheel_joint"]
 
 
 def ros2_control_block(mjcf, headless, nut_joint=None):
+    cmd = REAR + ([nut_joint] if nut_joint else STEER)            # linkage: ONE commanded steering joint (the nut)
+    state_only = (STEER if nut_joint else []) + PASSIVE
     def joint(n, cmd):
         c = '      <command_interface name="effort"/>\n' if cmd else ""
         return (f'    <joint name="{n}">\n{c}      <state_interface name="position"/>\n'
@@ -43,8 +45,7 @@ def ros2_control_block(mjcf, headless, nut_joint=None):
             f'      <param name="mujoco_model">{mjcf}</param>\n      <param name="headless">{headless}</param>\n'
             '      <param name="initial_keyframe">home</param>\n'
             '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
-            '    </hardware>\n' + "".join(joint(n, True) for n in REAR + ([nut_joint] if nut_joint else STEER))
-            + "".join(joint(n, False) for n in (STEER if nut_joint else []) + PASSIVE)
+            '    </hardware>\n' + "".join(joint(n, True) for n in cmd) + "".join(joint(n, False) for n in state_only)
             + "".join(fts(j) for j in REAR) + '  </ros2_control>\n')
 
 
@@ -63,8 +64,8 @@ def controllers_yaml(path, linkage=None):
     if linkage is not None:                              # ONE stepper on the nut of the CAD linkage
         sc = yaml.safe_load(open(os.path.join(get_package_share_directory("greenhouse_robot_mujoco"), "config", "steering_controller.yaml")))
         p["steering_mode"] = "nut"
-        p["nut"] = {"joint": linkage["nut_joint"], "table_angle": [float(v) for v in linkage["table_angle"]],
-                    "table_position": [float(v) for v in linkage["table_position"]], "screw_lead": float(steer["screw_lead"]),
+        p["nut"] = {"joint": linkage["nut_joint"], "table_angle": linkage["table_angle"],
+                    "table_position": linkage["table_position"], "screw_lead": float(steer["screw_lead"]),
                     "belt_ratio": float(steer["belt_ratio"]), "max_speed_fraction": float(sc["max_speed_fraction"]),
                     "max_accel": float(sc["accel_torque_fraction"]) * linkage["nut_force_max"] / linkage["nut_armature"]}
         p["nut_pid"] = {k: float(v) for k, v in sc["nut_pid"].items()}

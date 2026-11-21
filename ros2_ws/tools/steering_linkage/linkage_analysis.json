@@ -1,9 +1,9 @@
 {
  "straight_ahead": {
-  "s_nut": -0.021719377715534498,
-  "delta_left": -4.784995050721719e-05,
-  "delta_right": 4.784995050499674e-05,
-  "crank_deg": -0.000368427167669487,
+  "s_nut": -0.02171937771553447,
+  "delta_left": -4.78499505067731e-05,
+  "delta_right": 4.78499505067731e-05,
+  "crank_deg": -0.00036842716765019874,
   "mu_deg": {
    "A": 133.61728563541183,
    "K_left": 112.1642067391473,
@@ -11,8 +11,8 @@
   }
  },
  "nut_travel_within_kingpin_limits_mm": [
-  -16.102024120508478,
-  36.799011242746786
+  -16.102024120508506,
+  36.79901124274676
  ],
  "steer_at_travel_ends_deg": {
   "left": [
@@ -20,59 +20,55 @@
    40.10095745179036
   ],
   "right": [
-   -33.44493321059149,
+   -33.444933210591394,
    26.793386994873096
   ]
  },
- "sweep_range_mm": [
-  -16.102024120508478,
-  41.07061565058943
- ],
  "min_transmission_angle_deg_within_limits": {
   "A_coupler_crank": 0.7016606235923746,
   "K_left": 15.08486494652908,
-  "K_right": 24.609224818171015
+  "K_right": 24.609224818171157
  },
  "ackermann_outer_error_deg_at_inner": {
   "5deg": 0.08577511046839266,
   "10deg": 0.2781969389636151,
-  "20deg": 0.6763727842251784,
+  "20deg": 0.6763727842251818,
   "30deg": 0.531432219178006,
   "39deg": -0.6537332673713812
  },
  "steering_gain_deg_per_mm_at_straight": {
-  "left": 1.1119465474591053,
-  "right": 1.111953930804746
+  "left": 1.1119465474594,
+  "right": 1.111953930803566
  },
  "nut_force_per_kingpin_Nm": {
-  "straight": 38.814385582380794,
-  "max_within_limits": 1057.980848651639
+  "straight": 38.81438558236534,
+  "max_within_limits": 1057.9808486515385
  },
  "motor_torque_Nm": {
   "soil_stationary": {
-   "straight": 0.09060335281815692,
-   "worst_within_limits": 2.4696155991388458
+   "straight": 0.09060335281812083,
+   "worst_within_limits": 2.469615599138611
   },
   "concrete_stationary": {
-   "straight": 0.14465648944262552,
-   "worst_within_limits": 3.9429658145341797
+   "straight": 0.1446564894425679,
+   "worst_within_limits": 3.942965814533805
   },
   "rolling_correction": {
-   "straight": 0.02702656831223431,
-   "worst_within_limits": 0.7366751076976671
+   "straight": 0.027026568312223543,
+   "worst_within_limits": 0.736675107697597
   }
  },
  "motor_holding_torque_Nm": 0.52,
- "usable_travel_rule": "both kingpins within +-0.70 rad and soil-stationary scrub (3.52 N m per wheel) needs <= 50 % holding torque",
+ "usable_travel_rule": "both kingpins within +-0.7 rad and soil-stationary scrub (3.52 N m per wheel) needs <= 50 % holding torque",
  "usable_nut_travel_mm": [
-  -15.058723406305727,
-  36.799011242746786
+  -15.058723406305742,
+  36.79901124274676
  ],
  "usable_steer_deg": {
   "right_turn": {
    "left": -20.256083497672556,
-   "right": -25.480116163145453,
-   "bicycle": -22.585376499249765
+   "right": -25.48011616314535,
+   "bicycle": -22.585376499249726
   },
   "left_turn": {
    "left": 40.10095745179036,
@@ -80,9 +76,9 @@
    "bicycle": 32.26696583884286
   }
  },
- "coupler_crank_dead_point_mm": -16.102024120508478,
+ "coupler_crank_dead_point_mm": -16.102024120508506,
  "min_turn_radius_rear_axle_m": {
-  "right_turn": 0.9375892427575806,
+  "right_turn": 0.9375892427575824,
   "left_turn": 0.6177072137089634
  },
  "nut_force_limit_N": 784.1415263360124
