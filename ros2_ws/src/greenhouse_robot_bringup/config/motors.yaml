@@ -69,17 +69,18 @@ drive_options:
 # DC motor: torque limit is linear in speed, |T| <= torque * (1 - |w| / max_speed) (applied in the base controller)
 
 steering:               # front_left_steering_joint, front_right_steering_joint
-  motor: NEMA 17 17HS8401 (1.7 A) + 2:1 belt + M8x1.25 screw + bell-crank   # motor = student choice; linkage = OUR proposal
+  motor: NEMA 17 17HS8401 (1.7 A) + 1:1 belt (student, 2026-11-21) + M8x1.25 screw + CAD bell-crank linkage
   torque: 0.52          # holding torque
   rated: 0.52
   max_speed: 83.8       # PLACEHOLDER ~800 rpm at 12 V (pull-out falls linearly to 0 there)
-  ratio: 176.0          # PROPOSAL (MASS_AND_DRIVETRAIN.md 6.0): 2 (belt) x 88 (screw + linkage), not in the student's CAD
+  ratio: 176.0          # kingpin model only (URDF/Gazebo): old PROPOSAL 2 (belt) x 88 (screw + linkage); the belt is 1:1
+                      #   (student 2026-11-21) and the real linkage ratio is position dependent (MuJoCo linkage model)
   efficiency: 0.30      # M8 screw, self-locking
   shared_by: 2          # one motor steers both kingpins
   step_deg: 1.8         # full step: missed steps when the kingpin lags the command by > 1.8 deg / ratio
   # CAD linkage model (MuJoCo, steering_model: linkage): the motor drives the nut through the belt and the screw; the
   # linkage ratio comes from the CAD geometry (greenhouse_robot_mujoco/config/steering_linkage.yaml), not from 'ratio'.
-  belt_ratio: 2.0       # from the motor line above (2:1 belt); MASS_AND_DRIVETRAIN.md 6.0 assumed 1:1: TO CONFIRM
+  belt_ratio: 1.0       # 1:1 timing belt, confirmed by the student 2026-11-21 (= MASS_AND_DRIVETRAIN.md 6.0)
   screw_lead: 0.00125   # m per screw turn, M8x1.25
   rotor_inertia: 6.8e-6 # kg m^2, 17HS8401 catalog value (CAT, not verified); reflected to the nut as joint armature
 

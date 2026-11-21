@@ -38,9 +38,10 @@ rods Al6061.
 - **Controller** (`DifferentialEffortController`, `steering_mode: nut`):
   - reduces the two Ackermann references to one single-track angle;
   - looks up the nut position in the linkage table;
-  - rate-limits it to 50 % of the stepper speed;
+  - shapes it as a trapezoidal profile, like a stepper driver: speed ≤ 50 % of the stepper's no-torque speed,
+    acceleration so that accelerating the rotor takes ≤ 25 % of the force limit (`accel_torque_fraction`);
   - runs a PD that outputs nut force, clamped by the pull-out curve.
-  - Gains: `greenhouse_robot_mujoco/config/steering_controller.yaml` (**proposed, pending approval**).
+  - Gains: `greenhouse_robot_mujoco/config/steering_controller.yaml` (approved by the student, 2026-11-21).
 - **Kingpin model:** `steering:=kingpin` keeps the URDF/Gazebo model.
 
 ## Findings for the real robot (numbers in the JSON files)
@@ -50,6 +51,15 @@ rods Al6061.
    bound. Driving into it can flip the bell-crank to its other branch (seen in the first offline check). The
    commanded steer must stay clear of it.
 2. **Ackermann:** the outer-wheel error vs ideal Ackermann is below 0.7° up to a 39° inner angle.
-3. **Steering ratio:** at straight ahead the ratio is about 1.1° of steer per mm of nut travel. With the 2:1 belt
-   in `motors.yaml`, the stepper's top speed allows only a few °/s of steering, much slower than the 176:1 proposal
-   assumed. **The belt ratio needs confirming:** `motors.yaml` says 2:1, `MASS_AND_DRIVETRAIN.md` §6.0 says 1:1.
+3. **Steering ratio:** at straight ahead the ratio is about 1.1° of steer per mm of nut travel. The belt is 1:1
+   (confirmed by the student, 2026-11-21): one motor turn = 1.25 mm of nut travel. Steering speed and the stepper
+   torque per kingpin load are in `linkage_analysis.json` and `ros_steer_*.json`.
+4. **Stepper torque in motion** (`ros_steer_*_linkage.json: stepper_torque_Nm_maxabs`): without an acceleration ramp,
+   an instant step-rate jump needed 96 % of holding torque (missed steps on the real motor). The real driver
+   must ramp the step rate; with the 25 % ramp the peak is 0.29 N·m. That figure is an upper bound, because it
+   puts the whole nut force through the screw efficiency (0.30), including the rotor's own inertia, which sees no
+   screw loss. Splitting it into rotor-inertia and screw parts gives about 0.2 N·m (≈ 40 % of holding).
+
+Known limitation: the rotor inertia sits on the nut joint (armature), so the controller's force limit (holding torque
+× 2π·belt/lead × efficiency) applies the screw efficiency to the rotor's inertial force too. This is conservative: it
+limits acceleration slightly more than the real motor would.

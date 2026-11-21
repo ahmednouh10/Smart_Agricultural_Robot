@@ -44,7 +44,9 @@ mujoco.mj_forward(m2, d2)
 j = m2.joint("steering_nut_joint"); qa, va = j.qposadr[0], j.dofadr[0]; lo, hi = m2.jnt_range[j.id]
 kl, kr = m2.joint("front_left_steering_joint").qposadr[0], m2.joint("front_right_steering_joint").qposadr[0]
 a = m2.actuator("steering_nut_joint").id; arm = m2.dof_armature[va] + 10.0
-w = 2 * math.pi * 10; kp, kd = arm * w * w, 2 * arm * w             # test PD only (10 Hz, critically damped)
+import yaml                                                         # the approved nut gains (steering_controller.yaml)
+g = yaml.safe_load(open(os.path.join(WS, "src", "greenhouse_robot_mujoco", "config", "steering_controller.yaml")))["nut_pid"]
+kp, kd = float(g["p"]), float(g["d"])
 lk = Linkage(os.path.join(WS, "src", "greenhouse_robot_mujoco", "config", "steering_linkage.yaml")); s0 = lk.straight()["s"]
 dt = m2.opt.timestep; T = 40.0; rows = []; prev = None
 def targets(t):                       # straight (0) -> hi -> lo -> 0, smooth (cosine) segments of T/4, T/2, T/4

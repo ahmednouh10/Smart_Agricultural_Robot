@@ -50,29 +50,29 @@
  },
  "motor_torque_Nm": {
   "soil_stationary": {
-   "straight": 0.04530167640907846,
-   "worst_within_limits": 1.2348077995694229
+   "straight": 0.09060335281815692,
+   "worst_within_limits": 2.4696155991388458
   },
   "concrete_stationary": {
-   "straight": 0.07232824472131276,
-   "worst_within_limits": 1.9714829072670899
+   "straight": 0.14465648944262552,
+   "worst_within_limits": 3.9429658145341797
   },
   "rolling_correction": {
-   "straight": 0.013513284156117154,
-   "worst_within_limits": 0.36833755384883354
+   "straight": 0.02702656831223431,
+   "worst_within_limits": 0.7366751076976671
   }
  },
  "motor_holding_torque_Nm": 0.52,
  "usable_travel_rule": "both kingpins within +-0.70 rad and soil-stationary scrub (3.52 N m per wheel) needs <= 50 % holding torque",
  "usable_nut_travel_mm": [
-  -15.854461239172231,
+  -15.058723406305727,
   36.799011242746786
  ],
  "usable_steer_deg": {
   "right_turn": {
-   "left": -22.610698356682494,
-   "right": -29.756491449644404,
-   "bicycle": -25.72930711572512
+   "left": -20.256083497672556,
+   "right": -25.480116163145453,
+   "bicycle": -22.585376499249765
   },
   "left_turn": {
    "left": 40.10095745179036,
@@ -82,8 +82,8 @@
  },
  "coupler_crank_dead_point_mm": -16.102024120508478,
  "min_turn_radius_rear_axle_m": {
-  "right_turn": 0.8093005078154286,
+  "right_turn": 0.9375892427575806,
   "left_turn": 0.6177072137089634
  },
- "nut_force_limit_N": 1568.2830526720247
+ "nut_force_limit_N": 784.1415263360124
 }

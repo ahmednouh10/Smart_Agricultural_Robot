@@ -65,7 +65,8 @@ def controllers_yaml(path, linkage=None):
         p["steering_mode"] = "nut"
         p["nut"] = {"joint": linkage["nut_joint"], "table_angle": [float(v) for v in linkage["table_angle"]],
                     "table_position": [float(v) for v in linkage["table_position"]], "screw_lead": float(steer["screw_lead"]),
-                    "belt_ratio": float(steer["belt_ratio"]), "max_speed_fraction": float(sc["max_speed_fraction"])}
+                    "belt_ratio": float(steer["belt_ratio"]), "max_speed_fraction": float(sc["max_speed_fraction"]),
+                    "max_accel": float(sc["accel_torque_fraction"]) * linkage["nut_force_max"] / linkage["nut_armature"]}
         p["nut_pid"] = {k: float(v) for k, v in sc["nut_pid"].items()}
     cm = cfg["controller_manager"]["ros__parameters"]
     out = {"controller_manager": {"ros__parameters": {

@@ -22,7 +22,7 @@ ideal_outer = np.arctan(1.0 / (1.0 / np.tan(np.maximum(inner, 1e-9)) + TRACK / W
 ack_err = np.degrees(outer - ideal_outer)
 # virtual work: nut force per (equal) kingpin torque tau on both wheels: F = tau (|d dl/ds| + |d dr/ds|)
 gl, gr = np.gradient(dl, s), np.gradient(dr, s)
-lead, eta, belt = 1.25e-3, mot["efficiency"], 2.0           # M8x1.25 lead screw, motors.yaml efficiency, 2:1 belt (motors.yaml note)
+lead, eta, belt = mot["screw_lead"], mot["efficiency"], mot["belt_ratio"]   # motors.yaml steering
 T_scrub = {"soil_stationary": 3.52, "concrete_stationary": 5.62, "rolling_correction": 1.05}   # N m per wheel, MASS_AND_DRIVETRAIN 6.0
 res = dict(straight_ahead=dict(s_nut=s0, delta_left=q0["delta"]["left"], delta_right=q0["delta"]["right"],
                                crank_deg=math.degrees(q0["phi"]), mu_deg=q0["mu"]),
