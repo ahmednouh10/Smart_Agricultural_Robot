@@ -27,7 +27,7 @@ TEX_UNIT = {"N m": r"N\,m", "m/s^2": r"m/s$^2$", "deg": r"$^\circ$", "%": r"\%",
 
 def tex_esc(s):
     return (str(s).replace("\\", r"\textbackslash{}").replace("%", r"\%").replace("_", r"\_").replace("&", r"\&").replace("#", r"\#")
-            .replace("°", r"$^\circ$").replace("±", r"$\pm$").replace("|", r"$|$").replace("<=", r"$\le$").replace(">=", r"$\ge$").replace("<", r"$<$").replace(">", r"$>$").replace("−", "-").replace("–", "--").replace("µ", r"$\mu$").replace("²", r"$^2$")
+            .replace("°", r"$^\circ$").replace("±", r"$\pm$").replace("|", r"$|$").replace("<=", r"$\le$").replace(">=", r"$\ge$").replace("<", r"$<$").replace(">", r"$>$").replace("−", "-").replace("–", "--").replace("µ", r"$\mu$").replace("²", "^2")
             .replace("^2", r"$^2$").replace("delta", r"$\delta$"))
 
 

@@ -1,0 +1,125 @@
+% Section 1.5 Conceptual Design (rewritten 2026-11-22). Numbers: URDF/CAD, motors.yaml, docs/Mathematical_Model.pdf.
+\section{Conceptual Design}\label{sec:conceptual}
+
+The robot is a mobile manipulator that stops beside a plant row, detects infected leaves, cuts their petioles and
+applies a dose of the matching pesticide. The concept is defined at three levels: the physical platform
+(\cref{tab:platform}), the computing and communication architecture (\cref{fig:architecture}), and the mission logic
+(\cref{fig:mission_flow,fig:behavior_tree}).
+
+\subsection{Platform}\label{sec:platform}
+
+\Cref{tab:platform} lists the final configuration, which is the configuration of the CAD model, the robot description
+(URDF) and the simulation model of \cref{sec:simulation}. Two decisions shape the rest of the design. First, the base
+has a single drive motor and an open differential, so the two rear wheels cannot be commanded independently and the
+heading is set only by the front steering. Second, the arm has four joints and no wrist roll: the tool position and
+the tool pitch can be chosen, the tool heading cannot (\cref{sec:kinematics}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Final platform configuration.}
+  \label{tab:platform}
+  \small
+  \begin{tabular}{@{}p{0.22\linewidth}p{0.72\linewidth}@{}}
+    \toprule
+    Subsystem & Configuration \\
+    \midrule
+    Chassis & Four wheels, Ackermann steering; wheelbase \SI{0.39}{m}, rear track \SI{0.44}{m}, kingpin track
+              \SI{0.28}{m}, wheel radius \SI{0.103}{m}; mass \SI{35.6}{kg} (tanks empty) to \SI{47.9}{kg} (tanks full). \\
+    Traction & One \SI{12}{V} DC gear motor (SG775125000-60K) $\rightarrow$ 2:1 bevel final drive $\rightarrow$ open
+               differential $\rightarrow$ rear wheels. \\
+    Steering & One NEMA~17 stepper (17HS8401), 1:1 belt, M8$\times$1.25 lead screw; the nut drives both knuckles through
+               a closed-loop bell-crank linkage. \\
+    Manipulator & Four joints, P--R--R--R: vertical lift (T8 lead screw, \SIrange{0}{0.42}{m}); shoulder and elbow about
+                  vertical axes (3:1 belts, NEMA~17 steppers); wrist pitch about a horizontal axis (MG995 servo). \\
+    End effector & Two-blade shear, one FT5835M servo, blades geared 1:1, \SI{10}{\degree} opening. \\
+    Perception & Intel RealSense D405 stereo depth camera on the wrist (eye-in-hand). \\
+    Treatment & Four separate tanks (one product each), diaphragm pump, solenoid valves, nozzle. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Computing and communication architecture}\label{sec:architecture}
+
+The architecture (\cref{fig:architecture}) separates the work by timing requirement and data rate.
+\begin{itemize}
+  \item \textbf{Perception (NVIDIA Jetson Orin Nano).} The D405 driver and the YOLO-Pose detector (TensorRT) run here and
+        nothing else. The camera stream stays on the Jetson; only compact detections (class, confidence, 3D cut point,
+        image time stamp) cross the Ethernet link as ROS~2 messages~\cite{macenski2022ros2}.
+  \item \textbf{Control (Raspberry Pi).} All ROS~2 control nodes: the target tracker (\texttt{tf2} transform of each
+        detection at its image time stamp), the behavior-tree executor, MoveIt~2 with the analytic inverse-kinematics
+        plugin of \cref{sec:ik}, the row-drive node, the operator interface, and the \texttt{ros2\_control} controller
+        manager with the arm and base controllers of \cref{sec:simulation}.
+  \item \textbf{Real-time I/O (ESP32).} A micro-ROS client connected over USB serial. It generates the stepper pulses,
+        drives the PWM outputs (drive motor, servos, valves), counts the wheel encoders, reads the limit switches and
+        the IMU, and runs a command time-out watchdog that stops all motion when the link is lost.
+  \item \textbf{Power and safety.} A hard-wired emergency stop opens the motor contactor independently of software.
+\end{itemize}
+This partition keeps image processing out of the control loop, keeps pulse generation and the watchdog on hardware
+timers, and lets the same controller stack run against the simulator (\cref{sec:simulation}) or the ESP32 hardware
+interface by exchanging only the \texttt{ros2\_control} hardware plugin~\cite{chitta2017ros_control}.
+% TODO(student): Fig. 1.1 was drawn before the final drivetrain decision. Update the "2x BTS7960 rear motors" block
+% (now one SG775 motor and one driver), the "Steering servo" block (now a NEMA 17 stepper on the linkage nut) and the
+% "Lift lead screw servo driver" block (now a stepper driver), then delete the sentence below.
+Three actuator blocks of \cref{fig:architecture} predate the final drivetrain: the rear axle is driven by one motor
+through the differential, and steering and lift are stepper-driven (\cref{tab:platform}).
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics[width=\linewidth]{system_architecture.png}
+  \caption{Computing and communication architecture: perception on the Jetson, all ROS~2 control on the Raspberry Pi,
+           real-time I/O on the ESP32, and the hard-wired safety chain.}
+  \label{fig:architecture}
+\end{sidewaysfigure}
+
+\subsection{Mission concept}\label{sec:mission}
+
+The robot works stop-and-go (\cref{fig:mission_flow}). The operator aligns it with the row; after a pre-flight check
+the arm is homed. At each station the chassis is held still, and it stays still until every cut of that station is
+finished: base motion is never used to correct the arm. The arm then serves the left and the right side in turn. On
+each side the lift steps through a sequence of vantage levels; at each level the camera grabs several frames and a
+target is accepted only when it is detected in at least $N$ of $M$ frames.
+
+The flow has three priority levels. (i) \emph{Safety} pre-empts everything: an emergency stop, a motor fault, a lost
+link, stale perception or a critical battery or tank level leads to a safe stop (valves closed, trajectory halted,
+chassis held), and the run is never reported as complete. (ii) \emph{Trimming}: while an actionable infected leaf is
+visible, the arm moves to a pre-cut pose at a stand-off distance, re-detects the target from there, corrects the cut
+pose, approaches along a straight line and closes the shear (look-then-move). A target that fails planning, is lost or
+times out is blacklisted so that the loop cannot stall on it. (iii) \emph{Spraying}: when the window is clear and an
+infection was logged in it, the pesticide for that disease is selected and dosed, with the chassis held and the shear
+idle. The station ends when both sides are done; the base then drives one station spacing, measured by odometry.
+
+The level parameters in the configuration note of \cref{fig:mission_flow} are placeholders. With the final lift they
+are defined as lift travel: \SIrange{0}{0.42}{m}, which places the tool centre point between \KinTcpMin~m and
+\KinTcpMax~m above the ground with a level wrist (\cref{sec:workspace}).
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[height=0.92\textheight]{mission_flow.png}
+  \caption{Mission flow with its three priority levels: the fault path (safety), the trimming loop inside each vantage
+           window, and targeted spraying when the window is clear.}
+  \label{fig:mission_flow}
+\end{figure}
+
+\subsection{Task-level control: behavior tree}\label{sec:bt}
+
+The mission flow is implemented as a behavior tree (BehaviorTree.CPP~v4, designed in Groot2;
+\cref{fig:behavior_tree}). A behavior tree was chosen over a finite-state machine because its sub-trees are reusable
+and independently testable, and because reactive and fallback nodes express pre-emption and recovery
+directly~\cite{colledanchise2018behavior}. The root is a fallback between the guarded mission and the
+\texttt{SafeStop} sub-tree. The mission runs under a reactive sequence whose first child, the condition
+\texttt{SystemHealthy}, is re-evaluated at every tick; when it fails, the running action is halted and
+\texttt{SafeStop} executes. Below it the tree mirrors \cref{fig:mission_flow}: \texttt{Mission} $\rightarrow$
+\texttt{Station} $\rightarrow$ \texttt{ProcessRow}(side) $\rightarrow$ \texttt{Vantage} $\rightarrow$
+\texttt{CutLeaf}, where \texttt{CutLeaf} is the sequence \texttt{MoveToPreCut}, \texttt{RefineTargetAtStandoff},
+\texttt{CartesianApproach}, \texttt{ActuateShear}, \texttt{RetractToSafe}. Each action node is a thin client of one ROS~2
+action or service, so the tree holds the decision logic and the motion and control layers of \cref{sec:simulation} hold
+the execution. The tree is the design for the hardware phase; the simulation of \cref{sec:simulation} executes the
+layers below it.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[height=0.92\textheight]{behavior_tree.png}
+  \caption{Behavior tree of the mission (Groot2). Sub-trees: \texttt{Brain}, \texttt{Mission}, \texttt{SafeStop},
+           \texttt{Station}, \texttt{ProcessRow}, \texttt{Vantage} and \texttt{CutLeaf}.}
+  \label{fig:behavior_tree}
+\end{figure}

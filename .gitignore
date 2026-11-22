@@ -44,3 +44,12 @@ Teleoperated Mobile Robot for Pesticide Spraying and Greenhouse N.pdf
 /log/
 /build/
 /install/
+
+# ---- LaTeX build products (docs/thesis_sections: rebuild with latexmk -pdf main.tex)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz

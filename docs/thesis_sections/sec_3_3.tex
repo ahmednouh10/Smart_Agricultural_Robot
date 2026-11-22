@@ -1,0 +1,225 @@
+% Section 3.3 Simulation and Control (rewritten 2026-11-22). Removed: the URDF-based re-derivation of the kinematics
+% (one model only, Section 3.2), the Gazebo Classic world, its link-state target filter and cutting-detection plugin,
+% and the five-phase state machine of the superseded PRR prototype. Numbers: tables/base_macros.tex (generated).
+\section{Simulation-Based System Architecture and Control Methodology}\label{sec:simulation}
+
+The control software is developed and verified on a digital twin before it runs on the hardware. The twin uses the
+robot description of the final CAD (the model of \cref{sec:kinematics}), the MuJoCo~4.0.1 physics
+engine~\cite{todorov2012mujoco} and ROS~2 Humble~\cite{macenski2022ros2}. MuJoCo is coupled to the
+\texttt{ros2\_control} framework~\cite{chitta2017ros_control} through the \texttt{mujoco\_ros2\_control} hardware
+plugin, so the controllers, their parameters and their interfaces are those that will run on the robot; only the
+hardware plugin is exchanged. MuJoCo replaced the earlier Gazebo Classic setup because it represents the closed
+steering linkage with equality constraints, models actuators with force limits and velocity-dependent bias, and runs
+faster than real time on a CPU, which makes batch studies practical.
+
+\subsection{Software architecture}\label{sec:sw_arch}
+
+\Cref{tab:layers} summarises the layers. Every actuated joint is commanded in effort (force or torque) and reports
+position and velocity, as the motors will. The motor data are kept in one file (\texttt{motors.yaml}) from which the
+effort and velocity limits of the robot description are generated, so the simulation cannot demand more torque than
+the selected motors provide.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Layers of the simulation and control software.}
+  \label{tab:layers}
+  \small
+  \begin{tabular}{@{}p{0.17\linewidth}p{0.48\linewidth}p{0.29\linewidth}@{}}
+    \toprule
+    Layer & Components & Interface to the layer below \\
+    \midrule
+    Task & behavior tree (\cref{sec:bt}); scripted test scenarios in simulation & ROS~2 actions \\
+    Motion & MoveIt~2~\cite{coleman2014moveit}: analytic IK plugin (\cref{sec:ik}), OMPL~\cite{sucan2012ompl},
+             CHOMP~\cite{zucker2013chomp}, Pilz industrial motion planner & \texttt{FollowJointTrajectory} \\
+    Control & \texttt{controller\_manager} at \SI{1}{kHz}: joint trajectory controller (arm), gripper action controller
+              (shear), \texttt{ackermann\_steering\_\allowbreak controller} chained into \texttt{Differential\allowbreak Effort\allowbreak Controller}
+              (base), joint-state broadcaster & effort commands; position, velocity states \\
+    Hardware abstraction & \texttt{mujoco\_ros2\_control} (simulation); ESP32 micro-ROS interface (robot) & actuator
+              controls \\
+    Physics & MuJoCo model generated from the robot description & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Simulation model}\label{sec:mj_model}
+
+A generator script converts the robot description into the MuJoCo model; the model is never edited by hand. An identity
+check compares every link mass, centre of mass and inertia tensor with the description and must agree to $10^{-6}$.
+Collision geometry is simplified: wheels are spheres of radius \WheelR~m, the chassis is a set of boxes and the arm
+links are bounding boxes; self-collision pairs that overlap by construction are excluded as in the MoveIt
+configuration. The rear wheels, the steering nut and, in the arm scenarios, the four arm joints receive torque
+(force) actuators whose range equals the effort limit of the description; the shear is held at a set opening by a
+position actuator. The four tanks are rigid bodies whose mass is set per scenario (empty or full); a ground slope is
+represented by tilting gravity.
+
+The solver uses a time step of \Timestep~ms, the \texttt{implicitfast} integrator, an elliptic friction cone and
+\Iterations{} iterations. Contacts in MuJoCo are soft constraints~\cite{todorov2014convex}; their impedance is set
+by a time constant of \TimeConst~s with critical damping (damping ratio \DampRatio). Each tyre--ground pair is declared
+explicitly with a friction coefficient $\mu=\TyreMu$, because MuJoCo otherwise combines the coefficients of two geometries
+by their maximum. Tyre contacts carry sliding and torsional friction (contact patch radius \Patch~m).
+
+Rolling resistance is applied as a Coulomb friction torque on each wheel joint,
+\begin{equation}
+  \tau_{\mathrm{rr},i}=C_{\mathrm{rr}}\,N_i\,r,\qquad C_{\mathrm{rr}}=\Crr,
+  \label{eq:rolling}
+\end{equation}
+with $N_i$ the static normal load of wheel $i$ from the mass distribution and $r$ the wheel radius~\cite{wong2008theory}.
+MuJoCo's own rolling friction acts through the contact and shares the friction cone with traction; with it the driven
+wheels slipped by about \SI{20}{\percent} at steady speed, which is not physical for this load. With
+\cref{eq:rolling} the resistance does not follow load transfer during acceleration or on a slope; this is a stated
+limitation of the model. $C_{\mathrm{rr}}$ itself remains an assumed value that a towing test on greenhouse soil must
+confirm~\cite{rep_drive_model}.
+
+\subsection{Mobile base}\label{sec:base}
+
+\paragraph{Kinematics.}
+Without wheel slip the base follows the kinematic single-track model~\cite{rajamani2012vehicle}, referred to the
+centre of the rear axle:
+\begin{equation}
+  \dot x = v\cos\psi_b,\qquad \dot y = v\sin\psi_b,\qquad \dot\psi_b=\frac{v}{L}\tan\delta,
+  \label{eq:bicycle}
+\end{equation}
+with $L=\Wheelbase$~m the wheelbase, $v$ the speed of the rear-axle centre and $\delta$ the equivalent single-track
+steering angle. The Ackermann condition gives the two front-wheel angles for a turn of radius $R=L/\tan\delta$:
+\begin{equation}
+  \tan\delta_{L,R}=\frac{L}{R\mp w_k/2}
+  \quad\Longleftrightarrow\quad
+  \tan\delta=\frac{2\tan\delta_L\tan\delta_R}{\tan\delta_L+\tan\delta_R},
+  \label{eq:ackermann}
+\end{equation}
+with $w_k=\KingpinTrack$~m the distance between the kingpins. The \texttt{ackermann\_steering\_\allowbreak controller} converts a
+velocity command $(v,\dot\psi_b)$ into rear-wheel speeds and the two steering angles of \cref{eq:ackermann}, and
+integrates \cref{eq:bicycle} for odometry from the measured wheel speeds and steering angles.
+
+\paragraph{Drivetrain.}
+One gear motor drives both rear wheels through a 2:1 final drive and an open differential. The differential imposes
+the kinematic and static relations
+\begin{equation}
+  \omega_c=\tfrac12(\omega_L+\omega_R),\qquad \tau_L=\tau_R=\tfrac12\,\tau_{\mathrm{axle}},\qquad
+  \tau_{\mathrm{axle}}=n\,\eta\,\tau_m,\qquad \omega_m=n\,\omega_c,
+  \label{eq:differential}
+\end{equation}
+with $n=\DrvRatio$, $\eta=\DrvEff$, $\omega_c$ the carrier speed and $\tau_m$, $\omega_m$ the torque and speed at the
+gearbox output. The DC motor is represented by its linear torque--speed characteristic,
+\begin{equation}
+  |\tau_m|\le T_s\left(1-\frac{\omega_m}{\omega_0}\right)\quad\text{(driving)},\qquad
+  T_s=\DrvStall~\mathrm{N\,m},\ \ \omega_0=\DrvNoLoad~\mathrm{rad/s},
+  \label{eq:dcmotor}
+\end{equation}
+both at the gearbox output (bare 775 motor, \DrvGearbox:1 gearbox of efficiency \DrvGearboxEff; manufacturer data).
+This limits each rear wheel to \DrvWheelTorque~N\,m and \DrvWheelSpeed~rad/s, i.e.\ \DrvVmax~m/s. Because the
+differential cannot impose individual wheel speeds, the controller uses only their mean: the speed reference
+$\bar\omega^\ast=v/r$, ramped at \WheelAccel~rad/s$^2$ (\BaseAccel~m/s$^2$), enters a PI controller
+($K_p=\SpdKp$~N\,m\,s/rad, $K_i=\SpdKi$~N\,m/rad, integral contribution limited to \SpdIlimit~N\,m) on the measured
+mean speed; its output is clamped by \cref{eq:dcmotor} and split equally between the wheels
+(\texttt{Differential\allowbreak Effort\allowbreak Controller}). A command time-out of \RefTimeout~s stops the base.
+
+\paragraph{Steering linkage.}
+The front wheels are steered by the linkage of the CAD (\cref{fig:steering}): the stepper turns an M8$\times$1.25
+lead screw through a 1:1 belt; the screw nut $N$ moves a \LkCoupler~mm coupler, which turns a straight bell-crank
+about the chassis pivot $P$ (arms \LkCrankA~mm and \LkCrankC~mm); two \LkTieRod~mm tie rods from the crank tip $C$
+drive the \LkKnuckle~mm knuckle arms. The steering angles are functions of the nut position, $\delta_{L,R}=f_{L,R}(s)$,
+obtained by closing the loops (two circle intersections per side). Near straight ahead the gain is \LkGain$^\circ$
+per mm of nut travel and the outer angle deviates from the Ackermann value of \cref{eq:ackermann} by at most
+\LkAckErr$^\circ$. The coupler and the crank become collinear \LkDead~mm from straight ahead: at this dead point the
+nut force needed per unit kingpin torque grows without bound~\cite{norton2012design}. The usable stroke is therefore
+\LkUseLo{} to \LkUseHi~mm, giving single-track angles of \LkSteerRight$^\circ$ (right) and \LkSteerLeft$^\circ$
+(left) and minimum turning radii of \LkRminRight~m and \LkRminLeft~m at the rear axle. Right turns are the limiting
+side; this is a property of the CAD linkage, not of the model.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{steering_linkage.pdf}
+  \caption{Steering linkage from the CAD. (a) Plan view with the nut $N$, coupler $N$--$A$, bell-crank $A$--$P$--$C$,
+           tie rods $C$--$K$ and knuckle arms; shaded bars are the wheel planes. (b) Kingpin angles against nut travel;
+           the shaded band is the usable stroke, ending before the coupler--crank dead point.}
+  \label{fig:steering}
+\end{figure}
+
+In MuJoCo the nut is a slide joint and the coupler, crank and tie rods are bodies with hinge joints; three
+\texttt{connect} equality constraints close the loops (time constant \ConnTimeConst~s). Over the stroke the loop
+closes to \LkClosure~mm and the simulated steering angles match the analytic $f_{L,R}(s)$ to \LkAngleErr$^\circ$.
+The stepper acts as one force on the nut. Its rotor inertia ($J_r=\StRotor\times10^{-6}$~kg\,m$^2$) is reflected to
+the nut as $m_r=J_r(2\pi i_b/\ell)^2\approx\NutArmature$~kg ($i_b=\StBelt$, $\ell=\StLead$~mm), and the available
+nut force follows the pull-out characteristic of the stepper through the belt and the screw:
+\begin{equation}
+  |F|\le T_h\left(1-\frac{|\omega_s|}{\omega_{\max}}\right)\frac{2\pi i_b}{\ell}\,\eta_s,\qquad
+  \omega_s=\frac{2\pi i_b}{\ell}\,\dot s,
+  \label{eq:nutforce}
+\end{equation}
+with $T_h=\StHold$~N\,m, $\omega_{\max}=\StMaxSpeed$~rad/s and $\eta_s=\StEff$, which gives \NutFmax~N at standstill.
+The controller reduces the two Ackermann references to the single-track angle of \cref{eq:ackermann}, converts it
+to a nut position with a table of the linkage map, shapes it into a trapezoidal profile (speed $\le\NutSpeedFrac\,\%$
+of the stepper's no-torque speed, \NutVmax~mm/s; acceleration using $\le\NutAccelFrac\,\%$ of the force limit), and
+applies a PD law, $F=K_p(s^\ast-s)+K_d(\dot s^\ast-\dot s)$ with $K_p=\NutKp$~N/m and $K_d=\NutKd$~N\,s/m, clamped by
+\cref{eq:nutforce}. The profile reproduces the step-rate ramp of a stepper driver, which keeps the motor below its
+pull-out torque.
+
+\paragraph{Controller chain.}
+Velocity commands on \texttt{/cmd\_vel} enter the Ackermann controller
+(\texttt{ackermann\_\allowbreak steering\_\allowbreak controller}). Its wheel-speed and steering-angle outputs are not sent to the
+hardware but to the reference interfaces of the chained drivetrain controller
+(\texttt{Differential\allowbreak Effort\allowbreak Controller}), which writes the efforts of the two rear wheels and of
+the steering nut. The same chain will run on the robot.
+
+\subsection{Manipulator control}\label{sec:arm_control}
+
+\paragraph{Joint control.}
+The four arm joints are driven by the \texttt{joint\_trajectory\_controller} with the effort command interface. It
+interpolates the planned trajectory and applies, per joint,
+\begin{equation}
+  u_j=K_{p,j}\,e_j+K_{i,j}\int e_j\,\mathrm dt+K_{d,j}\,\dot e_j,\qquad e_j=q_j^\ast(t)-q_j(t),
+  \label{eq:jtc}
+\end{equation}
+clamped to the effort limit of the joint (\cref{tab:arm_control}). The shear uses the gripper action controller; a
+blade that stalls on a stem is reported as \emph{stalled}, not as a successful cut, and the task layer checks this
+flag.
+
+\paragraph{Tolerances.}
+The cut requires the TCP within \SI{2}{mm} and the pitch within \SI{1}{\degree} of the goal. Each joint receives the
+share of this budget that its own error would cause at the worst lever arm,
+\begin{equation}
+  \Delta q_j=\varepsilon/\ell_j,\qquad \ell_{\text{shoulder}}=a+b,\quad \ell_{\text{elbow}}=b,\quad
+  \ell_{\text{pitch}}=\lVert\bm p_t\rVert,\quad \ell_{\text{lift}}=1,
+  \label{eq:tolerance}
+\end{equation}
+with $\varepsilon=\SI{2}{mm}$ for the goal tolerance of every motion (the pitch tolerance is the smaller of
+\SI{1}{\degree} and $\varepsilon/\ell_{\text{pitch}}$) and $\varepsilon=\SI{5}{mm}$ for the path tolerance, which is
+checked only during the straight cut approach. Transit motions have no path tolerance.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Arm joint control: PID gains (SI units: N, m, rad, s; N\,m for revolute joints), effort limits from the
+           selected motors, planning limits and tolerances (m for the lift, rad otherwise).}
+  \label{tab:arm_control}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/tab_arm_control.tex}}
+\end{table}
+
+\paragraph{Motion generation.}
+Motions are planned with MoveIt~2 using the analytic IK of \cref{sec:ik}. A cut is executed as look-then-move:
+(i) the arm moves to a pre-cut pose \SI{30}{mm} before the cut point along the approach direction, with a
+collision-free joint-space path (OMPL RRT-Connect~\cite{kuffner2000rrt} smoothed by CHOMP); (ii) the stalk is detected
+again from this stand-off pose and the cut pose is corrected with the analytic IK; (iii) the shear approaches along a
+straight line (Pilz LIN) and closes; (iv) it retracts to a safe pose. The pitch is held constant on the approach;
+the heading follows from \cref{eq:fk_angles}. The base stays parked while all cuts of an area are made. In a planning
+comparison on 30 cut targets this analytic--planner combination solved 25 targets within the cut
+requirements, against none for MoveIt's default position-only solver~\cite{rep_motion_methods}; approaches near
+the stretched singularity are handled as described in \cref{sec:singularity}.
+
+\subsection{Target perception and transformation}\label{sec:perception}
+
+The D405 is fixed to the wrist, so its pose follows the arm. The detector returns, for each infected leaf, a cut
+keypoint $(u,v)$ in the colour image; the aligned depth $Z$ gives the point in the optical frame $\{C\}$ by the
+pinhole model, which is then expressed in $\{B\}$ with the forward kinematics at the image time stamp:
+\begin{equation}
+  {}^{C}\bm p = Z\,K^{-1}\begin{bmatrix}u\\ v\\ 1\end{bmatrix},\qquad
+  {}^{B}\bm p = T_{BW}\big(\bm q(t_{\mathrm{img}})\big)\,T_{WC}\,{}^{C}\bm p ,
+  \label{eq:deproject}
+\end{equation}
+where $K$ is the camera intrinsic matrix, $T_{BW}$ the pose of the wrist link (\cref{eq:poe} without the tool
+offset) and $T_{WC}$ the camera mounting from the CAD (\cref{tab:arm_offsets}), to be replaced by a hand--eye
+calibration on the robot. The transform is evaluated by \texttt{tf2}, which interpolates the joint states to
+$t_{\mathrm{img}}$. A target is accepted only after $N$-of-$M$ consistent detections, and it is re-measured from the
+stand-off pose before the final approach, so that the residual error of \cref{eq:deproject} is that of a short-range
+measurement.

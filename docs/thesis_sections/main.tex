@@ -1,0 +1,63 @@
+% Standalone wrapper for the rewritten thesis sections 1.5, 3.2, 3.3 and 4.2.
+% Build: latexmk -pdf main.tex   (LaTeX Workshop: "Recipe: latexmk"; bibliography via BibTeX/natbib).
+% When merging into the full report: copy the four sec_*.tex files, figures/ and tables/, add refs.bib entries,
+% the preamble lines marked (needed), and drop the \setcounter blocks below.
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{graphicx}                 % (needed)
+\usepackage{amsmath,amssymb}          % (needed)
+\usepackage{bm}                       % (needed)
+\usepackage{booktabs}                 % (needed)
+\usepackage{siunitx}                  % (needed)
+\usepackage{tikz}
+\usepackage{rotating}                 % (needed) sidewaysfigure
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}   % (needed)
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}   % (needed)
+
+\sisetup{per-mode=symbol, range-phrase=--, range-units=single}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\numberwithin{equation}{chapter}
+
+% Generated numbers (scripts/arm_kinematics.py); never typed by hand.
+\input{tables/kin_macros.tex}
+\input{tables/base_macros.tex}
+\input{tables/res_macros.tex}
+
+% Notation used in 3.2 and 3.3
+\newcommand{\Rot}{\mathrm{Rot}}
+\newcommand{\transp}{^{\mathsf{T}}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Chapter 1, Section 1.5
+\setcounter{chapter}{1}\setcounter{section}{4}
+\setcounter{figure}{0}\setcounter{table}{0}\setcounter{equation}{0}
+\input{sec_1_5}
+
+% ---------------------------------------------------------------- Chapter 3, Sections 3.2 and 3.3
+\setcounter{chapter}{3}\setcounter{section}{1}
+\setcounter{figure}{15}\setcounter{table}{6}\setcounter{equation}{4}
+\input{sec_3_2}
+\input{sec_3_3}
+
+% ---------------------------------------------------------------- Chapter 4, Section 4.2
+\setcounter{chapter}{4}\setcounter{section}{1}
+\setcounter{figure}{5}\setcounter{table}{1}\setcounter{equation}{0}
+\input{sec_4_2}
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

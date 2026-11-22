@@ -1,0 +1,164 @@
+% Section 4.2 Simulation and Control Validation (written 2026-11-22). Every number comes from
+% ros2_ws/sim_results/mujoco_{arm,base}/results.json through scripts/results_tables.py (tables/res_*.tex, base_*.tex,
+% arm_*.tex). Pass rules: sim_results/mujoco_{arm,base}/RULES.md, fixed before the runs.
+\section{Simulation and Control Validation}\label{sec:sim_results}
+
+The arm and the base were tested in the MuJoCo model of \cref{sec:simulation} with the controllers and gains of
+\cref{sec:base,sec:arm_control}, unchanged. The pass criteria were fixed before the runs. The controller manager ran at
+a measured \ResArmRate~Hz. Where the same quantity exists in the earlier Gazebo validation, both are compared.
+
+\subsection{Manipulator}\label{sec:res_arm}
+
+The four arm joints were driven in effort through the joint trajectory controller; the base stood free on its wheels
+with zero drive command. The cut motions are the plans of the planning comparison~\cite{rep_motion_methods}, replayed
+through the controller (\ResArmSimTime~s of simulated time).
+
+\paragraph{Joint step responses.}
+\Cref{tab:res_steps} and \cref{fig:res_steps} give the responses to small and large steps. The shoulder and elbow
+loops are under-damped: at the test pose a second-order estimate gives damping ratios of \ResShZeta{} and \ResElZeta{}
+and predicts \ResShOvPred\,\% overshoot for the shoulder, against \ResShOvershoot\,\% measured (elbow
+\ResElOvershoot\,\%). The two large shoulder steps (\SI{0.5}{rad}) saturate the actuator for up to \ResShSat~s,
+ring beyond the goal time and are aborted by the controller; these are the only failed step tests. A step is
+outside the planned motion envelope: no planned motion saturated an actuator (\ResSatDesign~s).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Joint step responses (worst of the two directions; small step 5~mm or 0.05~rad, large step 100~mm or
+           0.5~rad).}
+  \label{tab:res_steps}
+  \small
+  \input{tables/res_arm_steps.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{arm_step_responses.pdf}
+  \caption{Normalised joint step responses with the approved gains (top: small steps; bottom: large steps).}
+  \label{fig:res_steps}
+\end{figure}
+
+\paragraph{Tracking and holding.}
+With the trapezoidal velocity profiles of the planner, the peak shoulder and elbow tracking error of a combined move
+is \ResTrkTrap$^\circ$; the same move with a quintic time scaling gives \ResTrkQuin$^\circ$. The static holding efforts
+agree with the recursive Newton--Euler model of~\cite{rep_arm_sizing} in all tested poses.
+
+\paragraph{Cut execution.}
+\Cref{tab:res_tasks} and \cref{fig:res_tasks} summarise the replayed cut plans. Requirement R4 (final TCP error
+$\le$\SI{2}{mm}, pitch error $\le$\SI{1}{\degree}) is met for every target of both plan sets and for all sequential
+transitions, with a largest TCP error of \ResMthreeErr~mm. The peak motor load is \ResPeakLoad\,\% of the holding
+(stepper) or stall (servo) torque, and the reaction of the arm moves the parked base by at most \ResBaseDisp~mm.
+Requirement R3 (straight approach within \SI{1}{mm} of the cut line) is met for only \ResMtwoRthree/\ResMtwoN{} and
+\ResMthreeRthree/\ResMthreeN{} targets, with deviations up to \ResMthreeLine~mm. The deviation is joint lag at high
+elbow rates and is reproduced in Gazebo to about \SI{0.1}{mm} on the near-reach targets, so it is a property of the
+feedback-only joint control, not of the simulator; the approaches still finish inside the \SI{5}{mm} path tolerance
+of \cref{eq:tolerance}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Execution of the replayed cut plans (M2b.2: analytic IK plugin in MoveIt; M3d-cal: hybrid method with
+           damped-least-squares approach) and of the sequential transitions.}
+  \label{tab:res_tasks}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/res_arm_tasks.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{arm_task_errors.pdf}
+  \caption{Final TCP error (left, R4 limit dashed) and largest deviation from the cut line during the approach (right,
+           R3 limit dashed), MuJoCo against Gazebo.}
+  \label{fig:res_tasks}
+\end{figure}
+
+\paragraph{Comparison with Gazebo.}
+Both engines give the same verdict on all \ResSthreeN{} compared cut targets and all \ResAthreeN{} reach points; the
+largest reach-point error is \ResAthreeMJ~mm in MuJoCo and \ResAthreeGZ~mm in Gazebo. The peak shoulder effort of
+the reference move is \ResAtwoMJ~N\,m in MuJoCo and \ResAtwoGZ~N\,m in Gazebo, both above the \ResAtwoModel~N\,m of
+the rigid-body model, so the model-agreement rule for this move fails in both engines; the difference is the PID
+transient at the acceleration steps of the trapezoidal profile.
+
+\subsection{Mobile base}\label{sec:res_base}
+
+The base was driven through \texttt{/cmd\_vel} with empty and full tanks on flat ground and on a \SI{5}{\degree} ramp
+(\ResBasePass{} criteria passed, \ResBaseFail{} failed). The speed loop reaches \SI{0.2}{m/s} at \ResBaseAccel~m/s$^2$
+(model \SI{0.4}{m/s^2}~$\pm$\SI{10}{\percent}), with a rise time of \ResBaseRise~s and settling times of
+\ResBaseSettleE--\ResBaseSettleF~s (\cref{tab:res_speed}). On the ramp the axle torque is \ResClimbE{} and
+\ResClimbF~N\,m (empty, full) against \ResClimbME{} and \ResClimbMF~N\,m from the drive model~\cite{rep_drive_model},
+with at most \ResSlipMax\,\% wheel slip. The motor operating points stay under the SG775 characteristic
+(\cref{fig:res_base}a, \cref{tab:res_motor}); the largest peak is \ResPeakStall\,\% of the stall torque. In steady
+turns up to $|\delta|=\SI{20}{\degree}$ the turning radius deviates from $L/\tan\delta$ by at most \ResTurnErr\,\%
+(\cref{fig:res_base}b); the linkage deviates from ideal Ackermann by at most \ResAckErr$^\circ$, and the odometry
+error over the turn sequence is \ResOdomErr\,\% of the path. The right-turn limit set by the stroke end is
+\ResRightLimit$^\circ$ (single-track). On \ResGzN{} quantities shared with the Gazebo validation the two engines differ
+by at most \ResGzMax\,\%.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Speed steps of the base ($t_r$ rise time, $a$ mean acceleration, $M_p$ overshoot, $t_s$ settling time,
+           $e_\mathrm{ss}$ steady-state error, $T_\mathrm{axle}$ mean axle torque during the start, $d_\mathrm{stop}$
+           stopping distance).}
+  \label{tab:res_speed}
+  \small
+  \input{tables/base_tab_speed_step.tex}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Drive motor operating points: drive model against MuJoCo (SG775: rated \ResRated~N\,m, stall \DrvStall~N\,m).}
+  \label{tab:res_motor}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/base_tab_motor.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.52\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{base_motor_operating_points.pdf}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.44\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{base_turn_radius.pdf}
+    \caption{}
+  \end{subfigure}
+  \caption{(a) Motor operating points against the SG775 torque--speed line; (b) measured against commanded turning
+           radius.}
+  \label{fig:res_base}
+\end{figure}
+
+\subsection{Failed criteria and limitations}\label{sec:res_limits}
+
+\Cref{tab:res_fails} lists the failed base criteria; the arm failures are given above.
+\begin{itemize}
+  \item \emph{Continuous motor torque (B7).} With full tanks the flat-cruise torque is \ResContTm~N\,m,
+        \ResContPct\,\% of the \ResRated~N\,m rating, as the drive model predicted. Whether the SG775 is adequate
+        depends on the rolling-resistance coefficient, which is an input of both model and simulation and remains to
+        be measured on greenhouse soil.
+  \item \emph{Motor speed (B8).} The simulated \ResRpm~rpm misses the requirement only by its rounding to 37.1~rpm;
+        there is no speed shortfall.
+  \item \emph{Stopping distance (F1).} With full tanks the base stops in \ResStopF~m instead of \ResStopRef~m: the
+        speed loop lags the deceleration ramp of the heavier robot.
+  \item \emph{Steering near the dead point (D3, D7, D8).} Steering back from a right turn near the stroke end, the
+        kingpin angles deviate transiently by up to \ResKpMax$^\circ$ from the linkage kinematics (steady
+        \ResKpSteady$^\circ$), because the pin constraints are compliant at the small coupler--crank transmission
+        angle; the nut never passes the dead point. In the same manoeuvre the stepper torque peaks at
+        \ResStepperSpike~N\,m for \ResStepperSpikeMs~ms, above the \ResStepperHalf~N\,m sizing limit; within
+        $\pm\SI{20}{\degree}$ the peak is \ResStepperTwenty~N\,m. Whether to restrict the right-turn command or modify
+        the linkage is an open design decision.
+  \item \emph{Arm.} The shoulder step failures and the R3 deviations follow from the approved gains and the
+        feedback-only control. Higher derivative gains (about \ResShDzeta{} and \ResElDzeta{} instead of \ResShD{} and
+        \ResElD{} for a damping ratio of 0.7), velocity feed-forward and quintic time scaling are candidate remedies;
+        none has been applied or validated.
+\end{itemize}
+The simulation does not model stepper pull-out and step loss, belt compliance, backlash or joint friction; the arm
+plans were replayed rather than re-planned; the tilted-ground and shear cases of the arm were not run; and rolling
+resistance enters as a static-load wheel torque (\cref{eq:rolling}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Failed base criteria (rules fixed before the runs).}
+  \label{tab:res_fails}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/res_base_fails.tex}}
+\end{table}

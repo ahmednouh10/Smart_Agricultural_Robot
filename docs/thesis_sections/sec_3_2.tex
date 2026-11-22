@@ -1,0 +1,174 @@
+% Section 3.2 Kinematics (rewritten 2026-11-22). All numbers come from the URDF generated from the final CAD, through
+% scripts/arm_kinematics.py (tables/kin_macros.tex, tables/tab_*.tex). The simulation uses the same model (Section 3.3).
+\section{Kinematics}\label{sec:kinematics}
+
+This section gives the kinematics of the manipulator as built: the joint layout, the product-of-exponentials (PoE)
+model, the closed-form forward and inverse kinematics used by the controller, and the singular configurations. Every
+parameter is read from the robot description generated from the final CAD assembly; the simulation of
+\cref{sec:simulation} uses the same description, so the kinematics below apply to both.
+
+\subsection{Kinematic structure}\label{sec:kin_structure}
+
+The arm is a serial P--R--R--R chain (\cref{fig:kin_diagram}, \cref{tab:arm_joints}). A prismatic lift moves the
+arm along the vertical axis $\hat z_B$ of the base frame $\{B\}$. The shoulder and the elbow rotate about vertical
+axes, so they position the tool in the horizontal plane. The wrist rotates about a horizontal axis $\hat\omega_4$ and
+sets the tool pitch. There is no wrist roll. The joint vector is $\bm q=(d,q_1,q_2,q_4)\transp$; the wrist index 4 follows
+the project reports~\cite{rep_singularity,rep_motion_methods}.
+
+The base frame $\{B\}$ (\texttt{base\_link}) has its origin \KinZground~mm above the ground, $\hat x_B$ forward and
+$\hat z_B$ up. The tool frame $\{T\}$ (\texttt{tcp}) sits at the cutting point between the blades, with $\hat z_T$
+along the approach direction of the shear and $\hat x_T$ pointing down at $q_4=0$. At $\bm q=\bm 0$ the arm is
+stretched along $\hat x_B$ with the blades level.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{arm_kinematic_diagram.pdf}
+  \caption{Kinematic diagram of the manipulator, drawn to scale from the robot description. (a) Side elevation at
+           $\bm q=(d,0,0,0)$: prismatic lift on the guide, shoulder and elbow about vertical axes, wrist pitch about
+           $\hat\omega_4$ (normal to the page), D405 camera and tool frame $\{T\}$. (b) Plan view: the composite link
+           $b(q_4)$ from the elbow axis to the TCP, its offset angle $\beta$, the elbow angle $\varphi$ and the tool
+           heading $\psi$.}
+  \label{fig:kin_diagram}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Joints of the manipulator (limits from the robot description; speed limits are the operating limits used
+           for motor sizing~\cite{rep_arm_sizing}).}
+  \label{tab:arm_joints}
+  \small
+  \input{tables/tab_arm_joints.tex}
+\end{table}
+
+\Cref{tab:arm_offsets} lists the constant transforms between consecutive joint frames at $\bm q=\bm 0$. Two features
+of the CAD geometry matter for the kinematics: the wrist frame is yawed by $\gamma=\KinGammaDeg^\circ$ relative to
+the forearm, and the cutting point is offset sideways along the pitch axis by $p_{t,y}=\KinPty$~mm. Both are carried exactly by the model below. A Denavit--Hartenberg parameterisation~\cite{craig2005introduction,siciliano2009robotics} would need auxiliary
+frames for these two offsets; the PoE form uses the joint axes and points in $\{B\}$ directly~\cite{lynch2017modern}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Constant joint-origin transforms of the arm at $\bm q=\bm 0$, from the robot description.}
+  \label{tab:arm_offsets}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/tab_arm_offsets.tex}}
+\end{table}
+
+\subsection{Forward kinematics}\label{sec:fk}
+
+\paragraph{Product of exponentials.}
+With the screw axes $\mathcal S_i=(\bm\omega_i,\bm v_i)$ expressed in $\{B\}$ at $\bm q=\bm 0$
+(\cref{tab:poe}), the pose of $\{T\}$ is~\cite[Ch.~4]{lynch2017modern}
+\begin{equation}
+  T_{BT}(\bm q)=e^{[\mathcal S_1]d}\,e^{[\mathcal S_2]q_1}\,e^{[\mathcal S_3]q_2}\,e^{[\mathcal S_4]q_4}\,M,
+  \qquad
+  M=\begin{bmatrix}\Rot(\hat z,\gamma)\Rot(\hat y,\tfrac{\pi}{2}) & \bm p_M\\ \bm 0\transp & 1\end{bmatrix},
+  \label{eq:poe}
+\end{equation}
+where $\bm p_M=(\KinMx,\ \KinMy,\ \KinMz)\transp$~mm is the home position of the TCP. For the revolute joints
+$\bm v_i=-\bm\omega_i\times\bm r_i$, with $\bm r_i$ a point on the axis; for the lift $\bm\omega_1=\bm 0$ and
+$\bm v_1=\hat z_B$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Screw axes of the arm in $\{B\}$ at $\bm q=\bm 0$ ($\bm\omega$ dimensionless, $\bm v$ in m).}
+  \label{tab:poe}
+  \small
+  \input{tables/tab_poe.tex}
+\end{table}
+
+\paragraph{Closed form.}
+Because the first three axes are parallel to $\hat z_B$, \cref{eq:poe} reduces to a planar two-link chain plus a
+height. The vector from the elbow axis to the TCP, expressed in the forearm frame, depends only on the pitch:
+\begin{equation}
+  \bm v(q_4)=\bm p_w+\Rot(\hat z,\gamma)\,\Rot(\hat y,q_4)\,\bm p_t ,
+  \label{eq:v}
+\end{equation}
+and defines the length $b(q_4)=\lVert\bm v_{xy}\rVert$ and angle $\beta(q_4)=\operatorname{atan2}(v_y,v_x)$ of a
+composite link in the horizontal plane, and the height offset $h(q_4)=v_z$. With the shoulder axis at
+$\bm s=(s_x,s_y)$ and the link length $a=\lVert\bm p_{3,xy}\rVert$,
+\begin{align}
+  x &= s_x + a\cos q_1 + b(q_4)\cos\!\big(q_1+q_2+\beta(q_4)\big), \label{eq:fk_x}\\
+  y &= s_y + a\sin q_1 + b(q_4)\sin\!\big(q_1+q_2+\beta(q_4)\big), \label{eq:fk_y}\\
+  z &= z_0 + d + h(q_4), \label{eq:fk_z}\\
+  \theta &= q_4, \qquad \psi = q_1+q_2+\gamma, \label{eq:fk_angles}
+\end{align}
+where $\theta$ is the tool pitch (elevation of $\hat z_T$, positive nose down) and $\psi$ the tool heading. The
+constants are $a=\KinA$~mm, $\bm s=(\KinSx,\ \KinSy)$~mm, $z_0=\KinZzero$~mm, and at $q_4=0$:
+$b=\KinBzero$~mm, $\beta=\KinBetaZeroDeg^\circ$, $h=\KinHzero$~mm.
+\Cref{eq:fk_angles} states the structural limitation of a four-joint arm: the heading is not an independent
+coordinate but follows from the position. The controllable task space is $(x,y,z,\theta)$. Over \KinSamples{} random
+configurations within the joint limits, \cref{eq:fk_x,eq:fk_y,eq:fk_z} agree with the chain composition of the robot
+description to $\KinErrFk$~m, and \cref{eq:poe} to $\KinErrPoe$.
+
+\subsection{Inverse kinematics}\label{sec:ik}
+
+Given a TCP position $\bm p^\ast$ and a pitch $\theta^\ast$, the solution is closed-form and exact. This is the
+algorithm of the MoveIt kinematics plugin used on the robot (\texttt{greenhouse\_arm\_ik\_plugin}); all constants are
+read from the robot description at start-up.
+\begin{enumerate}
+  \item Pitch and lift: $q_4=\theta^\ast$, then $b$, $\beta$, $h$ from \cref{eq:v}, and
+        \begin{equation} d = z^\ast - z_0 - h(\theta^\ast). \label{eq:ik_d}\end{equation}
+  \item Planar two-link problem with $\bm r=(x^\ast-s_x,\ y^\ast-s_y)$:
+        \begin{equation}
+          \cos\varphi=\frac{\lVert\bm r\rVert^2-a^2-b^2}{2ab},\qquad \varphi=\pm\arccos(\cos\varphi),
+          \label{eq:ik_phi}
+        \end{equation}
+        unreachable if $|\cos\varphi|>1$.
+  \item Shoulder and elbow, one solution per sign of $\varphi$:
+        \begin{equation}
+          q_1=\operatorname{atan2}(r_y,r_x)-\operatorname{atan2}\!\big(b\sin\varphi,\ a+b\cos\varphi\big),\qquad
+          q_2=\varphi-\beta(\theta^\ast).
+          \label{eq:ik_q12}
+        \end{equation}
+\end{enumerate}
+Solutions outside the joint limits are discarded; the remaining ones are ordered by their distance from the seed
+(current) configuration and passed to MoveIt's collision check, which may reject the first and accept the other
+branch. The requested pitch is taken from the requested approach direction $\hat{\bm a}$ as
+$\theta^\ast=\operatorname{atan2}(-a_z,\lVert\hat{\bm a}_{xy}\rVert)$; the requested heading and roll are not
+reachable as independent goals and are ignored. The two branches give two different headings
+(\cref{eq:fk_angles}); this is the only choice of approach direction the arm offers. The round trip
+$\bm q\rightarrow$\cref{eq:fk_x,eq:fk_y,eq:fk_z}$\rightarrow$\cref{eq:ik_d,eq:ik_phi,eq:ik_q12} recovers the
+configuration to $\KinErrIk$ over the same sample. A numerical position-only solver (KDL) leaves the redundant
+pitch arbitrary and could not meet the cutting pitch on any of 30 test targets~\cite{rep_motion_methods}; the
+analytic solver is therefore the default.
+
+\subsection{Differential kinematics and singularities}\label{sec:singularity}
+
+Differentiating \cref{eq:fk_x,eq:fk_y,eq:fk_z,eq:fk_angles} gives the task Jacobian
+$\dot{\bm x}=J(\bm q)\,\dot{\bm q}$ with $\bm x=(x,y,z,\theta)\transp$:
+\begin{equation}
+  J=\begin{bmatrix}
+    0 & -(y-s_y) & -b\sin\sigma & b'\cos\sigma-b\beta'\sin\sigma\\
+    0 & x-s_x    &  b\cos\sigma & b'\sin\sigma+b\beta'\cos\sigma\\
+    1 & 0 & 0 & h'\\
+    0 & 0 & 0 & 1
+  \end{bmatrix},\qquad \sigma=q_1+q_2+\beta,
+  \label{eq:jacobian}
+\end{equation}
+where $(\cdot)'=\mathrm d/\mathrm dq_4$. The lift acts only on $z$ and the wrist only on $\theta$ (and on the position
+through the tool offset), so the Jacobian is block-triangular and
+\begin{equation}
+  \det J = a\,b(q_4)\,\sin\varphi,\qquad \varphi=q_2+\beta(q_4),
+  \label{eq:detJ}
+\end{equation}
+confirmed numerically to $\KinErrDet$. The arm is singular only when the shoulder--elbow pair is: stretched
+($\varphi=0$, radius $a+b=\KinReachMax$~m, reached at $q_2=\KinQtwoStretched$~rad) or folded ($\varphi=\pi$), which
+lies outside the elbow limits. The lift and the pitch are never singular. The manipulability of the planar pair,
+$w=\sigma_1\sigma_2=ab|\sin\varphi|$~\cite{yoshikawa1985manipulability}, is largest at $\varphi=\pm90^\circ$,
+i.e.\ at a radius $\sqrt{a^2+b^2}=\KinReachBest$~m. Near the stretched boundary the direction that is lost is the
+radial one, which is also the direction in which the shear advances onto the stem. The cut targets of the
+greenhouse scene lie \SIrange{0.38}{0.55}{m} from the shoulder, on the stretched side; for 4 of 30 targets a
+straight \SI{30}{mm} approach at the planner's Cartesian limits would need more elbow acceleration than
+allowed~\cite{rep_singularity}. Two measures follow, without changing the robot: the parking position of the base is
+chosen so that the targets of an area fall well inside the reach, and approaches close to the boundary use damped
+least squares~\cite{nakamura1986inverse,wampler1986manipulator}. The home pose $\bm q=\bm 0$ is close to the
+stretched singularity ($|\sin\varphi|=\KinSinPhiHome$); a bent-elbow ready pose is therefore proposed as the
+start of Cartesian motions~\cite{rep_singularity}.
+
+\subsection{Workspace}\label{sec:workspace}
+
+The horizontal reach from the shoulder axis is \KinReachMinLim--\KinReachMax~m: the outer bound is the stretched arm
+and the inner bound is set by the elbow limits (the geometric bound $|a-b|=\KinReachMin$~m is not reachable). The
+TCP height above the ground is \KinTcpMin--\KinTcpMax~m with a level wrist over the \KinLiftMax~m lift stroke, and
+\KinTcpMinFortyFive--\KinTcpMaxFortyFive~m for pitches up to $\pm45^\circ$. The arm therefore treats the lower canopy;
+higher foliage is outside the scope of this design.
