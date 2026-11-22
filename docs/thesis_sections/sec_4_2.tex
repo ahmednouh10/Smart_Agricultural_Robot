@@ -1,62 +1,82 @@
-% Section 4.2 Simulation and Control Validation (written 2026-11-22). Every number comes from
-% ros2_ws/sim_results/mujoco_{arm,base}/results.json through scripts/results_tables.py (tables/res_*.tex, base_*.tex,
-% arm_*.tex). Pass rules: sim_results/mujoco_{arm,base}/RULES.md, fixed before the runs.
+% Section 4.2 Simulation and Control Validation (written 2026-11-22; arm part updated for the shoulder/elbow retune
+% approved 2026-11-22). Every number comes from ros2_ws/sim_results/{mujoco_arm_tuned, mujoco_arm (pre-retune baseline),
+% mujoco_arm_tuning, mujoco_base} through scripts/results_tables.py (tables/res_*.tex, base_*.tex, arm_*.tex).
+% Pass rules: the RULES.md of each directory, fixed before the runs.
 \section{Simulation and Control Validation}\label{sec:sim_results}
 
-The arm and the base were tested in the MuJoCo model of \cref{sec:simulation} with the controllers and gains of
-\cref{sec:base,sec:arm_control}, unchanged. The pass criteria were fixed before the runs. The controller manager ran at
-a measured \ResArmRate~Hz. Where the same quantity exists in the earlier Gazebo validation, both are compared.
+The arm and the base were tested in the MuJoCo model of \cref{sec:simulation} with the controllers of
+\cref{sec:base,sec:arm_control}. The pass criteria were fixed before the runs. The controller manager ran at a
+measured \ResArmRate~Hz. Where the same quantity exists in the earlier Gazebo validation, both are compared.
 
 \subsection{Manipulator}\label{sec:res_arm}
 
 The four arm joints were driven in effort through the joint trajectory controller; the base stood free on its wheels
 with zero drive command. The cut motions are the plans of the planning comparison~\cite{rep_motion_methods}, replayed
-through the controller (\ResArmSimTime~s of simulated time).
+through the controller (\ResArmSimTime~s of simulated time per campaign). A first campaign with the initial gains
+showed under-damped shoulder and elbow loops; these two joints were retuned, and the results below are those of the
+retuned gains unless stated otherwise.
 
-\paragraph{Joint step responses.}
-\Cref{tab:res_steps} and \cref{fig:res_steps} give the responses to small and large steps. The shoulder and elbow
-loops are under-damped: at the test pose a second-order estimate gives damping ratios of \ResShZeta{} and \ResElZeta{}
-and predicts \ResShOvPred\,\% overshoot for the shoulder, against \ResShOvershoot\,\% measured (elbow
-\ResElOvershoot\,\%). The two large shoulder steps (\SI{0.5}{rad}) saturate the actuator for up to \ResShSat~s,
-ring beyond the goal time and are aborted by the controller; these are the only failed step tests. A step is
-outside the planned motion envelope: no planned motion saturated an actuator (\ResSatDesign~s).
+\paragraph{Controller tuning.}
+With the initial gains the small-step overshoot was \ResOldShOv\,\% (shoulder) and \ResOldElOv\,\% (elbow), and the
+two large shoulder steps (\SI{0.5}{rad}) rang beyond the goal time and were aborted (\ResOldStepPass{} step tests
+passed). The gains were redesigned offline with an emulator of the installed control law (joint trajectory controller
+2.54.1, \texttt{control\_toolbox} 3.7.1: $u=K_p e+\mathrm{clamp}(K_i\!\int e\,\mathrm dt)+K_d\dot e$, without
+anti-windup) on the MuJoCo arm model. Before use, the emulator was checked against the recorded steps of the first
+campaign (overshoot within \ResTuneEov~percentage points, rise time within \ResTuneErise~ms). For each joint,
+$K_d$ was set for critical damping, $\zeta=1$, at the largest joint inertia over a grid of collision-free poses
+(\ResShImax~kg\,m$^2$ shoulder, \ResElImax~kg\,m$^2$ elbow; the initial gains gave $\zeta=\ResOldShZeta$ and
+\ResOldElZeta), and the stiffness $K_p$ was raised. The shoulder integral gain was lowered: without anti-windup the
+integral grows without bound while a large step saturates the actuator, and the clamped integral term then held the
+joint off target beyond the goal time. Because a lower integral gain weakens the rejection of static loads, the
+candidate was also checked in the emulator for holding after motions on a \SI{5}{\degree} slope in eight directions:
+\ResSlopeNew{} runs ended within the goal tolerance, against \ResSlopeOld{} with the initial gains. Lift and wrist-pitch
+gains were not changed. \Cref{tab:res_tuning} compares the two gain sets in the full campaign and
+\cref{fig:res_steps} the step responses.
 
 \begin{table}[htbp]
   \centering
-  \caption{Joint step responses (worst of the two directions; small step 5~mm or 0.05~rad, large step 100~mm or
-           0.5~rad).}
-  \label{tab:res_steps}
+  \caption{Shoulder and elbow gains before and after the retune, with the step responses (worst of the two
+           directions; small step \SI{0.05}{rad}, large step \SI{0.5}{rad}) and the key task results of the same
+           campaign. The slope check was run in the emulator.}
+  \label{tab:res_tuning}
   \small
-  \input{tables/res_arm_steps.tex}
+  \resizebox{\linewidth}{!}{\input{tables/res_arm_tuning.tex}}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{arm_step_responses.pdf}
-  \caption{Normalised joint step responses with the approved gains (top: small steps; bottom: large steps).}
+  \includegraphics[width=\linewidth]{arm_steps_approved_vs_tuned.pdf}
+  \caption{Shoulder and elbow step responses with the initial gains (``approved gains'' in the legend) and the
+           retuned gains.}
   \label{fig:res_steps}
 \end{figure}
+
+\paragraph{Joint step responses.}
+With the retuned gains all \ResStepPass{} step tests pass. The largest overshoot is \ResShOvLarge\,\% for the
+shoulder and \ResElOvLarge\,\% for the elbow (large steps), \ResLiftOv\,\% for the lift and \ResWristOv\,\% for the
+wrist pitch. Steps lie outside the planned motion envelope; no planned motion saturated an actuator
+(\ResSatDesign~s).
 
 \paragraph{Tracking and holding.}
 With the trapezoidal velocity profiles of the planner, the peak shoulder and elbow tracking error of a combined move
 is \ResTrkTrap$^\circ$; the same move with a quintic time scaling gives \ResTrkQuin$^\circ$. The static holding efforts
-agree with the recursive Newton--Euler model of~\cite{rep_arm_sizing} in all tested poses.
+and the efforts of the reference moves agree with the recursive Newton--Euler model of~\cite{rep_arm_sizing}.
 
 \paragraph{Cut execution.}
 \Cref{tab:res_tasks} and \cref{fig:res_tasks} summarise the replayed cut plans. Requirement R4 (final TCP error
 $\le$\SI{2}{mm}, pitch error $\le$\SI{1}{\degree}) is met for every target of both plan sets and for all sequential
 transitions, with a largest TCP error of \ResMthreeErr~mm. The peak motor load is \ResPeakLoad\,\% of the holding
 (stepper) or stall (servo) torque, and the reaction of the arm moves the parked base by at most \ResBaseDisp~mm.
-Requirement R3 (straight approach within \SI{1}{mm} of the cut line) is met for only \ResMtwoRthree/\ResMtwoN{} and
-\ResMthreeRthree/\ResMthreeN{} targets, with deviations up to \ResMthreeLine~mm. The deviation is joint lag at high
-elbow rates and is reproduced in Gazebo to about \SI{0.1}{mm} on the near-reach targets, so it is a property of the
-feedback-only joint control, not of the simulator; the approaches still finish inside the \SI{5}{mm} path tolerance
-of \cref{eq:tolerance}.
+Requirement R3 (straight approach within \SI{1}{mm} of the cut line) is met for \ResMtwoRthree/\ResMtwoN{} (M2b.2) and
+\ResMthreeRthree/\ResMthreeN{} (M3d-cal) targets, against \ResOldMtwoRthree/\ResMtwoN{} and
+\ResOldMthreeRthree/\ResMthreeN{} with the initial gains; the largest deviation fell from \ResOldMthreeLine~mm to
+\ResMthreeLine~mm. The remaining deviation is joint lag on the near-reach approaches and stays inside the \SI{5}{mm}
+path tolerance of \cref{eq:tolerance}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Execution of the replayed cut plans (M2b.2: analytic IK plugin in MoveIt; M3d-cal: hybrid method with
-           damped-least-squares approach) and of the sequential transitions.}
+  \caption{Execution of the replayed cut plans with the retuned gains (M2b.2: analytic IK plugin in MoveIt; M3d-cal:
+           hybrid method with damped-least-squares approach) and of the sequential transitions.}
   \label{tab:res_tasks}
   \small
   \resizebox{\linewidth}{!}{\input{tables/res_arm_tasks.tex}}
@@ -66,16 +86,16 @@ of \cref{eq:tolerance}.
   \centering
   \includegraphics[width=\linewidth]{arm_task_errors.pdf}
   \caption{Final TCP error (left, R4 limit dashed) and largest deviation from the cut line during the approach (right,
-           R3 limit dashed), MuJoCo against Gazebo.}
+           R3 limit dashed): MuJoCo with the retuned gains against Gazebo with the initial gains.}
   \label{fig:res_tasks}
 \end{figure}
 
 \paragraph{Comparison with Gazebo.}
-Both engines give the same verdict on all \ResSthreeN{} compared cut targets and all \ResAthreeN{} reach points; the
-largest reach-point error is \ResAthreeMJ~mm in MuJoCo and \ResAthreeGZ~mm in Gazebo. The peak shoulder effort of
-the reference move is \ResAtwoMJ~N\,m in MuJoCo and \ResAtwoGZ~N\,m in Gazebo, both above the \ResAtwoModel~N\,m of
-the rigid-body model, so the model-agreement rule for this move fails in both engines; the difference is the PID
-transient at the acceleration steps of the trapezoidal profile.
+The Gazebo runs used the initial gains. The R4 and motor-rule verdicts agree on \ResSameSthree{} compared cut targets
+and \ResSameAthree{} reach points; the largest reach-point error is \ResAthreeMJ~mm in MuJoCo and \ResAthreeGZ~mm in
+Gazebo. The peak shoulder effort of the reference move is \ResAtwoMJ~N\,m in MuJoCo against \ResAtwoModel~N\,m from
+the rigid-body model; Gazebo, with the initial gains, gave \ResAtwoGZ~N\,m, the PID transient at the acceleration steps
+of the trapezoidal profile that the retune removed.
 
 \subsection{Mobile base}\label{sec:res_base}
 
@@ -129,7 +149,7 @@ by at most \ResGzMax\,\%.
 
 \subsection{Failed criteria and limitations}\label{sec:res_limits}
 
-\Cref{tab:res_fails} lists the failed base criteria; the arm failures are given above.
+\Cref{tab:res_fails} lists the failed base criteria; the remaining arm deviation is listed last.
 \begin{itemize}
   \item \emph{Continuous motor torque (B7).} With full tanks the flat-cruise torque is \ResContTm~N\,m,
         \ResContPct\,\% of the \ResRated~N\,m rating, as the drive model predicted. Whether the SG775 is adequate
@@ -146,14 +166,15 @@ by at most \ResGzMax\,\%.
         \ResStepperSpike~N\,m for \ResStepperSpikeMs~ms, above the \ResStepperHalf~N\,m sizing limit; within
         $\pm\SI{20}{\degree}$ the peak is \ResStepperTwenty~N\,m. Whether to restrict the right-turn command or modify
         the linkage is an open design decision.
-  \item \emph{Arm.} The shoulder step failures and the R3 deviations follow from the approved gains and the
-        feedback-only control. Higher derivative gains (about \ResShDzeta{} and \ResElDzeta{} instead of \ResShD{} and
-        \ResElD{} for a damping ratio of 0.7), velocity feed-forward and quintic time scaling are candidate remedies;
-        none has been applied or validated.
+  \item \emph{Arm.} R3 is not met on \ResMthreeRthreeMiss{} of the \ResMthreeN{} M3d-cal
+        approaches (largest deviation \ResMthreeLine~mm); all other arm criteria pass with the retuned gains.
 \end{itemize}
-The simulation does not model stepper pull-out and step loss, belt compliance, backlash or joint friction; the arm
-plans were replayed rather than re-planned; the tilted-ground and shear cases of the arm were not run; and rolling
-resistance enters as a static-load wheel torque (\cref{eq:rolling}).
+The shoulder and elbow are driven by stepper motors in open loop, so their PID gains are the simulation's stand-in for
+the stiffness and damping of the drives, not gains that will be loaded on the robot; MuJoCo adds no sensor noise, so
+the larger derivative gains carry no noise penalty here. The simulation does not model stepper pull-out and step loss,
+belt compliance, backlash or joint friction; the arm plans were replayed rather than re-planned; the tilted-ground and
+shear cases of the arm campaign were not run (the slope check above is emulator-only); and rolling resistance enters
+as a static-load wheel torque (\cref{eq:rolling}).
 
 \begin{table}[htbp]
   \centering
