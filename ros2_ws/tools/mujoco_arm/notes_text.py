@@ -70,5 +70,5 @@ python3 tools/mujoco_arm/analyze.py                     # -> results.json
 ~/venvs/mujoco4/bin/python tools/mujoco_arm/report.py   # -> tables/, figures/, SUMMARY.md
 # interactive: ros2 launch greenhouse_robot_mujoco arm_sim.launch.py   (MuJoCo window)
 ```
-Raw traces (`raw/*.npz`) are kept on disk only (git-ignored); `raw/*.json` (segments, metadata) are committed.
+Raw traces and segment records (`raw/`) stay on disk only: the project .gitignore excludes `sim_results/**/raw/`.
 '''
