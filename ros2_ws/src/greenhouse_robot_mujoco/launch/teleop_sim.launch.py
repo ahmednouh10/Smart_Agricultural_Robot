@@ -29,7 +29,7 @@ STEER = ["front_right_steering_joint", "front_left_steering_joint"]
 PASSIVE = ["front_right_wheel_joint", "front_left_wheel_joint"]
 
 
-def ros2_control_block(mjcf, headless, nut_joint=None):
+def ros2_control_block(mjcf, headless, nut_joint=None, no_world_cameras=False):
     cmd = REAR + ([nut_joint] if nut_joint else STEER)            # linkage: ONE commanded steering joint (the nut)
     state_only = (STEER if nut_joint else []) + PASSIVE
     def joint(n, commanded):
@@ -45,7 +45,10 @@ def ros2_control_block(mjcf, headless, nut_joint=None):
             f'      <param name="mujoco_model">{mjcf}</param>\n      <param name="headless">{headless}</param>\n'
             '      <param name="initial_keyframe">home</param>\n'
             '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
-            '    </hardware>\n' + "".join(joint(n, True) for n in cmd) + "".join(joint(n, False) for n in state_only)
+            # tomato_aisle: its MJCF cameras are for offline rendering (tools/tomato_aisle/replay.py); do not let
+            # mujoco_ros2_control auto-publish them (16 cameras at 5 Hz)
+            + ('      <param name="auto_register_cameras">false</param>\n' if no_world_cameras else '')
+            + '    </hardware>\n' + "".join(joint(n, True) for n in cmd) + "".join(joint(n, False) for n in state_only)
             + "".join(fts(j) for j in REAR) + '  </ros2_control>\n')
 
 
@@ -88,14 +91,14 @@ def setup(context):
     out = os.path.join(os.path.expanduser(os.environ.get("ROS_HOME", "~/.ros")), "greenhouse_mujoco"); os.makedirs(out, exist_ok=True)
     mjcf = os.path.join(out, f"robot_{arg('tank')}.xml")
     gen = os.path.join(get_package_share_directory("greenhouse_robot_mujoco"), "scripts", "generate_mjcf.py")
-    cmd = ["python3", gen, "--track", "A", "--world", "greenhouse", "--tank-fill", fill, "--steering", arg("steering"), "--out", mjcf]
+    cmd = ["python3", gen, "--track", "A", "--world", arg("world"), "--tank-fill", fill, "--steering", arg("steering"), "--out", mjcf]
     if arg("visual") == "true": cmd.append("--visual")
     if arg("mu"): cmd += ["--mu", arg("mu")]
     if arg("crr"): cmd += ["--crr", arg("crr")]
     subprocess.run(cmd, check=True, capture_output=True, text=True)
     linkage = json.load(open(os.path.splitext(mjcf)[0] + ".linkage.json")) if arg("steering") == "linkage" else None
     desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace(
-        "</robot>", ros2_control_block(mjcf, arg("headless"), linkage["nut_joint"] if linkage else None) + "</robot>")
+        "</robot>", ros2_control_block(mjcf, arg("headless"), linkage["nut_joint"] if linkage else None, arg("world") == "tomato_aisle") + "</robot>")
     ctrl = os.path.join(out, f"controllers_{arg('tank')}.yaml"); controllers_yaml(ctrl, linkage)
     remaps = [("~/robot_description", "/robot_description"),
               ("/ackermann_steering_controller/reference_unstamped", "/cmd_vel"),
@@ -126,6 +129,8 @@ def generate_launch_description():
         DeclareLaunchArgument("layout", default_value="base", choices=["base", "paper"], description="live plot layout"),
         DeclareLaunchArgument("steering", default_value="linkage", choices=["linkage", "kingpin"],
                               description="linkage = CAD closed-loop linkage, one stepper on the nut; kingpin = URDF model"),
+        DeclareLaunchArgument("world", default_value="greenhouse", choices=["greenhouse", "flat", "tomato_aisle"],
+                              description="greenhouse = soil + ramps; tomato_aisle = aisle with plants and cuttable leaves"),
         DeclareLaunchArgument("visual", default_value="true", description="true = CAD meshes in the MuJoCo window"),
         DeclareLaunchArgument("mu", default_value="", description="tyre-soil friction (empty = config/mujoco_model.yaml)"),
         DeclareLaunchArgument("crr", default_value="", description="rolling-resistance coefficient (empty = config/mujoco_model.yaml)"),

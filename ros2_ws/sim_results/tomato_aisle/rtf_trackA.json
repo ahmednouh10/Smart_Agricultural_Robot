@@ -1,0 +1,24 @@
+{
+ "flat_headless": {
+  "wall_s": 30.0,
+  "sim_s": 30.0,
+  "rtf": 1.0,
+  "log": "/home/ahmednouh/Assem6_urdf/ros2_ws/sim_results/tomato_aisle/raw/launch_flat_headless.log",
+  "leaf_cut_plugin_loaded": true
+ },
+ "tomato_aisle_headless": {
+  "wall_s": 30.0,
+  "sim_s": 30.0,
+  "rtf": 1.0,
+  "log": "/home/ahmednouh/Assem6_urdf/ros2_ws/sim_results/tomato_aisle/raw/launch_tomato_aisle_headless.log",
+  "leaf_cut_plugin_loaded": true,
+  "recording": "/home/ahmednouh/Assem6_urdf/ros2_ws/sim_results/tomato_aisle/raw/rec_tomato_aisle_headless",
+  "recording_check": {
+   "rows": 3336,
+   "t_last": 33.35,
+   "rate_hz": 100,
+   "dt_median": 0.01,
+   "mjcf_copy": true
+  }
+ }
+}

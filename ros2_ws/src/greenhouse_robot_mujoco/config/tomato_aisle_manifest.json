@@ -1,0 +1,1382 @@
+{
+ "version": 1,
+ "world": "tomato_aisle",
+ "config": "/home/ahmednouh/Assem6_urdf/ros2_ws/src/greenhouse_robot_mujoco/config/tomato_aisle.yaml",
+ "mjcf": "<--out of generate_mjcf.py>; this committed copy = generate_mjcf.py --world tomato_aisle (any track: same targets); the per-model sidecar is <out-stem>.aisle.json",
+ "frame": "world: aisle centre line y = 0, driving +x, z up from the aisle floor; LEFT = +y, RIGHT = -y",
+ "start_pose": {
+  "x": 0.0,
+  "y": 0.0,
+  "yaw": 0.0,
+  "note": "base_footprint; the base pose of every keyframe"
+ },
+ "stop_pose_frame": "base_footprint (x, y, yaw); base_link is 0.2231 m above it",
+ "tcp": "URDF tcp (tcp_joint origin in wrist_link 0.145275 -0.058872 0.00071): cut_point_world is where the TCP goes",
+ "approach": "approach_dir_world = wrist_link +x at the IK solution (jaw direction); precut = cut - approach_offset * approach",
+ "approach_offset": 0.03,
+ "cut_force_N_per_jaw": 20.0,
+ "cut_hold_steps": 20,
+ "detach_signal": "leaf_<id> free body drops (FreeJointStatePublisherPlugin) and greenhouse.leaf_cut prints/records the event",
+ "suggested_order_rule": "top-down within an area (the jaws come from above; a cut stalk has no collision left)",
+ "areas": [
+  {
+   "index": 1,
+   "stop_pose": {
+    "x": 1.36,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "target_plants": {
+    "left": "plant_L02",
+    "right": "plant_R02"
+   },
+   "sides": {
+    "left": [
+     {
+      "id": "a1_L1",
+      "area": 1,
+      "side": "left",
+      "plant": "plant_L02",
+      "leaf_body": "leaf_a1_L1",
+      "leaf_free_joint": "leaf_a1_L1_free",
+      "weld_eq": "leaf_weld_a1_L1",
+      "petiole_geom": "petiole_a1_L1",
+      "petiole_body": "petiole_body_a1_L1",
+      "stem_xy_world": [
+       1.59801,
+       0.5
+      ],
+      "petiole_base_world": [
+       1.59801,
+       0.5,
+       0.44442
+      ],
+      "petiole_dir_world": [
+       0.29765,
+       -0.95452,
+       -0.01694
+      ],
+      "petiole_rise_deg": -0.97,
+      "petiole_azimuth_deg": -72.68,
+      "petiole_dev_from_perpendicular_deg": 17.32,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       1.61587,
+       0.44273,
+       0.4434
+      ],
+      "precut_point_world": [
+       1.62033,
+       0.42841,
+       0.46938
+      ],
+      "approach_dir_world": [
+       -0.14885,
+       0.47733,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.25779,
+       0.82677,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 61.0,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.13138,
+        0.89065,
+        0.90811,
+        1.0472
+       ],
+       "precut": [
+        0.15736,
+        0.78719,
+        1.0485,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.662,
+       "sin_phi_precut": 0.761
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1365,
+       "lift_min": 0.1314,
+       "lift_max": 0.1574,
+       "max_cross_loss_deg": 3.3158,
+       "passed": true
+      },
+      "leaf_length": 0.195,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a1_L2",
+      "area": 1,
+      "side": "left",
+      "plant": "plant_L02",
+      "leaf_body": "leaf_a1_L2",
+      "leaf_free_joint": "leaf_a1_L2_free",
+      "weld_eq": "leaf_weld_a1_L2",
+      "petiole_geom": "petiole_a1_L2",
+      "petiole_body": "petiole_body_a1_L2",
+      "stem_xy_world": [
+       1.59801,
+       0.5
+      ],
+      "petiole_base_world": [
+       1.59801,
+       0.5,
+       0.57582
+      ],
+      "petiole_dir_world": [
+       0.29771,
+       -0.95464,
+       -0.00543
+      ],
+      "petiole_rise_deg": -0.31,
+      "petiole_azimuth_deg": -72.68,
+      "petiole_dev_from_perpendicular_deg": 17.32,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       1.61587,
+       0.44272,
+       0.5755
+      ],
+      "precut_point_world": [
+       1.62033,
+       0.4284,
+       0.60148
+      ],
+      "approach_dir_world": [
+       -0.14885,
+       0.47733,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.2578,
+       0.82676,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 60.3,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.26347,
+        0.89059,
+        0.90818,
+        1.0472
+       ],
+       "precut": [
+        0.28945,
+        0.78714,
+        1.04855,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.663,
+       "sin_phi_precut": 0.761
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1368,
+       "lift_min": 0.2635,
+       "lift_max": 0.2895,
+       "max_cross_loss_deg": 3.2533,
+       "passed": true
+      },
+      "leaf_length": 0.21,
+      "leaf_mass_kg": 0.015
+     }
+    ],
+    "right": [
+     {
+      "id": "a1_R1",
+      "area": 1,
+      "side": "right",
+      "plant": "plant_R02",
+      "leaf_body": "leaf_a1_R1",
+      "leaf_free_joint": "leaf_a1_R1_free",
+      "weld_eq": "leaf_weld_a1_R1",
+      "petiole_geom": "petiole_a1_R1",
+      "petiole_body": "petiole_body_a1_R1",
+      "stem_xy_world": [
+       1.49692,
+       -0.5
+      ],
+      "petiole_base_world": [
+       1.49692,
+       -0.5,
+       0.43175
+      ],
+      "petiole_dir_world": [
+       0.10855,
+       0.97962,
+       0.16901
+      ],
+      "petiole_rise_deg": 9.73,
+      "petiole_azimuth_deg": 83.68,
+      "petiole_dev_from_perpendicular_deg": -6.32,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       1.50343,
+       -0.44122,
+       0.44189
+      ],
+      "precut_point_world": [
+       1.50509,
+       -0.42631,
+       0.46787
+      ],
+      "approach_dir_world": [
+       -0.05507,
+       -0.49696,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.0954,
+       -0.86075,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 50.3,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.12987,
+        -1.01676,
+        -0.73872,
+        1.0472
+       ],
+       "precut": [
+        0.15585,
+        -0.92945,
+        -0.87284,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.797,
+       "sin_phi_precut": -0.871
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.5942,
+       "lift_min": 0.1299,
+       "lift_max": 0.1558,
+       "max_cross_loss_deg": 1.0527,
+       "passed": true
+      },
+      "leaf_length": 0.19,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a1_R2",
+      "area": 1,
+      "side": "right",
+      "plant": "plant_R02",
+      "leaf_body": "leaf_a1_R2",
+      "leaf_free_joint": "leaf_a1_R2_free",
+      "weld_eq": "leaf_weld_a1_R2",
+      "petiole_geom": "petiole_a1_R2",
+      "petiole_body": "petiole_body_a1_R2",
+      "stem_xy_world": [
+       1.49692,
+       -0.5
+      ],
+      "petiole_base_world": [
+       1.49692,
+       -0.5,
+       0.58364
+      ],
+      "petiole_dir_world": [
+       0.1124,
+       0.99286,
+       -0.03996
+      ],
+      "petiole_rise_deg": -2.29,
+      "petiole_azimuth_deg": 83.54,
+      "petiole_dev_from_perpendicular_deg": -6.46,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       1.50366,
+       -0.44043,
+       0.58124
+      ],
+      "precut_point_world": [
+       1.50535,
+       -0.42552,
+       0.60722
+      ],
+      "approach_dir_world": [
+       -0.05625,
+       -0.49683,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.09745,
+       -0.86053,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 62.3,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.26922,
+        -1.01154,
+        -0.74631,
+        1.0472
+       ],
+       "precut": [
+        0.2952,
+        -0.92463,
+        -0.87952,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.802,
+       "sin_phi_precut": -0.874
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.6029,
+       "lift_min": 0.2692,
+       "lift_max": 0.2952,
+       "max_cross_loss_deg": 1.4341,
+       "passed": true
+      },
+      "leaf_length": 0.198,
+      "leaf_mass_kg": 0.015
+     }
+    ]
+   },
+   "suggested_order": [
+    "a1_R2",
+    "a1_L2",
+    "a1_L1",
+    "a1_R1"
+   ]
+  },
+  {
+   "index": 2,
+   "stop_pose": {
+    "x": 3.16,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "target_plants": {
+    "left": "plant_L06",
+    "right": "plant_R06"
+   },
+   "sides": {
+    "left": [
+     {
+      "id": "a2_L1",
+      "area": 2,
+      "side": "left",
+      "plant": "plant_L06",
+      "leaf_body": "leaf_a2_L1",
+      "leaf_free_joint": "leaf_a2_L1_free",
+      "weld_eq": "leaf_weld_a2_L1",
+      "petiole_geom": "petiole_a2_L1",
+      "petiole_body": "petiole_body_a2_L1",
+      "stem_xy_world": [
+       3.39934,
+       0.5
+      ],
+      "petiole_base_world": [
+       3.39934,
+       0.5,
+       0.42496
+      ],
+      "petiole_dir_world": [
+       0.29363,
+       -0.95398,
+       0.06088
+      ],
+      "petiole_rise_deg": 3.49,
+      "petiole_azimuth_deg": -72.89,
+      "petiole_dev_from_perpendicular_deg": 17.11,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       3.41695,
+       0.44276,
+       0.42861
+      ],
+      "precut_point_world": [
+       3.42137,
+       0.42842,
+       0.45459
+      ],
+      "approach_dir_world": [
+       -0.14709,
+       0.47788,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.25474,
+       0.82771,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 56.5,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.11659,
+        0.89055,
+        0.90452,
+        1.0472
+       ],
+       "precut": [
+        0.14257,
+        0.78675,
+        1.04558,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.66,
+       "sin_phi_precut": 0.759
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1146,
+       "lift_min": 0.1166,
+       "lift_max": 0.1426,
+       "max_cross_loss_deg": 3.1081,
+       "passed": true
+      },
+      "leaf_length": 0.218,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a2_L2",
+      "area": 2,
+      "side": "left",
+      "plant": "plant_L06",
+      "leaf_body": "leaf_a2_L2",
+      "leaf_free_joint": "leaf_a2_L2_free",
+      "weld_eq": "leaf_weld_a2_L2",
+      "petiole_geom": "petiole_a2_L2",
+      "petiole_body": "petiole_body_a2_L2",
+      "stem_xy_world": [
+       3.39934,
+       0.5
+      ],
+      "petiole_base_world": [
+       3.39934,
+       0.5,
+       0.5738
+      ],
+      "petiole_dir_world": [
+       0.29435,
+       -0.95554,
+       -0.01734
+      ],
+      "petiole_rise_deg": -0.99,
+      "petiole_azimuth_deg": -72.88,
+      "petiole_dev_from_perpendicular_deg": 17.12,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       3.417,
+       0.44267,
+       0.57276
+      ],
+      "precut_point_world": [
+       3.42141,
+       0.42833,
+       0.59874
+      ],
+      "approach_dir_world": [
+       -0.1472,
+       0.47784,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.25493,
+       0.82765,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 61.0,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.26074,
+        0.88982,
+        0.90549,
+        1.0472
+       ],
+       "precut": [
+        0.28672,
+        0.78611,
+        1.04636,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.66,
+       "sin_phi_precut": 0.759
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1202,
+       "lift_min": 0.2607,
+       "lift_max": 0.2867,
+       "max_cross_loss_deg": 3.4494,
+       "passed": true
+      },
+      "leaf_length": 0.21,
+      "leaf_mass_kg": 0.015
+     }
+    ],
+    "right": [
+     {
+      "id": "a2_R1",
+      "area": 2,
+      "side": "right",
+      "plant": "plant_R06",
+      "leaf_body": "leaf_a2_R1",
+      "leaf_free_joint": "leaf_a2_R1_free",
+      "weld_eq": "leaf_weld_a2_R1",
+      "petiole_geom": "petiole_a2_R1",
+      "petiole_body": "petiole_body_a2_R1",
+      "stem_xy_world": [
+       3.30357,
+       -0.5
+      ],
+      "petiole_base_world": [
+       3.30357,
+       -0.5,
+       0.43218
+      ],
+      "petiole_dir_world": [
+       0.09535,
+       0.97992,
+       0.17509
+      ],
+      "petiole_rise_deg": 10.08,
+      "petiole_azimuth_deg": 84.44,
+      "petiole_dev_from_perpendicular_deg": -5.56,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       3.30929,
+       -0.4412,
+       0.44268
+      ],
+      "precut_point_world": [
+       3.31075,
+       -0.42628,
+       0.46867
+      ],
+      "approach_dir_world": [
+       -0.04842,
+       -0.49765,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.0839,
+       -0.86195,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 49.9,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.13066,
+        -1.00347,
+        -0.73865,
+        1.0472
+       ],
+       "precut": [
+        0.15664,
+        -0.91616,
+        -0.87278,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.797,
+       "sin_phi_precut": -0.871
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.5923,
+       "lift_min": 0.1307,
+       "lift_max": 0.1566,
+       "max_cross_loss_deg": 1.0432,
+       "passed": true
+      },
+      "leaf_length": 0.192,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a2_R2",
+      "area": 2,
+      "side": "right",
+      "plant": "plant_R06",
+      "leaf_body": "leaf_a2_R2",
+      "leaf_free_joint": "leaf_a2_R2_free",
+      "weld_eq": "leaf_weld_a2_R2",
+      "petiole_geom": "petiole_a2_R2",
+      "petiole_body": "petiole_body_a2_R2",
+      "stem_xy_world": [
+       3.30357,
+       -0.5
+      ],
+      "petiole_base_world": [
+       3.30357,
+       -0.5,
+       0.58643
+      ],
+      "petiole_dir_world": [
+       0.09785,
+       0.98896,
+       0.11126
+      ],
+      "petiole_rise_deg": 6.39,
+      "petiole_azimuth_deg": 84.35,
+      "petiole_dev_from_perpendicular_deg": -5.65,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       3.30944,
+       -0.44066,
+       0.5931
+      ],
+      "precut_point_world": [
+       3.31092,
+       -0.42574,
+       0.61908
+      ],
+      "approach_dir_world": [
+       -0.04923,
+       -0.49757,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.08529,
+       -0.86182,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 53.6,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.28108,
+        -0.99991,
+        -0.74382,
+        1.0472
+       ],
+       "precut": [
+        0.30706,
+        -0.91288,
+        -0.87733,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.8,
+       "sin_phi_precut": -0.873
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.5981,
+       "lift_min": 0.2811,
+       "lift_max": 0.3071,
+       "max_cross_loss_deg": 1.1321,
+       "passed": true
+      },
+      "leaf_length": 0.216,
+      "leaf_mass_kg": 0.015
+     }
+    ]
+   },
+   "suggested_order": [
+    "a2_R2",
+    "a2_L2",
+    "a2_R1",
+    "a2_L1"
+   ]
+  },
+  {
+   "index": 3,
+   "stop_pose": {
+    "x": 4.965,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "target_plants": {
+    "left": "plant_L10",
+    "right": "plant_R10"
+   },
+   "sides": {
+    "left": [
+     {
+      "id": "a3_L1",
+      "area": 3,
+      "side": "left",
+      "plant": "plant_L10",
+      "leaf_body": "leaf_a3_L1",
+      "leaf_free_joint": "leaf_a3_L1_free",
+      "weld_eq": "leaf_weld_a3_L1",
+      "petiole_geom": "petiole_a3_L1",
+      "petiole_body": "petiole_body_a3_L1",
+      "stem_xy_world": [
+       5.19926,
+       0.5
+      ],
+      "petiole_base_world": [
+       5.19926,
+       0.5,
+       0.41252
+      ],
+      "petiole_dir_world": [
+       0.30191,
+       -0.94129,
+       0.15105
+      ],
+      "petiole_rise_deg": 8.69,
+      "petiole_azimuth_deg": -72.22,
+      "petiole_dev_from_perpendicular_deg": 17.78,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       5.21738,
+       0.44352,
+       0.42158
+      ],
+      "precut_point_world": [
+       5.22196,
+       0.42924,
+       0.44756
+      ],
+      "approach_dir_world": [
+       -0.15271,
+       0.47611,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.26448,
+       0.82465,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 51.3,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.10956,
+        0.89798,
+        0.90887,
+        1.0472
+       ],
+       "precut": [
+        0.13554,
+        0.79459,
+        1.04912,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.663,
+       "sin_phi_precut": 0.761
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1462,
+       "lift_min": 0.1096,
+       "lift_max": 0.1355,
+       "max_cross_loss_deg": 2.5424,
+       "passed": true
+      },
+      "leaf_length": 0.21,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a3_L2",
+      "area": 3,
+      "side": "left",
+      "plant": "plant_L10",
+      "leaf_body": "leaf_a3_L2",
+      "leaf_free_joint": "leaf_a3_L2_free",
+      "weld_eq": "leaf_weld_a3_L2",
+      "petiole_geom": "petiole_a3_L2",
+      "petiole_body": "petiole_body_a3_L2",
+      "stem_xy_world": [
+       5.19926,
+       0.5
+      ],
+      "petiole_base_world": [
+       5.19926,
+       0.5,
+       0.58918
+      ],
+      "petiole_dir_world": [
+       0.30686,
+       -0.95166,
+       -0.01359
+      ],
+      "petiole_rise_deg": -0.78,
+      "petiole_azimuth_deg": -72.13,
+      "petiole_dev_from_perpendicular_deg": 17.87,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       5.21768,
+       0.4429,
+       0.58837
+      ],
+      "precut_point_world": [
+       5.22228,
+       0.42862,
+       0.61435
+      ],
+      "approach_dir_world": [
+       -0.15345,
+       0.47587,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.26575,
+       0.82424,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 60.8,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.27634,
+        0.89314,
+        0.91526,
+        1.0472
+       ],
+       "precut": [
+        0.30232,
+        0.79034,
+        1.05433,
+        1.0472
+       ],
+       "branch": 1,
+       "sin_phi": 0.668,
+       "sin_phi_precut": 0.765
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.1735,
+       "lift_min": 0.2763,
+       "lift_max": 0.3023,
+       "max_cross_loss_deg": 3.0198,
+       "passed": true
+      },
+      "leaf_length": 0.194,
+      "leaf_mass_kg": 0.015
+     }
+    ],
+    "right": [
+     {
+      "id": "a3_R1",
+      "area": 3,
+      "side": "right",
+      "plant": "plant_R10",
+      "leaf_body": "leaf_a3_R1",
+      "leaf_free_joint": "leaf_a3_R1_free",
+      "weld_eq": "leaf_weld_a3_R1",
+      "petiole_geom": "petiole_a3_R1",
+      "petiole_body": "petiole_body_a3_R1",
+      "stem_xy_world": [
+       5.10211,
+       -0.5
+      ],
+      "petiole_base_world": [
+       5.10211,
+       -0.5,
+       0.40403
+      ],
+      "petiole_dir_world": [
+       0.10694,
+       0.97535,
+       0.19303
+      ],
+      "petiole_rise_deg": 11.13,
+      "petiole_azimuth_deg": 83.74,
+      "petiole_dev_from_perpendicular_deg": -6.26,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       5.10853,
+       -0.44148,
+       0.41561
+      ],
+      "precut_point_world": [
+       5.11016,
+       -0.42657,
+       0.44159
+      ],
+      "approach_dir_world": [
+       -0.0545,
+       -0.49702,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.09441,
+       -0.86086,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 48.9,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.10358,
+        -1.01807,
+        -0.73626,
+        1.0472
+       ],
+       "precut": [
+        0.12957,
+        -0.93063,
+        -0.87068,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.796,
+       "sin_phi_precut": -0.87
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.5914,
+       "lift_min": 0.1036,
+       "lift_max": 0.1296,
+       "max_cross_loss_deg": 1.0226,
+       "passed": true
+      },
+      "leaf_length": 0.194,
+      "leaf_mass_kg": 0.015
+     },
+     {
+      "id": "a3_R2",
+      "area": 3,
+      "side": "right",
+      "plant": "plant_R10",
+      "leaf_body": "leaf_a3_R2",
+      "leaf_free_joint": "leaf_a3_R2_free",
+      "weld_eq": "leaf_weld_a3_R2",
+      "petiole_geom": "petiole_a3_R2",
+      "petiole_body": "petiole_body_a3_R2",
+      "stem_xy_world": [
+       5.10211,
+       -0.5
+      ],
+      "petiole_base_world": [
+       5.10211,
+       -0.5,
+       0.58017
+      ],
+      "petiole_dir_world": [
+       0.11195,
+       0.99259,
+       0.04718
+      ],
+      "petiole_rise_deg": 2.7,
+      "petiole_azimuth_deg": 83.57,
+      "petiole_dev_from_perpendicular_deg": -6.43,
+      "petiole_radius": 0.0025,
+      "cut_distance_from_stem": 0.06,
+      "cut_point_world": [
+       5.10883,
+       -0.44044,
+       0.583
+      ],
+      "precut_point_world": [
+       5.11051,
+       -0.42554,
+       0.60898
+      ],
+      "approach_dir_world": [
+       -0.05604,
+       -0.49685,
+       -0.86603
+      ],
+      "jaw_plane_normal_world": [
+       -0.09708,
+       -0.86057,
+       0.5
+      ],
+      "petiole_jaw_plane_crossing_deg": 57.3,
+      "wrist_pitch_rad": 1.047198,
+      "ik_at_stop": {
+       "joints": [
+        "lift_joint",
+        "shoulder_joint",
+        "elbow_joint",
+        "wrist_pitch_joint"
+       ],
+       "cut": [
+        0.27098,
+        -1.01126,
+        -0.74616,
+        1.0472
+       ],
+       "precut": [
+        0.29696,
+        -0.92435,
+        -0.87939,
+        1.0472
+       ],
+       "branch": -1,
+       "sin_phi": -0.802,
+       "sin_phi_precut": -0.874
+      },
+      "stop_error_check": {
+       "dx": 0.02,
+       "dy": 0.02,
+       "dyaw_deg": 2.0,
+       "min_abs_sin_phi": 0.6028,
+       "lift_min": 0.271,
+       "lift_max": 0.297,
+       "max_cross_loss_deg": 1.2424,
+       "passed": true
+      },
+      "leaf_length": 0.2,
+      "leaf_mass_kg": 0.015
+     }
+    ]
+   },
+   "suggested_order": [
+    "a3_L2",
+    "a3_R2",
+    "a3_L1",
+    "a3_R1"
+   ]
+  }
+ ],
+ "cameras": {
+  "aisle_overview": {
+   "pos": [
+    -1.6,
+    0.0,
+    2.3
+   ],
+   "look_at": [
+    2.6,
+    0.0,
+    0.25
+   ],
+   "fovy": 55
+  },
+  "aisle_high_three_quarter": {
+   "pos": [
+    -0.8,
+    -2.6,
+    2.6
+   ],
+   "look_at": [
+    2.4,
+    0.2,
+    0.3
+   ],
+   "fovy": 55
+  },
+  "aisle_end": {
+   "pos": [
+    7.3,
+    0.15,
+    1.5
+   ],
+   "look_at": [
+    1.5,
+    0.0,
+    0.4
+   ],
+   "fovy": 50
+  },
+  "area1_three_quarter": {
+   "pos": [
+    2.71,
+    -0.25,
+    1.25
+   ],
+   "look_at": [
+    1.46,
+    0.05,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area1_side": {
+   "pos": [
+    1.51,
+    -1.45,
+    1.05
+   ],
+   "look_at": [
+    1.51,
+    0.25,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area1_left_close": {
+   "pos": [
+    2.016,
+    0.12,
+    0.649
+   ],
+   "look_at": [
+    1.616,
+    0.443,
+    0.509
+   ],
+   "fovy": 45
+  },
+  "area1_right_close": {
+   "pos": [
+    1.904,
+    -0.12,
+    0.652
+   ],
+   "look_at": [
+    1.504,
+    -0.441,
+    0.512
+   ],
+   "fovy": 45
+  },
+  "area2_three_quarter": {
+   "pos": [
+    4.51,
+    -0.25,
+    1.25
+   ],
+   "look_at": [
+    3.26,
+    0.05,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area2_side": {
+   "pos": [
+    3.31,
+    -1.45,
+    1.05
+   ],
+   "look_at": [
+    3.31,
+    0.25,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area2_left_close": {
+   "pos": [
+    3.817,
+    0.12,
+    0.641
+   ],
+   "look_at": [
+    3.417,
+    0.443,
+    0.501
+   ],
+   "fovy": 45
+  },
+  "area2_right_close": {
+   "pos": [
+    3.709,
+    -0.12,
+    0.658
+   ],
+   "look_at": [
+    3.309,
+    -0.441,
+    0.518
+   ],
+   "fovy": 45
+  },
+  "area3_three_quarter": {
+   "pos": [
+    6.315,
+    -0.25,
+    1.25
+   ],
+   "look_at": [
+    5.065,
+    0.05,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area3_side": {
+   "pos": [
+    5.115,
+    -1.45,
+    1.05
+   ],
+   "look_at": [
+    5.115,
+    0.25,
+    0.5
+   ],
+   "fovy": 50
+  },
+  "area3_left_close": {
+   "pos": [
+    5.618,
+    0.12,
+    0.645
+   ],
+   "look_at": [
+    5.218,
+    0.443,
+    0.505
+   ],
+   "fovy": 45
+  },
+  "area3_right_close": {
+   "pos": [
+    5.509,
+    -0.12,
+    0.639
+   ],
+   "look_at": [
+    5.109,
+    -0.441,
+    0.499
+   ],
+   "fovy": 45
+  },
+  "follow_robot": {
+   "pos": [
+    -1.2,
+    -1.3,
+    1.6
+   ],
+   "mode": "targetbody",
+   "target": "base_link",
+   "fovy": 50,
+   "note": "fixed position, always looks at the robot"
+  }
+ },
+ "layout": {
+  "aisle_width": 0.7,
+  "stem_line_y": 0.5,
+  "bed_height": 0.15,
+  "plants_left_x": [
+   0.7,
+   1.15,
+   1.6,
+   2.05,
+   2.5,
+   2.95,
+   3.4,
+   3.85,
+   4.3,
+   4.75,
+   5.2,
+   5.65,
+   6.1
+  ],
+  "plants_right_x": [
+   0.6,
+   1.05,
+   1.5,
+   1.95,
+   2.4,
+   2.85,
+   3.3,
+   3.75,
+   4.2,
+   4.65,
+   5.1,
+   5.55,
+   6.0
+  ]
+ }
+}

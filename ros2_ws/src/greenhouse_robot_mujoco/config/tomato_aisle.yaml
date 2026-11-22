@@ -1,0 +1,63 @@
+# Tomato aisle world for MuJoCo (generate_mjcf.py --world tomato_aisle; geometry built by scripts/tomato_aisle.py).
+# One straight aisle along +x (centre line y = 0) between two raised beds, young tomato plants on both sides, 3 work
+# areas with cuttable target leaves on BOTH sides. Every number names its source; ASSUMED = not measured.
+seed: 11                      # fixed seed: the same model every time
+layout:                       # Gazebo greenhouse layout (tools/make_greenhouse.py PARAMS), sized for the arm reach
+  aisle_width: 0.70           # m (student's data checklist: 70-80 cm)
+  bed_width: 0.90             # m, raised bed with black plastic mulch
+  bed_height: 0.15            # m
+  line_from_edge: 0.15        # m: stems at 0.35 + 0.15 = 0.50 m from the aisle centre (arm reach 0.557 m)
+  plant_spacing: 0.45         # m (checklist 40-50 cm)
+  n_plants: 13                # per line; first plant at x_first
+  x_first: 0.70               # m; the robot starts at x = 0 (headland), facing +x
+  right_line_shift: -0.10     # m: the right (-y) line is shifted along x against the left one (beds are independent);
+                              #   chosen so that one stop reaches a target plant on each side (reach window, see manifest)
+  far_lines: true             # second plant line of each bed (|y| = 1.10 m), visual only
+  wire_height: 2.20           # m, crop wire (Gazebo greenhouse wire_height)
+  hoop_spacing: 2.0           # m, tunnel hoops (Gazebo greenhouse), visual only
+  house_width: 9.0            # m (Gazebo greenhouse, ASSUMED common Egyptian plastic house)
+  house_height: 3.2
+  leaf_clearance_y: 0.29      # m: no background foliage closer to the aisle centre (robot half width 0.245 + 45 mm)
+plant:                        # young tomato, 6-8 weeks after transplanting (as the Gazebo greenhouse)
+  height: [0.50, 0.66]        # m above the bed top -> tallest point 0.81 m above the aisle floor (arm reaches 0.858 m)
+  stem_radius: [0.0065, 0.0035]   # m, base -> top (ASSUMED, typical 10-14 mm stem diameter at the base)
+  node_spacing: [0.055, 0.075]    # m between leaves
+  first_node: 0.07            # m above the bed top
+  phyllotaxis_deg: 137.5      # spiral leaf arrangement (golden angle) + noise
+  leaf_length_low: [0.20, 0.27]   # m, compound leaf length (petiole + rachis), lower/middle leaves
+  leaf_length_top: [0.09, 0.15]   # m, youngest leaves
+  trusses: [2, 3]             # flower/fruit trusses per plant
+  fruits_per_truss: [3, 5]
+  fruit_radius: [0.020, 0.030]    # m (cherry-to-salad tomato on a young plant), flattened 0.85 in height
+target:                       # cuttable leaves (old, yellowing, spotted lower leaves the robot prunes)
+  per_side_per_area: 2        # on the target plant of each side of each area, at two heights
+  cut_heights: [0.43, 0.58]   # m above the floor: TCP at the cut (pitch 60 deg: TCP 0.31..0.73 m reachable)
+  pitch_deg: 60               # wrist pitch, nose down (Gazebo leaf_cut_test.py: 60 deg reaches 0.48 m from the aisle centre)
+  petiole_rise_deg: [-4, 12]  # petiole elevation (old lower leaves are near horizontal)
+  cut_distance: 0.060         # m from the stem axis along the petiole to the cut point
+  length: [0.19, 0.22]        # m, shorter so the blade stays out of the robot's path
+  mass: 0.015                 # kg, ASSUMED: leaf area ~300 cm^2 x ~0.04 g/cm^2 fresh mass + petiole (Gazebo used 0.010 kg)
+  petiole_radius: 0.0025      # m, ASSUMED 5 mm petiole (real tomato petioles 4-8 mm; jaws open 9.8 mm at the TCP)
+  petiole_half_length: 0.022  # m, collision capsule half length around the cut point (only part the jaws touch)
+  petiole_stiffness: 300.0    # N/m per axis, ASSUMED plant-side compliance of the petiole base (lets the first jaw push
+  petiole_damping: 1.0        #   the stalk a few mm until the second jaw touches, as a real flexible petiole does)
+  petiole_mass: 0.002         # kg
+  hinge_stiffness: [0.030, 0.012]  # N m/rad, rachis bending (segment 2, 3), ASSUMED: ~10-15 deg extra droop under gravity
+  hinge_damping: [0.0008, 0.0003]  # N m s/rad, ~0.3 of critical
+  weld_solref: [0.004, 1.0]   # leaf-petiole attachment (stiff, >= 2 time steps)
+  petiole_contact_solref: [0.004, 1.0]          # jaw-petiole contact (priority 1: these values win). MuJoCo scales contact
+  petiole_contact_solimp: [0.99, 0.999, 0.001]  #   force with the effective mass (blades ~1e-6 kg m^2, petiole 2 g): with the
+                              #   defaults the jaws sink through a 5 mm stalk at 2 N. These (the steering-pin values of
+                              #   mujoco_model.yaml) keep the penetration ~1 mm at the full jaw force.
+  stop_error_check: {dx: 0.02, dy: 0.02, dyaw_deg: 2.0}   # every target must stay reachable for these stop errors
+  lift_margin: 0.03           # m inside the lift limits (0..0.42)
+  min_sin_phi: 0.2            # elbow singularity margin at the nominal stop (>= 0.1 with stop errors)
+  max_petiole_dev_deg: 40     # petiole azimuth within this of "straight towards the aisle" (realism)
+  approach_offset: 0.030      # m: pre-cut point = cut - offset * approach (30 mm straight LIN, look-then-move plan)
+cut:                          # greenhouse.leaf_cut plugin (greenhouse_mujoco_plugins)
+  cut_force: 20.0             # N per jaw, ASSUMED (Gazebo LeafCutPlugin default; the Gazebo world later used 33 N from a
+                              #   4 mm pedicel, Agronomy 14:2274, 2024). Measure on real petioles.
+  hold_steps: 20              # consecutive 1 ms steps with both jaws >= cut_force (Gazebo: 20)
+  record_rate: 100            # Hz of simulation time (replay, video)
+areas: 3                      # work areas (stop points); target plants = plant index target_plants[i] of each line
+target_plants: [2, 6, 10]     # left-line plant index of each area (right line: the plant nearest in x)

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_mujoco_plugins</name>
+  <version>0.1.0</version>
+  <description>MuJoCo engine plugins of the greenhouse simulation: greenhouse.leaf_cut (petiole cut by the shear jaws + state recorder for replay).</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>mujoco_vendor</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

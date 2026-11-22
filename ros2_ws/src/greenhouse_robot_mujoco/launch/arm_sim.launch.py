@@ -25,7 +25,7 @@ from launch_ros.actions import Node
 ARM = ["lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint"]
 
 
-def ros2_control_block(mjcf, headless):
+def ros2_control_block(mjcf, headless, no_world_cameras=False):
     """Only the arm joints are exported: unexported actuators (wheels, nut) keep their keyframe ctrl (0); the shear's
     hold actuator keeps its keyframe set point."""
     def joint(n):
@@ -37,7 +37,10 @@ def ros2_control_block(mjcf, headless):
             f'      <param name="mujoco_model">{mjcf}</param>\n      <param name="headless">{headless}</param>\n'
             '      <param name="initial_keyframe">home</param>\n'
             '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
-            '    </hardware>\n' + "".join(joint(n) for n in ARM) + '  </ros2_control>\n')
+            # tomato_aisle: its MJCF cameras are for offline rendering (tools/tomato_aisle/replay.py); do not let
+            # mujoco_ros2_control auto-publish them (16 cameras at 5 Hz)
+            + ('      <param name="auto_register_cameras">false</param>\n' if no_world_cameras else '')
+            + '    </hardware>\n' + "".join(joint(n) for n in ARM) + '  </ros2_control>\n')
 
 
 def controllers_yaml(path, state_rate, arm_gains=""):
@@ -66,7 +69,7 @@ def setup(context):
            "--out", mjcf]
     if arg("visual") == "true": cmd.append("--visual")
     subprocess.run(cmd, check=True, capture_output=True, text=True)
-    desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace("</robot>", ros2_control_block(mjcf, arg("headless")) + "</robot>")
+    desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace("</robot>", ros2_control_block(mjcf, arg("headless"), arg("world") == "tomato_aisle") + "</robot>")
     ctrl = os.path.join(out, "controllers_arm.yaml"); controllers_yaml(ctrl, arg("state_rate"), arg("arm_gains"))
     return [
         LogInfo(msg=f"MuJoCo arm model: {mjcf} (tank fill {arg('tank_fill')}); controllers: {ctrl}"),
@@ -84,7 +87,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("headless", default_value="false", description="true = no MuJoCo window"),
         DeclareLaunchArgument("tank_fill", default_value="0", description="pesticide tank fill 0..1 (Gazebo arm tests: 0)"),
-        DeclareLaunchArgument("world", default_value="flat", choices=["flat", "greenhouse"], description="ground"),
+        DeclareLaunchArgument("world", default_value="flat", choices=["flat", "greenhouse", "tomato_aisle"],
+                              description="ground (tomato_aisle: plants + cuttable leaves, needs greenhouse_mujoco_plugins)"),
         DeclareLaunchArgument("visual", default_value="false", description="true = CAD meshes in the MuJoCo window"),
         DeclareLaunchArgument("state_rate", default_value="1000", description="arm_controller state publish rate [Hz] (measurement)"),
         DeclareLaunchArgument("arm_gains", default_value="", description="candidate gains yaml {joint: {p, i, d, i_clamp}}; empty = approved"),
