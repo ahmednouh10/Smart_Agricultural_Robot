@@ -1,0 +1,137 @@
+{
+ "candidate": "K3",
+ "gains_candidate": {
+  "shoulder_joint": {
+   "p": 60.0,
+   "i": 2.0,
+   "d": 4.63,
+   "i_clamp": 0.5
+  },
+  "elbow_joint": {
+   "p": 30.0,
+   "i": 5.0,
+   "d": 1.72,
+   "i_clamp": 0.5
+  }
+ },
+ "gains_approved": {
+  "shoulder_joint": {
+   "p": 15.0,
+   "i": 5.0,
+   "d": 0.8,
+   "i_clamp": 0.5
+  },
+  "elbow_joint": {
+   "p": 10.0,
+   "i": 5.0,
+   "d": 0.4,
+   "i_clamp": 0.5
+  }
+ },
+ "criteria": {
+  "C1": {
+   "values": {
+    "shoulder out": 0.24713860026079892,
+    "shoulder back": 0.03470784056129883,
+    "elbow out": 1.6085586725302248,
+    "elbow back": 1.2129143596460334
+   },
+   "limit": 5.0,
+   "PASS": true
+  },
+  "C2": {
+   "passed": 16,
+   "n": 16,
+   "PASS": true
+  },
+  "C3": {
+   "values": {
+    "shoulder out": [
+     0.2080000000000055,
+     1.0730000000000004
+    ],
+    "shoulder back": [
+     0.2119999999999962,
+     1.0649999990000012
+    ],
+    "elbow out": [
+     0.1559999999999988,
+     1.0210000000000008
+    ],
+    "elbow back": [
+     0.15800000000000125,
+     1.017000000000003
+    ]
+   },
+   "PASS": true
+  },
+  "C4": {
+   "values": {
+    "T2": [
+     "PASS",
+     "PASS"
+    ],
+    "T3": [
+     "PASS",
+     "PASS"
+    ],
+    "T4": [
+     "PASS",
+     "PASS"
+    ],
+    "T5 M2b.2": [
+     "PASS",
+     "PASS"
+    ],
+    "T5 M3d-cal": [
+     "PASS",
+     "PASS"
+    ],
+    "T6": [
+     "PASS (23/23, 6 bridged, not scored)",
+     "PASS (23/23, 6 bridged, not scored)"
+    ],
+    "T7": [
+     "PASS",
+     "PASS"
+    ]
+   },
+   "PASS": true
+  },
+  "C5": {
+   "max_overshoot": {
+    "shoulder_joint": 0.28569354747014497,
+    "elbow_joint": 1.679231986474905
+   },
+   "n_fail": 0,
+   "n": 84,
+   "PASS": true
+  },
+  "C6": {
+   "M2b.2": {
+    "R3_tuned": "25/25",
+    "R3_approved": "7/25",
+    "line_max_tuned": 0.650816487475392,
+    "line_max_approved": 2.769851287843777
+   },
+   "M3d-cal": {
+    "R3_tuned": "25/29",
+    "R3_approved": "7/29",
+    "line_max_tuned": 1.4984966246059503,
+    "line_max_approved": 3.87345186837724
+   }
+  },
+  "C7": {
+   "tuned": "24/24",
+   "approved": "7/24",
+   "err_max_mrad_tuned": 3.9450053132945584,
+   "err_max_mrad_approved": 11.367619902499237,
+   "PASS": true
+  },
+  "E1": {
+   "PASS": true,
+   "max_d_overshoot_pp": 0.5923924509463543,
+   "max_d_rise_ms": 1.9999999999846807
+  }
+ }
+}

@@ -1,0 +1,13 @@
+move,joint,unit,peak err,RMS err,final err,overshoot,settle 2% [s],motor [% hold/stall],rpm cmd,peak effort sim,peak effort model,model rule,result
+lift,lift,mm,0.998,0.421,0.0831,0.217,0.00,5.0,300,13.161,12.484,PASS,PASS
+shoulder,shoulder,deg,0.231,0.139,0.0003,0.163,0.00,17.3,43,0.257,0.256,PASS,PASS
+elbow,elbow,deg,0.229,0.131,0.0133,0.108,0.00,8.5,43,0.125,0.126,PASS,PASS
+pitch,wrist pitch,deg,0.375,0.200,0.0000,0.051,0.00,8.9,19,0.105,0.104,PASS,PASS
+all,lift,mm,0.323,0.143,0.0909,0.235,0.00,4.8,300,12.489,12.481,PASS,PASS
+all,shoulder,deg,0.061,0.019,0.0003,0.059,0.00,4.7,7,0.070,0.068,PASS,PASS
+all,elbow,deg,0.091,0.030,0.0078,0.083,0.00,3.1,8,0.046,0.046,PASS,PASS
+all,wrist pitch,deg,0.086,0.052,0.0000,0.006,0.00,11.6,2,0.137,0.137,PASS,PASS
+all_quintic,lift,mm,0.129,0.093,0.0342,0.088,0.00,4.7,300,12.405,12.404,PASS,PASS
+all_quintic,shoulder,deg,0.015,0.008,0.0003,0.000,0.00,1.1,7,0.016,0.017,PASS,PASS
+all_quintic,elbow,deg,0.021,0.014,0.0051,0.008,0.00,1.0,8,0.015,0.015,PASS,PASS
+all_quintic,wrist pitch,deg,0.075,0.032,0.0000,0.000,0.00,11.6,2,0.137,0.137,PASS,PASS

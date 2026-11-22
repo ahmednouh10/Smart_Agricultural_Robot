@@ -1,0 +1,21 @@
+test,joint,peak motor [% hold / % stall],peak [% rated],rpm cmd,peak command [% limit],saturated [s]
+T2 tracking (A2),lift,5.0,10.1,300,7.1,0.000
+T2 tracking (A2),shoulder,17.3,34.6,43,17.2,0.000
+T2 tracking (A2),elbow,8.5,16.9,43,8.5,0.000
+T2 tracking (A2),wrist pitch,12.3,24.6,19,13.2,0.000
+T5 M2b.2,lift,4.9,9.7,300,4.8,0.000
+T5 M2b.2,shoulder,16.6,33.1,24,16.6,0.000
+T5 M2b.2,elbow,12.4,24.9,43,12.4,0.000
+T5 M2b.2,wrist pitch,12.3,24.6,4,12.3,0.000
+T5 M3d-cal,lift,4.9,9.7,300,5.3,0.000
+T5 M3d-cal,shoulder,16.6,33.1,24,16.6,0.000
+T5 M3d-cal,elbow,12.4,24.9,43,12.4,0.000
+T5 M3d-cal,wrist pitch,12.1,24.3,4,12.9,0.000
+T6 transit (S2),lift,4.9,9.7,300,4.8,0.000
+T6 transit (S2),shoulder,18.3,36.6,24,18.4,0.000
+T6 transit (S2),elbow,11.5,23.0,43,11.5,0.000
+T6 transit (S2),wrist pitch,12.5,25.0,3,12.5,0.000
+T1 steps (not design),lift,--,--,--,43.3,0.004
+T1 steps (not design),shoulder,--,--,--,156937.0,0.690
+T1 steps (not design),elbow,--,--,--,765.7,0.056
+T1 steps (not design),wrist pitch,--,--,--,646.9,0.035

@@ -1,0 +1,57 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 1000
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+arm_controller:
+  ros__parameters:
+    joints:
+    - lift_joint
+    - shoulder_joint
+    - elbow_joint
+    - wrist_pitch_joint
+    command_interfaces:
+    - effort
+    state_interfaces:
+    - position
+    - velocity
+    state_publish_rate: 100.0
+    allow_nonzero_velocity_at_trajectory_end: false
+    gains:
+      lift_joint:
+        p: 3000.0
+        i: 1000.0
+        d: 150.0
+        i_clamp: 30.0
+      shoulder_joint:
+        p: 60.0
+        i: 2.0
+        d: 4.63
+        i_clamp: 0.5
+      elbow_joint:
+        p: 30.0
+        i: 5.0
+        d: 1.72
+        i_clamp: 0.5
+      wrist_pitch_joint:
+        p: 8.0
+        i: 20.0
+        d: 0.15
+        i_clamp: 0.6
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 2.0
+      lift_joint:
+        trajectory: 0.0
+        goal: 0.002
+      shoulder_joint:
+        trajectory: 0.0
+        goal: 0.00358
+      elbow_joint:
+        trajectory: 0.0
+        goal: 0.00554
+      wrist_pitch_joint:
+        trajectory: 0.0
+        goal: 0.01276

@@ -1,0 +1,16 @@
+check,approved gains,tuned gains
+V1,PASS,PASS
+V2,PASS,PASS
+V3,PASS,PASS
+V4,PASS,PASS
+T1,FAIL,PASS
+T2,PASS,PASS
+T2 model rule,FAIL,PASS
+T3,PASS,PASS
+T4,PASS,PASS
+T5 M2b.2,PASS,PASS
+R3 executed M2b.2,7/25,25/25
+T5 M3d-cal,PASS,PASS
+R3 executed M3d-cal,7/29,25/29
+T6,"PASS (23/23, 6 bridged, not scored)","PASS (23/23, 6 bridged, not scored)"
+T7,PASS,PASS
