@@ -1,0 +1,21 @@
+{
+ "verdict": {
+  "V1": "PASS",
+  "V2": "PASS",
+  "V3": "PASS",
+  "V4": "PASS",
+  "T1": "FAIL",
+  "T2": "PASS",
+  "T2 model rule": "FAIL",
+  "T3": "PASS",
+  "T4": "PASS",
+  "T5 M2b.2": "PASS",
+  "R3 executed M2b.2": "7/25",
+  "T5 M3d-cal": "PASS",
+  "R3 executed M3d-cal": "7/29",
+  "T6": "PASS (23/23, 6 bridged, not scored)",
+  "T7": "PASS"
+ },
+ "s3_same_verdict": "20/20",
+ "a3_same_verdict": "12/12"
+}

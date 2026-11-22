@@ -1,0 +1,5 @@
+check,what,measured,result
+V1,FK identity (MuJoCo tcp site vs arm_ik),"max 5.3e-15 m, 1.6e-13 rad",PASS
+V2,generator default byte-identical,"A_full, A_greenhouse, B_full",PASS
+V3,per-goal path tolerance enforced,"real 0, impossible -4",PASS
+V4,controller update rate (joint_states / sim s),997.5 Hz; missing stamps ≤ 0.247 %,PASS

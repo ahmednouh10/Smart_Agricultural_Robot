@@ -122,7 +122,7 @@ class Rig:
     def sleep_until(self, t):
         while self.clock < t: time.sleep(0.002)
 
-    def fresh(self, tol=0.005, timeout_wall=5.0):
+    def fresh(self, tol=0.005, timeout_wall=60.0):
         """Wait until the recorded joint states have caught up with the simulation clock (no stale state is used)."""
         w0 = time.time()
         while True:

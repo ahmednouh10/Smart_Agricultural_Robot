@@ -95,8 +95,11 @@ def g_s2(R, seg, method="M2b.2"):
             seg.append(dict(kind="s2", method=method, i=i, q_goal=tr["traj"]["Q"][-1], traj=tr["traj"], **r))
             print(f"S2 {i}->{i + 1}: code {r['code']}", flush=True)
         else:
-            r = move(R, np.array(S1[i + 1]["q_pre"]), settle=1.0)
-            seg.append(dict(kind="s2_bridge", method=method, i=i, q_goal=S1[i + 1]["q_pre"], **r))
+            # bridge goal: the start of the next planned transition, else this method's pre-cut pose, else the target's
+            nxt = S2[i + 1] if i + 1 < len(S2) else {}
+            qg = nxt["traj"]["Q"][0] if nxt.get("found") else S1[i + 1].get("q_pre", CMP["targets"][i + 1]["q_pre"])
+            r = move(R, np.array(qg), settle=1.0)
+            seg.append(dict(kind="s2_bridge", method=method, i=i, q_goal=qg, **r))
             print(f"S2 {i}->{i + 1}: not found in the plan, bridged (not scored)", flush=True)
 
 

@@ -161,7 +161,10 @@ def t2(D):
             err = T.q[mw, k] - ref[:, k]
             tm = np.array([A.inverse_dynamics(Qc[i], Qd[i], Qdd[i], (0, 0, -A.g))[k] for i in range(len(tc))]) + S.DAMP[j] * Qd[:, k]
             tm_peak = float(np.abs(tm).max()); ts_peak = float(np.abs(T.tau_f[mw, k]).max())
+            # Gazebo A2 definition (run_stage_a.run_a2): error vs the LINEAR interpolation of the 20 ms command points
+            e_cmd = T.q[mw, k] - np.interp(T.t[mw] - ta, tc, Qc[:, k], right=qb[k])
             d = dict(moving=moving, err_peak=float(np.abs(err).max()), err_rms=float(np.sqrt(np.mean(err ** 2))),
+                     err_peak_cmd=float(np.abs(e_cmd).max()),
                      err_final=float(abs(np.mean(T.q[T.win(tend - 0.5, tend), k] - qb[k]))), goal_tol=M.GOAL_TOL[j],
                      tau_sim_peak=ts_peak, tau_model_peak=tm_peak,
                      model_ok=bool(abs(ts_peak - tm_peak) <= max(0.10 * tm_peak, 0.02 * EFF[j])), **ml[j])
@@ -317,7 +320,8 @@ def t8(R):
             if not gj["moving"]: continue
             pct_g = gj.get("pct_hold", gj.get("pct_stall_peak"))
             out["A2"].append(dict(move=mv, joint=j, unit=UNIT[j],
-                                  gazebo_err_peak=gj["err_peak"] * SCALE[j], mujoco_err_peak=mj["err_peak"] * SCALE[j],
+                                  gazebo_err_peak=gj["err_peak"] * SCALE[j], mujoco_err_peak=mj["err_peak_cmd"] * SCALE[j],
+                                  mujoco_err_peak_jtc_ref=mj["err_peak"] * SCALE[j],
                                   gazebo_err_final=gj["err_final"] * SCALE[j], mujoco_err_final=mj["err_final"] * SCALE[j],
                                   gazebo_overshoot=gj["overshoot"] * SCALE[j], mujoco_overshoot=mj["overshoot"] * SCALE[j],
                                   gazebo_tau_peak=gj["tau_sim_peak"], mujoco_tau_peak=mj["tau_sim_peak"], model_tau_peak=mj["tau_model_peak"],
@@ -332,8 +336,15 @@ def t8(R):
         if m is None: continue
         out["S3"].append(dict(method=g["method"], i=g["i"], gazebo_tcp_err_mm=g["tcp_err_mm"], mujoco_tcp_err_mm=m["tcp_err_mm"],
                               gazebo_pitch_err_deg=g["pitch_err_deg"], mujoco_pitch_err_deg=m["pitch_err_deg"],
-                              gazebo_max_load_pct=g["max_load_pct"], mujoco_max_load_pct=m["max_load_pct"],
+                              # exec_compare.py merged {**move, **approach} by joint name, so its max_load_pct kept only
+                              # the approach loads; the max over BOTH segments is recomputed from its saved per-joint loads
+                              gazebo_max_load_pct=max(v["pct"] for sg in g["loads"].values() for v in sg.values()),
+                              gazebo_max_load_pct_as_reported=g["max_load_pct"], mujoco_max_load_pct=m["max_load_pct"],
+                              gazebo_loads=g["loads"],
                               gazebo_R4=g["R4"], mujoco_R4=m["R4"], gazebo_motors_ok=g["motors_ok"], mujoco_motors_ok=m["motors_ok"]))
+    out["S3_gazebo_load_underreported"] = sum(1 for x in out["S3"] if x["gazebo_max_load_pct"] > x["gazebo_max_load_pct_as_reported"] + 1e-9)
+    out["S3_load_diff_pct_points"] = [min(x["mujoco_max_load_pct"] - x["gazebo_max_load_pct"] for x in out["S3"]),
+                                      max(x["mujoco_max_load_pct"] - x["gazebo_max_load_pct"] for x in out["S3"])] if out["S3"] else None
     sg = json.load(open(os.path.join(G, "singularity", "gazebo_M3d-cal_targets.json"))); out["line"] = []
     for k, g in sg.items():
         m = next((x for x in R.get("T5", []) if x["label"] == "T5" and x["method"] == "M3d-cal" and x["i"] == int(k)), None)
@@ -365,6 +376,12 @@ def main():
     if v3: R["V"]["V3"] = dict(codes=v3, PASS=bool(v3.get("V3_real") == 0 and v3.get("V3_impossible") == -4))
     if "s2" in groups: R["T6"] = t6(groups["s2"])
     R["T7"] = t7(R); R["T8"] = t8(R)
+    ld = os.path.join(RAW, "loop_damping.json")                 # tools/mujoco_arm/loop_damping.py (gain PROPOSAL basis)
+    if os.path.exists(ld):
+        L = json.load(open(ld))
+        for x in R.get("T1", []):
+            if x["size"] == "small" and x["direction"] == "out": L[x["joint"]]["overshoot_measured_small_step_pct"] = x["overshoot_pct"]
+        R["loop_damping"] = L
     json.dump(R, open(os.path.join(OUT, "results.json"), "w"), indent=1, default=M._js_default)
     print("wrote results.json")
 
