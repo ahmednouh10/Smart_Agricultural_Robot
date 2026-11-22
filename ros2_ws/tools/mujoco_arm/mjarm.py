@@ -12,7 +12,9 @@ os.environ["ROS_DOMAIN_ID"] = "64"
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); WS = os.path.dirname(TOOLS)
 for p in (os.path.join(TOOLS, "stage_b"), os.path.join(TOOLS, "stage_a"), TOOLS):
     if p not in sys.path: sys.path.insert(0, p)
-OUT = os.path.join(WS, "sim_results", "mujoco_arm"); RAW = os.path.join(OUT, "raw")
+# MUJOCO_ARM_OUT: results directory (default sim_results/mujoco_arm); MUJOCO_ARM_GAINS: candidate gains for arm_sim
+OUT = os.path.join(WS, "sim_results", os.environ.get("MUJOCO_ARM_OUT", "mujoco_arm")); RAW = os.path.join(OUT, "raw")
+GAINS = os.environ.get("MUJOCO_ARM_GAINS", "")
 MODEL_DIR = os.path.join(os.path.expanduser("~"), ".ros", "greenhouse_mujoco_arm")
 ARM = ["lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint"]
 CFG = os.path.join(WS, "src", "greenhouse_robot_bringup", "config")
@@ -27,7 +29,7 @@ class Sim:
         os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
         self.log = os.path.join(OUT, "logs", f"launch_{tag}.log")
         cmd = ["ros2", "launch", "greenhouse_robot_mujoco", "arm_sim.launch.py", "headless:=true",
-               f"tank_fill:={tank_fill}", f"out_dir:={MODEL_DIR}", "state_rate:=100", *extra]   # RULES amendment A2
+               f"tank_fill:={tank_fill}", f"out_dir:={MODEL_DIR}", "state_rate:=100", *([f"arm_gains:={GAINS}"] if GAINS else []), *extra]   # RULES amendment A2
         self.p = subprocess.Popen(cmd, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                   start_new_session=True, env=dict(os.environ, ROS_DOMAIN_ID="64"))
         self.pgid = os.getpgid(self.p.pid)

@@ -1,0 +1,2 @@
+shoulder_joint: {p: 60.0, i: 2.0, d: 4.63, i_clamp: 0.5}
+elbow_joint: {p: 30.0, i: 5.0, d: 1.72, i_clamp: 0.5}

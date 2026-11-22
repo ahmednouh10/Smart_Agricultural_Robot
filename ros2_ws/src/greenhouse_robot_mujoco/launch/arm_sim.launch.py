@@ -10,8 +10,9 @@ What runs:
 - the base is free on its wheels with ZERO drive command: no base controller runs, so the rear-wheel and steering-nut
   actuators stay at 0 (the base is parked while the arm works; the arm's reactions act on it);
 - mujoco_ros2_control with joint_state_broadcaster and arm_controller (joint_trajectory_controller, effort) whose
-  gains and constraints are copied UNCHANGED from greenhouse_robot_bringup/config/controllers_effort.yaml. The only
-  override is the published state rate (state_rate:=, measurement only, not part of the control law);
+  gains and constraints are copied UNCHANGED from greenhouse_robot_bringup/config/controllers_effort.yaml. Overrides:
+  the published state rate (state_rate:=, measurement only, not part of the control law) and, only when given,
+  arm_gains:=<yaml> ({joint: {p, i, d, i_clamp}}) for gain candidates awaiting approval (default: none);
 - ground truth of the base on /ground_truth.
 Template: teleop_sim.launch.py (ros2_control block generation)."""
 import os, subprocess, yaml
@@ -39,13 +40,17 @@ def ros2_control_block(mjcf, headless):
             '    </hardware>\n' + "".join(joint(n) for n in ARM) + '  </ros2_control>\n')
 
 
-def controllers_yaml(path, state_rate):
-    """controller_manager + joint_state_broadcaster + arm_controller of controllers_effort.yaml (unchanged gains)."""
+def controllers_yaml(path, state_rate, arm_gains=""):
+    """controller_manager + joint_state_broadcaster + arm_controller of controllers_effort.yaml (unchanged gains unless
+    arm_gains names a candidate file)."""
     b = os.path.join(get_package_share_directory("greenhouse_robot_bringup"), "config")
     cfg = yaml.safe_load(open(os.path.join(b, "controllers_effort.yaml")))
     cm = cfg["controller_manager"]["ros__parameters"]
     arm = cfg["arm_controller"]
     arm["ros__parameters"]["state_publish_rate"] = float(state_rate)     # measurement only
+    if arm_gains:                                                         # candidate gains (not approved)
+        for j, g in yaml.safe_load(open(os.path.expanduser(arm_gains))).items():
+            arm["ros__parameters"]["gains"][j].update({k: float(v) for k, v in g.items()})
     out = {"controller_manager": {"ros__parameters": {"update_rate": cm["update_rate"],
                                                       **{k: cm[k] for k in ("joint_state_broadcaster", "arm_controller")}}},
            "arm_controller": arm}
@@ -62,7 +67,7 @@ def setup(context):
     if arg("visual") == "true": cmd.append("--visual")
     subprocess.run(cmd, check=True, capture_output=True, text=True)
     desc = open(os.path.splitext(mjcf)[0] + ".urdf").read().replace("</robot>", ros2_control_block(mjcf, arg("headless")) + "</robot>")
-    ctrl = os.path.join(out, "controllers_arm.yaml"); controllers_yaml(ctrl, arg("state_rate"))
+    ctrl = os.path.join(out, "controllers_arm.yaml"); controllers_yaml(ctrl, arg("state_rate"), arg("arm_gains"))
     return [
         LogInfo(msg=f"MuJoCo arm model: {mjcf} (tank fill {arg('tank_fill')}); controllers: {ctrl}"),
         Node(package="robot_state_publisher", executable="robot_state_publisher", output="both",
@@ -82,6 +87,7 @@ def generate_launch_description():
         DeclareLaunchArgument("world", default_value="flat", choices=["flat", "greenhouse"], description="ground"),
         DeclareLaunchArgument("visual", default_value="false", description="true = CAD meshes in the MuJoCo window"),
         DeclareLaunchArgument("state_rate", default_value="1000", description="arm_controller state publish rate [Hz] (measurement)"),
+        DeclareLaunchArgument("arm_gains", default_value="", description="candidate gains yaml {joint: {p, i, d, i_clamp}}; empty = approved"),
         DeclareLaunchArgument("out_dir", default_value="~/.ros/greenhouse_mujoco_arm", description="generated model + controller files"),
         OpaqueFunction(function=setup),
     ])

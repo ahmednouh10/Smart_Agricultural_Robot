@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WS = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(WS, "sim_results", "mujoco_arm"); TAB = os.path.join(OUT, "tables"); FIG = os.path.join(OUT, "figures")
+OUT = os.path.join(WS, "sim_results", os.environ.get("MUJOCO_ARM_OUT", "mujoco_arm")); TAB = os.path.join(OUT, "tables"); FIG = os.path.join(OUT, "figures")
 os.makedirs(TAB, exist_ok=True); os.makedirs(FIG, exist_ok=True)
 R = json.load(open(os.path.join(OUT, "results.json")))
 ARM = ["lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint"]
@@ -307,4 +307,5 @@ def summary():
     open(os.path.join(OUT, "SUMMARY.md"), "w").write("\n".join(L) + "\n")
 
 
-summary()
+if os.environ.get("MUJOCO_ARM_OUT", "mujoco_arm") == "mujoco_arm":
+    summary()          # the approved-gains campaign; other result sets (gain candidates) get their own summary
