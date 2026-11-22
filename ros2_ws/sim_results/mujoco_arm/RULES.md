@@ -143,3 +143,18 @@ lift, 79 % above its 0.04 m/s limit (536 rpm commanded > 300 rpm), so it would f
 is the shortest that keeps every joint within the sized velocity and acceleration limits:
 T = max_j max(1.875 |Δ_j| / v_j, sqrt(5.7735 |Δ_j| / a_j)) (quintic peak velocity 1.875 Δ/T, peak acceleration
 5.7735 Δ/T²). Everything else is unchanged.
+
+**A2 (2026-11-22, after a FAILED first attempt, before any valid result).** First attempt (groups a1, steps, part of a2)
+discarded as invalid: the Python recorder (three 1 kHz subscriptions) fell ~5 s behind the simulation, so the driver
+started trapezoids and steps from a 5 s old joint state (the controller then jumped to that stale point), and ~1 % of
+samples were dropped at the full subscriber queue. No metric of that attempt is used. Changes (measurement only; plant,
+controller, gains, tests and pass criteria unchanged):
+- the controller state is published at 100 Hz (state_rate:=100) instead of 1000 Hz; the reference is interpolated
+  linearly between its 10 ms samples (error ≤ a h²/8 = 2.5e-5 rad at 2 rad/s², i.e. ≤ 0.014 mm at the TCP); the
+  "peak |command| / limit" is therefore sampled at 100 Hz;
+- /ground_truth is read raw and only every 10th message (100 Hz) is decoded;
+- every goal and every state read first waits until the recorded joint state has caught up with the simulation clock
+  (≤ 5 ms); the measured lag is saved with each group.
+- V4 is evaluated as written (joint_state samples per simulated second); the number of samples missing from both
+  joint_states and the controller state is no longer an upper bound of missed updates at 100 Hz, so missed updates are
+  bounded by the 1 ms-gap analysis of joint_states alone.
