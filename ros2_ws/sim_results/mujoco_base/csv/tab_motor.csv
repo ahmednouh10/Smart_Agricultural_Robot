@@ -1,0 +1,7 @@
+tank,case,model T_m [N m],MuJoCo T_m [N m],speed [rpm],% of rated,% of stall,margin to line [N m]
+empty,flat cruise 0.2 m/s,2.12,2.12,37.1,75.9,18.3,4.30
+empty,5° steady climb,3.95,3.96,37.1,141.9,34.1,2.46
+empty,"5° hill start, peak 50 ms",4.81,4.99,--,179.0,43.0,--
+full,flat cruise 0.2 m/s,2.85,2.85,37.1,102.1,24.6,3.57
+full,5° steady climb,5.32,5.33,37.1,190.9,45.9,1.09
+full,"5° hill start, peak 50 ms",6.48,6.72,--,240.9,57.9,--
