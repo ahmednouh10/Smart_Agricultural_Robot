@@ -69,7 +69,7 @@ COMPARISON_PLAN.md S3, singularity line-deviation checks) and adding step respon
 ### T2 Smooth trajectory tracking (= Gazebo A2 moves)
 - **Moves:** the five Stage A moves (lift 0.02→0.40 m; shoulder −1.2→+1.2 rad; elbow −1.5→+1.5; pitch −1.2→+1.2; all four
   joints), synchronised trapezoid at the design limits, 20 ms samples with positions, velocities, accelerations; 3 s
-  after the end. Added: the "all" move with a quintic time scaling (MR §9.2) of the same duration.
+  after the end. Added: the "all" move with a quintic time scaling (MR §9.2), duration per amendment A1 (§7).
 - **Metrics:** peak and RMS tracking error (q − reference) during the move, final error (mean of the last 0.5 s),
   overshoot, 2 % settling after the end, peak motor-side torque (% holding / % stall, % rated), commanded rpm, peak effort
   vs the RNE model (`arm_model.inverse_dynamics` + URDF damping along the command).
@@ -134,3 +134,12 @@ COMPARISON_PLAN.md S3, singularity line-deviation checks) and adding step respon
 - Same URDF inputs as the RNE model: a match checks frames and solver chain, not the masses.
 - Track A: the controller loop sleeps on simulation time while the physics thread paces itself; the update rate is
   therefore measured (V4), not assumed.
+
+## 7. Amendments
+
+**A1 (2026-11-22, BEFORE any run; found while writing the driver).** The quintic "all" move of T2 is NOT given the
+trapezoid's duration: a quintic of that duration (8.65 s for the lift's 0.33 m) peaks at 1.875 Δ/T = 0.072 m/s on the
+lift, 79 % above its 0.04 m/s limit (536 rpm commanded > 300 rpm), so it would fail R5 by construction. Its duration
+is the shortest that keeps every joint within the sized velocity and acceleration limits:
+T = max_j max(1.875 |Δ_j| / v_j, sqrt(5.7735 |Δ_j| / a_j)) (quintic peak velocity 1.875 Δ/T, peak acceleration
+5.7735 Δ/T²). Everything else is unchanged.
