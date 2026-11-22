@@ -10,7 +10,7 @@ models the existing open differential.
   --track B   motor in the loop: the SG775 as a `general` actuator (linear torque-speed line, PWM duty command) on a
               fixed tendon 1/2 q_rl + 1/2 q_rr = the open differential; kingpins as position actuators
 Both: the arm and shear are held at a keyframe pose by position actuators (--arm effort: `motor` actuators on the 4
-arm joints instead, for the arm controller; the shear stays held); wheel-ground contact via explicit pairs
+arm joints instead, for the arm controller; the shear stays held unless --shear effort); wheel-ground contact via explicit pairs
 (condim 6: sliding mu, torsional mu*patch*3pi/16, rolling mu_roll = C_rr * r); self-collision exclusions from the
 MoveIt SRDF; slope by tilted gravity. Pure XML: no MuJoCo import (runs with the system Python + xacro).
 
@@ -298,6 +298,13 @@ def build(args):
                           top_height=z_top, platform_length=P)
     else:
         meta_world = {}
+    aisle = None
+    if args.world == "tomato_aisle":                     # opt-in: tomato aisle with cuttable leaves (scripts/tomato_aisle.py)
+        from tomato_aisle import TomatoAisle
+        aisle = TomatoAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.splitext(args.out)[0] + ".urdf",
+                            origin(jby["base_footprint_joint"])[0], args.out, args.record)
+        aisle.add_assets(asset); aisle.add_static(root, world, world.find("light"))
+        meta_world = dict(aisle_targets=len(aisle.targets), aisle_areas=len(aisle.areas))
 
     # base: free body at the base_footprint pose (footprint on the ground + clearance)
     fj = jby["base_footprint_joint"]; xyz0, R0 = origin(fj)
@@ -354,6 +361,9 @@ def build(args):
                 if j.get("type") in ("revolute", "prismatic"): a.update(limited="true", range=fmt([float(lim.get("lower")), float(lim.get("upper"))]))
                 else: a.update(limited="false")
                 if lim is not None and lim.get("effort"): a.update(actuatorfrclimited="true", actuatorfrcrange=fmt([-float(lim.get("effort")), float(lim.get("effort"))]))
+                if args.shear == "effort" and j.get("name") in ("right_blade_joint", "left_blade_joint"):   # config shear:
+                    a.update(armature=fmt(cfg["shear"]["blade_armature"]), solreflimit=fmt(cfg["shear"]["limit_solref"]),
+                             solimplimit=fmt(cfg["shear"]["limit_solimp"]))
                 ET.SubElement(b, "joint", **a); jorder.append(j.get("name"))
             add_link(ch, b)
 
@@ -391,13 +401,18 @@ def build(args):
     for j in joints:
         m = j.find("mimic")
         if m is not None:
-            ET.SubElement(eq, "joint", joint1=j.get("name"), joint2=m.get("joint"),
-                          polycoef=fmt([float(m.get("offset", 0)), float(m.get("multiplier", 1)), 0, 0, 0]))
+            mim = dict(joint1=j.get("name"), joint2=m.get("joint"),
+                       polycoef=fmt([float(m.get("offset", 0)), float(m.get("multiplier", 1)), 0, 0, 0]))
+            if args.shear == "effort" and j.get("name") == "left_blade_joint":   # rigid blade gearing (config shear:)
+                mim.update(solref=fmt(cfg["shear"]["mimic_solref"]), solimp=fmt(cfg["shear"]["mimic_solimp"]))
+            ET.SubElement(eq, "joint", **mim)
 
     if lk_info is not None:                              # loop closures of the steering linkage (pins = point coincidence)
         for nm, s1, s2 in lk_info["connects"]:
             ET.SubElement(eq, "connect", name=nm, site1=s1, site2=s2, solref=fmt(cfg["steering"]["connect_solref"]),
                           solimp=fmt(cfg["steering"]["connect_solimp"]))
+    if aisle is not None:                                # target leaves (free bodies, qpos after the robot) + their welds
+        aisle.add_targets(world, eq)
 
     # actuators
     act = ET.SubElement(root, "actuator")
@@ -409,6 +424,10 @@ def build(args):
         held = [n for n in held if n not in arm_eff]     # the shear stays held
         for n in arm_eff:                                # force range = URDF effort limit (motors.yaml)
             ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
+    if args.shear == "effort" and "right_blade_joint" in jorder:   # opt-in: shear torque driven (blade_controller)
+        held = [n for n in held if n != "right_blade_joint"]          # the left blade follows by the mimic equality
+        ET.SubElement(act, "motor", name="right_blade_joint", joint="right_blade_joint", ctrllimited="true",
+                      ctrlrange=fmt([-eff["right_blade_joint"], eff["right_blade_joint"]]))
     if args.track == "A":
         for n in rear + (steer if lk_info is None else []):
             ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
@@ -451,6 +470,8 @@ def build(args):
         ET.SubElement(sen, "force", name=f"{jn}_ft_force", site=f"{jn}_ft")
         ET.SubElement(sen, "torque", name=f"{jn}_ft_torque", site=f"{jn}_ft")
     for a_ in act: ET.SubElement(sen, "actuatorfrc", name=f"frc_{a_.get('name')}", actuator=a_.get("name"))
+    if aisle is not None: aisle.add_plugin(root, sen)   # greenhouse.leaf_cut (greenhouse_mujoco_plugins)
+    q_extra = aisle.qpos_extra if aisle is not None else []
 
     # keyframes from the SRDF arm states (base on the ground, wheels at 0); ctrl holds the arm there
     kf = ET.SubElement(root, "keyframe")
@@ -458,12 +479,12 @@ def build(args):
     for sname in ("home", "stow", "ready"):
         st_ = states.get(sname)
         if st_ is None: continue
-        qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder]
+        qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder] + q_extra
         ctrl = [st_.get(a.replace("hold_", ""), 0.0) if a.startswith("hold_") else 0.0 for a in a_names]
         ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), ctrl=fmt(ctrl))
     if lk_info is not None:                              # CAD export pose of the linkage (left turn), for check_mjcf.py
         st_ = dict(states.get("home", {})); st_.update(lk_info["export_qpos"])
-        qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder]
+        qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder] + q_extra
         ET.SubElement(kf, "key", name="cad_export", qpos=fmt(qpos), ctrl=fmt([0.0] * len(a_names)))
 
     meta = dict(track=args.track, tank_fill=args.tank_fill, slope_deg=args.slope_deg, mu=mu, mu_tire=mu_tire, crr=crr,
@@ -472,7 +493,8 @@ def build(args):
                 wheel_frictionloss_Nm={k: round(v, 4) for k, v in wheel_frictionloss.items()},
                 solref=solref, excludes=n_ex, world=args.world, **meta_world, steering_model=steering_model,
                 **({"linkage": {k: v for k, v in lk_info.items() if k not in ("connects", "export_qpos", "table_angle", "table_position")}} if lk_info else {}),
-                joints=jorder, actuators=a_names, **({"arm": args.arm} if args.arm != "hold" else {}))
+                joints=jorder, actuators=a_names, **({"arm": args.arm} if args.arm != "hold" else {}),
+                **({"shear": args.shear} if args.shear != "hold" else {}))
     root.insert(0, ET.Comment(" generated by greenhouse_robot_mujoco/scripts/generate_mjcf.py; do not edit. " +
                               " ".join(f"{k}={v}" for k, v in meta.items() if k not in ("joints", "actuators")) + " "))
     ET.indent(root)
@@ -480,6 +502,8 @@ def build(args):
     ET.ElementTree(root).write(args.out, encoding="unicode")
     if lk_info is not None:                              # sidecar for the launch file (controller table, nut data)
         json.dump({k: v for k, v in lk_info.items() if k not in ("connects",)}, open(os.path.splitext(args.out)[0] + ".linkage.json", "w"), indent=1)
+    if aisle is not None:                                # manifest of this exact model (targets, stop poses, IK, cameras)
+        json.dump(aisle.manifest(), open(os.path.splitext(args.out)[0] + ".aisle.json", "w"), indent=1)
     return meta
 
 
@@ -492,8 +516,11 @@ def main():
     p.add_argument("--mu-rear-left", type=float); p.add_argument("--mu-rear-right", type=float)
     p.add_argument("--clearance", type=float, default=0.002, help="initial height of the footprint above the floor [m]")
     p.add_argument("--visual", action="store_true", help="add the CAD visual meshes (rendering only)")
-    p.add_argument("--world", choices=["flat", "greenhouse"], default="flat",
-                   help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp")
+    p.add_argument("--world", choices=["flat", "greenhouse", "tomato_aisle"], default="flat",
+                   help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp; tomato_aisle = "
+                        "one aisle of young tomato plants with cuttable target leaves (config/tomato_aisle.yaml, needs the "
+                        "greenhouse.leaf_cut plugin of greenhouse_mujoco_plugins), manifest <out>.aisle.json")
+    p.add_argument("--record", default="", help="tomato_aisle: path prefix for the leaf_cut state recording (env LEAF_CUT_RECORD overrides)")
     p.add_argument("--platform-length", type=float, default=3.0, help="level platform at the top of the ramp [m]")
     p.add_argument("--rolling-model", choices=["joint_coulomb", "contact"], help="override config contact.rolling_model")
     p.add_argument("--steering", choices=["linkage", "kingpin"], help="steering model (default: linkage on Track A, kingpin on Track B)")
@@ -501,6 +528,9 @@ def main():
     p.add_argument("--arm", choices=["hold", "effort"], default="hold",
                    help="hold = arm held by position actuators (default); effort = motor actuators on the 4 arm joints "
                         "(URDF effort limits) for the arm controller, shear still held")
+    p.add_argument("--shear", choices=["hold", "effort"], default="hold",
+                   help="hold = shear held by a position actuator (default); effort = `motor` actuator on right_blade_joint "
+                        "(URDF effort limit) for blade_controller (GripperActionController, effort)")
     p.add_argument("--config", default=os.path.join(HERE, "..", "config", "mujoco_model.yaml"))
     p.add_argument("--out", required=True)
     meta = build(p.parse_args())

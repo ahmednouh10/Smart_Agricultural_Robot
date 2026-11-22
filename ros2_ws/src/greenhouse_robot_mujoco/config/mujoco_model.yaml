@@ -37,3 +37,23 @@ steering:
 steering_track_b:      # Track B kingpin position actuators (forcerange = stepper pull-out at the joint, from the URDF)
   kp: 200.0            # N m/rad
   kv: 5.0              # N m s/rad
+shear:                 # --shear effort only (opt-in; the default models keep MuJoCo's defaults on this equality)
+  mimic_solref: [0.004, 1.0]          # left blade = right blade (URDF mimic, the blades are geared to ONE servo). MuJoCo
+  mimic_solimp: [0.99, 0.999, 0.001]  #   scales an equality's force with the effective inertia (blades ~1e-6 kg m^2): with
+                       #   the defaults (0.02, 1) / (0.9, 0.95, 0.001) the coupling held ~1e-3 N m and the left jaw stayed
+                       #   0.11 rad open on a 5 mm petiole (tools/tomato_aisle/cut_test.py, 2026-11-22). Same values as the
+                       #   steering-linkage pins (steering.connect_*). Constraint-solver fidelity fix, approved 2026-11-22.
+  # Blade drive-train inertia and blade stops (--shear effort only; approved by main 2026-11-22, option (b) + (a)).
+  # Without them the blades (~1e-6 kg m^2) were thrown through their stops after a cut (saturated i-term released):
+  # 0.51 rad past closed at 43.6 rad/s (8x the servo's no-load speed); with them 0.0034 rad at 5.22 rad/s
+  # (approved blade_controller law emulated, tools/mujoco_mission/blade_armature_check.py, 2026-11-22).
+  blade_armature: 1.8e-3    # kg m^2 per blade joint. ASSUMED: FT5835M reflected rotor inertia J_rotor * N^2 with
+                            #   N = 250 (motor no-load ~13,000 rpm / servo 52 rpm = 0.192 s/60 deg, motors.yaml; the FT5835M
+                            #   gear ratio is not published) and J_rotor = 0.58 g cm^2 (5.8e-8 kg m^2), inside the
+                            #   0.4-1.0 g cm^2 range listed for 130/180-size micro DC servo motors -> 3.6e-3 kg m^2 at the
+                            #   servo shaft, shared equally by the two blades (rigid 1:1 gear: the coupled pair sees the sum).
+                            #   Chosen in that range so the blade never exceeds the no-load spec 5.454 rad/s (0.192 s/60 deg)
+                            #   with the approved blade_controller law: free close peak 3.36 rad/s, right after a cut at
+                            #   full torque 5.22 rad/s (1.56e-3 gave 5.66 rad/s; blade_armature_check.py).
+  limit_solref: [0.002, 1.0]          # blade stops (0 / 0.1745 rad) = hard mechanical stops: time constant 2 timesteps,
+  limit_solimp: [0.99, 0.9999, 0.001] #   overshoot past a stop <= 0.004 rad after a cut (default solreflimit: 0.15 rad)

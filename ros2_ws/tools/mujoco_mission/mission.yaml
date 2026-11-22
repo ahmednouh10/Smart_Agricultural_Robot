@@ -1,0 +1,26 @@
+# Mission parameters of the integrated MuJoCo test (sim_results/mujoco_integrated/RULES.md). Chart "Single YAML" note.
+# Levels are LIFT travel (0..0.42 m, sec_1_5.tex: the chart's z values are placeholders); a target belongs to the
+# FIRST (lowest) window whose band |lift_cut - level| <= window_half contains the lift its cut needs (D405 vertical view
+# ~ +-0.15 m at the ~0.3 m stand-off). Inside a window the targets are cut top-down (manifest suggested_order: the jaws
+# come from above and a cut petiole has no collision left).
+levels: {z_start: 0.20, z_step: 0.15, z_max: 0.35}
+window_half: 0.15
+hold_v: 0.001                 # m/s, HoldChassis: |v| below this for 300 ms (BT XML 5 mm/s; RULES amendment A1)
+inspect_dwell: 0.2            # s, InspectWindow stand-in (~K = 5 frames at 30 fps)
+drive:                        # DriveSegment: stop by distance (ground truth), straight line along the aisle
+  v_max: 0.20                 # m/s (<= 0.3 m/s greenhouse limit of the brief; BT XML max_speed 0.15)
+  v_min: 0.02                 # m/s creep near the stop
+  a_acc: 0.20                 # m/s2 (math model start-up 0.4 m/s2)
+  a_dec: 0.15                 # m/s2
+  stop_window: 0.002          # m, zero command when the remaining distance is below this
+  k_lat: 4.0                  # 1/m2  curvature = -(k_lat e_lat + k_yaw e_yaw): wn = v sqrt(k_lat), zeta = k_yaw/(2 sqrt(k_lat))
+  k_yaw: 4.0                  # 1/m
+  kappa_max: 1.0              # 1/m
+  timeout_s: 120
+safe_pose: {x: 0.30, y: 0.22} # m, base_link: TCP of the OrientArmToRow / RetractToSafe pose (between the base and the row);
+                              #   x = mean x of the side's targets when there are any
+cut:
+  standoff: 0.03              # m, pre-cut stand-off along the blade direction (M3d-cal: 30 mm straight approach)
+  refine_dwell: 0.2           # s, RefineTargetAtStandoff stand-in
+  cut_timeout: 3.0            # s after the close result for the jaws to close through the petiole
+  after_cut_dwell: 0.1        # s
