@@ -111,7 +111,7 @@ T1 static loads, T2 start loads, T3 axle torques (flat start, 5° start mean and
 
 ## Run matrix
 - `drive` scenario, tank empty and full: settle 3 s; reverse straight to make room; 0.2 m/s steps forward and
-  back; 0.3 m/s steps; command-loss stop; climb at 0.2 m/s; stop and hold 4 s on the ramp at x ≈ 5 m; hill start; stop.
+  back; 0.3 m/s steps; command-loss stop; climb at 0.2 m/s; stop and hold 4 s on the ramp at base_link x = 6 m (steady-climb window 4.5–6.0 m); hill start to x = 9 m; stop.
 - `steer` scenario, tank full and empty: settle; for each δ: straight 1 s, turn forward 8 s, stop, reverse on the arc
   8 s, straight reverse 1 s, stop.
 - Logged at the sim rate where published: `/ground_truth`, `/odom`, `/joint_states` (position, velocity, effort),
