@@ -21,7 +21,7 @@ SRC = os.path.join(WS, "sim_results", "mujoco_arm"); OUT = os.path.join(WS, "sim
 XML = os.path.join(SRC, "logs", "model_steps.xml")
 ARM = ["lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint"]; K = {j: k for k, j in enumerate(ARM)}
 CTRL = yaml.safe_load(open(os.path.join(WS, "src", "greenhouse_robot_bringup", "config", "controllers_effort.yaml")))["arm_controller"]["ros__parameters"]
-APPROVED = {j: dict(CTRL["gains"][j]) for j in ARM}
+APPROVED = {j: dict(CTRL["gains"][j]) for j in ARM}   # current config; e1/slope_approved in offline.json were run with the pre-2026-11-22 gains
 GOAL_TOL = np.array([CTRL["constraints"][j]["goal"] for j in ARM]); GOAL_TIME = CTRL["constraints"]["goal_time"]
 STOP_VEL = CTRL["constraints"]["stopped_velocity_tolerance"]
 # T1 definitions of tools/mujoco_arm/run_tests.py (same poses, sizes and window)

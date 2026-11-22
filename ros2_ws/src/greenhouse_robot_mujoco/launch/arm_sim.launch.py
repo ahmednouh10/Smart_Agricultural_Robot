@@ -1,4 +1,4 @@
-"""Arm simulation in MuJoCo: the arm joint trajectory controller (effort, the APPROVED Gazebo gains) on mujoco_ros2_control.
+"""Arm simulation in MuJoCo: the arm joint trajectory controller (effort, the APPROVED gains; shoulder/elbow retuned in MuJoCo 2026-11-22) on mujoco_ros2_control.
 
   ros2 launch greenhouse_robot_mujoco arm_sim.launch.py                 # MuJoCo window
   ros2 launch greenhouse_robot_mujoco arm_sim.launch.py headless:=true  # batch runs (tools/mujoco_arm)

@@ -64,8 +64,11 @@ arm_controller:
     allow_nonzero_velocity_at_trajectory_end: false
     gains:  # effort = p*e + i*integral(e) + d*de/dt ; i_clamp limits the integral contribution
       lift_joint:        {p: 3000.0, i: 1000.0, d: 150.0, i_clamp: 30.0}   # [N], gravity load ~11.6 N
-      shoulder_joint:    {p: 15.0,   i: 5.0,    d: 0.8,   i_clamp: 0.5}    # [N m]
-      elbow_joint:       {p: 10.0,   i: 5.0,    d: 0.4,   i_clamp: 0.5}
+      # shoulder/elbow: MuJoCo retune approved by the student 2026-11-22 (was p 15/i 5/d 0.8 and p 10/i 5/d 0.4);
+      # d for zeta 1.0 at the largest inertia; low shoulder i because JTC 2.54 has no antiwindup.
+      # Evidence: sim_results/mujoco_arm_tuning/SUMMARY.md, campaign sim_results/mujoco_arm_tuned/.
+      shoulder_joint:    {p: 60.0,   i: 2.0,    d: 4.63,  i_clamp: 0.5}    # [N m]
+      elbow_joint:       {p: 30.0,   i: 5.0,    d: 1.72,  i_clamp: 0.5}
       wrist_pitch_joint: {p: 8.0,    i: 20.0,   d: 0.15,  i_clamp: 0.6}    # gravity load ~0.2 N m
     # Tolerances derived from the cut requirement (COMPARISON_PLAN.md R3/R4: approach within 1 mm of the line, final TCP
     # <= 2 mm, pitch <= 1 deg; student decisions 2026-11-16). Per joint, a joint error alone may move the TCP at most
