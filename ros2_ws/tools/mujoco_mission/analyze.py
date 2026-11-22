@@ -163,7 +163,26 @@ def main():
                              attempted=len(pa), cut=sum(p["cut"] for p in pa),
                              skipped=len(A["skipped"]), cycle_s=[p["cycle_s"] for p in pa],
                              mean_cycle_s=round(float(np.mean([p["cycle_s"] for p in pa])), 2) if pa else None))
-    res.update(C1=C1, C2=C2, C3=C3, C4=C4, C5=C5, idle_gaps_over_1p5s=gaps, per_area=per_area,
+    # ---------------- shear (RULES A2 acceptance in Track A): stops, mimic, speed, cut forces
+    qr, ql = rec[:, 1 + jadr["right_blade_joint"]], rec[:, 1 + jadr["left_blade_joint"]]
+    shear = dict(past_closed_rad_js=float(-js[:, 5].min()), past_open_rad_js=float(js[:, 5].max() - 0.1745),
+                 past_closed_rad_rec=float(-min(qr.min(), ql.min())), past_open_rad_rec=float(max(qr.max(), ql.max()) - 0.1745),
+                 mimic_violation_max_rad=float(np.abs(qr - ql).max()), peak_speed_rad_s=float(np.abs(js[:, 10]).max()),
+                 time_above_spec_speed_s=float(np.sum(np.abs(js[:, 10]) > 5.454) * np.median(np.diff(js[:, 0]))),
+                 cut_forces_N=[[e["leaf"], e["F_left"], e["F_right"]] for e in ev])
+    # ---------------- interesting moments for the video (sim time = recording time column 0)
+    mom = []
+    for t0, t1, e in intervals(log, "OperatorAlign", {"StartRow"}) + intervals(log, "DriveSegment", {"HoldChassis"}):
+        mom.append(dict(kind="driving", t0=t0, t1=t1, what=e["state"] + (f" to area {e['to_area']}" if "to_area" in e else " to area 1")))
+    for A in M["areas"]:
+        mom.append(dict(kind="area_parked", t0=A["t_hold"], t1=A["t_release"], what=f"area {A['index']}: HoldChassis to StowArm end"))
+    for p in per:
+        if p["result_mission"] == "blacklisted": continue
+        mom.append(dict(kind="cut", t0=p["t_cut_start"], t1=p["t_cut_end"], what=f"{p['id']}: MoveToPreCut to RetractToSafe end"))
+        if p.get("t_detach") is not None:
+            mom.append(dict(kind="leaf_fall", t0=p["t_detach"], t1=p.get("t_leaf_landed"), what=f"{p['id']}: weld released to leaf at rest height"))
+    mom.sort(key=lambda m: m["t0"])
+    res.update(C1=C1, C2=C2, C3=C3, C4=C4, C5=C5, idle_gaps_over_1p5s=gaps, per_area=per_area, moments=mom, shear=shear,
                timeline=[dict(t=e["t"], state=e["state"], **{k: v for k, v in e.items() if k not in ("t", "state", "prev", "edge_ok")})
                          for e in log],
                leaf_cut_events=ev, recording=dict(bin=f"raw/{a.run}.bin", header=f"raw/{a.run}.header.json",
@@ -205,6 +224,8 @@ def write_summary(r, M, out):
     if r["C2"]["skipped_list"]:
         L += ["", "Skipped (unreachable from the measured stop pose; base not moved):", ""]
         L += [f"- {s['id']} (area {s['area']}, {s['side']}): {s['reason']}" for s in r["C2"]["skipped_list"]]
+    L += ["", "## Moments for the video (sim time = recording column 0)", "", "| kind | t0 [s] | t1 [s] | what |", "|---|---|---|---|"]
+    L += [f"| {m['kind']} | {m['t0']:.2f} | {m['t1'] if m['t1'] is None else round(m['t1'], 2)} | {m['what']} |" for m in r["moments"]]
     L += ["", "## Flow-state timeline (sim time)", "", "```"]
     for e in r["timeline"]:
         d = {k: v for k, v in e.items() if k not in ("t", "state")}

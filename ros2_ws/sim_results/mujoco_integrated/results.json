@@ -1,0 +1,1756 @@
+{
+ "run": "aisle3",
+ "rules": "sim_results/mujoco_integrated/RULES.md",
+ "mission_status": "complete",
+ "C1": {
+  "vocabulary_bad": [],
+  "edges_bad": [],
+  "base_parked": [
+   {
+    "area": 1,
+    "max_disp_mm": 0.934,
+    "max_dyaw_deg": 0.0106,
+    "nonzero_cmd": 0,
+    "ok": true
+   },
+   {
+    "area": 2,
+    "max_disp_mm": 0.924,
+    "max_dyaw_deg": 0.0142,
+    "nonzero_cmd": 0,
+    "ok": true
+   },
+   {
+    "area": 3,
+    "max_disp_mm": 0.929,
+    "max_dyaw_deg": 0.0115,
+    "nonzero_cmd": 0,
+    "ok": true
+   }
+  ],
+  "stowed_while_driving": [
+   {
+    "state": "OperatorAlign",
+    "t0": 7.346,
+    "t1": 15.196,
+    "max_err": [
+     0.00039,
+     0.00018,
+     0.00076,
+     0.01184
+    ],
+    "ok": true
+   },
+   {
+    "state": "DriveSegment",
+    "t0": 95.307,
+    "t1": 105.32,
+    "max_err": [
+     3e-05,
+     0.00017,
+     0.00156,
+     0.00017
+    ],
+    "ok": true
+   },
+   {
+    "state": "DriveSegment",
+    "t0": 186.527,
+    "t1": 196.583,
+    "max_err": [
+     3e-05,
+     0.00017,
+     0.00081,
+     0.00018
+    ],
+    "ok": true
+   }
+  ],
+  "both_sides": [
+   {
+    "area": 1,
+    "order": [
+     "LEFT",
+     "RIGHT"
+    ],
+    "ok": true
+   },
+   {
+    "area": 2,
+    "order": [
+     "LEFT",
+     "RIGHT"
+    ],
+    "ok": true
+   },
+   {
+    "area": 3,
+    "order": [
+     "LEFT",
+     "RIGHT"
+    ],
+    "ok": true
+   }
+  ],
+  "pass": true
+ },
+ "C2": {
+  "attempted": 12,
+  "cut": 12,
+  "blacklisted": 0,
+  "skipped": 0,
+  "skipped_list": [],
+  "collateral": [],
+  "targets": [
+   {
+    "id": "a1_L2",
+    "area": 1,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 8.838,
+    "t_detach": 33.46000000001272,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.5753,
+    "t_leaf_landed": 34.34000000001067,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -1.953286389477782e-05,
+     -3.234291690490387e-05,
+     -5.411531435339789e-05,
+     -2.2733607358382812e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 27.672,
+    "t_cut_end": 36.51,
+    "cut": true
+   },
+   {
+    "id": "a1_L1",
+    "area": 1,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 9.137,
+    "t_detach": 42.80999999999093,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.3062,
+    "t_leaf_landed": 43.04999999999037,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.0001516759644601129,
+     -1.1580400122612744e-05,
+     -6.72731301698537e-05,
+     -2.7023536189219044e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 36.714,
+    "t_cut_end": 45.850999999,
+    "cut": true
+   },
+   {
+    "id": "a1_R2",
+    "area": 1,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 8.888,
+    "t_detach": 66.8399999999551,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.4535,
+    "t_leaf_landed": 67.13999999995653,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     3.440344576777221e-06,
+     -0.0001621633127204536,
+     -0.0013326554756188935,
+     -2.3799346716923964e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 61.039999999,
+    "t_cut_end": 69.927999999,
+    "cut": true
+   },
+   {
+    "id": "a1_R1",
+    "area": 1,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 9.339,
+    "t_detach": 76.3500000000005,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.4331,
+    "t_leaf_landed": 77.08000000000399,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.00015426211931537925,
+     -0.00010220734231225492,
+     -0.00030189873080410656,
+     -2.9331309283398e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 70.128999999,
+    "t_cut_end": 79.468,
+    "cut": true
+   },
+   {
+    "id": "a2_L2",
+    "area": 2,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 8.683,
+    "t_detach": 123.4300000002253,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.5678,
+    "t_leaf_landed": 126.97000000024221,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     7.240328508167915e-05,
+     -2.496693499887126e-05,
+     -7.179954582414716e-05,
+     -2.265274352963864e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 117.783,
+    "t_cut_end": 126.466,
+    "cut": true
+   },
+   {
+    "id": "a2_L1",
+    "area": 2,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 9.441,
+    "t_detach": 133.05000000027124,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.2871,
+    "t_leaf_landed": 133.29000000027239,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.00015300426020670166,
+     -4.801690949962634e-06,
+     -7.080013050475564e-05,
+     -2.7091994953654108e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 126.667,
+    "t_cut_end": 136.108,
+    "cut": true
+   },
+   {
+    "id": "a2_R2",
+    "area": 2,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 9.192,
+    "t_detach": 157.75000000038918,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.4415,
+    "t_leaf_landed": 158.0500000003906,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     1.3312735802240017e-05,
+     -4.2894704320284305e-05,
+     8.256058761180185e-05,
+     -2.344844948276581e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 151.647,
+    "t_cut_end": 160.839,
+    "cut": true
+   },
+   {
+    "id": "a2_R1",
+    "area": 2,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 9.642,
+    "t_detach": 167.58000000043612,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.2953,
+    "t_leaf_landed": 167.82000000043726,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.00015756390883484017,
+     -4.349325166463913e-06,
+     0.0001615330010589222,
+     -2.6095012665372508e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 161.042,
+    "t_cut_end": 170.684,
+    "cut": true
+   },
+   {
+    "id": "a3_L2",
+    "area": 3,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 9.089,
+    "t_detach": 215.09000000066297,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.4585,
+    "t_leaf_landed": 215.3900000006644,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     7.622649128924408e-05,
+     5.5729775470747533e-05,
+     -6.531978261170579e-05,
+     -2.3153960281518948e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 209.033,
+    "t_cut_end": 218.122,
+    "cut": true
+   },
+   {
+    "id": "a3_L1",
+    "area": 3,
+    "side": "left",
+    "result_mission": "cut",
+    "cycle_s": 9.992,
+    "t_detach": 225.25000000071148,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.2756,
+    "t_leaf_landed": 225.49000000071263,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.00016275730996800908,
+     5.513598954098864e-05,
+     -7.304209368064196e-05,
+     -2.738636069077316e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 218.323,
+    "t_cut_end": 228.315,
+    "cut": true
+   },
+   {
+    "id": "a3_R2",
+    "area": 3,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 8.942,
+    "t_detach": 249.85000000082894,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.5803,
+    "t_leaf_landed": 250.56000000083233,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     4.9601952437638985e-06,
+     -0.0001321195492776095,
+     -0.0012471555776798482,
+     -2.3276376729608472e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 244.004,
+    "t_cut_end": 252.946,
+    "cut": true
+   },
+   {
+    "id": "a3_R1",
+    "area": 3,
+    "side": "right",
+    "result_mission": "cut",
+    "cycle_s": 10.042,
+    "t_detach": 260.0800000007618,
+    "detach_in_own_shear": true,
+    "drop_5s_m": 0.2665,
+    "t_leaf_landed": 260.31000000075636,
+    "fell": true,
+    "goals_successful": true,
+    "approach_final_err": [
+     -0.0001657100441193049,
+     -7.434686636753618e-05,
+     -0.0002230946372845377,
+     -2.8164378533368506e-05
+    ],
+    "approach_err_within_cut_goal": true,
+    "t_cut_start": 253.148,
+    "t_cut_end": 263.19,
+    "cut": true
+   }
+  ],
+  "cut_rate": 1.0,
+  "pass": true
+ },
+ "C3": {
+  "stops": [
+   {
+    "area": 1,
+    "along_mm": 5.52,
+    "lateral_mm": 0.15,
+    "yaw_deg": 0.012,
+    "odom_minus_gt_mm": [
+     5.34,
+     -0.95
+    ],
+    "ok": true
+   },
+   {
+    "area": 2,
+    "along_mm": 5.49,
+    "lateral_mm": 0.18,
+    "yaw_deg": 0.01,
+    "odom_minus_gt_mm": [
+     12.38,
+     -4.95
+    ],
+    "ok": true
+   },
+   {
+    "area": 3,
+    "along_mm": 5.45,
+    "lateral_mm": 0.19,
+    "yaw_deg": 0.009,
+    "odom_minus_gt_mm": [
+     19.43,
+     -12.04
+    ],
+    "ok": true
+   }
+  ],
+  "pass_": true
+ },
+ "C4": {
+  "ended": true,
+  "safestop": false,
+  "areas_done": 3,
+  "areas_manifest": 3,
+  "all_targets_accounted": true,
+  "pass": true
+ },
+ "C5": {
+  "rtf": 1.0,
+  "sim_s": 272.39,
+  "wall_s": 272.4,
+  "rec_rate_hz": 100.0,
+  "rec_max_gap_s": 0.01,
+  "rec_t": [
+   0.0,
+   282.08000000024157
+  ],
+  "rec_covers": true,
+  "recording_pass": true
+ },
+ "idle_gaps_over_1p5s": [
+  [
+   15.52,
+   17.76
+  ],
+  [
+   105.65,
+   107.88
+  ],
+  [
+   196.9,
+   199.13
+  ]
+ ],
+ "per_area": [
+  {
+   "area": 1,
+   "drive_s": null,
+   "t_hold": 17.726999999,
+   "t_release": 95.306,
+   "stop_err_mm": {
+    "area": 1,
+    "along_mm": 5.52,
+    "lateral_mm": 0.15,
+    "yaw_deg": 0.012,
+    "odom_minus_gt_mm": [
+     5.34,
+     -0.95
+    ],
+    "ok": true
+   },
+   "attempted": 4,
+   "cut": 4,
+   "skipped": 0,
+   "cycle_s": [
+    8.838,
+    9.137,
+    8.888,
+    9.339
+   ],
+   "mean_cycle_s": 9.05
+  },
+  {
+   "area": 2,
+   "drive_s": 10.012999999999991,
+   "t_hold": 107.862,
+   "t_release": 186.526,
+   "stop_err_mm": {
+    "area": 2,
+    "along_mm": 5.49,
+    "lateral_mm": 0.18,
+    "yaw_deg": 0.01,
+    "odom_minus_gt_mm": [
+     12.38,
+     -4.95
+    ],
+    "ok": true
+   },
+   "attempted": 4,
+   "cut": 4,
+   "skipped": 0,
+   "cycle_s": [
+    8.683,
+    9.441,
+    9.192,
+    9.642
+   ],
+   "mean_cycle_s": 9.24
+  },
+  {
+   "area": 3,
+   "drive_s": 10.055000000000007,
+   "t_hold": 199.109,
+   "t_release": 279.731,
+   "stop_err_mm": {
+    "area": 3,
+    "along_mm": 5.45,
+    "lateral_mm": 0.19,
+    "yaw_deg": 0.009,
+    "odom_minus_gt_mm": [
+     19.43,
+     -12.04
+    ],
+    "ok": true
+   },
+   "attempted": 4,
+   "cut": 4,
+   "skipped": 0,
+   "cycle_s": [
+    9.089,
+    9.992,
+    8.942,
+    10.042
+   ],
+   "mean_cycle_s": 9.52
+  }
+ ],
+ "moments": [
+  {
+   "kind": "driving",
+   "t0": 7.346,
+   "t1": 15.196,
+   "what": "OperatorAlign to area 1"
+  },
+  {
+   "kind": "area_parked",
+   "t0": 17.726999999,
+   "t1": 95.306,
+   "what": "area 1: HoldChassis to StowArm end"
+  },
+  {
+   "kind": "cut",
+   "t0": 27.672,
+   "t1": 36.51,
+   "what": "a1_L2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 33.46000000001272,
+   "t1": 34.34000000001067,
+   "what": "a1_L2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 36.714,
+   "t1": 45.850999999,
+   "what": "a1_L1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 42.80999999999093,
+   "t1": 43.04999999999037,
+   "what": "a1_L1: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 61.039999999,
+   "t1": 69.927999999,
+   "what": "a1_R2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 66.8399999999551,
+   "t1": 67.13999999995653,
+   "what": "a1_R2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 70.128999999,
+   "t1": 79.468,
+   "what": "a1_R1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 76.3500000000005,
+   "t1": 77.08000000000399,
+   "what": "a1_R1: weld released to leaf at rest height"
+  },
+  {
+   "kind": "driving",
+   "t0": 95.307,
+   "t1": 105.32,
+   "what": "DriveSegment to area 2"
+  },
+  {
+   "kind": "area_parked",
+   "t0": 107.862,
+   "t1": 186.526,
+   "what": "area 2: HoldChassis to StowArm end"
+  },
+  {
+   "kind": "cut",
+   "t0": 117.783,
+   "t1": 126.466,
+   "what": "a2_L2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 123.4300000002253,
+   "t1": 126.97000000024221,
+   "what": "a2_L2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 126.667,
+   "t1": 136.108,
+   "what": "a2_L1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 133.05000000027124,
+   "t1": 133.29000000027239,
+   "what": "a2_L1: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 151.647,
+   "t1": 160.839,
+   "what": "a2_R2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 157.75000000038918,
+   "t1": 158.0500000003906,
+   "what": "a2_R2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 161.042,
+   "t1": 170.684,
+   "what": "a2_R1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 167.58000000043612,
+   "t1": 167.82000000043726,
+   "what": "a2_R1: weld released to leaf at rest height"
+  },
+  {
+   "kind": "driving",
+   "t0": 186.527,
+   "t1": 196.583,
+   "what": "DriveSegment to area 3"
+  },
+  {
+   "kind": "area_parked",
+   "t0": 199.109,
+   "t1": 279.731,
+   "what": "area 3: HoldChassis to StowArm end"
+  },
+  {
+   "kind": "cut",
+   "t0": 209.033,
+   "t1": 218.122,
+   "what": "a3_L2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 215.09000000066297,
+   "t1": 215.3900000006644,
+   "what": "a3_L2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 218.323,
+   "t1": 228.315,
+   "what": "a3_L1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 225.25000000071148,
+   "t1": 225.49000000071263,
+   "what": "a3_L1: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 244.004,
+   "t1": 252.946,
+   "what": "a3_R2: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 249.85000000082894,
+   "t1": 250.56000000083233,
+   "what": "a3_R2: weld released to leaf at rest height"
+  },
+  {
+   "kind": "cut",
+   "t0": 253.148,
+   "t1": 263.19,
+   "what": "a3_R1: MoveToPreCut to RetractToSafe end"
+  },
+  {
+   "kind": "leaf_fall",
+   "t0": 260.0800000007618,
+   "t1": 260.31000000075636,
+   "what": "a3_R1: weld released to leaf at rest height"
+  }
+ ],
+ "shear": {
+  "past_closed_rad_js": 0.004984597968746295,
+  "past_open_rad_js": 0.00245919982319176,
+  "past_closed_rad_rec": 0.0025563538835600926,
+  "past_open_rad_rec": 0.0023676833344718484,
+  "mimic_violation_max_rad": 0.00011275226738359512,
+  "peak_speed_rad_s": 6.597238138765057,
+  "time_above_spec_speed_s": 0.04800000000022919,
+  "cut_forces_N": [
+   [
+    "a1_L2",
+    20.39,
+    20.16
+   ],
+   [
+    "a1_L1",
+    20.39,
+    20.16
+   ],
+   [
+    "a1_R2",
+    20.17,
+    20.42
+   ],
+   [
+    "a1_R1",
+    20.15,
+    20.41
+   ],
+   [
+    "a2_L2",
+    20.39,
+    20.16
+   ],
+   [
+    "a2_L1",
+    20.35,
+    20.16
+   ],
+   [
+    "a2_R2",
+    20.15,
+    20.45
+   ],
+   [
+    "a2_R1",
+    20.15,
+    20.43
+   ],
+   [
+    "a3_L2",
+    20.39,
+    20.17
+   ],
+   [
+    "a3_L1",
+    20.29,
+    20.15
+   ],
+   [
+    "a3_R2",
+    20.16,
+    20.43
+   ],
+   [
+    "a3_R1",
+    20.15,
+    20.41
+   ]
+  ]
+ },
+ "timeline": [
+  {
+   "t": 7.346,
+   "state": "OperatorAlign",
+   "detail": "stand-in: scripted drive from the start pose to the area-1 stop pose"
+  },
+  {
+   "t": 15.196,
+   "state": "StartRow"
+  },
+  {
+   "t": 15.196,
+   "state": "Preflight",
+   "result": "PASS",
+   "checks": "5 controllers active, clock running, manifest loaded"
+  },
+  {
+   "t": 15.196,
+   "state": "HomeArm",
+   "detail": "stand-in: sim encoders are absolute (no hard-stop homing); arm moved to stow"
+  },
+  {
+   "t": 15.248,
+   "state": "HoldChassis",
+   "area": 1
+  },
+  {
+   "t": 17.727,
+   "state": "OrientArmToRow",
+   "side": "LEFT"
+  },
+  {
+   "t": 21.703,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 27.167,
+   "state": "SettlePose"
+  },
+  {
+   "t": 27.469,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 27.672,
+   "state": "MoveToPreCut",
+   "target": "a1_L2"
+  },
+  {
+   "t": 30.383,
+   "state": "RefineTargetAtStandoff",
+   "target": "a1_L2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 30.585,
+   "state": "CartesianApproach",
+   "target": "a1_L2",
+   "length_m": 0.03
+  },
+  {
+   "t": 31.842,
+   "state": "ActuateShear",
+   "target": "a1_L2"
+  },
+  {
+   "t": 33.596,
+   "state": "RetractToSafe",
+   "target": "a1_L2"
+  },
+  {
+   "t": 36.51,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 36.714,
+   "state": "MoveToPreCut",
+   "target": "a1_L1"
+  },
+  {
+   "t": 39.824,
+   "state": "RefineTargetAtStandoff",
+   "target": "a1_L1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 40.026,
+   "state": "CartesianApproach",
+   "target": "a1_L1",
+   "length_m": 0.03
+  },
+  {
+   "t": 41.281,
+   "state": "ActuateShear",
+   "target": "a1_L1"
+  },
+  {
+   "t": 42.937,
+   "state": "RetractToSafe",
+   "target": "a1_L1"
+  },
+  {
+   "t": 45.851,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 46.053,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 46.054,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a1_L2",
+    "a1_L1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 46.054,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 51.966,
+   "state": "SettlePose"
+  },
+  {
+   "t": 52.267,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 52.467,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 52.467,
+   "state": "SideDone",
+   "side": "LEFT"
+  },
+  {
+   "t": 52.467,
+   "state": "OrientArmToRow",
+   "side": "RIGHT"
+  },
+  {
+   "t": 56.325,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 60.536,
+   "state": "SettlePose"
+  },
+  {
+   "t": 60.837,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 61.04,
+   "state": "MoveToPreCut",
+   "target": "a1_R2"
+  },
+  {
+   "t": 63.854,
+   "state": "RefineTargetAtStandoff",
+   "target": "a1_R2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 64.055,
+   "state": "CartesianApproach",
+   "target": "a1_R2",
+   "length_m": 0.03
+  },
+  {
+   "t": 65.31,
+   "state": "ActuateShear",
+   "target": "a1_R2"
+  },
+  {
+   "t": 66.964,
+   "state": "RetractToSafe",
+   "target": "a1_R2"
+  },
+  {
+   "t": 69.928,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 70.129,
+   "state": "MoveToPreCut",
+   "target": "a1_R1"
+  },
+  {
+   "t": 73.39,
+   "state": "RefineTargetAtStandoff",
+   "target": "a1_R1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 73.591,
+   "state": "CartesianApproach",
+   "target": "a1_R1",
+   "length_m": 0.03
+  },
+  {
+   "t": 74.847,
+   "state": "ActuateShear",
+   "target": "a1_R1"
+  },
+  {
+   "t": 76.501,
+   "state": "RetractToSafe",
+   "target": "a1_R1"
+  },
+  {
+   "t": 79.468,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 79.671,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 79.671,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a1_R2",
+    "a1_R1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 79.672,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 85.582,
+   "state": "SettlePose"
+  },
+  {
+   "t": 85.885,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 86.086,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 86.086,
+   "state": "SideDone",
+   "side": "RIGHT"
+  },
+  {
+   "t": 86.086,
+   "state": "StowArm",
+   "detail": "stow arm, close shear, release chassis hold"
+  },
+  {
+   "t": 95.307,
+   "state": "RowEndReached",
+   "result": "No",
+   "station_index": 0
+  },
+  {
+   "t": 95.307,
+   "state": "DriveSegment",
+   "to_area": 2,
+   "target": {
+    "x": 3.16,
+    "y": 0.0,
+    "yaw": 0.0
+   }
+  },
+  {
+   "t": 105.32,
+   "state": "HoldChassis",
+   "area": 2
+  },
+  {
+   "t": 107.862,
+   "state": "OrientArmToRow",
+   "side": "LEFT"
+  },
+  {
+   "t": 111.821,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 117.281,
+   "state": "SettlePose"
+  },
+  {
+   "t": 117.583,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 117.783,
+   "state": "MoveToPreCut",
+   "target": "a2_L2"
+  },
+  {
+   "t": 120.392,
+   "state": "RefineTargetAtStandoff",
+   "target": "a2_L2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 120.594,
+   "state": "CartesianApproach",
+   "target": "a2_L2",
+   "length_m": 0.03
+  },
+  {
+   "t": 121.849,
+   "state": "ActuateShear",
+   "target": "a2_L2"
+  },
+  {
+   "t": 123.552,
+   "state": "RetractToSafe",
+   "target": "a2_L2"
+  },
+  {
+   "t": 126.466,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 126.667,
+   "state": "MoveToPreCut",
+   "target": "a2_L1"
+  },
+  {
+   "t": 130.079,
+   "state": "RefineTargetAtStandoff",
+   "target": "a2_L1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 130.283,
+   "state": "CartesianApproach",
+   "target": "a2_L1",
+   "length_m": 0.03
+  },
+  {
+   "t": 131.539,
+   "state": "ActuateShear",
+   "target": "a2_L1"
+  },
+  {
+   "t": 133.194,
+   "state": "RetractToSafe",
+   "target": "a2_L1"
+  },
+  {
+   "t": 136.108,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 136.309,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 136.309,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a2_L2",
+    "a2_L1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 136.309,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 142.572,
+   "state": "SettlePose"
+  },
+  {
+   "t": 142.874,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 143.074,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 143.074,
+   "state": "SideDone",
+   "side": "LEFT"
+  },
+  {
+   "t": 143.075,
+   "state": "OrientArmToRow",
+   "side": "RIGHT"
+  },
+  {
+   "t": 146.934,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 151.146,
+   "state": "SettlePose"
+  },
+  {
+   "t": 151.446,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 151.647,
+   "state": "MoveToPreCut",
+   "target": "a2_R2"
+  },
+  {
+   "t": 154.759,
+   "state": "RefineTargetAtStandoff",
+   "target": "a2_R2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 154.963,
+   "state": "CartesianApproach",
+   "target": "a2_R2",
+   "length_m": 0.03
+  },
+  {
+   "t": 156.218,
+   "state": "ActuateShear",
+   "target": "a2_R2"
+  },
+  {
+   "t": 157.874,
+   "state": "RetractToSafe",
+   "target": "a2_R2"
+  },
+  {
+   "t": 160.839,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 161.042,
+   "state": "MoveToPreCut",
+   "target": "a2_R1"
+  },
+  {
+   "t": 164.605,
+   "state": "RefineTargetAtStandoff",
+   "target": "a2_R1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 164.806,
+   "state": "CartesianApproach",
+   "target": "a2_R1",
+   "length_m": 0.03
+  },
+  {
+   "t": 166.062,
+   "state": "ActuateShear",
+   "target": "a2_R1"
+  },
+  {
+   "t": 167.716,
+   "state": "RetractToSafe",
+   "target": "a2_R1"
+  },
+  {
+   "t": 170.684,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 170.886,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 170.887,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a2_R2",
+    "a2_R1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 170.887,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 176.799,
+   "state": "SettlePose"
+  },
+  {
+   "t": 177.101,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 177.305,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 177.306,
+   "state": "SideDone",
+   "side": "RIGHT"
+  },
+  {
+   "t": 177.306,
+   "state": "StowArm",
+   "detail": "stow arm, close shear, release chassis hold"
+  },
+  {
+   "t": 186.527,
+   "state": "RowEndReached",
+   "result": "No",
+   "station_index": 1
+  },
+  {
+   "t": 186.527,
+   "state": "DriveSegment",
+   "to_area": 3,
+   "target": {
+    "x": 4.965,
+    "y": 0.0,
+    "yaw": 0.0
+   }
+  },
+  {
+   "t": 196.583,
+   "state": "HoldChassis",
+   "area": 3
+  },
+  {
+   "t": 199.109,
+   "state": "OrientArmToRow",
+   "side": "LEFT"
+  },
+  {
+   "t": 203.068,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 208.53,
+   "state": "SettlePose"
+  },
+  {
+   "t": 208.833,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 209.033,
+   "state": "MoveToPreCut",
+   "target": "a3_L2"
+  },
+  {
+   "t": 212.042,
+   "state": "RefineTargetAtStandoff",
+   "target": "a3_L2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 212.244,
+   "state": "CartesianApproach",
+   "target": "a3_L2",
+   "length_m": 0.03
+  },
+  {
+   "t": 213.501,
+   "state": "ActuateShear",
+   "target": "a3_L2"
+  },
+  {
+   "t": 215.207,
+   "state": "RetractToSafe",
+   "target": "a3_L2"
+  },
+  {
+   "t": 218.122,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 218.323,
+   "state": "MoveToPreCut",
+   "target": "a3_L1"
+  },
+  {
+   "t": 222.285,
+   "state": "RefineTargetAtStandoff",
+   "target": "a3_L1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 222.487,
+   "state": "CartesianApproach",
+   "target": "a3_L1",
+   "length_m": 0.03
+  },
+  {
+   "t": 223.742,
+   "state": "ActuateShear",
+   "target": "a3_L1"
+  },
+  {
+   "t": 225.399,
+   "state": "RetractToSafe",
+   "target": "a3_L1"
+  },
+  {
+   "t": 228.315,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 228.516,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 228.517,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a3_L2",
+    "a3_L1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 228.517,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 234.93,
+   "state": "SettlePose"
+  },
+  {
+   "t": 235.232,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 235.432,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 235.433,
+   "state": "SideDone",
+   "side": "LEFT"
+  },
+  {
+   "t": 235.433,
+   "state": "OrientArmToRow",
+   "side": "RIGHT"
+  },
+  {
+   "t": 239.292,
+   "state": "MoveToLevel",
+   "level_index": 0,
+   "lift": 0.2
+  },
+  {
+   "t": 243.5,
+   "state": "SettlePose"
+  },
+  {
+   "t": 243.803,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 244.004,
+   "state": "MoveToPreCut",
+   "target": "a3_R2"
+  },
+  {
+   "t": 246.864,
+   "state": "RefineTargetAtStandoff",
+   "target": "a3_R2",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 247.068,
+   "state": "CartesianApproach",
+   "target": "a3_R2",
+   "length_m": 0.03
+  },
+  {
+   "t": 248.322,
+   "state": "ActuateShear",
+   "target": "a3_R2"
+  },
+  {
+   "t": 249.98,
+   "state": "RetractToSafe",
+   "target": "a3_R2"
+  },
+  {
+   "t": 252.946,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 253.148,
+   "state": "MoveToPreCut",
+   "target": "a3_R1"
+  },
+  {
+   "t": 257.115,
+   "state": "RefineTargetAtStandoff",
+   "target": "a3_R1",
+   "source": "ground truth (manifest), stand-in for D405 re-detection"
+  },
+  {
+   "t": 257.315,
+   "state": "CartesianApproach",
+   "target": "a3_R1",
+   "length_m": 0.03
+  },
+  {
+   "t": 258.57,
+   "state": "ActuateShear",
+   "target": "a3_R1"
+  },
+  {
+   "t": 260.223,
+   "state": "RetractToSafe",
+   "target": "a3_R1"
+  },
+  {
+   "t": 263.19,
+   "state": "InspectWindow",
+   "level_index": 0,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 263.393,
+   "state": "TargetedSpray",
+   "detail": "SKIPPED (no spraying in this test)"
+  },
+  {
+   "t": 263.393,
+   "state": "LogWindowResult",
+   "level_index": 0,
+   "cut": [
+    "a3_R2",
+    "a3_R1"
+   ],
+   "blacklisted": []
+  },
+  {
+   "t": 263.393,
+   "state": "StepUp",
+   "level_index": 1,
+   "lift": 0.35
+  },
+  {
+   "t": 270.004,
+   "state": "SettlePose"
+  },
+  {
+   "t": 270.307,
+   "state": "InspectWindow",
+   "level_index": 1,
+   "source": "ground truth (manifest), stand-in for K-frame N-of-M"
+  },
+  {
+   "t": 270.507,
+   "state": "LogWindowResult",
+   "level_index": 1,
+   "cut": [],
+   "blacklisted": []
+  },
+  {
+   "t": 270.508,
+   "state": "SideDone",
+   "side": "RIGHT"
+  },
+  {
+   "t": 270.508,
+   "state": "StowArm",
+   "detail": "stow arm, close shear, release chassis hold"
+  },
+  {
+   "t": 279.731,
+   "state": "RowEndReached",
+   "result": "Yes",
+   "station_index": 2
+  },
+  {
+   "t": 279.732,
+   "state": "ReportRow"
+  },
+  {
+   "t": 279.733,
+   "state": "Idle"
+  }
+ ],
+ "leaf_cut_events": [
+  {
+   "t": 33.455,
+   "leaf": "a1_L2",
+   "F_left": 20.39,
+   "F_right": 20.16
+  },
+  {
+   "t": 42.804,
+   "leaf": "a1_L1",
+   "F_left": 20.39,
+   "F_right": 20.16
+  },
+  {
+   "t": 66.84,
+   "leaf": "a1_R2",
+   "F_left": 20.17,
+   "F_right": 20.42
+  },
+  {
+   "t": 76.347,
+   "leaf": "a1_R1",
+   "F_left": 20.15,
+   "F_right": 20.41
+  },
+  {
+   "t": 123.427,
+   "leaf": "a2_L2",
+   "F_left": 20.39,
+   "F_right": 20.16
+  },
+  {
+   "t": 133.05,
+   "leaf": "a2_L1",
+   "F_left": 20.35,
+   "F_right": 20.16
+  },
+  {
+   "t": 157.741,
+   "leaf": "a2_R2",
+   "F_left": 20.15,
+   "F_right": 20.45
+  },
+  {
+   "t": 167.571,
+   "leaf": "a2_R1",
+   "F_left": 20.15,
+   "F_right": 20.43
+  },
+  {
+   "t": 215.083,
+   "leaf": "a3_L2",
+   "F_left": 20.39,
+   "F_right": 20.17
+  },
+  {
+   "t": 225.247,
+   "leaf": "a3_L1",
+   "F_left": 20.29,
+   "F_right": 20.15
+  },
+  {
+   "t": 249.844,
+   "leaf": "a3_R2",
+   "F_left": 20.16,
+   "F_right": 20.43
+  },
+  {
+   "t": 260.08,
+   "leaf": "a3_R1",
+   "F_left": 20.15,
+   "F_right": 20.41
+  }
+ ],
+ "recording": {
+  "bin": "raw/aisle3.bin",
+  "header": "raw/aisle3.header.json",
+  "mjcf": "raw/aisle3.mjcf.xml",
+  "events": "raw/aisle3.events.jsonl",
+  "format": "greenhouse.leaf_cut record v1: little-endian float64 rows [time, qpos(nq), eq_active(neq)]",
+  "rate_hz": 100,
+  "nq": 192,
+  "neq": 16
+ }
+}

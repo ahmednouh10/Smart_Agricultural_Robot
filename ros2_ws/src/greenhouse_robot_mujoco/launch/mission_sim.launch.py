@@ -43,14 +43,15 @@ def _joint(n, commanded):
             f'      <state_interface name="velocity"/>\n      <state_interface name="effort"/>\n    </joint>\n')
 
 
-def ros2_control_block(tele, mjcf, headless, nut_joint, keyframe="home"):
+def ros2_control_block(tele, mjcf, headless, nut_joint, keyframe="home", cameras=True):
     cmd = tele.REAR + [nut_joint] + ARM + [BLADE]
     state_only = tele.STEER + tele.PASSIVE
     return ('  <ros2_control name="MujocoSystem" type="system">\n    <hardware>\n'
             '      <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>\n'
             f'      <param name="mujoco_model">{mjcf}</param>\n      <param name="headless">{headless}</param>\n'
             f'      <param name="initial_keyframe">{keyframe}</param>\n'
-            '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
+            + ('' if cameras else '      <param name="auto_register_cameras">false</param>\n')
+            + '      <param name="odom_free_joint_name">base_free</param>\n      <param name="odom_topic">/ground_truth</param>\n'
             '    </hardware>\n' + "".join(_joint(n, True) for n in cmd) + "".join(_joint(n, False) for n in state_only)
             + '  </ros2_control>\n')
 
@@ -93,7 +94,8 @@ def setup(context):
         man = json.load(open(side))
         leaf_bodies = [t["leaf_body"] for a in man["areas"] for s in ("left", "right") for t in a["sides"][s]]
     desc = open(os.path.splitext(robot)[0] + ".urdf").read().replace(
-        "</robot>", ros2_control_block(tele, mjcf, arg("headless"), linkage["nut_joint"], arg("initial_keyframe")) + "</robot>")
+        "</robot>", ros2_control_block(tele, mjcf, arg("headless"), linkage["nut_joint"], arg("initial_keyframe"),
+                                      cameras=arg("world") != "tomato_aisle") + "</robot>")   # aisle cameras: offline only
     ctrl = os.path.join(out, "controllers_mission.yaml")
     controllers_yaml(tele, arm_mod, ctrl, linkage, arg("state_rate"), leaf_bodies)
     remaps = [("~/robot_description", "/robot_description"),

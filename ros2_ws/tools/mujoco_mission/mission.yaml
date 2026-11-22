@@ -17,7 +17,7 @@ drive:                        # DriveSegment: stop by distance (ground truth), s
   k_yaw: 4.0                  # 1/m
   kappa_max: 1.0              # 1/m
   timeout_s: 120
-safe_pose: {x: 0.30, y: 0.22} # m, base_link: TCP of the OrientArmToRow / RetractToSafe pose (between the base and the row);
+safe_pose: {x: 0.30, y: 0.26} # m, base_link: TCP of the OrientArmToRow / RetractToSafe pose (between the base and the row);
                               #   x = mean x of the side's targets when there are any
 cut:
   standoff: 0.03              # m, pre-cut stand-off along the blade direction (M3d-cal: 30 mm straight approach)

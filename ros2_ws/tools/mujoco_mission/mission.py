@@ -136,7 +136,11 @@ class Robot:
             if time.time() - w0 > 30: raise RuntimeError("no joint_states / ground_truth")
 
     # -- callbacks
-    def _clk(self, m): self.clock = m.clock.sec + 1e-9 * m.clock.nanosec
+    def _clk(self, m): self.clock = m.clock.sec + 1e-9 * m.clock.nanosec; self._clk_wall = time.time()
+
+    def alive(self):
+        """SystemHealthy stand-in: the simulation clock must advance (stale clock -> SafeStop)."""
+        if time.time() - getattr(self, "_clk_wall", time.time()) > 10.0: raise RuntimeError("sim clock stalled > 10 s wall")
 
     def _js(self, m):
         if self.js_names is None: self.js_names = [m.name.index(j) for j in list(ARM) + ["right_blade_joint"]]
@@ -170,7 +174,7 @@ class Robot:
 
     def wait(self, dt):
         t1 = self.clock + dt
-        while self.clock < t1: time.sleep(0.002)
+        while self.clock < t1: time.sleep(0.002); self.alive()
 
     def fresh(self, buf, tol, timeout_wall=30.0):
         """Wait until the newest sample of buf is within tol of the sim clock (no stale state is used for decisions)."""
@@ -178,6 +182,7 @@ class Robot:
         while True:
             with buf.lock: a = buf.a[buf.n - 1].copy()
             lag = self.clock - a[0]
+            self.alive()
             if lag <= tol: self.lag.append(lag); return a
             if time.time() - w0 > timeout_wall: raise RuntimeError(f"state lags the sim clock by {lag:.3f} s")
             time.sleep(0.0005)
