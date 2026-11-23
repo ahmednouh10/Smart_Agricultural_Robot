@@ -10,7 +10,7 @@ is only read.
 
 Viewer: mouse to orbit/pan/zoom; double-click a body + Ctrl+right-drag to track it; the Camera menu (left panel, Tab)
 has the world's fixed cameras (aisle_overview, area*_three_quarter, area*_left_close, follow_robot, ...).
-Keys: Space = pause/resume playback, R = recording on/off (director mode; starts ON), Backspace = restart from --t0.
+Keys: Space = pause/resume playback, R = recording on/off (director mode; starts ON), B = restart from --t0 (Backspace is the viewer's own reset).
 
 Director mode (--direct): every displayed frame logs the wall clock, the shown sim time and the viewer camera (fixed
 camera id, or the free camera's lookat/distance/azimuth/elevation; tracking is logged as the free camera it produces).
@@ -52,7 +52,7 @@ def watch(a):
     def key(k):
         if k == 32: st["paused"] = not st["paused"]                                # space
         elif k == ord("R"): st["rec"] = not st["rec"]; print("recording", "ON" if st["rec"] else "OFF", flush=True)
-        elif k == 259: st["restart"] = True                                        # backspace
+        elif k == ord("B"): st["restart"] = True                                   # B = back to --t0
 
     with mujoco.viewer.launch_passive(m, d, key_callback=key) as v:
         cam = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_CAMERA, "aisle_overview")
