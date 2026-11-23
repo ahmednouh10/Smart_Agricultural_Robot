@@ -17,9 +17,9 @@ camera id, or the free camera's lookat/distance/azimuth/elevation; tracking is l
 When the window is closed, the log is rendered offscreen at --height (width from the window's aspect) and --fps of WALL
 time, so pauses, speed changes and camera moves appear exactly as you made them. Output: --out, default
 sim_results/mujoco_integrated/video/director_<date_time>.mp4 (+ .camlog.npz next to it; re-render with --render-log).
-Only the 3D view is recorded (no menus, no text). Visual toggles made in the viewer's panels are not reproduced.
+Only the 3D view is recorded (no menus, no text), 16:9 by default (--aspect). Visual toggles made in the viewer's panels are not reproduced.
 GPU: the window and the offscreen render use Mesa (AMD iGPU on this laptop), never the NVIDIA driver."""
-import argparse, os, subprocess, sys, time
+import argparse, os, subprocess, sys, threading, time
 import numpy as np
 
 # Mesa GLX/EGL vendor (AMD iGPU) for the window and the offscreen render; never the NVIDIA driver.
@@ -43,8 +43,10 @@ def apply_row(m, d, rows, i, nq, neq):
 
 def watch(a):
     import mujoco.viewer
+    t_load = time.time(); print("loading the aisle model (about 10-20 s) ...", flush=True)
     h, rows = read_record(a.record); nq, neq = h["nq"], h["neq"]; t = rows[:, 0]
     m = load(a.record + ".mjcf.xml"); d = mujoco.MjData(m); m.light_castshadow[:] = 0   # as the video (blocky shadows)
+    print(f"model loaded in {time.time() - t_load:.1f} s; opening the viewer ...", flush=True)
     st = dict(paused=False, rec=True, restart=False); log = []; aspect = [16 / 9]
 
     def key(k):
@@ -56,8 +58,11 @@ def watch(a):
         cam = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_CAMERA, "aisle_overview")
         if cam >= 0: v.cam.type, v.cam.fixedcamid = mujoco.mjtCamera.mjCAMERA_FIXED, cam
         sim_t, last = a.t0, time.time(); i = 0
-        if a.direct: print("director mode: recording ON (R toggles); close the window to render the mp4", flush=True)
+        print("viewer up" + (": director mode, recording ON (R toggles); close the window to render the mp4" if a.direct else ""), flush=True)
+        auto_close = float(os.environ.get("VIEW_REPLAY_AUTOCLOSE", "0"))          # test hook: close after N s
+        w_start = time.time()
         while v.is_running():
+            if auto_close and time.time() - w_start > auto_close: v.close(); break
             now = time.time(); dt = now - last; last = now
             if st["restart"]: sim_t, st["restart"] = a.t0, False
             elif not st["paused"]: sim_t += dt * a.speed
@@ -76,15 +81,21 @@ def watch(a):
                     if vp is not None and vp.height > 0: aspect[0] = vp.width / vp.height
                 except Exception: pass
             v.sync(); time.sleep(1 / 120)
-    if not a.direct: return
-    if not log: print("nothing recorded"); return
+    # mujoco 4.0.1: the viewer thread is still tearing down GLFW after the window closes; exiting now races its
+    # atexit glfw.terminate and segfaults. Wait for it, then leave with os._exit (skips that atexit handler).
+    for th in threading.enumerate():
+        if th is not threading.current_thread() and not th.daemon: th.join(timeout=10)
+    if not a.direct: os._exit(0)
+    if not log: print("nothing recorded", flush=True); os._exit(0)
     out = a.out or os.path.join(VID, time.strftime("director_%Y%m%d_%H%M%S.mp4")); os.makedirs(os.path.dirname(out), exist_ok=True)
     camlog = os.path.splitext(out)[0] + ".camlog.npz"
-    np.savez_compressed(camlog, log=np.array(log), aspect=aspect[0], record=a.record)
+    asp = aspect[0] if a.aspect == "window" else (lambda w, h: float(w) / float(h))(*a.aspect.split(":"))
+    np.savez_compressed(camlog, log=np.array(log), aspect=asp, record=a.record)
     print(f"camera log: {camlog} ({len(log)} samples, {log[-1][0] - log[0][0]:.1f} s); rendering {out} ...", flush=True)
     # render in a separate process: offscreen EGL must not share the process with the GLFW window
-    sys.exit(subprocess.call([sys.executable, os.path.abspath(__file__), "--render-log", camlog, "--out", out,
-                              "--height", str(a.height), "--fps", str(a.fps)]))
+    rc = subprocess.call([sys.executable, os.path.abspath(__file__), "--render-log", camlog, "--out", out,
+                          "--height", str(a.height), "--fps", str(a.fps)])
+    sys.stdout.flush(); os._exit(rc)
 
 
 def render_log(a):
@@ -129,7 +140,8 @@ def main():
     ap.add_argument("--record", default=REC); ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--t0", type=float, default=7.35, help="start [s] (7.35 = after the controller start-up)")
     ap.add_argument("--loop", action="store_true"); ap.add_argument("--direct", action="store_true", help="record your camera work -> mp4")
-    ap.add_argument("--out"); ap.add_argument("--height", type=int, default=1080); ap.add_argument("--fps", type=float, default=30.0)
+    ap.add_argument("--out"); ap.add_argument("--height", type=int, default=1080)
+    ap.add_argument("--aspect", default="16:9", help="video aspect, e.g. 16:9, 4:3, or 'window' (the viewer's 3D view)"); ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--render-log", help="render a saved .camlog.npz (no window)")
     a = ap.parse_args()
     render_log(a) if a.render_log else watch(a)
