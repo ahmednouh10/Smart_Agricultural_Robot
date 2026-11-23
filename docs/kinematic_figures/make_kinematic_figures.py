@@ -129,17 +129,17 @@ def photo(path):
     xa = aL[0] - 0.075
     ax.add_patch(FancyArrowPatch((xa, aL[2] - 0.11), (xa, aL[2] + 0.11), arrowstyle="<|-|>", mutation_scale=24, lw=4.5, color=RED))
     ax.text(xa + 0.02, aL[2] + 0.10, "1", fontsize=15, fontweight="bold", ha="left")
-    ax.text(xa - 0.02, aL[2], r"$d_1$", fontsize=13, ha="right", va="center", color=RED)
+    ax.text(xa - 0.02, aL[2], r"$d$", fontsize=13, ha="right", va="center", color=RED)
     yaw_arrow((aS[0], aS[2] + 0.075), 2); ax.text(aS[0] - 0.07, aS[2] + 0.075, r"$\theta_2$", color=RED, fontsize=13, ha="right", va="center")
     yaw_arrow((aE[0], aE[2] + 0.06), 3); ax.text(aE[0] - 0.07, aE[2] + 0.06, r"$\theta_3$", color=RED, fontsize=13, ha="right", va="center")
     pitch_arrow((aW[0], aW[2]), 4); ax.text(aW[0] + 0.05, aW[2] - 0.05, r"$\theta_4$", color=RED, fontsize=13, ha="left", va="top")
 
     # frames: base {0} at base_footprint (black, as the example), tool {T} at the TCP (blue)
-    L = 0.12
-    ax.add_patch(FancyArrowPatch((fp[0], fp[2]), (fp[0], fp[2] + L), arrowstyle="-|>", mutation_scale=16, lw=2.4, color=INK))
-    ax.add_patch(FancyArrowPatch((fp[0], fp[2]), (fp[0] + L, fp[2]), arrowstyle="-|>", mutation_scale=16, lw=2.4, color=INK))
-    ax.text(fp[0] - 0.012, fp[2] + L, r"$\mathbf{Z_0}$", ha="right", va="top", fontsize=14)
-    ax.text(fp[0] + L + 0.01, fp[2], r"$\mathbf{X_0}$", va="center", fontsize=14)
+    L = 0.12; bl = d.xpos[m.body("base_link").id]
+    ax.add_patch(FancyArrowPatch((bl[0], bl[2]), (bl[0], bl[2] + L), arrowstyle="-|>", mutation_scale=16, lw=2.4, color=INK))
+    ax.add_patch(FancyArrowPatch((bl[0], bl[2]), (bl[0] + L, bl[2]), arrowstyle="-|>", mutation_scale=16, lw=2.4, color=INK))
+    ax.text(bl[0] - 0.012, bl[2] + L, r"$\mathbf{Z_B}$", ha="right", va="top", fontsize=14, bbox=dict(fc="white", ec="none", alpha=0.8, pad=0.5))
+    ax.text(bl[0] + L + 0.01, bl[2], r"$\mathbf{X_B}$", va="center", fontsize=14, bbox=dict(fc="white", ec="none", alpha=0.8, pad=0.5))
     p, R = tcp; zt, xt = R[:, 2], R[:, 0]
     for v, lab in ((zt, r"$\mathbf{Z_T}$"), (xt, r"$\mathbf{X_T}$")):
         e = (p[0] + 0.10 * v[0], p[2] + 0.10 * v[2])
@@ -159,11 +159,11 @@ def photo(path):
     ax.text(aW[0] - 0.078, aW[2] - 0.058, mm(aE[2] - aW[2]), ha="right", va="top", fontsize=10.5, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.0))
     # heights: ground -> shoulder axis at d1 = 0, and the lift stroke
     zS0 = aS[2] - q1; xg = rx0 - 0.17
-    dim((fp[0], fp[2]), (aS[0], zS0), xg - fp[0], mm(zS0 - fp[2]) + "\n" + r"($d_1=0$)", horiz=False, tside=-1)
+    dim((fp[0], fp[2]), (aS[0], zS0), xg - fp[0], mm(zS0 - fp[2]) + "\n" + r"($d=0$)", horiz=False, tside=-1)
     xs = aL[0] - 0.16
     ax.add_patch(FancyArrowPatch((xs, zS0 + lr[0]), (xs, zS0 + lr[1]), arrowstyle="<|-|>", mutation_scale=9, lw=0.8, color=INK))
     for zz in (zS0 + lr[0], zS0 + lr[1]): ax.plot([xs - 0.02, aS[0]], [zz, zz], lw=0.6, color=INK, ls=(0, (4, 3)))
-    ax.text(xs - 0.015, zS0 + lr[1] - 0.03, r"$d_1$" + f" = {1e3 * lr[0]:.0f}–{1e3 * lr[1]:.0f} mm", ha="right", va="top", fontsize=10.5)
+    ax.text(xs - 0.015, zS0 + lr[1] - 0.03, r"$d$" + f" = {1e3 * lr[0]:.0f}–{1e3 * lr[1]:.0f} mm", ha="right", va="top", fontsize=10.5)
     # wheelbase and wheel radius
     rr_, fr_ = wh["rear_right_wheel_link"], wh["front_right_wheel_link"]; rw = rr_[2] - fp[2]
     dim((rr_[0], rr_[2]), (fr_[0], fr_[2]), (fp[2] - 0.07) - rr_[2], mm(fr_[0] - rr_[0]) + " (wheelbase)", tside=-1)
@@ -214,20 +214,35 @@ def schematic(path):
             for k in range(i + 1, 8):
                 if np.sum(np.abs(cs[i] - cs[k]) > 1e-9) == 1: line(cs[i], cs[k], color=INK, lw=0.7, zorder=z + 0.1)
 
-    def frame(o, R, name, L=0.07, z=8, labels=("x", "y", "z")):
-        for k in range(3):
+    def frame(o, R, name, L=0.07, z=8, labels=("x", "y", "z"), axes=(0, 1, 2)):
+        for k in axes:
             A, B = P(o), P(o + L * R[:, k])
             ax.add_patch(FancyArrowPatch(tuple(A), tuple(B), arrowstyle="-|>", mutation_scale=11, lw=1.3, color=BLUE, zorder=z))
             ax.text(*(B + 0.02 * (B - A) / (np.linalg.norm(B - A) + 1e-9)), f"${labels[k]}_{{{name}}}$", color=BLUE, fontsize=10,
                     ha="center", va="center", zorder=z)
 
-    def rot_arrow(c, n, r, label, z=9, start=200, sweep=-290):
+    def rot_arrow(c, n, r, label, z=9, start=200, sweep=-290, top=False):
         n, u, v = basis(n); th = np.radians(np.linspace(start, start + sweep, 80))
         pts = np.array([P(c + r * (math.cos(a) * u + math.sin(a) * v)) for a in th])
         ax.plot(pts[:-4, 0], pts[:-4, 1], color=ORANGE, lw=4, solid_capstyle="round", zorder=z)
         ax.add_patch(FancyArrowPatch(tuple(pts[-5]), tuple(pts[-1]), arrowstyle="-|>", mutation_scale=20, color=ORANGE, lw=0, zorder=z))
-        e = pts[0]; ax.text(e[0] - 0.025, e[1] + 0.01, label, color=ORANGE, fontsize=14, ha="right", va="center", zorder=z,
+        e = pts[np.argmax(pts[:, 1])] + (0.0, 0.035) if top else pts[0] + (-0.025, 0.01)
+        ax.text(e[0], e[1], label, color=ORANGE, fontsize=14, ha="center" if top else "right", va="center", zorder=z,
                             fontweight="bold", bbox=dict(fc="white", ec="none", alpha=0.8, pad=0.5))
+
+    def dh_frames():
+        """Modified-DH frames {0}..{4} at the current pose (construction of scripts/dh_parameters.py)."""
+        lines = [J[j] for j in ARM]; zs = [n / np.linalg.norm(n) for _, n in lines]
+        hu = lambda v: (lambda w: w / np.linalg.norm(w))(np.array([v[0], v[1], 0.0]))
+        (p3, u), (p4, v) = lines[2], lines[3]; w0 = p3 - p4; b = u @ v; dd, ee = u @ w0, v @ w0; den = 1 - b * b
+        f3 = p3 + ((b * ee - dd) / den) * u; f4 = p4 + ((ee - b * dd) / den) * v; hs = f3[2]
+        O = [np.array([lines[i][0][0], lines[i][0][1], hs]) for i in range(2)] + [f3, f4]
+        X = [hu(lines[1][0] - lines[0][0]), hu(lines[2][0] - lines[1][0]), (f4 - f3) / np.linalg.norm(f4 - f3)]
+        c4, s4 = math.cos(q[3]), math.sin(q[3]); x4 = c4 * X[2] + s4 * np.cross(zs[3], X[2])      # x_4 = Rot(z_4, theta_4) x_3
+        X.append(x4)
+        Fr = [(O[i], np.column_stack([X[i], np.cross(zs[i], X[i]), zs[i]])) for i in range(4)]
+        bl = d.xpos[m.body("base_link").id]
+        return [(np.array([lines[0][0][0], lines[0][0][1], bl[2]]), Fr[0][1])] + Fr
 
     def dh_frame(o, zax, nxt):
         """z = joint axis, x = direction to the next joint (normal part), y = z x x."""
@@ -243,15 +258,15 @@ def schematic(path):
     pc, ps = platform(m, d); zp = pc[2] + ps[2]                      # platform box of the URDF collision model
     box(np.array([pc[0], pc[1], zp - 0.025]), ps[0], ps[1], 0.025, z=1)
     for w in wpos: cylinder(w, np.array([0, 1, 0]), rw, 0.022, z=0.5 if w[1] > 0 else 2.5)
-    frame(g, np.eye(3), "0", L=0.12, labels=("x", "y", "z"))
+    DH = dh_frames()
     # lift rail (dashed axis) + carriage (prismatic joint 1)
     rail0 = np.array([aL[0], aL[1], zp]); rail1 = aL + (lr[1] - q[0] + 0.10) * nL
     line(rail0, rail1, color=INK, lw=2.2, zorder=3)
     box(aL + 0.02 * nL, 0.035, 0.035, 0.05, z=4)
     a0 = aL + np.array([-0.07, 0, -0.09]); a1 = aL + np.array([-0.07, 0, 0.09])
     ax.add_patch(FancyArrowPatch(tuple(P(a0)), tuple(P(a1)), arrowstyle="<|-|>", mutation_scale=20, lw=4, color=ORANGE, zorder=9))
-    t = P(aL + np.array([-0.07, 0, 0.0])); ax.text(t[0] - 0.02, t[1], r"$d_1$", color=ORANGE, fontsize=14, ha="right", va="center", fontweight="bold")
-    frame(aL + 0.02 * nL, dh_frame(aL, nL, aS), "1")
+    t = P(aL + np.array([-0.07, 0, 0.0])); ax.text(t[0] - 0.02, t[1], r"$d$", color=ORANGE, fontsize=14, ha="right", va="center", fontweight="bold")
+    frame(*DH[0], "0", L=0.10, axes=(0, 2)); frame(*DH[1], "1", L=0.06, axes=(0, 2))
     # links (projected straight lines, with the vertical offsets as bends)
     kw = dict(color=INK, lw=2.6, zorder=3.5)
     line(aL + 0.02 * nL, aS, **kw); line(aS, aE + (aS[2] - aE[2]) * np.array([0, 0, 1]), **kw)
@@ -260,9 +275,10 @@ def schematic(path):
     line(aE, bend, **kw); line(bend, aW, **kw)
     cylinder(aS + 0.0 * nS, nS, 0.035, 0.045, z=5); cylinder(aE, nE, 0.032, 0.04, z=5); cylinder(aW, nW, 0.03, 0.045, z=6)
     rot_arrow(aS - 0.005 * nS, nS, 0.062, r"$\theta_2$"); rot_arrow(aE - 0.005 * nE, nE, 0.058, r"$\theta_3$")
-    rot_arrow(aW - 0.005 * nW, -nW, 0.052, r"$\theta_4$", start=60, sweep=-290)
-    frame(aS + 0.045 * nS, dh_frame(aS, nS, aE), "2"); frame(aE + 0.04 * nE, dh_frame(aE, nE, aW), "3")
-    frame(aW + 0.045 * nW, dh_frame(aW, nW, p), "4")
+    rot_arrow(aW - 0.005 * nW, -nW, 0.052, r"$\theta_4$", start=60, sweep=-290, top=True)
+    frame(*DH[2], "2", L=0.06, axes=(0, 2)); frame(*DH[3], "3", L=0.06, axes=(0, 2)); frame(*DH[4], "4", L=0.06, axes=(0, 2))
+    for o, _ in DH[1:4]:                                              # DH origins sit on the axes at the pitch-axis height
+        ax.plot(*P(o), "o", color=BLUE, ms=3.5, zorder=8)
     # tool (shear) and frame {T}
     zt, xt = Rt[:, 2], Rt[:, 0]
     back = p - 0.06 * zt; line(aW, back, **kw)
@@ -275,13 +291,16 @@ def schematic(path):
         c = (A + B) / 2 + dist * nrm; ax.text(c[0], c[1], text, fontsize=10.5, ha="center", va="center", color=INK,
                                              bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
     h = lambda a, b: np.linalg.norm((b - a)[:2])
-    lab(aL, aS, f"{1e3 * h(aL, aS):.1f} mm", side=-1, dist=0.075); lab(aS, aE, f"{1e3 * h(aS, aE):.1f} mm", side=-1, dist=0.06)
-    lab(aE, bend, f"{1e3 * h(aE, aW):.1f} mm", side=-1, dist=0.055); lab(aW, p, f"{1e3 * np.linalg.norm(p - aW):.1f} mm", side=-1, dist=0.07)
-    t = P(bend); ax.text(t[0] + 0.015, t[1] + 0.02, f"drop {1e3 * (aE[2] - aW[2]):.1f} mm", fontsize=10.5, ha="left", va="bottom",
-                                     bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
+    for k in (1, 2, 3):                                               # DH link lengths along the common normals
+        o, o2 = DH[k][0], DH[k + 1][0]; A_, B_ = P(o), P(o2)
+        ax.plot([A_[0], B_[0]], [A_[1], B_[1]], color=BLUE, lw=1.0, ls=(0, (4, 3)), zorder=7)
+        off, ha = {1: ((-0.085, -0.035), "right"), 2: ((0.0, -0.05), "center"), 3: ((0.0, -0.075), "center")}[k]
+        c = (A_ + B_) / 2 + np.array(off)                             # screen offsets chosen for clearance
+        ax.text(c[0], c[1], f"$a_{k}$ = {1e3 * np.linalg.norm(o2 - o):.1f} mm", fontsize=10.5, ha=ha, va="center",
+                color=INK, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
     zS0 = aS[2] - q[0]
     t = P(aL + np.array([-0.07, 0, -0.10])); ax.text(t[0] - 0.02, t[1] - 0.01,
-        f"$d_1$ = {1e3 * lr[0]:.0f}–{1e3 * lr[1]:.0f} mm\nshoulder axis {1e3 * zS0:.0f} mm\nabove ground at $d_1=0$",
+        f"$d$ = {1e3 * lr[0]:.0f}–{1e3 * lr[1]:.0f} mm\nshoulder axis {1e3 * zS0:.0f} mm\nabove ground at $d=0$",
         fontsize=10, ha="right", va="top", color=INK, zorder=10)
     ax.autoscale_view(); x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim(); ax.set_xlim(x0 - 0.05, x1 + 0.05); ax.set_ylim(y0 - 0.05, y1 + 0.05)
     for e in ("png", "pdf"): fig.savefig(os.path.join(OUT, f"robot_kinematic_diagram.{e}"), dpi=200, bbox_inches="tight", pad_inches=0.05)

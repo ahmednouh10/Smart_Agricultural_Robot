@@ -2,8 +2,9 @@
 % scripts/arm_kinematics.py (tables/kin_macros.tex, tables/tab_*.tex). The simulation uses the same model (Section 3.3).
 \section{Kinematics}\label{sec:kinematics}\label{subsec:kinematics}
 
-This section gives the kinematics of the manipulator as built: the joint layout, the product-of-exponentials (PoE)
-model, the closed-form forward and inverse kinematics used by the controller, and the singular configurations. Every
+This section gives the kinematics of the manipulator as built: the joint layout, the Denavit--Hartenberg (DH) parameters,
+the product-of-exponentials (PoE) model, the closed-form forward and inverse kinematics used by the controller, and the
+singular configurations. Every
 parameter is read from the robot description generated from the final CAD assembly; the simulation of
 \cref{sec:simulation} uses the same description, so the kinematics below apply to both.
 
@@ -22,12 +23,11 @@ stretched along $\hat x_B$ with the blades level.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{arm_kinematic_diagram.pdf}
-  \caption{Kinematic diagram of the manipulator, drawn to scale from the robot description. (a) Side elevation at
-           $\bm q=(d,0,0,0)$: prismatic lift on the guide, shoulder and elbow about vertical axes, wrist pitch about
-           $\hat\omega_4$ (normal to the page), D405 camera and tool frame $\{T\}$. (b) Plan view: the composite link
-           $b(q_4)$ from the elbow axis to the TCP, its offset angle $\beta$, the elbow angle $\varphi$ and the tool
-           heading $\psi$.}
+  \includegraphics[width=\linewidth]{robot_kinematics_photo.pdf}
+  \caption{Kinematic diagram of the robot on a side view of the CAD model, with the arm stretched forward
+           ($q_1=q_2=q_4=0$): joint motions 1--4 (lift $d$, shoulder $\theta_2$, elbow $\theta_3$ and wrist pitch $\theta_4$,
+           the DH joint angles of \cref{tab:dh}), base frame $\{B\}$, tool frame $\{T\}$ and the dimensions in the side
+           plane, all read from the robot description.}
   \label{fig:kin_diagram}
 \end{figure}
 
@@ -42,8 +42,8 @@ stretched along $\hat x_B$ with the blades level.
 
 \Cref{tab:arm_offsets} lists the constant transforms between consecutive joint frames at $\bm q=\bm 0$. Two features
 of the CAD geometry matter for the kinematics: the wrist frame is yawed by $\gamma=\KinGammaDeg^\circ$ relative to
-the forearm, and the cutting point is offset sideways along the pitch axis by $p_{t,y}=\KinPty$~mm. Both are carried exactly by the model below. A Denavit--Hartenberg parameterisation~\cite{craig2005introduction,siciliano2009robotics} would need auxiliary
-frames for these two offsets; the PoE form uses the joint axes and points in $\{B\}$ directly~\cite{lynch2017modern}.
+the forearm, and the cutting point is offset sideways along the pitch axis by $p_{t,y}=\KinPty$~mm. Both are carried
+exactly by the DH parameters and by the PoE model below.
 
 \begin{table}[htbp]
   \centering
@@ -52,6 +52,50 @@ frames for these two offsets; the PoE form uses the joint axes and points in $\{
   \small
   \resizebox{\linewidth}{!}{\input{tables/tab_arm_offsets.tex}}
 \end{table}
+
+\subsection{Denavit--Hartenberg parameters}\label{sec:dh}
+
+The DH parameters follow the modified convention of Craig~\cite{craig2005introduction}: $\hat z_i$ lies along the axis
+of joint $i$, $\hat x_i$ along the common normal from $\hat z_i$ to $\hat z_{i+1}$, and the origin of $\{i\}$ where this
+normal meets $\hat z_i$ (\cref{fig:kin_frames}). Consecutive frames are related by
+\begin{gather}
+  {}^{i-1}T_i=\Rot(\hat x,\alpha_{i-1})\,\mathrm{Trans}(\hat x,a_{i-1})\,\Rot(\hat z,\theta_i)\,\mathrm{Trans}(\hat z,d_i),
+  \label{eq:dh}\\
+  T_{BT}(\bm q)=T_{B0}\;{}^{0}T_1\,{}^{1}T_2\,{}^{2}T_3\,{}^{3}T_4\;T_{4T}. \label{eq:dh_chain}
+\end{gather}
+The lift, shoulder and elbow axes are parallel, so the origins of $\{1\}$--$\{3\}$ can be placed at any common height;
+they are placed at the height of the pitch axis, which gives $d_2=d_3=0$ and puts the whole height of the arm into the
+lift row, $d_1=d+\DhHstar$~mm (\cref{tab:dh}). The link lengths are the distances between the joint axes:
+$a_1$ from the lift guide to the shoulder, $a_2=a$ from the shoulder to the elbow and $a_3$ from the elbow axis to the
+pitch axis along their common normal. The pitch axis is perpendicular to the elbow axis ($\alpha_3=-90^\circ$; the CAD
+tilts it by $\DhTilt$~rad, which the parameters carry exactly and the table rounds), and the wrist yaw $\gamma$ appears
+as the constant offset of $\theta_3$. Frame $\{0\}$ lies on the lift axis in the plane of $\{B\}$ with
+$\hat x_0=\hat x_1$, and the tool frame is a constant transform of $\{4\}$:
+\begin{equation}
+  T_{B0}=\mathrm{Trans}\big(\DhBx,\ \DhBy,\ 0\big)\,\Rot(\hat z,\DhBphi^\circ),\qquad
+  T_{4T}=\begin{bmatrix}\DhTfour\end{bmatrix},
+  \label{eq:dh_base_tool}
+\end{equation}
+with translations in mm. \Cref{eq:dh,eq:dh_chain,eq:dh_base_tool} with \cref{tab:dh} reproduce the chain of the robot description
+to $\DhErr$ over \KinSamples{} random configurations within the joint limits.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Modified DH parameters of the manipulator (Craig's convention, \cref{eq:dh}), derived from the robot
+           description; $d$, $q_1$, $q_2$, $q_4$ are the joint variables of \cref{tab:arm_joints}.}
+  \label{tab:dh}
+  \small
+  \input{tables/tab_dh.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{robot_kinematic_diagram.pdf}
+  \caption{Kinematic diagram of the manipulator with its DH frames $\{0\}$--$\{4\}$ (only $\hat x_i$ and $\hat z_i$ are
+           drawn; $\hat y_i=\hat z_i\times\hat x_i$), the common normals $a_1$--$a_3$, the joint motions and the tool frame
+           $\{T\}$, at $q_1=50^\circ$, $q_2=-30^\circ$, $q_4=0$. The base is drawn as its platform and wheels.}
+  \label{fig:kin_frames}
+\end{figure}
 
 \subsection{Forward kinematics}\label{sec:fk}
 
