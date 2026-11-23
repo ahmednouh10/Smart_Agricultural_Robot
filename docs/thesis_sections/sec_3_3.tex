@@ -85,10 +85,10 @@ steering angle. The Ackermann condition gives the two front-wheel angles for a t
   \tan\delta_{L,R}=\frac{L}{R\mp w_k/2}
   \quad\Longleftrightarrow\quad
   \tan\delta=\frac{2\tan\delta_L\tan\delta_R}{\tan\delta_L+\tan\delta_R},
-  \label{eq:ackermann}
+  \label{eq:ackermann_steer}
 \end{equation}
-with $w_k=\KingpinTrack$~m the distance between the kingpins. The \texttt{ackermann\_steering\_\allowbreak controller} converts a
-velocity command $(v,\dot\psi_b)$ into rear-wheel speeds and the two steering angles of \cref{eq:ackermann}, and
+with $w_k=\KingpinTrack$~m the distance between the kingpins. The Ackermann steering controller of \texttt{ros2\_controllers} converts a
+velocity command $(v,\dot\psi_b)$ into rear-wheel speeds and the two steering angles of \cref{eq:ackermann_steer}, and
 integrates \cref{eq:bicycle} for odometry from the measured wheel speeds and steering angles.
 
 \paragraph{Drivetrain.}
@@ -120,7 +120,7 @@ lead screw through a 1:1 belt; the screw nut $N$ moves a \LkCoupler~mm coupler, 
 about the chassis pivot $P$ (arms \LkCrankA~mm and \LkCrankC~mm); two \LkTieRod~mm tie rods from the crank tip $C$
 drive the \LkKnuckle~mm knuckle arms. The steering angles are functions of the nut position, $\delta_{L,R}=f_{L,R}(s)$,
 obtained by closing the loops (two circle intersections per side). Near straight ahead the gain is \LkGain$^\circ$
-per mm of nut travel and the outer angle deviates from the Ackermann value of \cref{eq:ackermann} by at most
+per mm of nut travel and the outer angle deviates from the Ackermann value of \cref{eq:ackermann_steer} by at most
 \LkAckErr$^\circ$. The coupler and the crank become collinear \LkDead~mm from straight ahead: at this dead point the
 nut force needed per unit kingpin torque grows without bound~\cite{norton2012design}. The usable stroke is therefore
 \LkUseLo{} to \LkUseHi~mm, giving single-track angles of \LkSteerRight$^\circ$ (right) and \LkSteerLeft$^\circ$
@@ -148,7 +148,7 @@ nut force follows the pull-out characteristic of the stepper through the belt an
   \label{eq:nutforce}
 \end{equation}
 with $T_h=\StHold$~N\,m, $\omega_{\max}=\StMaxSpeed$~rad/s and $\eta_s=\StEff$, which gives \NutFmax~N at standstill.
-The controller reduces the two Ackermann references to the single-track angle of \cref{eq:ackermann}, converts it
+The controller reduces the two Ackermann references to the single-track angle of \cref{eq:ackermann_steer}, converts it
 to a nut position with a table of the linkage map, shapes it into a trapezoidal profile (speed $\le\NutSpeedFrac\,\%$
 of the stepper's no-torque speed, \NutVmax~mm/s; acceleration using $\le\NutAccelFrac\,\%$ of the force limit), and
 applies a PD law, $F=K_p(s^\ast-s)+K_d(\dot s^\ast-\dot s)$ with $K_p=\NutKp$~N/m and $K_d=\NutKd$~N\,s/m, clamped by
