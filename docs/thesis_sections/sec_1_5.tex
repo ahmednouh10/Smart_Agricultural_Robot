@@ -114,7 +114,8 @@ directly~\cite{colledanchise2018behavior}. The root is a fallback between the gu
 \texttt{CartesianApproach}, \texttt{ActuateShear}, \texttt{RetractToSafe}. Each action node is a thin client of one ROS~2
 action or service, so the tree holds the decision logic and the motion and control layers of \cref{sec:simulation} hold
 the execution. The tree is the design for the hardware phase; the simulation of \cref{sec:simulation} executes the
-layers below it.
+layers below it. In the integrated simulation test of \cref{sec:res_mission} the same flow, without perception and
+spraying, is executed node by node by a sequential executive.
 
 \begin{figure}[p]
   \centering

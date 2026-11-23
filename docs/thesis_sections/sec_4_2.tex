@@ -147,6 +147,29 @@ by at most \ResGzMax\,\%.
   \label{fig:res_base}
 \end{figure}
 
+\subsection{Integrated mission test}\label{sec:res_mission}
+
+The complete robot (base, arm and shear under their ROS~2 controllers with the approved gains) executed the mission of
+\cref{fig:mission_flow} in the test aisle of \cref{sec:aisle}, with the stand-ins of a test without perception and
+spraying: targets come from the known leaf poses, and the spraying step is logged as skipped. The pass rules were fixed
+before the run. The robot drove to each of the \MisAreas{} work areas, held the chassis, cut the targets of the left
+and then of the right side, stowed the arm and drove on. All \MisCut{} of \MisAttempted{} target leaves were cut and
+fell (\MisDropMin--\MisDropMax~m drop), each during its own shear closure, with \MisSkipped{} skipped targets and
+\MisCollateral{} leaves damaged by contact (\cref{tab:res_mission}). The jaw force at the cut was
+\MisForceMin--\MisForceMax~N per jaw; a cut cycle took \MisCycleMin--\MisCycleMax~s, and an area about \MisParked~s.
+The base stopped within \MisStopAlong~mm along and \MisStopLat~mm across the aisle of each stop pose and moved at
+most \MisParkDisp~mm while parked. The state log follows the flow chart without a forbidden transition. The
+\MisSim~s mission ran in real time (real-time factor \MisRtf) and was recorded at \MisRecRate~Hz for replay.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Integrated mission test per work area (stop error from ground truth; odometry error = odometry minus
+           ground truth along the aisle; cycle = cut cycle per leaf).}
+  \label{tab:res_mission}
+  \small
+  \resizebox{\linewidth}{!}{\input{tables/res_mission.tex}}
+\end{table}
+
 \subsection{Failed criteria and limitations}\label{sec:res_limits}
 
 \Cref{tab:res_fails} lists the failed base criteria; the remaining arm deviation is listed last.
@@ -174,7 +197,9 @@ the stiffness and damping of the drives, not gains that will be loaded on the ro
 the larger derivative gains carry no noise penalty here. The simulation does not model stepper pull-out and step loss,
 belt compliance, backlash or joint friction; the arm plans were replayed rather than re-planned; the tilted-ground and
 shear cases of the arm campaign were not run (the slope check above is emulator-only); and rolling resistance enters
-as a static-load wheel torque (\cref{eq:rolling}).
+as a static-load wheel torque (\cref{eq:rolling}). The integrated test is a single run with known target poses; its
+stops used ground truth, while the wheel odometry drifted by up to \MisOdomMax~mm over the three areas, and its cut
+force and blade inertia are assumed values.
 
 \begin{table}[htbp]
   \centering

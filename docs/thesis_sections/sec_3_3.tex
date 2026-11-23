@@ -207,6 +207,48 @@ comparison on 30 cut targets this analytic--planner combination solved 25 target
 requirements, against none for MoveIt's default position-only solver~\cite{rep_motion_methods}; approaches near
 the stretched singularity are handled as described in \cref{sec:singularity}.
 
+\paragraph{Cut cycle.}
+Every cut runs the five phases of the \texttt{CutLeaf} sequence of the behavior tree (\cref{tab:cut_cycle}). The
+shear is closed in phase~4 and held closed until the stalk is severed; the cycle then retracts and opens the shear
+clear of the plant.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phases of the cut cycle (\texttt{CutLeaf} sequence, \cref{fig:behavior_tree}).}
+  \label{tab:cut_cycle}\label{tab:state-machine}
+  \small
+  \begin{tabular}{@{}clp{0.5\linewidth}@{}}
+    \toprule
+    Phase & Node & Action \\
+    \midrule
+    1 & \texttt{MoveToPreCut} & joint-space move to the pre-cut pose \SI{30}{mm} before the cut point; shear opens \\
+    2 & \texttt{RefineTargetAtStandoff} & re-detect the stalk, correct the cut pose with the analytic IK \\
+    3 & \texttt{CartesianApproach} & straight \SI{30}{mm} approach under the cut path tolerance \\
+    4 & \texttt{ActuateShear} & close the shear and hold it closed until the stalk is cut \\
+    5 & \texttt{RetractToSafe} & retract along the approach line to the side safe pose; shear opens \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Test aisle and cutting model}\label{sec:aisle}
+
+The integrated test runs in a generated greenhouse aisle (\cref{sec:res_mission}): an aisle \MisAisle~m wide between
+two raised beds, with young tomato plants (\MisPlants{} per line, \MisSpacing~m apart) whose stems stand \MisStem~m
+from the aisle centre, within the arm's lateral reach (\cref{sec:workspace}). The plants are built procedurally from
+stems with nodes, compound leaves with serrated leaflets and fruit trusses; foliage the robot never touches is
+visual only. In each work area the target plant of each side carries \MisTargetsPerSide{} old, spotted leaves to be
+pruned, placed so that the cut is reachable from the parked base for stop errors up to \SI{2}{cm} and \SI{2}{\degree}.
+
+A target leaf is a separate body welded to its petiole. MuJoCo does not model the fracture of the stalk, so the cut is
+a force criterion evaluated by an engine plugin after each constraint solve: the contact normal forces of the left and
+the right blade on the petiole (\SI{\MisPetiole}{mm} diameter) are summed, and when both reach \MisCutForce~N for
+\MisHoldMs{} consecutive \SI{1}{ms} steps the weld is deactivated and the stalk stops colliding. The leaf
+(\MisLeafMass~g, three segments joined by spring hinges so that it droops) then falls under gravity. The cut force is
+assumed and must be measured on real petioles. The two blades are geared to one servo, so the blade coupling is a
+stiff equality constraint, and each blade carries the reflected rotor inertia of the servo drive train
+($\MisBladeArm$~kg\,m$^2$, assumed from comparable micro-servo motors); without these the very light blades would
+neither share the jaw force nor stop at their end stops.
+
 \subsection{Target perception and transformation}\label{sec:perception}
 
 The D405 is fixed to the wrist, so its pose follows the arm. The detector returns, for each infected leaf, a cut
