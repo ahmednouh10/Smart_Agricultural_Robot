@@ -84,6 +84,7 @@ m = {
     "ResStepPass": S["steps_pass"], "ResOldStepPass": S0["steps_pass"],
     "ResLiftOv": f1(max(S[("lift_joint", z)]["ov"] for z in ("small", "large"))),
     "ResWristOv": f1(max(S[("wrist_pitch_joint", z)]["ov"] for z in ("small", "large"))),
+    "ResShOvSmall": f1(S[("shoulder_joint", "small")]["ov"]), "ResElOvSmall": f1(S[("elbow_joint", "small")]["ov"]),
     "ResShOvLarge": f1(S[("shoulder_joint", "large")]["ov"]), "ResElOvLarge": f1(S[("elbow_joint", "large")]["ov"]),
     "ResOldShOv": f"{S0[('shoulder_joint', 'small')]['ov']:.0f}", "ResOldElOv": f"{S0[('elbow_joint', 'small')]['ov']:.0f}",
     "ResOldShZeta": f2(O["design"]["shoulder_joint"]["zeta_approved_at_Imax"]),
