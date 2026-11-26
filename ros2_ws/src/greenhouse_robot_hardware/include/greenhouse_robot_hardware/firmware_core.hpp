@@ -4,6 +4,7 @@
 // MuJoCo actuator models run the SAME code with a plant model. C++17, no heap, no STL containers.
 // Normative behaviour: PROTOCOL.md section 5.
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -144,10 +145,12 @@ struct AxisCore
   int64_t offset = 0;          // microsteps: joint position = (emitted steps + offset) / steps_per_unit
   int32_t counts = 0;          // encoder counts (hardware; the fake derives them from its plant)
   bool underrun = false;
+  int holdoff = 0;             // ticks left in which the step-loss check is suspended after a correction
+  int64_t corr_pending = 0;    // microsteps of correction still to be fed in (gradually: see FirmwareCore::feed_corrections)
 
   void init(const AxisConfig & c, double pos)
   {
-    cfg = &c; lim.reset(pos); q.clear(); offset = 0;
+    cfg = &c; lim.reset(pos); q.clear(); offset = 0; corr_pending = 0; holdoff = 0;
     counts = static_cast<int32_t>(std::lround(pos * c.counts_per_unit));
   }
   bool stepper() const {return cfg->mode == AxisMode::STEP_STREAM;}
@@ -220,6 +223,7 @@ public:
       }
       if (a.stepper() && a.has_encoder() && enabled_ && !estop_) {check_step_loss(i);}
     }
+    feed_corrections();
     drive_tick(now_us, dt);
     servo_frame(now_us);
   }
@@ -281,17 +285,30 @@ private:
   void check_step_loss(int i)
   {
     AxisCore & a = ax_[i]; const double usteps_per_full = a.cfg->microsteps;
+    if (a.corr_pending != 0) {return;}             // a correction is being fed in
+    if (a.holdoff > 0) {--a.holdoff; return;}      // the rotor is still following the re-issued steps
     const double err_full = (a.encoder_pos() - a.step_pos()) * a.cfg->steps_per_unit / usteps_per_full;
     if (std::fabs(err_full) > kStepLossFaultFullSteps) {
       fault_ = true; fault_code_ = static_cast<uint16_t>(F_STEP_LOSS_LIFT + i); invalidate(i);
       for (auto & b : ax_) {b.q.clear();}
-      a.lim.reset(a.encoder_pos()); a.offset = 0;
+      a.lim.reset(a.encoder_pos()); a.offset = 0; a.corr_pending = 0;
     } else if (std::fabs(err_full) > kResyncBandFullSteps) {
       const long cycles = std::lround(err_full / 4.0);
-      a.offset += static_cast<int64_t>(cycles) * 4 * a.cfg->microsteps; ++resync_count_;
+      a.corr_pending += static_cast<int64_t>(cycles) * 4 * a.cfg->microsteps; ++resync_count_; a.holdoff = static_cast<int>(kResyncHoldoff * 1000.0);
     }
   }
 
+  // feed the pending step-loss correction into the step bookkeeping at kResyncCatchupFullStepsPerS (a burst of 4 full steps per
+  // lost cycle would ring the rotor past the next unstable point)
+  void feed_corrections()
+  {
+    for (int i = 0; i <= ELBOW; ++i) {
+      AxisCore & a = ax_[i]; if (a.corr_pending == 0) {continue;}
+      const int64_t rate = std::max<int64_t>(1, static_cast<int64_t>(std::llround(kResyncCatchupFullStepsPerS * a.cfg->microsteps / 1000.0)));
+      const int64_t d = a.corr_pending > 0 ? std::min(a.corr_pending, rate) : -std::min(-a.corr_pending, rate);
+      a.offset += d; a.corr_pending -= d;
+    }
+  }
   void drive_tick(uint64_t, double dt)
   {
     AxisCore & a = ax_[DRIVE];

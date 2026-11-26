@@ -7,7 +7,7 @@
 namespace gh_hw {
 
 constexpr uint16_t kProtocolVersion = 1;
-constexpr uint32_t kConfigHash = 0x6665136Du;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint32_t kConfigHash = 0x14D3AA90u;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -16,6 +16,8 @@ constexpr double kLimitMargin = 1.1;
 constexpr int kFullSteps = 200;
 constexpr double kResyncBandFullSteps = 2.0;
 constexpr double kStepLossFaultFullSteps = 16.0;
+constexpr double kResyncHoldoff = 0.02;   // s: step-loss check suspended after a correction
+constexpr double kResyncCatchupFullStepsPerS = 30.0;   // re-issued steps are fed in at this rate
 constexpr double kServoFrameHz = 50.0;     // PWM frame rate of the hobby servos
 constexpr double kPwmResolutionUs = 1.0;   // pulse-width quantisation (ASSUMED)
 

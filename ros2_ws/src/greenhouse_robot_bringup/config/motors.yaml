@@ -158,6 +158,10 @@ hardware:
                             #   losing anything; a real slip loses whole electrical cycles of 4 full steps.
     resync_band: 2.0        # above: slip -> the firmware shifts its step bookkeeping by the slipped whole cycles and
                             #   re-issues them (closed-loop correction); below: normal load angle, nothing happens
+    catchup_rate: 30.0      # full steps/s: the re-issued steps are fed in at this rate (= 0.3 rad/s extra joint speed; 500 steps/s and bursts made the arm slip again: the burst
+                            #   rings the rotor past the next unstable point and slips again, found by the MuJoCo loop test F1). ASSUMED
+    holdoff: 0.020          # s: after a correction the check is suspended so the rotor can follow the re-issued steps (found by the MuJoCo
+                            #   loop test F1: without it the correction repeated every tick while the rotor was still moving). ASSUMED
     fault: 16.0             # above (4 cycles): hold, position_valid = false, re-home required. ASSUMED
   servo:
     frame_hz: 50            # PWM frame rate of both hobby servos (standard RC servo). The firmware latches one pulse width per frame

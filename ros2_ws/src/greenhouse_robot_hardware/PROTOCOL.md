@@ -203,3 +203,10 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 - The IMU and its sensor broadcaster (step 4).
 - The steer-hold-while-stationary guard (step 5).
 - Valve and pump outputs (item 7).
+
+## 9. Step 3 additions (2026-11-26; protocol version 1 and the frame layout are unchanged)
+
+- **Drive speed loop (`DriveLoop`, `firmware_core.hpp`)**: wheel speeds from the encoder counts over a 20 ms window; `duty = (v_ref + tau_ff a_ref)/w_c0 (V_nom/V_b) + kp e + ki int(e) + kd (v_ref - v_meas) + dead-band`, `e` = planned minus measured carrier position clamped to +-`error_limit`; anti-windup by conditional integration; BRAKE (duty 0, motor shorted) when not enabled, in E-stop or when the axis command is not TRACK; COAST on the axis command COAST. All gains are CANDIDATE (`motors.yaml hardware.axes.drive.speed_loop`). STATE carries `wheel_counts`, `wheel_vel` and `drive_duty` from it when the hardware feeds `set_wheel_counts`.
+- **Servo pulse (`servo_pwm_us`)**: `pwm_center_us + dir pwm_us_per_rad q_planned`, 1 us resolution, latched once per 20 ms frame, clamped to 500..2500 us.
+- **Step-loss correction**: the whole cycles are fed in at `step_loss.catchup_rate` (30 full steps/s) and the check is suspended while they are pending and for `step_loss.holdoff` (20 ms) after.
+- **Simulation**: `greenhouse_esp32_sim/mujoco_esp32_sim` runs this core against MuJoCo behind a pseudo-terminal (`docs/rnd/2026-11-26/STEP3_DESIGN.md`).

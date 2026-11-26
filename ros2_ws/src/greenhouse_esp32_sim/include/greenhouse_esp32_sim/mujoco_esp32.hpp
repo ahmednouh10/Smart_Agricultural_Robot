@@ -42,6 +42,7 @@ public:
   {
     long ticks = 0;
     std::array<long, 4> slip_events{};            // changes of the slip count (steppers)
+    std::array<long, 4> max_slip_cycles{};        // largest |rotor lag| in whole electrical cycles seen so far (a correction brings the count back to 0)
     std::array<double, 4> max_load_ratio{};       // max |tau_el| / T_po
     std::array<double, 4> max_torque{};           // max |tau_el| [N m]
     double duty_sq_sum = 0.0; long duty_reversals = 0; long wheel_count_reversals = 0;
@@ -238,6 +239,7 @@ private:
     for (int i = 0; i < 4; ++i) {
       const StepperModel & st = st_[i];
       const long sl = st.slip_cycles(); if (sl != slip_prev_[i]) {++stats_.slip_events[i]; slip_prev_[i] = sl;}
+      stats_.max_slip_cycles[i] = std::max(stats_.max_slip_cycles[i], std::labs(sl));
       const double ratio = st.T_po > 1e-9 ? std::fabs(st.tau_el) / st.T_po : 0.0;
       stats_.max_load_ratio[i] = std::max(stats_.max_load_ratio[i], ratio);
       stats_.max_torque[i] = std::max(stats_.max_torque[i], std::fabs(st.tau_el));
