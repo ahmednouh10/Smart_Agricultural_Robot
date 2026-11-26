@@ -149,3 +149,31 @@ Done on 2026-11-26 (roadmap item 1, partial):
 - the differential comment is fixed (i = 2).
 
 Still open in item 1: the thesis corrections in non-R&D chapters (lift back-driving, encoder/gearbox/MG996R mentions).
+
+## 8. Progress
+
+**Roadmap step 2 is done (2026-11-26).** The new package is `ros2_ws/src/greenhouse_robot_hardware`, and the spec is its `PROTOCOL.md`.
+
+**What it contains**
+- **Serial protocol:** COBS framing, CRC-16, timestamped (q, q̇) setpoints, a jitter buffer and an NTP-style clock offset.
+- **Portable firmware core:** a setpoint queue with Hermite interpolation, a limiter that never overshoots, the watchdog, the E-stop rules and closed-loop step-loss handling on the new arm encoders. The core is shared by the ESP32 firmware, the fake ESP32 and (step 3) the MuJoCo actuators.
+- **Pi-side `GreenhouseRobotSystem` plugin:**
+  - the arm stream;
+  - steering through the CAD linkage table with the −13 mm soft limit;
+  - drive carrier integration;
+  - GPIO for status, homing and enable.
+- **Fake ESP32:** in-process (`transport:=fake`) and behind a pty (`fake_esp32_pty`).
+- **Single config source:** `motors.yaml`, with its new `hardware:` block, generates `hw_config.hpp`. A config hash is checked at connection, and `colcon test` fails if the header is stale or inconsistent.
+
+**Verified at software level (L1–L2): no ESP32 or motor has run yet.**
+- 15 tests pass.
+- With `real.launch.py transport:=fake`, all controllers are active, a JTC goal SUCCEEDED and `/cmd_vel` moved the odometry.
+- The same goal also SUCCEEDED through the real serial code path, with the fake ESP32 behind a pty.
+
+**Design bugs found and fixed by the tests**
+- The firmware follower over-asked for acceleration at every acceleration jump. It now samples the reference at the end of each tick.
+- Setpoints were stamped at send time. They are now stamped at the measured cycle start.
+- The clock offset could jump. It now slews by at most 5 µs per cycle.
+- The step-loss correction band was 0.5 full step, which is less than the normal load angle and would have caused runaway resyncs. It is now 2 full steps and corrects in whole 4-step cycles.
+
+**Next:** step 3, the MuJoCo actuator models running `firmware_core.hpp`.

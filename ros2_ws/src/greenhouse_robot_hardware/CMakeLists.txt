@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.16)
+project(greenhouse_robot_hardware LANGUAGES CXX)
+
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(hardware_interface REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
+
+add_library(${PROJECT_NAME} SHARED src/greenhouse_robot_system.cpp src/serial_transport.cpp)
+target_include_directories(${PROJECT_NAME} PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+ament_target_dependencies(${PROJECT_NAME} hardware_interface pluginlib rclcpp rclcpp_lifecycle)
+pluginlib_export_plugin_description_file(hardware_interface greenhouse_robot_hardware.xml)
+
+add_executable(fake_esp32_pty src/fake_esp32_pty.cpp src/serial_transport.cpp)
+target_include_directories(fake_esp32_pty PRIVATE include)
+
+install(TARGETS ${PROJECT_NAME} EXPORT export_${PROJECT_NAME} LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
+install(TARGETS fake_esp32_pty DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+install(PROGRAMS scripts/gen_hw_config.py DESTINATION lib/${PROJECT_NAME})
+install(FILES PROTOCOL.md DESTINATION share/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_protocol test/test_protocol.cpp)
+  target_include_directories(test_protocol PRIVATE include)
+  ament_add_gtest(test_firmware_core test/test_firmware_core.cpp)
+  target_include_directories(test_firmware_core PRIVATE include)
+  ament_add_gtest(test_system test/test_system.cpp)
+  target_link_libraries(test_system ${PROJECT_NAME})
+  # the generated header must match motors.yaml / URDF / joint_limits.yaml / linkage (and pass the consistency checks)
+  add_test(NAME hw_config_up_to_date COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/gen_hw_config.py --check)
+endif()
+
+ament_export_include_directories(include/${PROJECT_NAME})
+ament_export_libraries(${PROJECT_NAME})
+ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ament_export_dependencies(hardware_interface pluginlib rclcpp rclcpp_lifecycle)
+ament_package()

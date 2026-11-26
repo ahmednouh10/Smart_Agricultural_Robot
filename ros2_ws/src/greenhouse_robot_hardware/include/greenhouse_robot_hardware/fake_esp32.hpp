@@ -1,0 +1,98 @@
+// Fake ESP32: the portable FirmwareCore + the protocol, with an ideal plant. Byte-in / byte-out, so the Pi side
+// cannot tell it from the real board. Used in-process (transport:=fake), behind a pty (fake_esp32_pty) and in tests.
+// Plant: steppers turn exactly as stepped plus an injectable slip; servos and the drive follow the planned motion;
+// encoders read the plant. It does NOT model dynamics, load, backlash or the servo response (roadmap step 3: MuJoCo).
+#pragma once
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+
+#include "greenhouse_robot_hardware/firmware_core.hpp"
+#include "greenhouse_robot_hardware/protocol.hpp"
+
+namespace gh_hw
+{
+
+class FakeEsp32
+{
+public:
+  static constexpr uint32_t kFirmwareVersion = 0x00010000;   // "fake 1.0"
+  explicit FakeEsp32(int64_t clock_offset_us = 1234567, bool start_homed = true) : off_(clock_offset_us)
+  {
+    if (start_homed) {
+      const double home[3] = {0.0, 0.0, 0.0}; core_.homed_arm(home); core_.homed_steer(0.0);
+    }
+  }
+  uint64_t esp_now(uint64_t host_now_us) const {return static_cast<uint64_t>(static_cast<int64_t>(host_now_us) + off_);}
+
+  // bytes from the Pi
+  void receive(const uint8_t * d, size_t n, uint64_t host_now_us)
+  {
+    advance(host_now_us);
+    split_.feed(d, n, [&](const uint8_t * f, size_t k) {
+      Packet p; if (!decode_frame(f, k, pkt_, p)) {++bad_frames_; return;}
+      const uint64_t now = esp_now(host_now_us);
+      HelloMsg h; CommandMsg c;
+      if (parse(p, h)) {
+        HelloAckMsg a; a.firmware_version = kFirmwareVersion; a.esp_time_us = now;
+        if (h.protocol_version != kProtocolVersion || h.config_hash != kConfigHash) {a.config_hash = 0;}   // refuse
+        emit(a);
+      } else if (parse(p, c)) {
+        core_.on_command(c, now);
+        if (c.mode == ModeRequest::HOME_ARM) {const double home[3] = {kAxes[0].lower, 0.0, 0.0}; core_.homed_arm(home);}
+        if (c.mode == ModeRequest::HOME_STEER) {core_.homed_steer(0.0);}
+      } else {++bad_frames_;}
+    });
+  }
+  // advance the firmware to host_now_us (1 kHz ticks, STATE every 1/kRateHz); returns the bytes for the Pi
+  size_t poll(uint64_t host_now_us, uint8_t * out, size_t cap)
+  {
+    advance(host_now_us);
+    const size_t k = out_n_ < cap ? out_n_ : cap;
+    std::memcpy(out, out_, k); std::memmove(out_, out_ + k, out_n_ - k); out_n_ -= k;
+    return k;
+  }
+  void inject_slip(int axis, double full_steps) {slip_[axis] += full_steps * kAxes[axis].microsteps;}
+  void set_estop(bool p) {core_.set_estop(p);}
+  const FirmwareCore & core() const {return core_;}
+  uint32_t bad_frames() const {return bad_frames_;}
+
+private:
+  void advance(uint64_t host_now_us)
+  {
+    const uint64_t now = esp_now(host_now_us);
+    if (t_ == 0) {t_ = now; next_state_ = now;}
+    while (t_ + 1000 <= now) {
+      t_ += 1000;
+      plant();
+      core_.tick(t_, 1e-3);
+      if (t_ >= next_state_) {
+        StateMsg st = core_.state(t_);
+        for (int k = 0; k < 2; ++k) {st.wheel_counts[k] = st.axis[DRIVE].counts; st.wheel_vel[k] = st.axis[DRIVE].vel;}   // no turn split
+        st.battery_v = 12.6f;
+        emit(st); next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
+      }
+    }
+  }
+  void plant()   // encoders read the ideal plant (rotor = emitted steps + slip)
+  {
+    for (int i = 0; i < kNumAxes; ++i) {
+      const AxisCore & a = core_.axis(i); const AxisConfig & c = kAxes[i];
+      if (c.counts_per_unit <= 0) {continue;}
+      const double pos = a.stepper() ? (a.step_target() + slip_[i]) / c.steps_per_unit : a.lim.p;
+      core_.set_encoder(i, static_cast<int32_t>(std::lround(pos * c.counts_per_unit)));
+    }
+  }
+  template<typename M> void emit(const M & m)
+  {
+    uint8_t f[kMaxFrame]; const size_t k = encode_frame(m, seq_++, f);
+    if (k && out_n_ + k <= sizeof(out_)) {std::memcpy(out_ + out_n_, f, k); out_n_ += k;}
+  }
+
+  FirmwareCore core_; FrameSplitter split_; uint8_t pkt_[kMaxPacket];
+  uint8_t out_[16 * kMaxFrame]; size_t out_n_ = 0;
+  int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0;
+  double slip_[kNumAxes] = {};
+};
+
+}  // namespace gh_hw

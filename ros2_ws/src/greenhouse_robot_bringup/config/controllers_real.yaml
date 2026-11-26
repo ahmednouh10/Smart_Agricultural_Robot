@@ -1,0 +1,10 @@
+# Overlay on controllers.yaml for the REAL robot (real.launch.py loads both; later file wins).
+# The ESP32 executes a timestamped (q, qdot) stream for the arm steppers (greenhouse_robot_hardware/PROTOCOL.md), so
+# arm_controller sends position AND velocity: JTC then writes the sampled trajectory directly (no PID, no
+# effort loop; the closed loop is the ESP32's encoder correction). Joints, tolerances and the rest stay in
+# controllers.yaml, the single place for them.
+arm_controller:
+  ros__parameters:
+    command_interfaces:
+      - position
+      - velocity

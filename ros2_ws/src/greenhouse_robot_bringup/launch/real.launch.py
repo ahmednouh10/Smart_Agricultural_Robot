@@ -1,8 +1,11 @@
-"""Real robot bringup (TEMPLATE: the hardware plugin does not exist yet).
+"""Real robot bringup: ros2_control with sim_mode:=real and greenhouse_robot_hardware/GreenhouseRobotSystem (one serial
+link to the ESP32, greenhouse_robot_hardware/PROTOCOL.md).
 
-ros2 launch greenhouse_robot_bringup real.launch.py hardware_plugin:=<pkg>/<SystemInterface> [camera:=true] [use_ekf:=false]
+ros2 launch greenhouse_robot_bringup real.launch.py [port:=/dev/ttyUSB0] [transport:=serial|fake] [camera:=true] [use_ekf:=false]
 
-- ros2_control with sim_mode:=real and your hardware_interface::SystemInterface plugin.
+- transport:=fake runs the ESP32 firmware core in-process (no hardware): a dry run of the whole real bringup.
+- port:=/tmp/gh_fake_esp32 with `ros2 run greenhouse_robot_hardware fake_esp32_pty` exercises the real serial path.
+- controllers.yaml + controllers_real.yaml (arm_controller sends position + velocity).
 - Optional Intel RealSense D405 driver (sudo apt install ros-humble-realsense2-camera).
   IMPORTANT: the driver is started with publish_tf:=false. The URDF already contains camera_link,
   camera_color_frame, camera_*_optical_frame (same names as the driver's defaults) published by
@@ -31,17 +34,21 @@ def generate_launch_description():
     use_ekf = LaunchConfiguration("use_ekf")
     robot_description = {"robot_description": ParameterValue(Command([
         "xacro ", PathJoinSubstitution([desc, "urdf", "greenhouse_robot.urdf.xacro"]),
-        " sim_mode:=real hardware_plugin:=", LaunchConfiguration("hardware_plugin")]), value_type=str)}
+        " sim_mode:=real hardware_plugin:=", LaunchConfiguration("hardware_plugin"),
+        " hw_transport:=", LaunchConfiguration("transport"), " hw_port:=", LaunchConfiguration("port")]), value_type=str)}
     common = ["--controller-manager", "/controller_manager", "--controller-manager-timeout", "30"]
 
     return LaunchDescription([
         DeclareLaunchArgument("hardware_plugin", default_value="greenhouse_robot_hardware/GreenhouseRobotSystem", description="ros2_control SystemInterface plugin (pkg/Class) for the real robot"),
+        DeclareLaunchArgument("transport", default_value="serial", description="serial = the ESP32 on port; fake = in-process fake ESP32"),
+        DeclareLaunchArgument("port", default_value="/dev/ttyUSB0", description="ESP32 serial port"),
         DeclareLaunchArgument("camera", default_value="false", description="start realsense2_camera (D405)"),
         DeclareLaunchArgument("use_ekf", default_value="false", description="true = robot_localization owns odom->base_footprint (odometry TF off)"),
         Node(package="robot_state_publisher", executable="robot_state_publisher",
              parameters=[robot_description], output="screen"),
         Node(package="controller_manager", executable="ros2_control_node",
-             parameters=[PathJoinSubstitution([bringup, "config", "controllers.yaml"])],
+             parameters=[PathJoinSubstitution([bringup, "config", "controllers.yaml"]),
+                         PathJoinSubstitution([bringup, "config", "controllers_real.yaml"])],
              remappings=BASE_REMAPS + [("~/robot_description", "/robot_description")], output="screen"),
         *[Node(package="controller_manager", executable="spawner", arguments=[c] + common)
           for c in ["joint_state_broadcaster", "arm_controller", "blade_controller"]],

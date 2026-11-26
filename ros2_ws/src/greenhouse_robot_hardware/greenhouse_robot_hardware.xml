@@ -1,0 +1,7 @@
+<library path="greenhouse_robot_hardware">
+  <class name="greenhouse_robot_hardware/GreenhouseRobotSystem"
+         type="greenhouse_robot_hardware::GreenhouseRobotSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Real robot: one serial link to the ESP32 (PROTOCOL.md); transport:=fake runs the firmware core in-process.</description>
+  </class>
+</library>

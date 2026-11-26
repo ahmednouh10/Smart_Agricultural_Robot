@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>greenhouse_robot_hardware</name>
+  <version>0.1.0</version>
+  <description>ros2_control SystemInterface for the greenhouse robot's ESP32 (serial, COBS/CRC16, timestamped setpoints),
+    the portable firmware core shared with the ESP32 and a fake ESP32 for CI. Numbers come from motors.yaml via
+    scripts/gen_hw_config.py.</description>
+  <maintainer email="ahmednouh@todo.todo">Ahmed Nouh</maintainer>
+  <license>TODO</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>xacro</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>python3-numpy</test_depend>
+  <test_depend>greenhouse_robot_description</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
