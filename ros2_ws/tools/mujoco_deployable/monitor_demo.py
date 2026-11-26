@@ -2,7 +2,7 @@
 """GATE M demo: a few arm goals (all four joints, minimum-jerk, inside the 1.5 rad/s / 2.0 rad/s^2 envelope) and a short drive through the
 deployable stack (deployable_sim.launch.py must be running on ROS_DOMAIN_ID=80), with RTF / physics lag / CPU measured per phase.
 
-  ROS_DOMAIN_ID=80 python3 tools/mujoco_deployable/monitor_demo.py [--monitor] [--png docs/architecture/flow_monitor.png]
+  ROS_DOMAIN_ID=80 python3 ros2_ws/tools/mujoco_deployable/monitor_demo.py [--monitor] [--png docs/architecture/flow_monitor.png]
 
 --monitor opens the flow_monitor window (needs DISPLAY); --png writes one headless frame in the middle of goal 2 of the arm motion.
 """

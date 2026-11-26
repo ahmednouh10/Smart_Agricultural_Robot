@@ -19,6 +19,7 @@ control loop and can run on the real robot. Where each number comes from:
 import argparse
 import collections
 import glob
+import json
 import math
 import os
 import signal
@@ -53,6 +54,7 @@ UNIT = {"lift": ("mm", 1e3), "shoulder": ("deg", 180 / math.pi), "elbow": ("deg"
         "wrist": ("deg", 180 / math.pi), "shear": ("deg", 180 / math.pi), "drive": ("rad/s", 1.0)}
 DEFAULT_RANGE = {"lift": (0.0, 0.5), "shoulder": (-1.6, 1.6), "elbow": (-2.6, 2.6), "steer": (-0.5, 0.5), "wrist": (-1.6, 1.6),
                  "shear": (-1.0, 1.0), "drive": (-6.0, 6.0)}
+RUN_STATUS = os.environ.get("GH_RUN_STATUS", os.path.join(os.path.expanduser("~"), ".ros", "greenhouse_esp32_sim", "run_status.json"))
 STATUS = {1: "accepted", 2: "executing", 3: "canceling", 4: "succeeded", 5: "canceled", 6: "aborted"}
 
 
@@ -261,7 +263,21 @@ class Collector:
         if now - self.temp_t > 1.0:
             self.temp, self.temp_t = cpu_temp(), now
         d["temp"] = self.temp
+        d["run"] = self.run_status()
         return d
+
+    def run_status(self):
+        """the campaign runner / rig writes what is running (run id, group, target, tank, step) into this file; read when it changes"""
+        try:
+            m = os.stat(RUN_STATUS).st_mtime
+            if m != getattr(self, "_rs_m", None):
+                self._rs_m, self._rs = m, json.load(open(RUN_STATUS))
+            st = self._rs
+            if time.time() - st.get("t", 0) > 600:
+                return None
+            return st
+        except (OSError, ValueError, AttributeError):
+            return None
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -424,7 +440,8 @@ def build(sc):
     F = Panel(sc, 8, 24, 1042, 566)
     S = Panel(sc, 1068, 24, 524, 566)
     B = Panel(sc, 8, 600, 1584, 334, 7.0, 100.0)
-    G["title"] = sc.add(Item(sc, "text", x=W / 2, y=11, text="", px=fpx(10), bold=True, mono=False, anchor="center", color="#000000", justify="center"))
+    G["title"] = sc.add(Item(sc, "text", x=W / 2 - 150, y=11, text="", px=fpx(10), bold=True, mono=False, anchor="center", color="#000000", justify="center"))
+    G["run"] = sc.add(Item(sc, "text", x=W - 8, y=11, text="", px=fpx(8.5), bold=True, mono=True, anchor="e", color="#1f4f8f", justify="right"))
     mono = True
 
     def box(name, x, y, w, h, title, sub="", fc="#ffffff", ec="#444444", lw=1.2, live=False, fs=7.2):
@@ -537,7 +554,9 @@ def render(G, d, hist):
     rate, stale, esp, ax, diag = d["rate"], d["stale"], d["esp"], d["ax"], d["diag"]
     sim_ok, have = d["diag_ok"], bool(d["esp"])
     link_ok = esp.get("link_ok") == 1.0
-    G["title"].set(text=f"greenhouse robot flow monitor     ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', '0')}     {time.strftime('%H:%M:%S')}")
+    G["title"].set(text=f"flow monitor    ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', '0')}    {time.strftime('%H:%M:%S')}")
+    rs = d.get("run")
+    G["run"].set(text="  |  ".join(str(rs[k]) for k in ("run", "group", "target", "tank", "step") if rs.get(k)) if rs else "")
 
     def style(key, state, text=None):
         ln, t = G["arrows"][key]

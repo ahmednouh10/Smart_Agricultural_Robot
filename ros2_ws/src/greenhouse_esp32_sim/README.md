@@ -15,7 +15,7 @@ steering nut, wrist, shear, drive).
 
     ROS_DOMAIN_ID=80 ros2 run greenhouse_esp32_sim flow_monitor             # in a second terminal, any time (needs DISPLAY)
     ros2 launch greenhouse_esp32_sim deployable_sim.launch.py monitor:=true  # opens it with the simulation (default false)
-    python3 tools/mujoco_deployable/monitor_demo.py --monitor                # short arm + drive demo with the window open
+    python3 ros2_ws/tools/mujoco_deployable/monitor_demo.py --monitor                # short arm + drive demo with the window open
     ROS_DOMAIN_ID=80 ros2 run greenhouse_esp32_sim flow_monitor --png out.png --png-after 4   # one headless frame (PIL), no window
     ROS_DOMAIN_ID=80 ros2 run greenhouse_esp32_sim flow_monitor --dump 5     # measured topic rates as text
 
@@ -46,4 +46,4 @@ the subscriptions are best-effort and mostly raw, drained in 25 ms batches. Clos
 
 0 rtf, 1 lag_ms, 2 ticks, 3-6 slips (lift, shoulder, elbow, nut), 7-10 max load ratio, 11 clamp count, 12 resync count, 13 fault code,
 14 sim time, 15 bad frames, 16 COMMAND frames received, 17 STATE frames sent (cumulative), 18-21 T_po(w) of the four steppers [N m],
-22 drive duty, 23 drive motor torque [N m], 24-25 true kingpin angle right / left [rad].
+22 drive duty, 23 drive motor torque [N m], 24-25 true kingpin angle right / left [rad], 26 duty reversals, 27 wheel-count reversals, 28 sum duty^2 per tick, 29 max base displacement [m].

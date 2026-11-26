@@ -36,6 +36,8 @@ public:
     bool start_homed = true;
     int64_t clock_offset_us = 1234567;
     double battery_v = -1.0;          // < 0: sim_plant.drive.battery_voltage
+    int enc_joint_cpr = 0;            // test hook for RULES S8: > 0 = the shoulder / elbow encoders sit on the JOINT with this many counts per joint revolution (quantised joint angle, no backlash / compliance in the reading)
+    bool drive_brake = false;         // test hook for RULES S9: the drive axis command is forced to BRAKE (no position hold) whatever the Pi sends
   };
   // truth statistics (never visible to the firmware or the Pi)
   struct Stats
@@ -99,7 +101,8 @@ public:
         if (h.protocol_version != kProtocolVersion || h.config_hash != kConfigHash) {a.config_hash = 0;}
         emit(a);
       } else if (parse(p, c)) {
-        ++cmd_rx_; core_.on_command(c, now);
+        ++cmd_rx_; if (opt_.drive_brake) {c.axis[DRIVE].cmd = AxisCmd::BRAKE;}
+        core_.on_command(c, now);
         if (c.mode == ModeRequest::HOME_ARM) {home_arm();}
         if (c.mode == ModeRequest::HOME_STEER) {home_steer();}
       } else {++bad_frames_;}
@@ -153,7 +156,7 @@ public:
   }
   bool open_log(const std::string & path, int decimation = 1)
   {
-    log_ = std::fopen(path.c_str(), "wb"); log_dec_ = std::max(1, decimation); return log_ != nullptr;
+    log_path_ = path; log_t0_us_ = -1; log_ = std::fopen(path.c_str(), "wb"); log_dec_ = std::max(1, decimation); return log_ != nullptr;
   }
   void close_log() {if (log_) {std::fclose(log_); log_ = nullptr;}}
 
@@ -188,7 +191,12 @@ private:
     // sensors -> firmware (rotor / wheel angles at the end of the previous tick)
     for (int i = 0; i < 4; ++i) {
       if (st_[i].p.rigid()) {st_[i].th = st_[i].p.K * d_->qpos[jt_[i].q];}
-      if (kAxes[i].counts_per_unit > 0.0) {core_.set_encoder(i, st_[i].counts());}
+      if (kAxes[i].counts_per_unit > 0.0) {
+        if (opt_.enc_joint_cpr > 0 && (i == SHOULDER || i == ELBOW)) {   // S8: joint-side encoder, 4096 per revolution: the firmware sees the true joint (quantised)
+          const double qstep = 2.0 * M_PI / opt_.enc_joint_cpr, qj = std::floor(d_->qpos[jt_[i].q] / qstep) * qstep;
+          core_.set_encoder(i, static_cast<int32_t>(std::lround(qj * kAxes[i].counts_per_unit)));
+        } else {core_.set_encoder(i, st_[i].counts());}
+      }
     }
     const auto wc = wheel_counts_now();
     if (wc.first != wheel_prev_.first || wc.second != wheel_prev_.second) {
@@ -255,7 +263,9 @@ private:
   void write_row()
   {
     std::vector<float> r; r.reserve(48);
-    r.push_back(static_cast<float>(t_ * 1e-6 - 0.0));
+    // column t = seconds since the first row (float32 stays 1 ms fine); the ESP32 clock of the first row [us] goes to <log>.t0 (exact, for the wall-clock mapping)
+    if (log_t0_us_ < 0) {log_t0_us_ = static_cast<int64_t>(t_); if (FILE * f = std::fopen((log_path_ + ".t0").c_str(), "w")) {std::fprintf(f, "%lld\n", static_cast<long long>(log_t0_us_)); std::fclose(f);}}
+    r.push_back(static_cast<float>((static_cast<int64_t>(t_) - log_t0_us_) * 1e-6));
     for (int i = 0; i < 6; ++i) {r.push_back(static_cast<float>(d_->qpos[jt_[i].q]));}
     for (int i = 0; i < 4; ++i) {r.push_back(static_cast<float>(st_[i].delta));}
     for (int i = 0; i < 4; ++i) {r.push_back(static_cast<float>(st_[i].tau_el));}
@@ -288,7 +298,7 @@ private:
   long slip_prev_[4] = {0, 0, 0, 0}; double last_duty_ = 0.0; int last_wheel_dir_ = 0; std::pair<int32_t, int32_t> wheel_prev_{0, 0};
   Stats stats_;
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;
-  FILE * log_ = nullptr; int log_dec_ = 1;
+  FILE * log_ = nullptr; int log_dec_ = 1; std::string log_path_; int64_t log_t0_us_ = -1;
 };
 
 }  // namespace gh_sim
