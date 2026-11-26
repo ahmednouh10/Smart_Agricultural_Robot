@@ -82,15 +82,25 @@ public:
 
   // ---- rigid coupling: one call per physics step ---------------------------------------------------------------------
   struct Rigid {double force; double damping;};
-  // q, qd: joint state at the start of the step; load_est: |force passed to the rest of the system| (joint units) for the
-  // friction law; returns the explicit joint force and the extra implicit joint damping to use for this step
+  // q, qd: joint state at the start of the step; load_est: |force of the rest of the system on the joint| (everything except this
+  // motor and the damping returned here: gravity, contacts, constraints, URDF damping), joint units, for the friction law; returns the explicit joint force and the extra implicit joint damping to use for this step
   Rigid rigid_step(double dt, int64_t n_end, bool driver_on, double q, double qd, double load_est)
   {
+    const int64_t n_old = n;
     if (n_end != n) {idle = 0.0;} else {idle += dt;}
     field_speed(th_ref(n_end) - th_ref(n), dt);
     n = n_end; th = p.K * q; w = p.K * qd; load_est_ = load_est;
     const double thr = th_ref();
-    tau_el = torque(th, w, thr, driver_on); delta = thr - th; T_po = p.T_h * current_factor() * g(w, p.w0);
+    // the physics step is long against the pulse period at speed: average the electrical torque over sub-samples of the commanded
+    // angle (integer pulses, linear in time) and of the joint motion, so a step of many pulses does not alias the field
+    // The rotor-motion extrapolation acts as numerical damping (k dt / 2), so it is blended in between 10 and 30 rad/s (95-290 rpm), where
+    // synchronous running, not resonant ringing, is what matters.
+    constexpr int NS = 8; double tau_sum = 0.0; const double blend = std::clamp((std::fabs(w) - 10.0) / 20.0, 0.0, 1.0);
+    for (int j = 0; j < NS; ++j) {
+      const int64_t nj = n_old + static_cast<int64_t>(std::floor(static_cast<double>(n_end - n_old) * (j + 1) / NS + 1e-12));
+      tau_sum += torque(p.K * (q + blend * qd * dt * (j + 0.5) / NS), w, th_ref(nj), driver_on);
+    }
+    tau_el = tau_sum / NS; delta = thr - th; T_po = p.T_h * current_factor() * g(w, p.w0);
     const double x = w / p.w_eps, tanhc = std::fabs(x) < 1e-6 ? 1.0 : std::tanh(x) / x;
     const double c_fr = p.c_f() * std::fabs(load_est) / (p.K * p.w_eps) * tanhc;           // friction as damping at the rotor
     F_joint = p.K * (tau_el + p.c_e() * wf_);                   // damping acts on the slip speed (rotor - field), not on the field speed
@@ -126,9 +136,6 @@ public:
     F_joint = Fsum / J; delta = th_ref() - th; T_po = p.T_h * current_factor() * g(w, p.w0);
     return F_joint;
   }
-
-  // |force passed to the rest of the system| of a rigid axis, for the friction law (joint force minus the rotor inertia force)
-  static double load_estimate(double force, double armature, double qacc) {return std::fabs(force - armature * qacc);}
 
 private:
   // speed of the rotating field (commanded angle), low-pass filtered (5 ms) because the pulses are integers

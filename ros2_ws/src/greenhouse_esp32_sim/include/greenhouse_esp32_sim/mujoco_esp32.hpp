@@ -211,10 +211,12 @@ private:
       const int64_t ne = n_prev_[i] + static_cast<int64_t>(std::floor(static_cast<double>(n_end[i] - n_prev_[i]) * (s + 1) / nsub_ + 1e-12));
       const double q = d_->qpos[jt_[i].q], qd = d_->qvel[jt_[i].d];
       if (st.p.rigid()) {
-        const double arm = st.p.J_r * st.p.K * st.p.K;
-        const StepperModel::Rigid r = st.rigid_step(dt_, ne, on, q, qd, load_est_[i]);
-        f[jt_[i].d] += r.force; m_->dof_damping[jt_[i].d] = base_damping_[jt_[i].d] + r.damping;
-        load_est_[i] = StepperModel::load_estimate(r.force, arm, d_->qacc[jt_[i].d]);
+        // load of the rest of the system on this joint = M qacc - (our force and our damping), from the previous step:
+        // M qacc + bias = passive + constraint + applied  =>  load = passive + constraint - bias + (our damping) qd + injected force
+        const int dof = jt_[i].d;
+        const double load = std::fabs(d_->qfrc_passive[dof] + d_->qfrc_constraint[dof] - d_->qfrc_bias[dof] + damp_prev_[i] * qd + ext_f_[i]);
+        const StepperModel::Rigid r = st.rigid_step(dt_, ne, on, q, qd, load);
+        f[dof] += r.force; m_->dof_damping[dof] = base_damping_[dof] + r.damping; damp_prev_[i] = r.damping;
       } else {
         f[jt_[i].d] += st.elastic_step(dt_, ne, on, q, qd);
       }
@@ -278,7 +280,7 @@ private:
   FirmwareCore core_; FrameSplitter split_; uint8_t pkt_[kMaxPacket];
   uint8_t out_[16 * kMaxFrame]; size_t out_n_ = 0;
   StepperModel st_[4]; ServoModel sv_[2]; DcDriveModel dc_;
-  int64_t n_prev_[4] = {0, 0, 0, 0}; double load_est_[4] = {0, 0, 0, 0}; double ext_f_[6] = {0, 0, 0, 0, 0, 0};
+  int64_t n_prev_[4] = {0, 0, 0, 0}; double damp_prev_[4] = {0, 0, 0, 0}; double ext_f_[6] = {0, 0, 0, 0, 0, 0};
   long slip_prev_[4] = {0, 0, 0, 0}; double last_duty_ = 0.0; int last_wheel_dir_ = 0; std::pair<int32_t, int32_t> wheel_prev_{0, 0};
   Stats stats_;
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0;
