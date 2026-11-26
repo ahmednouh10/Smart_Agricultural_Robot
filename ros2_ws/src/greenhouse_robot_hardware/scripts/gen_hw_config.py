@@ -101,7 +101,7 @@ def build():
     dopt = M["drive_options"][M["default_drive"]]
     w_c0 = dopt["motor_no_load_rpm"] * 2 * math.pi / 60.0 / (dopt["gearbox_ratio"] * dopt["ratio"])   # carrier no-load speed at the nominal voltage
     drive_loop = dict(kp=float(dl["kp"]), ki=float(dl["ki"]), kd=float(dl["kd"]), tau_ff=float(dl["tau_ff"]), deadband=float(dl["deadband_duty"]),
-                      i_limit=float(dl["integral_limit"]), w_c0=w_c0, v_nominal=float(dl["nominal_voltage"]), vel_window_ticks=int(round(dl["vel_window_ms"])))
+                      i_limit=float(dl["integral_limit"]), err_limit=float(dl["error_limit"]), w_c0=w_c0, v_nominal=float(dl["nominal_voltage"]), vel_window_ticks=int(round(dl["vel_window_ms"])))
     check(dl.get("status") == "CANDIDATE" or dl.get("status") == "APPROVED", "drive speed_loop: status must be CANDIDATE or APPROVED")
     check(0 < drive_loop["vel_window_ticks"] <= 60, "drive speed_loop: vel_window_ms out of range (1 kHz tick, ring of 64)")
     check(drive_loop["kp"] >= 0 and drive_loop["ki"] >= 0 and drive_loop["kd"] >= 0 and 0 < drive_loop["i_limit"] <= 1, "drive speed_loop: gains must be >= 0, integral_limit in (0, 1]")
@@ -157,11 +157,12 @@ def render(c):
          "  double tau_ff;           // s, acceleration feed-forward time constant",
          "  double deadband;         // duty added in the direction of motion (static friction), 0 = off",
          "  double i_limit;          // |ki * integral| clamp (duty)",
+         "  double err_limit;        // rad of wheel: clamp of the position error the loop acts on (no lunge after a block)",
          "  double w_c0;             // rad/s, carrier no-load speed at v_nominal",
          "  double v_nominal;        // V, motor rated voltage (battery compensation)",
          "  int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window",
          "};",
-         "constexpr DriveLoopConfig kDriveLoop = {" + ", ".join(g(c['drive_loop'][k]) for k in ("kp", "ki", "kd", "tau_ff", "deadband", "i_limit", "w_c0", "v_nominal")) + f", {c['drive_loop']['vel_window_ticks']}}};", "",
+         "constexpr DriveLoopConfig kDriveLoop = {" + ", ".join(g(c['drive_loop'][k]) for k in ("kp", "ki", "kd", "tau_ff", "deadband", "i_limit", "err_limit", "w_c0", "v_nominal")) + f", {c['drive_loop']['vel_window_ticks']}}};", "",
          "enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };", "",
          "// Units per axis: lift m; revolute joints rad; steering nut m from straight ahead; drive = carrier angle [rad of",
          "// wheel] (mean of the two rear wheels). v_max / a_max = firmware clamps = limit_margin x planning limits.",

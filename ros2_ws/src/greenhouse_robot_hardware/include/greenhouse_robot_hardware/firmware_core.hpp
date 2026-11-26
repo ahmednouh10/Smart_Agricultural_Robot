@@ -111,10 +111,11 @@ public:
     if (!active) {integ_ = 0.0; duty_ = 0.0; mode_ = idle_mode; prev_v_ref_ = v_ref; first_ = true; return duty_;}
     const DriveLoopConfig & c = kDriveLoop;
     const double a_ref = first_ ? 0.0 : (v_ref - prev_v_ref_) / dt; prev_v_ref_ = v_ref; first_ = false;
-    const double e = p_ref - p_meas_, v_meas = 0.5 * (vel_[0] + vel_[1]);
+    const double e = clampd(p_ref - p_meas_, -c.err_limit, c.err_limit), v_meas = 0.5 * (vel_[0] + vel_[1]);
     const double vb = battery_v > 1.0 ? battery_v : c.v_nominal, comp = c.v_nominal / vb;
     const double ff = (v_ref + c.tau_ff * a_ref) / c.w_c0 * comp;
-    const double db = (std::fabs(v_ref) > 1e-3) ? std::copysign(c.deadband, v_ref) : 0.0;
+    // static-friction (dead-band) compensation: in the direction of motion, or of the error when the reference is at rest (> 1.5 counts)
+    const double db = (std::fabs(v_ref) > 1e-3) ? std::copysign(c.deadband, v_ref) : (std::fabs(e) > 1.5 / cpr() ? std::copysign(c.deadband, e) : 0.0);
     double u = ff + db + c.kp * e + c.ki * integ_ + c.kd * (v_ref - v_meas);
     const double usat = clampd(u, -1.0, 1.0);
     const bool pushing = (u > 1.0 && e > 0.0) || (u < -1.0 && e < 0.0);
@@ -122,6 +123,7 @@ public:
     duty_ = usat; mode_ = Mode::DRIVE; return duty_;
   }
   double duty() const {return duty_;}
+  double integral_duty() const {return kDriveLoop.ki * integ_;}   // ki * integral of the error [duty] (diagnostics, anti-windup check)
   Mode mode() const {return mode_;}
   double wheel_vel(int k) const {return vel_[k];}
   double carrier_pos() const {return p_meas_;}

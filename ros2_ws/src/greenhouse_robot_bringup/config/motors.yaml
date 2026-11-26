@@ -182,8 +182,9 @@ hardware:
                         # derived by greenhouse_esp32_sim/scripts/drive_candidate.py, which colcon test re-runs (method: docs/rnd/2026-11-26/STEP3_DESIGN.md
                         # 4.4: triple pole at -p of the error loop for the mid-range plant time constant), NOT approved by the student.
                         # duty = v_ref/w_c0 + tau_ff a_ref/w_c0 (both x nominal/battery V) + kp e + ki int(e) + kd (v_ref - v_meas), e = carrier error [rad]
-                        speed_loop: {status: CANDIDATE, kp: 3.29, ki: 6.59, kd: 0.319, tau_ff: 0.133, deadband_duty: 0.0,
-                                     integral_limit: 0.5, vel_window_ms: 20, nominal_voltage: 12.0, pole: 6.0}}                             # m/s2 clamp = math-model start-up acceleration
+                        speed_loop: {status: CANDIDATE, kp: 3.29, ki: 6.59, kd: 0.319, tau_ff: 0.133, deadband_duty: 0.09,
+                                     integral_limit: 0.5, vel_window_ms: 20, nominal_voltage: 12.0, pole: 6.0,
+                                     error_limit: 0.1}}   # rad of wheel (1 cm): the position error the PI acts on is clamped, so a blocked robot does not lunge when freed (PROTOCOL 3). ASSUMED                             # m/s2 clamp = math-model start-up acceleration
                                                                        # carrier = mean of the two rear wheels; encoders ASSUMED
                                                                        #   (placement and counts per wheel turn)
 
