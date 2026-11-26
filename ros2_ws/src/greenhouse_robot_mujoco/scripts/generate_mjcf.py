@@ -155,7 +155,7 @@ def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
     pN = v3(N0, pz["N_nut_pin"]); pA = v3(A0, pz["A_crank_coupler"]); pP = v3(P, pz["P_crank_pivot"])
     pCl = v3(C0, pz["C_tierod_left"]); pCr = v3(C0, pz["C_tierod_right"])
     nut = body(base, "steering_nut_link", pN, np.zeros(3), "nut", Ne, N0, 0.0,
-               dict(name="steering_nut_joint", type="slide", axis="0 1 0", limited="true", range=fmt([s_lo, s_hi]), armature=fmt(arm),
+               dict(name="steering_nut_joint", type="slide", axis="0 1 0", limited="true", range=fmt([s_lo, s_hi]), armature=fmt(0.0 if args.actuation == "firmware" else arm),
                     actuatorfrclimited="true", actuatorfrcrange=fmt([-F, F])))
     cpl = body(nut, "steering_coupler_link", pN, pN, "coupler", Ne, N0, d_cpl, dict(name="steering_coupler_joint", type="hinge", axis="0 0 1"))
     crk = body(base, "steering_crank_link", pP, np.zeros(3), "bell_crank", P, P, d_crk, dict(name="steering_crank_joint", type="hinge", axis="0 0 1"))
@@ -194,6 +194,8 @@ def add_linkage(lk, base, scfg, smot, kingpin_limit, root, asset, jorder, args):
 
 
 def build(args):
+    shear_eff = args.shear == "effort" or args.actuation == "firmware"      # blade armature / stops / rigid gearing (config shear:)
+    if args.actuation == "firmware" and args.track != "A": raise SystemExit("--actuation firmware is Track A only")
     cfg = yaml.safe_load(open(args.config))
     mot_all = yaml.safe_load(open(os.path.join(share("greenhouse_robot_bringup"), "config", "motors.yaml")))
     steering_model = args.steering or ("linkage" if args.track == "A" else "kingpin")
@@ -364,7 +366,7 @@ def build(args):
                 if j.get("type") in ("revolute", "prismatic"): a.update(limited="true", range=fmt([float(lim.get("lower")), float(lim.get("upper"))]))
                 else: a.update(limited="false")
                 if lim is not None and lim.get("effort"): a.update(actuatorfrclimited="true", actuatorfrcrange=fmt([-float(lim.get("effort")), float(lim.get("effort"))]))
-                if args.shear == "effort" and j.get("name") in ("right_blade_joint", "left_blade_joint"):   # config shear:
+                if shear_eff and j.get("name") in ("right_blade_joint", "left_blade_joint"):   # config shear:
                     a.update(armature=fmt(cfg["shear"]["blade_armature"]), solreflimit=fmt(cfg["shear"]["limit_solref"]),
                              solimplimit=fmt(cfg["shear"]["limit_solimp"]))
                 ET.SubElement(b, "joint", **a); jorder.append(j.get("name"))
@@ -410,7 +412,7 @@ def build(args):
         if m is not None:
             mim = dict(joint1=j.get("name"), joint2=m.get("joint"),
                        polycoef=fmt([float(m.get("offset", 0)), float(m.get("multiplier", 1)), 0, 0, 0]))
-            if args.shear == "effort" and j.get("name") == "left_blade_joint":   # rigid blade gearing (config shear:)
+            if shear_eff and j.get("name") == "left_blade_joint":   # rigid blade gearing (config shear:)
                 mim.update(solref=fmt(cfg["shear"]["mimic_solref"]), solimp=fmt(cfg["shear"]["mimic_solimp"]))
             ET.SubElement(eq, "joint", **mim)
 
@@ -425,36 +427,49 @@ def build(args):
     act = ET.SubElement(root, "actuator")
     eff = {j.get("name"): float(j.find("limit").get("effort")) for j in joints if j.find("limit") is not None and j.find("limit").get("effort")}
     rear = ["rear_right_wheel_joint", "rear_left_wheel_joint"]; steer = ["front_right_steering_joint", "front_left_steering_joint"]
-    held = [n for n in ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint", "right_blade_joint") if n in jorder]
-    if args.arm == "effort":                             # opt-in: the arm joints are torque/force driven (arm controller)
-        arm_eff = [n for n in ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint") if n in jorder]
-        held = [n for n in held if n not in arm_eff]     # the shear stays held
-        for n in arm_eff:                                # force range = URDF effort limit (motors.yaml)
-            ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
-    if args.shear == "effort" and "right_blade_joint" in jorder:   # opt-in: shear torque driven (blade_controller)
-        held = [n for n in held if n != "right_blade_joint"]          # the left blade follows by the mimic equality
-        ET.SubElement(act, "motor", name="right_blade_joint", joint="right_blade_joint", ctrllimited="true",
-                      ctrlrange=fmt([-eff["right_blade_joint"], eff["right_blade_joint"]]))
-    if args.track == "A":
-        for n in rear + (steer if lk_info is None else []):
-            ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
-        if lk_info is not None:                          # ONE steering motor: force on the nut (stepper -> belt -> screw)
-            F = lk_info["nut_force_max"]
-            ET.SubElement(act, "motor", name=lk_info["nut_joint"], joint=lk_info["nut_joint"], ctrllimited="true", ctrlrange=fmt([-F, F]))
-    else:
-        md = mot_all["drive_options"][mot_all["default_drive"]]
-        Ts = md["motor_stall_torque"]; w0 = md["motor_no_load_rpm"] * 2 * math.pi / 60
-        gear = md["gearbox_ratio"] * md["ratio"]; eta = md["gearbox_efficiency"] * md["efficiency"]
-        ten = ET.SubElement(root, "tendon"); fx = ET.SubElement(ten, "fixed", name="differential")
+    if args.actuation == "firmware":
+        # no actuators at all: greenhouse_esp32_sim applies the forces (qfrc_applied). The open differential = one fixed tendon
+        # (carrier = mean of the rear wheels) that carries the SG775 rotor inertia reflected through the gear train as armature.
+        if lk_info is None: raise SystemExit("--actuation firmware needs --steering linkage (one stepper on the nut)")
+        held = []
+        mot_fw = mot_all["drive_options"][mot_all["default_drive"]]
+        gear_fw = mot_fw["gearbox_ratio"] * mot_fw["ratio"]
+        J_fw = mot_all["sim_plant"]["drive"]["rotor_inertia"] * gear_fw ** 2
+        ten = ET.SubElement(root, "tendon"); fx = ET.SubElement(ten, "fixed", name="differential", armature=fmt(J_fw))
         for n in rear: ET.SubElement(fx, "joint", joint=n, coef="0.5")
-        # tau_motor = eta*Ts*u - eta*(Ts/w0)*w_motor (at the motor shaft); tendon force = gear * tau_motor
-        ET.SubElement(act, "general", name="drive_motor", tendon="differential", gear=fmt(gear), ctrllimited="true",
-                      ctrlrange="-1 1", gaintype="fixed", gainprm=fmt([eta * Ts]), biastype="affine",
-                      biasprm=fmt([0, 0, -eta * Ts / w0]))
-        st = cfg["steering_track_b"]
-        for n in steer:
-            ET.SubElement(act, "position", name=n, joint=n, kp=fmt(st["kp"]), kv=fmt(st["kv"]),
-                          forcelimited="true", forcerange=fmt([-eff[n], eff[n]]))
+        if aisle is not None:                            # the model is stepped at sim_plant.timestep: keep the cut hold TIME
+            aisle.cfg["cut"]["hold_steps"] = int(round(aisle.cfg["cut"]["hold_steps"] * s["timestep"] / mot_all["sim_plant"]["timestep"]))
+    else:
+        held = [n for n in ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint", "right_blade_joint") if n in jorder]
+        if args.arm == "effort":                             # opt-in: the arm joints are torque/force driven (arm controller)
+            arm_eff = [n for n in ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint") if n in jorder]
+            held = [n for n in held if n not in arm_eff]     # the shear stays held
+            for n in arm_eff:                                # force range = URDF effort limit (motors.yaml)
+                ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
+        if args.shear == "effort" and "right_blade_joint" in jorder:   # opt-in: shear torque driven (blade_controller)
+            held = [n for n in held if n != "right_blade_joint"]          # the left blade follows by the mimic equality
+            ET.SubElement(act, "motor", name="right_blade_joint", joint="right_blade_joint", ctrllimited="true",
+                          ctrlrange=fmt([-eff["right_blade_joint"], eff["right_blade_joint"]]))
+        if args.track == "A":
+            for n in rear + (steer if lk_info is None else []):
+                ET.SubElement(act, "motor", name=n, joint=n, ctrllimited="true", ctrlrange=fmt([-eff[n], eff[n]]))
+            if lk_info is not None:                          # ONE steering motor: force on the nut (stepper -> belt -> screw)
+                F = lk_info["nut_force_max"]
+                ET.SubElement(act, "motor", name=lk_info["nut_joint"], joint=lk_info["nut_joint"], ctrllimited="true", ctrlrange=fmt([-F, F]))
+        else:
+            md = mot_all["drive_options"][mot_all["default_drive"]]
+            Ts = md["motor_stall_torque"]; w0 = md["motor_no_load_rpm"] * 2 * math.pi / 60
+            gear = md["gearbox_ratio"] * md["ratio"]; eta = md["gearbox_efficiency"] * md["efficiency"]
+            ten = ET.SubElement(root, "tendon"); fx = ET.SubElement(ten, "fixed", name="differential")
+            for n in rear: ET.SubElement(fx, "joint", joint=n, coef="0.5")
+            # tau_motor = eta*Ts*u - eta*(Ts/w0)*w_motor (at the motor shaft); tendon force = gear * tau_motor
+            ET.SubElement(act, "general", name="drive_motor", tendon="differential", gear=fmt(gear), ctrllimited="true",
+                          ctrlrange="-1 1", gaintype="fixed", gainprm=fmt([eta * Ts]), biastype="affine",
+                          biasprm=fmt([0, 0, -eta * Ts / w0]))
+            st = cfg["steering_track_b"]
+            for n in steer:
+                ET.SubElement(act, "position", name=n, joint=n, kp=fmt(st["kp"]), kv=fmt(st["kv"]),
+                              forcelimited="true", forcerange=fmt([-eff[n], eff[n]]))
     ah = cfg["arm_hold"]
     for n in held:
         kp = ah["kp_lift"] if n == "lift_joint" else ah["kp_revolute"]
@@ -488,11 +503,11 @@ def build(args):
         if st_ is None: continue
         qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder] + q_extra
         ctrl = [st_.get(a.replace("hold_", ""), 0.0) if a.startswith("hold_") else 0.0 for a in a_names]
-        ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), ctrl=fmt(ctrl))
+        ET.SubElement(kf, "key", name=sname, qpos=fmt(qpos), **({"ctrl": fmt(ctrl)} if ctrl else {}))
     if lk_info is not None:                              # CAD export pose of the linkage (left turn), for check_mjcf.py
         st_ = dict(states.get("home", {})); st_.update(lk_info["export_qpos"])
         qpos = list(xyz0 + [0, 0, args.clearance]) + list(R_quat(R0)) + [st_.get(n, 0.0) for n in jorder] + q_extra
-        ET.SubElement(kf, "key", name="cad_export", qpos=fmt(qpos), ctrl=fmt([0.0] * len(a_names)))
+        ET.SubElement(kf, "key", name="cad_export", qpos=fmt(qpos), **({"ctrl": fmt([0.0] * len(a_names))} if a_names else {}))
 
     meta = dict(track=args.track, tank_fill=args.tank_fill, slope_deg=args.slope_deg, mu=mu, mu_tire=mu_tire, crr=crr,
                 r_wheel=r_w, rolling_model=rolling_model, mu_roll=mu_roll if rolling_model == "contact" else None,
@@ -543,6 +558,11 @@ def main():
     p.add_argument("--shear", choices=["hold", "effort"], default="hold",
                    help="hold = shear held by a position actuator (default); effort = `motor` actuator on right_blade_joint "
                         "(URDF effort limit) for blade_controller (GripperActionController, effort)")
+    p.add_argument("--actuation", choices=["effort", "firmware"], default="effort",
+                   help="effort = the existing actuators (default, outputs unchanged). firmware = NO actuators: the simulated ESP32 "
+                        "(greenhouse_esp32_sim) applies every arm / wheel / nut / blade force; blade properties as --shear effort; steering "
+                        "nut armature removed (the stepper rotor is a model state); differential tendon with the SG775 rotor inertia as "
+                        "armature; leaf_cut hold_steps scaled to the model timestep. Track A only.")
     p.add_argument("--config", default=os.path.join(HERE, "..", "config", "mujoco_model.yaml"))
     p.add_argument("--out", required=True)
     meta = build(p.parse_args())

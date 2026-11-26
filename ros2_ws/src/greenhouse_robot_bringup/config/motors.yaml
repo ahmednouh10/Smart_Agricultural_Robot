@@ -179,10 +179,10 @@ hardware:
     drive:             {mode: VEL_LOOP, pwm_hz: 20000, encoder: {placement: rear_wheels, cpr: 2048},
                         accel_linear: 0.4,
                         # Drive speed loop on the wheel encoders (firmware DriveLoop, step 3, 2026-11-26). ALL GAINS ARE CANDIDATE:
-                        # derived by greenhouse_esp32_sim/scripts/drive_candidate.py (method in docs/rnd/2026-11-26/STEP3_DESIGN.md
+                        # derived by greenhouse_esp32_sim/scripts/drive_candidate.py, which colcon test re-runs (method: docs/rnd/2026-11-26/STEP3_DESIGN.md
                         # 4.4: triple pole at -p of the error loop for the mid-range plant time constant), NOT approved by the student.
                         # duty = v_ref/w_c0 + tau_ff a_ref/w_c0 (both x nominal/battery V) + kp e + ki int(e) + kd (v_ref - v_meas), e = carrier error [rad]
-                        speed_loop: {status: CANDIDATE, kp: 3.29, ki: 6.58, kd: 0.320, tau_ff: 0.132, deadband_duty: 0.0,
+                        speed_loop: {status: CANDIDATE, kp: 3.29, ki: 6.59, kd: 0.319, tau_ff: 0.133, deadband_duty: 0.0,
                                      integral_limit: 0.5, vel_window_ms: 20, nominal_voltage: 12.0, pole: 6.0}}                             # m/s2 clamp = math-model start-up acceleration
                                                                        # carrier = mean of the two rear wheels; encoders ASSUMED
                                                                        #   (placement and counts per wheel turn)
@@ -201,14 +201,15 @@ sim_plant:
     standstill_current_factor: 1.0   # 1 = holding current kept; 0.5 = TB6600 half-current after standstill_after s (setting not decided)
     standstill_after: 0.5      # s
     coupling_damping_ratio: 0.05   # fraction of critical damping of the coupling (belt / screw)
-    friction_speed_eps: 0.1    # rad/s: tanh smoothing of the transmission Coulomb friction c_f |F|/K tanh(w/eps), c_f = 1/eta - 1
+    friction_speed_eps: 0.01   # rad/s (motor): tanh smoothing of the transmission Coulomb friction c_f |F|/K tanh(w/eps), c_f = 1/eta - 1. Small so the self-locking nut screw creeps < 0.1 mm/min
     substep_max: 5.0e-5        # s, largest rotor sub-step (reduced automatically for stiffer couplings)
     encoder_noise: 0.0         # counts (none modelled)
-  axes:                     # per axis: rotor inertia [kg m^2], coupling stiffness at the joint, backlash (joint units, lost motion)
-    lift_joint:     {rotor_inertia: 5.4e-6, coupling_stiffness: 3.0e+6, backlash: 0.0}   # N/m: T8 screw + nut + bearing. ASSUMED (steel screw alone ~2e7)
+  axes:                     # per axis: rotor inertia [kg m^2], coupling stiffness at the joint (N m/rad or N/m; 0 = rigid), backlash (joint units, half the lost motion; elastic only)
+    lift_joint:     {rotor_inertia: 5.4e-6, coupling_stiffness: 0.0, backlash: 0.0}     # 0 = RIGID: rotor = joint, J_r K^2 is armature (design deviation D1: a
+                                                                                         #   finite screw stiffness would need a sub-step below the MuJoCo step). T8 screw ~2e7 N/m alone
     shoulder_joint: {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # N m/rad: GT2 6 mm, 2 EA r^2 / L, EA ~1.5e5 N, r 19.1 mm, L 0.1 m. ASSUMED
     elbow_joint:    {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # rotor inertia: tools/arm_model.py ROTOR_J (catalogue)
-    steering_nut:   {rotor_inertia: 6.8e-6, coupling_stiffness: 3.0e+6, backlash: 0.0}   # N/m; rotor inertia: steering.rotor_inertia above (catalogue)
+    steering_nut:   {rotor_inertia: 6.8e-6, coupling_stiffness: 0.0, backlash: 0.0}     # 0 = RIGID (as the lift; M8 screw ~1e8 N/m). Rotor inertia: steering.rotor_inertia above (catalogue)
   servo:
     deadband_us: 2.5           # +- us. MG995 sheet "dead band 5 us" read as the total width; the other reading (+-5) is sensitivity S4
     proportional_band: 0.0873  # rad (5 deg): error for full motor voltage. ASSUMED

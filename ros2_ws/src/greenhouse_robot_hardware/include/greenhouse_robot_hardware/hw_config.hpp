@@ -7,7 +7,7 @@
 namespace gh_hw {
 
 constexpr uint16_t kProtocolVersion = 1;
-constexpr uint32_t kConfigHash = 0x8358EC17u;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint32_t kConfigHash = 0x6CF4D17Cu;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -29,7 +29,7 @@ struct DriveLoopConfig {
   double v_nominal;        // V, motor rated voltage (battery compensation)
   int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window
 };
-constexpr DriveLoopConfig kDriveLoop = {3.29, 6.58, 0.32, 0.132, 0.0, 0.5, 4.34882704, 12.0, 20};
+constexpr DriveLoopConfig kDriveLoop = {3.29, 6.59, 0.319, 0.133, 0.0, 0.5, 4.34882704, 12.0, 20};
 
 enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };
 

@@ -259,6 +259,11 @@ public:
   }
   const AxisCore & axis(int i) const {return ax_[i];}
   bool enabled() const {return enabled_;}
+  bool fault() const {return fault_;}
+  bool watchdog() const {return watchdog_;}
+  uint16_t fault_code() const {return fault_code_;}
+  uint16_t resync_count() const {return resync_count_;}
+  uint16_t clamp_count() const {return clamp_count_;}
   bool estop() const {return estop_;}
   bool homing_arm() const {return homing_arm_;}
   bool homing_steer() const {return homing_steer_;}

@@ -110,7 +110,7 @@ def build():
         check(abs(float(HW["axes"][sname].get("frame_hz", sv["frame_hz"])) - float(sv["frame_hz"])) < 1e-9, f"{sname}: frame_hz differs from hardware.servo.frame_hz")
     sp = M["sim_plant"]
     for ax in ("lift_joint", "shoulder_joint", "elbow_joint", "steering_nut"):
-        pa = sp["axes"][ax]; check(pa["rotor_inertia"] > 0 and pa["coupling_stiffness"] > 0 and pa["backlash"] >= 0, f"sim_plant.axes.{ax}: inertia/stiffness must be > 0, backlash >= 0")
+        pa = sp["axes"][ax]; check(pa["rotor_inertia"] > 0 and pa["coupling_stiffness"] >= 0 and pa["backlash"] >= 0 and (pa["backlash"] == 0 or pa["coupling_stiffness"] > 0), f"sim_plant.axes.{ax}: inertia > 0, stiffness >= 0 (0 = rigid), backlash >= 0 only with an elastic coupling")
     check(sp["timestep"] > 0 and sp["timestep"] <= 1e-3 + 1e-12, "sim_plant.timestep must be in (0, 1 ms] (the firmware tick)")
     check(sp["stepper"]["pullout_zero_speed"] > 0 and 0 < sp["stepper"]["standstill_current_factor"] <= 1.0, "sim_plant.stepper: bad pull-out speed or current factor")
     check(sp["servo"]["deadband_us"] >= 0 and sp["servo"]["proportional_band"] > 0, "sim_plant.servo: bad deadband or proportional band")

@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.16)
+project(greenhouse_esp32_sim LANGUAGES CXX)
+
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic -O2)
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(greenhouse_robot_hardware REQUIRED)
+find_package(mujoco_vendor REQUIRED)
+find_package(yaml-cpp REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(mujoco_ros2_control_msgs REQUIRED)
+find_package(ament_index_cpp REQUIRED)
+
+# header-only models (no MuJoCo, no ROS): unit-testable on their own
+add_library(gh_sim_models INTERFACE)
+target_include_directories(gh_sim_models INTERFACE
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_link_libraries(gh_sim_models INTERFACE yaml-cpp)
+target_include_directories(gh_sim_models INTERFACE ${greenhouse_robot_hardware_INCLUDE_DIRS})
+
+add_executable(mujoco_esp32_sim src/mujoco_esp32_sim.cpp)
+target_link_libraries(mujoco_esp32_sim gh_sim_models mujoco::mujoco)
+ament_target_dependencies(mujoco_esp32_sim rclcpp nav_msgs sensor_msgs std_msgs mujoco_ros2_control_msgs ament_index_cpp)
+
+install(TARGETS mujoco_esp32_sim DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/drive_candidate.py scripts/selftest.py DESTINATION lib/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  foreach(t test_stepper_model test_servo_model test_dc_model test_loop_toy)
+    ament_add_gtest(${t} test/${t}.cpp)
+    target_link_libraries(${t} gh_sim_models)
+  endforeach()
+  # the drive-loop candidate in motors.yaml must equal what the derivation script computes (A1: includes the acceleration FF)
+  add_test(NAME drive_candidate_matches_motors_yaml COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/drive_candidate.py --check)
+  # MuJoCo smoke: generated MJCF + the simulated ESP32 in-process (needs the sourced workspace: xacro, generator)
+  add_test(NAME mujoco_smoke COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/selftest.py $<TARGET_FILE:mujoco_esp32_sim>)
+endif()
+
+ament_export_include_directories(include/${PROJECT_NAME})
+ament_package()
