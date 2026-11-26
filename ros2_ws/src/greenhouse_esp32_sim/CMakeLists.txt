@@ -33,6 +33,8 @@ ament_target_dependencies(mujoco_esp32_sim rclcpp nav_msgs sensor_msgs std_msgs 
 install(TARGETS mujoco_esp32_sim DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+# live data-flow window (rclpy + matplotlib TkAgg, CPU only): ros2 run greenhouse_esp32_sim flow_monitor
+install(PROGRAMS scripts/flow_monitor.py DESTINATION lib/${PROJECT_NAME} RENAME flow_monitor)
 install(PROGRAMS scripts/drive_candidate.py scripts/selftest.py scripts/replay_clamp.py scripts/mujoco_tests.py DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
@@ -49,6 +51,8 @@ if(BUILD_TESTING)
   add_test(NAME mujoco_loop_F1_F3_F6 COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/mujoco_tests.py $<TARGET_FILE:test_mujoco_loop>)
   # the drive-loop candidate in motors.yaml must equal what the derivation script computes (A1: includes the acceleration FF)
   add_test(NAME drive_candidate_matches_motors_yaml COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/drive_candidate.py --check)
+  # live monitor: with no sim running every value is empty; the scene must still build and render (isolated domain 99)
+  add_test(NAME flow_monitor_idle_png COMMAND ${CMAKE_COMMAND} -E env ROS_DOMAIN_ID=99 /usr/bin/python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/flow_monitor.py --png ${CMAKE_CURRENT_BINARY_DIR}/flow_idle.png --png-after 1.0)
   # MuJoCo smoke: generated MJCF + the simulated ESP32 in-process (needs the sourced workspace: xacro, generator)
   add_test(NAME mujoco_smoke COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/selftest.py $<TARGET_FILE:mujoco_esp32_sim>)
 endif()

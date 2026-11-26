@@ -4,6 +4,9 @@ position + velocity, ackermann controller, blade controller) connected with tran
 
   ros2 launch greenhouse_esp32_sim deployable_sim.launch.py [world:=flat|greenhouse|tomato_aisle] [tank_fill:=0|1] [keyframe:=home]
         [log:=<run.bin>] [sets:="stepper.pullout_zero_speed=41.9;..."]   (sets: sim_plant overrides, ';'-separated dotted paths)
+        [monitor:=true]   (opens the live data-flow window, flow_monitor; needs DISPLAY; default false)
+Campaign runs use ONE fixed domain: export ROS_DOMAIN_ID=80 before launching (the same value the standalone monitor needs):
+  ROS_DOMAIN_ID=80 ros2 run greenhouse_esp32_sim flow_monitor
 
 Everything runs in WALL-CLOCK time (as on the robot): do not set use_sim_time. Run headless, one simulation at a time, under nice.
 STEP3_DESIGN.md section 2. The effort-PID launches (arm_sim, teleop_sim, mission_sim) are not touched."""
@@ -38,8 +41,18 @@ def setup(context):
     if leaf: sim += ["--leaf-bodies", leaf]
     for s in [x for x in arg("sets").split(";") if x]: sim += ["--set", s if s.startswith("sim_plant.") else "sim_plant." + s]
     from launch.actions import ExecuteProcess
+    extra = []
+    dom = os.environ.get("ROS_DOMAIN_ID", "0 (unset)")
+    if arg("monitor") == "true":
+        if not os.environ.get("DISPLAY"):
+            extra.append(LogInfo(msg="monitor:=true but DISPLAY is not set: no window"))
+        else:   # system python (matplotlib TkAgg, CPU only), niced like the simulation; closing the window does not stop the run
+            mon = os.path.normpath(os.path.join(share("greenhouse_esp32_sim"), "..", "..", "lib", "greenhouse_esp32_sim", "flow_monitor"))
+            extra.append(TimerAction(period=3.0, actions=[ExecuteProcess(cmd=["nice", "-n", "10", "/usr/bin/python3", mon], output="screen")]))
     return [
+        LogInfo(msg=f"ROS_DOMAIN_ID={dom} (campaign runs use 80)"),
         LogInfo(msg=f"simulated ESP32: {mjcf} on {link}"),
+        *extra,
         ExecuteProcess(cmd=sim, output="screen", on_exit=Shutdown()),
         TimerAction(period=2.0, actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_bringup"), "launch", "real.launch.py")),
@@ -55,6 +68,7 @@ def generate_launch_description():
         DeclareLaunchArgument("visual", default_value="false"),
         DeclareLaunchArgument("log", default_value="", description="binary truth log of the run (1 kHz); a .json describes its columns"),
         DeclareLaunchArgument("sets", default_value="", description="sim_plant overrides, e.g. stepper.pullout_zero_speed=41.9;axes.shoulder_joint.backlash=0.0026"),
+        DeclareLaunchArgument("monitor", default_value="false", choices=["true", "false"], description="open the live data-flow window (flow_monitor)"),
         DeclareLaunchArgument("out_dir", default_value="~/.ros/greenhouse_esp32_sim"),
         OpaqueFunction(function=setup),
     ])

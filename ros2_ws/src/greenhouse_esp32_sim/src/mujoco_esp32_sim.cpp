@@ -102,6 +102,7 @@ struct Snapshot
   double q[6] = {}, qd[6] = {}, tau[4] = {}, wheel_q[2] = {}, wheel_qd[2] = {};
   double base[7] = {}, base_v[6] = {};
   long slips[4] = {}; double max_load[4] = {}; double rtf = 0.0, lag_ms = 0.0; long ticks = 0; double clamp = 0.0, resync = 0.0, fault = 0.0;
+  double bad_frames = 0.0, cmd_rx = 0.0, state_tx = 0.0, t_po[4] = {}, duty = 0.0, motor_torque = 0.0, kingpin[2] = {};   // flow_monitor extras
   std::vector<double> leaf;     // per leaf body: pose (7) + twist (6)
 };
 
@@ -141,8 +142,13 @@ private:
       for (int i = 0; i < 2; ++i) {j.position.push_back(s.wheel_q[i]); j.velocity.push_back(s.wheel_qd[i]); j.effort.push_back(0.0);}
       js_->publish(j);
       std_msgs::msg::Float64MultiArray d;   // rtf, lag_ms, ticks, slip x4, max_load x4, clamp, resync, fault, sim_time
+      // [0] rtf, [1] lag_ms, [2] ticks, [3..6] slips, [7..10] max_load, [11] clamp, [12] resync, [13] fault, [14] sim_time,
+      // [15] bad frames, [16] COMMAND frames received, [17] STATE frames sent (cumulative; flow_monitor differentiates),
+      // [18..21] T_po(w) of lift/shoulder/elbow/nut [N m] (torque % = |tau_el| / T_po), [22] drive duty, [23] drive motor torque [N m],
+      // [24..25] TRUE kingpin angles right/left [rad] (the steering axis is reported through them)
       d.data = {s.rtf, s.lag_ms, static_cast<double>(s.ticks), static_cast<double>(s.slips[0]), static_cast<double>(s.slips[1]), static_cast<double>(s.slips[2]),
-                static_cast<double>(s.slips[3]), s.max_load[0], s.max_load[1], s.max_load[2], s.max_load[3], s.clamp, s.resync, s.fault, s.t};
+                static_cast<double>(s.slips[3]), s.max_load[0], s.max_load[1], s.max_load[2], s.max_load[3], s.clamp, s.resync, s.fault, s.t,
+                s.bad_frames, s.cmd_rx, s.state_tx, s.t_po[0], s.t_po[1], s.t_po[2], s.t_po[3], s.duty, s.motor_torque, s.kingpin[0], s.kingpin[1]};
       dg_->publish(d);
       if (leaf_ && (k++ % 2) == 0 && s.leaf.size() == leaf_names_.size() * 13) {
         mujoco_ros2_control_msgs::msg::FreeJointStateArray a; a.header.stamp = now;
@@ -176,6 +182,11 @@ void fill_snapshot(Snapshot & s, MujocoEsp32 & esp, const std::vector<int> & lea
   const int bj = mj_name2id(m, mjOBJ_JOINT, "base_free"), qa = m->jnt_qposadr[bj], da = m->jnt_dofadr[bj];
   for (int i = 0; i < 7; ++i) {s.base[i] = d->qpos[qa + i];}
   for (int i = 0; i < 6; ++i) {s.base_v[i] = d->qvel[da + i];}
+  s.bad_frames = esp.bad_frames(); s.cmd_rx = esp.cmd_frames_rx(); s.state_tx = esp.state_frames_tx();
+  for (int i = 0; i < 4; ++i) {s.t_po[i] = esp.stepper(i).T_po;}
+  s.duty = esp.core().drive_duty(); s.motor_torque = esp.dc().T_m;
+  { static const int kp[2] = {mj_name2id(m, mjOBJ_JOINT, "front_right_steering_joint"), mj_name2id(m, mjOBJ_JOINT, "front_left_steering_joint")};
+    for (int k = 0; k < 2; ++k) {s.kingpin[k] = kp[k] >= 0 ? d->qpos[m->jnt_qposadr[kp[k]]] : 0.0;} }
   s.clamp = esp.core().clamp_count(); s.resync = esp.core().resync_count(); s.fault = esp.core().fault_code();
   s.leaf.clear();
   for (int b : leaf_bodies) {

@@ -99,7 +99,7 @@ public:
         if (h.protocol_version != kProtocolVersion || h.config_hash != kConfigHash) {a.config_hash = 0;}
         emit(a);
       } else if (parse(p, c)) {
-        core_.on_command(c, now);
+        ++cmd_rx_; core_.on_command(c, now);
         if (c.mode == ModeRequest::HOME_ARM) {home_arm();}
         if (c.mode == ModeRequest::HOME_STEER) {home_steer();}
       } else {++bad_frames_;}
@@ -129,6 +129,8 @@ public:
   mjData * data() {return d_;}
   const Stats & stats() const {return stats_;}
   uint32_t bad_frames() const {return bad_frames_;}
+  uint32_t cmd_frames_rx() const {return cmd_rx_;}      // COMMAND frames decoded (flow_monitor, /sim_truth/diag)
+  uint32_t state_frames_tx() const {return state_tx_;}  // STATE frames sent
   double dt() const {return dt_;}
   int nsub() const {return nsub_;}
   uint64_t esp_time() const {return t_;}
@@ -175,7 +177,7 @@ private:
     while (t_ + 1000 <= now) {
       t_ += 1000; tick();
       if (t_ >= next_state_) {
-        StateMsg s = core_.state(t_); emit(s); next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
+        StateMsg s = core_.state(t_); emit(s); ++state_tx_; next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
       }
     }
   }
@@ -285,7 +287,7 @@ private:
   int64_t n_prev_[4] = {0, 0, 0, 0}; double damp_prev_[4] = {0, 0, 0, 0}; double ext_f_[6] = {0, 0, 0, 0, 0, 0};
   long slip_prev_[4] = {0, 0, 0, 0}; double last_duty_ = 0.0; int last_wheel_dir_ = 0; std::pair<int32_t, int32_t> wheel_prev_{0, 0};
   Stats stats_;
-  int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0;
+  int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;
   FILE * log_ = nullptr; int log_dec_ = 1;
 };
 
