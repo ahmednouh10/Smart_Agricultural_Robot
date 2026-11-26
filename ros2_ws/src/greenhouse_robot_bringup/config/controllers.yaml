@@ -23,9 +23,9 @@ ackermann_steering_controller:
     # front_steering: true -> front_wheels_names are the STEERING joints, rear_wheels_names the TRACTION joints.
     front_steering: true
     rear_wheels_names: [rear_right_wheel_joint, rear_left_wheel_joint]
-    # DRIVETRAIN (2026-11-09): ONE rear DC gearmotor + open bevel differential (i = 3). The two traction joints are a valid
+    # DRIVETRAIN (2026-11-09): ONE rear DC gearmotor + open bevel differential (final drive i = 2, motors.yaml). The two traction joints are a valid
     # kinematic model of the differential (per-wheel speeds split by turn radius). Real hardware: command ONE motor at
-    # mean(wheel speeds) x 3 x gearmotor ratio. Future effort mode: apply an EQUAL torque split. See MASS_AND_DRIVETRAIN.md 7.
+    # mean(wheel speeds) x 2 x gearmotor ratio. Future effort mode: apply an EQUAL torque split. See MASS_AND_DRIVETRAIN.md 7.
     front_wheels_names: [front_right_steering_joint, front_left_steering_joint]
 
     # Geometry measured from the CAD (see URDF_ANALYSIS.md)
@@ -73,10 +73,12 @@ arm_controller:
     constraints:
       stopped_velocity_tolerance: 0.01
       goal_time: 0.5
-      lift_joint: {trajectory: 0.05, goal: 0.005}
-      shoulder_joint: {trajectory: 0.2, goal: 0.02}
-      elbow_joint: {trajectory: 0.2, goal: 0.02}
-      wrist_pitch_joint: {trajectory: 0.2, goal: 0.02}
+      # Approved gates (2026-11-16), same as controllers_effort.yaml: goal = 2 mm at the TCP per joint, no path check on
+      # transit moves; the cut approach sends its own path tolerance (cut_tolerances.yaml).
+      lift_joint: {trajectory: 0.0, goal: 0.002}
+      shoulder_joint: {trajectory: 0.0, goal: 0.00358}
+      elbow_joint: {trajectory: 0.0, goal: 0.00554}
+      wrist_pitch_joint: {trajectory: 0.0, goal: 0.01276}
 
 
 blade_controller:
