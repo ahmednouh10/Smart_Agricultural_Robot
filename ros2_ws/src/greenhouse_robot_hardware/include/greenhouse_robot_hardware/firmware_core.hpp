@@ -80,6 +80,59 @@ struct Limiter
   }
 };
 
+// Drive speed loop (VEL_LOOP axis, PROTOCOL.md section 3): wheel speeds from the encoder counts over a short window, then
+//   duty = (v_ref + tau_ff a_ref) / w_c0 * (V_nominal / V_battery) + kp e + ki int(e) + kd (v_ref - v_meas),
+// e = planned carrier position - measured carrier position (mean of the two rear wheel counts) [rad of wheel].
+// The reference is the limiter output of the axis, so the planning clamps apply. No rolling-resistance or slope feed-forward
+// (not approved). Gains are CANDIDATE (hw_config.hpp kDriveLoop). Anti-windup: no integration while the duty saturates in the
+// direction of the error. Modes: DRIVE (PWM duty), BRAKE (motor terminals shorted, duty 0), COAST (open).
+class DriveLoop
+{
+public:
+  enum class Mode : uint8_t { DRIVE = 0, BRAKE = 1, COAST = 2 };
+  static constexpr int R = 64;
+  void reset(int32_t c0, int32_t c1)
+  {
+    for (int k = 0; k < 2; ++k) {for (int i = 0; i < R; ++i) {hist_[k][i] = k == 0 ? c0 : c1;} vel_[k] = 0.0;}
+    head_ = 0; integ_ = 0.0; duty_ = 0.0; mode_ = Mode::BRAKE; prev_v_ref_ = 0.0; first_ = true;
+    p_meas_ = 0.5 * (static_cast<double>(c0) + c1) / cpr();
+  }
+  // every tick, with the wheel encoder counts
+  void sample(int32_t c0, int32_t c1, double dt)
+  {
+    head_ = (head_ + 1) % R; hist_[0][head_] = c0; hist_[1][head_] = c1;
+    const int w = kDriveLoop.vel_window_ticks, old = (head_ - w + R) % R;
+    for (int k = 0; k < 2; ++k) {vel_[k] = static_cast<double>(hist_[k][head_] - hist_[k][old]) / (w * dt) / cpr();}
+    p_meas_ = 0.5 * (static_cast<double>(c0) + c1) / cpr();
+  }
+  // active = closed loop on the reference; otherwise brake (or coast)
+  double update(bool active, Mode idle_mode, double p_ref, double v_ref, double dt, double battery_v)
+  {
+    if (!active) {integ_ = 0.0; duty_ = 0.0; mode_ = idle_mode; prev_v_ref_ = v_ref; first_ = true; return duty_;}
+    const DriveLoopConfig & c = kDriveLoop;
+    const double a_ref = first_ ? 0.0 : (v_ref - prev_v_ref_) / dt; prev_v_ref_ = v_ref; first_ = false;
+    const double e = p_ref - p_meas_, v_meas = 0.5 * (vel_[0] + vel_[1]);
+    const double vb = battery_v > 1.0 ? battery_v : c.v_nominal, comp = c.v_nominal / vb;
+    const double ff = (v_ref + c.tau_ff * a_ref) / c.w_c0 * comp;
+    const double db = (std::fabs(v_ref) > 1e-3) ? std::copysign(c.deadband, v_ref) : 0.0;
+    double u = ff + db + c.kp * e + c.ki * integ_ + c.kd * (v_ref - v_meas);
+    const double usat = clampd(u, -1.0, 1.0);
+    const bool pushing = (u > 1.0 && e > 0.0) || (u < -1.0 && e < 0.0);
+    if (!pushing && c.ki > 0.0) {integ_ = clampd(integ_ + e * dt, -c.i_limit / c.ki, c.i_limit / c.ki);}
+    duty_ = usat; mode_ = Mode::DRIVE; return duty_;
+  }
+  double duty() const {return duty_;}
+  Mode mode() const {return mode_;}
+  double wheel_vel(int k) const {return vel_[k];}
+  double carrier_pos() const {return p_meas_;}
+  int32_t wheel_counts(int k) const {return hist_[k][head_];}
+
+private:
+  static double cpr() {return kAxes[DRIVE].counts_per_unit;}   // counts per rad of wheel
+  int32_t hist_[2][R]{}; int head_ = 0; double vel_[2] = {0.0, 0.0};
+  double integ_ = 0.0, duty_ = 0.0, p_meas_ = 0.0, prev_v_ref_ = 0.0; Mode mode_ = Mode::BRAKE; bool first_ = true;
+};
+
 struct AxisCore
 {
   const AxisConfig * cfg = nullptr;
@@ -165,7 +218,23 @@ public:
       }
       if (a.stepper() && a.has_encoder() && enabled_ && !estop_) {check_step_loss(i);}
     }
+    drive_tick(now_us, dt);
+    servo_frame(now_us);
   }
+
+  // ---- drive loop + servo outputs (step 3) ---------------------------------------------------------------------------
+  // rear wheel encoder counts (right, left) and the battery voltage, set by the hardware each tick before tick()
+  void set_wheel_counts(int32_t right, int32_t left)
+  {
+    wheel_c_[0] = right; wheel_c_[1] = left; wheels_set_ = true;
+    ax_[DRIVE].counts = static_cast<int32_t>(std::lround(0.5 * (static_cast<double>(right) + left)));   // carrier = mean of the wheels
+  }
+  void set_battery(double v) {battery_v_ = v;}
+  double drive_duty() const {return drive_.duty();}
+  DriveLoop::Mode drive_mode() const {return drive_.mode();}
+  const DriveLoop & drive_loop() const {return drive_;}
+  // PWM pulse width [us] of a servo axis (WRIST_PITCH, SHEAR) as latched at the last 50 Hz frame: 1 us resolution, 500..2500
+  double servo_pwm_us(int axis) const {return servo_us_[axis == WRIST_PITCH ? 0 : 1];}
 
   // ---- outputs ------------------------------------------------------------------------------------------------------
   StateMsg state(uint64_t now_us) const
@@ -182,6 +251,10 @@ public:
       s.axis[i].steps = a.stepper() ? a.step_target() : 0; s.axis[i].counts = a.counts;
       s.axis[i].pos = static_cast<float>(a.measured_pos()); s.axis[i].vel = static_cast<float>(a.lim.v);
     }
+    if (wheels_set_) {
+      for (int k = 0; k < 2; ++k) {s.wheel_counts[k] = drive_.wheel_counts(k); s.wheel_vel[k] = static_cast<float>(drive_.wheel_vel(k));}
+    }
+    s.drive_duty = static_cast<float>(drive_.duty()); s.battery_v = static_cast<float>(battery_v_);
     return s;
   }
   const AxisCore & axis(int i) const {return ax_[i];}
@@ -212,7 +285,32 @@ private:
     }
   }
 
+  void drive_tick(uint64_t, double dt)
+  {
+    AxisCore & a = ax_[DRIVE];
+    if (!wheels_set_) {return;}                                    // no wheel encoders wired (ideal fake): loop idle
+    if (!drive_primed_) {drive_.reset(wheel_c_[0], wheel_c_[1]); drive_primed_ = true;}
+    drive_.sample(wheel_c_[0], wheel_c_[1], dt);
+    const bool active = enabled_ && !estop_ && !fault_ && a.cmd == AxisCmd::TRACK;
+    DriveLoop::Mode idle = a.cmd == AxisCmd::COAST ? DriveLoop::Mode::COAST : DriveLoop::Mode::BRAKE;
+    drive_.update(active, idle, a.lim.p, a.lim.v, dt, battery_v_);
+  }
+  void servo_frame(uint64_t now_us)
+  {
+    const uint64_t period = static_cast<uint64_t>(1e6 / kServoFrameHz);
+    if (now_us < next_servo_us_) {return;}
+    next_servo_us_ = (next_servo_us_ == 0 ? now_us : next_servo_us_) + period;
+    if (next_servo_us_ <= now_us) {next_servo_us_ = now_us + period;}
+    for (int k = 0; k < 2; ++k) {
+      const AxisConfig & c = kAxes[k == 0 ? WRIST_PITCH : SHEAR];
+      const double us = c.pwm_center_us + c.dir * c.pwm_us_per_rad * ax_[k == 0 ? WRIST_PITCH : SHEAR].lim.p;
+      servo_us_[k] = clampd(std::floor(us / kPwmResolutionUs + 0.5) * kPwmResolutionUs, 500.0, 2500.0);
+    }
+  }
+
   AxisCore ax_[kNumAxes];
+  DriveLoop drive_; int32_t wheel_c_[2] = {0, 0}; bool wheels_set_ = false, drive_primed_ = false; double battery_v_ = 12.6;
+  double servo_us_[2] = {1500.0, 1500.0}; uint64_t next_servo_us_ = 0;
   bool enabled_ = false, estop_ = false, watchdog_ = false, fault_ = false, homing_arm_ = false, homing_steer_ = false;
   bool pos_valid_arm_ = false, pos_valid_steer_ = false, underrun_any_ = false;
   uint16_t fault_code_ = F_NONE, clamp_count_ = 0, resync_count_ = 0;

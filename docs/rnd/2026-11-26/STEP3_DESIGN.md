@@ -112,7 +112,7 @@ State per axis: rotor angle `th`, speed `w` (motor shaft), pulse counter `n` (in
 ### 4.2 Hobby servos (MG995 wrist pitch, FT5835M shear)
 
 1. **Command:** the firmware converts the planned angle to a pulse width `pw = center + dir * us_per_rad * q` (1 us resolution, ASSUMED) and latches one value per 20 ms frame. The servo's electronics see that value at the frame boundary: **the command is a 50 Hz sample-and-hold**, so it lags 0-20 ms.
-2. **Target angle:** `th_t = dir (pw - center_s)/ us_per_rad_s`. Default: the servo's mapping equals the firmware's (636.6 us/rad = +-90 deg per 1000 us ASSUMED). Sensitivity: scale error +-5 % and offset +-10 us (the bench calibration that `PROTOCOL.md` §3 calls for).
+2. **Target angle:** `th_t = dir (pw - center_s)/ us_per_rad_s`. Default: the servo's mapping equals the firmware's (636.6 us/rad ASSUMED = +-45 deg over 1000-2000 us, +-90 deg over 500-2500 us; reviewer correction R1). Sensitivity: scale error +-5 % and offset +-10 us (the bench calibration that `PROTOCOL.md` §3 calls for).
 3. **Internal P loop with deadband:** `e = th_t - th` (ideal potentiometer); `u = clamp(K_p * sign(e) * max(0, |e| - db), -1, 1)`, `K_p = 1/e_sat`, `e_sat = 5 deg` ASSUMED (proportional band of a hobby servo), `db` = **2.5 us** (the MG995 sheet says "dead band 5 us"; read as the total width, +-2.5 us, ASSUMED; the other reading, +-5 us, is a sensitivity case).
 4. **Torque (DC line, shorted motor in the deadband):** `T = T_s (u - w/w_nl) - F_c tanh(w/0.05)` clamped to `+-T_s`; `T_s` = stall torque, `w_nl` = no-load speed. Sources: MG995 1.18 N m, 6.545 rad/s (6 V); FT5835M 3.48 N m, 5.454 rad/s (7.4 V). For the shear, the joint torque limit is `3.48 * 0.9 / 2 = 1.566 N m` per blade, the value already in the effort model [V].
 5. **Friction and inertia:** `F_c = 0.05 N m` (gear train, ASSUMED; lets the arm sag inside the deadband, as a real servo does); output inertia: MG995 `3e-4 kg m^2` ASSUMED (rotor 3e-8 times (motor/output speed ~ 96)^2, same method as the FT5835M note in `mujoco_model.yaml`); the shear keeps its approved MJCF armature 1.8e-3 per blade.
@@ -241,6 +241,7 @@ Cost: the plant differs from the record in its timestep (1 ms there). The sensit
 - Sensors of step 4 (IMU, D405) are not in this step; the STATE gyro/accel fields stay zero (the process has a hook to fill them).
 - Contacts of the cut (`leaf_cut`) are the existing engine model; the servo only drives the jaws.
 - Time: wall-clock only, no faster-than-real-time runs, host scheduling jitter of the laptop (not a Pi 4) is in the loop.
+- Transmission friction is `tanh(w/w_eps)` times the load, so it is zero at standstill: the lift's static (gravity) load is carried entirely by the magnetic spring, never by screw friction. That is conservative (a real T8 screw has some stiction), reviewer note R4.
 - The plant is tuned to nothing: every ASSUMED value stands until the bench (roadmap step 10). Results are statements about this model, not predictions with an error bar.
 
 ## 9. Questions for the reviewer

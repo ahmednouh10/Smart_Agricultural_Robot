@@ -221,4 +221,25 @@ and the RTF series.
 
 ## 9. Amendments
 
-None yet (fixed 2026-11-26 before any run).
+All amendments below are dated 2026-11-26 and are marked **before any result**: no run of the new stack existed when they were made.
+They come from the reviewer's decision on Phase 1 (commit efdf932).
+
+**A1 (2026-11-26, before any result): drive-loop candidate gets acceleration feed-forward.** The firmware drive loop adds
+`duty += tau * a_ref / w_c0 * (V_nom / V_b)` with `a_ref` the limiter's acceleration, so the error loop does not absorb the ramp lag
+(STEP3_DESIGN §4.4 updated with the re-derived candidate). No rolling-resistance or slope feed-forward is added (needs separate
+approval). U12 additionally requires: ramp-tracking error during the 0.4 m/s^2 ramp <= 5 % of the speed step.
+
+**A2 (2026-11-26, before any result): servo PWM calibration comment.** `motors.yaml` said "1000-2000 us = +-90 deg"; 636.6 us/rad is
++-45 deg over 1000-2000 us, and +-90 deg needs 500-2500 us. The value 636.6 us/rad is kept (design and rules unchanged); the comment
+is corrected to "500-2500 us = +-90 deg (636.6 us/rad), ASSUMED".
+
+**A3 (2026-11-26, before any result): parked-base hold of the arm campaign.** During every arm run the drive axis holds the carrier with
+the CANDIDATE position PI (about 1 count of quantisation, Kd on a 20 ms speed estimate): it may hunt and shake the base.
+- New measurements, from the truth channel, reported for every arm run: drive duty RMS, wheel-count reversals per second, base
+  displacement (max over the run, ground truth).
+- New sensitivity case **S9**: the drive axis in BRAKE (motor terminals shorted, no position hold) while parked.
+- Any arm verdict (P1-P5, R3 count, T2-T6) that differs between hold and BRAKE is flagged "depends on the base hold".
+
+**A4 (2026-11-26, before any result): laptop thermal guard in the campaign runner.** Before each run the runner reads the CPU temperature
+(`/sys/class/thermal/thermal_zone*/temp`, `sensors` if present): at >= 85 C it pauses until <= 70 C; at least 30 s of cool-down between
+runs; temperatures are logged in `results.json`. A run interrupted for heat is invalid and repeated (as for V4).

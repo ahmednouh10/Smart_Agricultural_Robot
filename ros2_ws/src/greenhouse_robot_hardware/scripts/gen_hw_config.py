@@ -97,11 +97,29 @@ def build():
         axes.append(r)
 
     link = HW["link"]; sl = HW["step_loss"]
+    sv = HW["servo"]; dl = HW["axes"]["drive"]["speed_loop"]
+    dopt = M["drive_options"][M["default_drive"]]
+    w_c0 = dopt["motor_no_load_rpm"] * 2 * math.pi / 60.0 / (dopt["gearbox_ratio"] * dopt["ratio"])   # carrier no-load speed at the nominal voltage
+    drive_loop = dict(kp=float(dl["kp"]), ki=float(dl["ki"]), kd=float(dl["kd"]), tau_ff=float(dl["tau_ff"]), deadband=float(dl["deadband_duty"]),
+                      i_limit=float(dl["integral_limit"]), w_c0=w_c0, v_nominal=float(dl["nominal_voltage"]), vel_window_ticks=int(round(dl["vel_window_ms"])))
+    check(dl.get("status") == "CANDIDATE" or dl.get("status") == "APPROVED", "drive speed_loop: status must be CANDIDATE or APPROVED")
+    check(0 < drive_loop["vel_window_ticks"] <= 60, "drive speed_loop: vel_window_ms out of range (1 kHz tick, ring of 64)")
+    check(drive_loop["kp"] >= 0 and drive_loop["ki"] >= 0 and drive_loop["kd"] >= 0 and 0 < drive_loop["i_limit"] <= 1, "drive speed_loop: gains must be >= 0, integral_limit in (0, 1]")
+    check(float(sv["frame_hz"]) > 0 and float(sv["pwm_resolution_us"]) > 0, "servo: frame_hz and pwm_resolution_us must be > 0")
+    for sname in ("wrist_pitch_joint", "right_blade_joint"):
+        check(abs(float(HW["axes"][sname].get("frame_hz", sv["frame_hz"])) - float(sv["frame_hz"])) < 1e-9, f"{sname}: frame_hz differs from hardware.servo.frame_hz")
+    sp = M["sim_plant"]
+    for ax in ("lift_joint", "shoulder_joint", "elbow_joint", "steering_nut"):
+        pa = sp["axes"][ax]; check(pa["rotor_inertia"] > 0 and pa["coupling_stiffness"] > 0 and pa["backlash"] >= 0, f"sim_plant.axes.{ax}: inertia/stiffness must be > 0, backlash >= 0")
+    check(sp["timestep"] > 0 and sp["timestep"] <= 1e-3 + 1e-12, "sim_plant.timestep must be in (0, 1 ms] (the firmware tick)")
+    check(sp["stepper"]["pullout_zero_speed"] > 0 and 0 < sp["stepper"]["standstill_current_factor"] <= 1.0, "sim_plant.stepper: bad pull-out speed or current factor")
+    check(sp["servo"]["deadband_us"] >= 0 and sp["servo"]["proportional_band"] > 0, "sim_plant.servo: bad deadband or proportional band")
     check(sl["fault"] > sl["resync_band"] >= 1.0, "step_loss: need fault > resync_band >= 1 full step (normal load angle)")
     check(link["lead_time"] * link["rate_hz"] >= 2, "lead_time must cover >= 2 command periods")
     cfg = dict(protocol_version=int(HW["protocol_version"]), baud=int(link["baud"]), rate_hz=float(link["rate_hz"]),
                lead_time=float(link["lead_time"]), watchdog=float(link["watchdog"]), limit_margin=margin, full_steps=FS,
-               resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), axes=axes, steer_table=table)
+               resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), axes=axes, steer_table=table,
+               servo_frame_hz=float(sv["frame_hz"]), pwm_resolution_us=float(sv["pwm_resolution_us"]), drive_loop=drive_loop)
     canon = json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=float)
     cfg["hash"] = zlib.crc32(round_floats(canon).encode()) & 0xFFFFFFFF
     return cfg, errs
@@ -130,7 +148,20 @@ def render(c):
          f"constexpr double kLimitMargin = {g(c['limit_margin'])};",
          f"constexpr int kFullSteps = {c['full_steps']};",
          f"constexpr double kResyncBandFullSteps = {g(c['resync_band'])};",
-         f"constexpr double kStepLossFaultFullSteps = {g(c['step_loss_fault'])};", "",
+         f"constexpr double kStepLossFaultFullSteps = {g(c['step_loss_fault'])};",
+         f"constexpr double kServoFrameHz = {g(c['servo_frame_hz'])};     // PWM frame rate of the hobby servos",
+         f"constexpr double kPwmResolutionUs = {g(c['pwm_resolution_us'])};   // pulse-width quantisation (ASSUMED)", "",
+         "// Drive speed loop (firmware DriveLoop). Gains are CANDIDATE until the student approves them (motors.yaml).",
+         "struct DriveLoopConfig {",
+         "  double kp, ki, kd;       // duty per rad / (rad s) / (rad/s) of carrier error",
+         "  double tau_ff;           // s, acceleration feed-forward time constant",
+         "  double deadband;         // duty added in the direction of motion (static friction), 0 = off",
+         "  double i_limit;          // |ki * integral| clamp (duty)",
+         "  double w_c0;             // rad/s, carrier no-load speed at v_nominal",
+         "  double v_nominal;        // V, motor rated voltage (battery compensation)",
+         "  int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window",
+         "};",
+         "constexpr DriveLoopConfig kDriveLoop = {" + ", ".join(g(c['drive_loop'][k]) for k in ("kp", "ki", "kd", "tau_ff", "deadband", "i_limit", "w_c0", "v_nominal")) + f", {c['drive_loop']['vel_window_ticks']}}};", "",
          "enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };", "",
          "// Units per axis: lift m; revolute joints rad; steering nut m from straight ahead; drive = carrier angle [rad of",
          "// wheel] (mean of the two rear wheels). v_max / a_max = firmware clamps = limit_margin x planning limits.",
