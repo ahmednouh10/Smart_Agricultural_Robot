@@ -118,7 +118,7 @@ def build():
     check(link["lead_time"] * link["rate_hz"] >= 2, "lead_time must cover >= 2 command periods")
     cfg = dict(protocol_version=int(HW["protocol_version"]), baud=int(link["baud"]), rate_hz=float(link["rate_hz"]),
                lead_time=float(link["lead_time"]), watchdog=float(link["watchdog"]), limit_margin=margin, full_steps=FS,
-               resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), resync_holdoff=float(sl["holdoff"]), catchup_rate=float(sl["catchup_rate"]), axes=axes, steer_table=table,
+               resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), max_resyncs=int(sl["max_resyncs"]), resync_window=float(sl["resync_window"]), fault_time=float(sl["fault_time"]), axes=axes, steer_table=table,
                servo_frame_hz=float(sv["frame_hz"]), pwm_resolution_us=float(sv["pwm_resolution_us"]), drive_loop=drive_loop)
     canon = json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=float)
     cfg["hash"] = zlib.crc32(round_floats(canon).encode()) & 0xFFFFFFFF
@@ -149,8 +149,9 @@ def render(c):
          f"constexpr int kFullSteps = {c['full_steps']};",
          f"constexpr double kResyncBandFullSteps = {g(c['resync_band'])};",
          f"constexpr double kStepLossFaultFullSteps = {g(c['step_loss_fault'])};",
-         f"constexpr double kResyncHoldoff = {g(c['resync_holdoff'])};   // s: step-loss check suspended after a correction",
-         f"constexpr double kResyncCatchupFullStepsPerS = {g(c['catchup_rate'])};   // re-issued steps are fed in at this rate",
+         f"constexpr int kMaxResyncs = {c['max_resyncs']};   // more than this many re-bases within kResyncWindow s on one axis = FAULT",
+         f"constexpr double kResyncWindow = {g(c['resync_window'])};",
+         f"constexpr double kFaultGapTime = {g(c['fault_time'])};   // s of |planned - encoder| > kStepLossFaultFullSteps = FAULT",
          f"constexpr double kServoFrameHz = {g(c['servo_frame_hz'])};     // PWM frame rate of the hobby servos",
          f"constexpr double kPwmResolutionUs = {g(c['pwm_resolution_us'])};   // pulse-width quantisation (ASSUMED)", "",
          "// Drive speed loop (firmware DriveLoop). Gains are CANDIDATE until the student approves them (motors.yaml).",

@@ -145,12 +145,15 @@ struct AxisCore
   int64_t offset = 0;          // microsteps: joint position = (emitted steps + offset) / steps_per_unit
   int32_t counts = 0;          // encoder counts (hardware; the fake derives them from its plant)
   bool underrun = false;
-  int holdoff = 0;             // ticks left in which the step-loss check is suspended after a correction
-  int64_t corr_pending = 0;    // microsteps of correction still to be fed in (gradually: see FirmwareCore::feed_corrections)
+  double enc_prev = 0.0, enc_vel = 0.0;   // encoder position / filtered velocity (10 ms) for the re-base
+  double err_prev = 0.0;       // last encoder - planned error [full steps] (jump detection)
+  int gap_ticks = 0;           // ticks the planned position and the encoder are further apart than the fault threshold
+  uint64_t resync_t[8] = {};   // ticks of the last re-bases (rate rule)
+  int resync_n = 0;
 
   void init(const AxisConfig & c, double pos)
   {
-    cfg = &c; lim.reset(pos); q.clear(); offset = 0; corr_pending = 0; holdoff = 0;
+    cfg = &c; lim.reset(pos); q.clear(); offset = 0; enc_prev = pos; enc_vel = 0.0; err_prev = 0.0; gap_ticks = 0; resync_n = 0;
     counts = static_cast<int32_t>(std::lround(pos * c.counts_per_unit));
   }
   bool stepper() const {return cfg->mode == AxisMode::STEP_STREAM;}
@@ -202,6 +205,7 @@ public:
   // ---- 1 kHz control tick -------------------------------------------------------------------------------------------
   void tick(uint64_t now_us, double dt)
   {
+    ++tick_n_;
     if (enabled_ && now_us > last_cmd_us_ + static_cast<uint64_t>(kWatchdog * 1e6)) {watchdog_ = true;}
     underrun_any_ = false;
     for (int i = 0; i < kNumAxes; ++i) {
@@ -222,8 +226,8 @@ public:
         a.lim.brake(dt, c.a_max);   // wait / underrun / hold / watchdog / fault: decelerate to rest, then hold
       }
       if (a.stepper() && a.has_encoder() && enabled_ && !estop_) {check_step_loss(i);}
+      if (a.has_encoder()) {const double e = a.encoder_pos(); a.enc_vel += 0.1 * ((e - a.enc_prev) / dt - a.enc_vel); a.enc_prev = e;}   // 10 ms filter, AFTER the check: a jump does not pollute the re-base velocity
     }
-    feed_corrections();
     drive_tick(now_us, dt);
     servo_frame(now_us);
   }
@@ -280,35 +284,38 @@ public:
 
 private:
   void invalidate(int i) {if (i == STEER_NUT) {pos_valid_steer_ = false;} else if (i <= ELBOW) {pos_valid_arm_ = false;}}
-  // Closed loop on the encoder: a slip loses whole electrical cycles (4 full steps); shift the step bookkeeping by
-  // them so the follower re-issues the lost steps. Too large a slip is a fault: hold where the joint really is.
+  // Closed loop on the encoder (PROTOCOL.md 5.5). A slip loses whole electrical cycles (4 full steps): the rotor sits at another
+  // stable point of the field. Re-issuing the lost steps while the reference keeps moving makes the field run away from a rotor that
+  // is at rest (found by the MuJoCo loop test F1), so the firmware RE-BASES instead: (a) the bookkeeping absorbs the lost cycles
+  // without emitting a step (offset such that step_pos() == encoder_pos() and the emitted target is unchanged), (b) the follower
+  // restarts from the encoder position and velocity, (c) it closes the gap to the moving reference through the limiter
+  // (v_max, a_max). While the rotor stays blocked this repeats; too many re-bases, a persistent gap or a single large jump are faults.
   void check_step_loss(int i)
   {
     AxisCore & a = ax_[i]; const double usteps_per_full = a.cfg->microsteps;
-    if (a.corr_pending != 0) {return;}             // a correction is being fed in
-    if (a.holdoff > 0) {--a.holdoff; return;}      // the rotor is still following the re-issued steps
-    const double err_full = (a.encoder_pos() - a.step_pos()) * a.cfg->steps_per_unit / usteps_per_full;
-    if (std::fabs(err_full) > kStepLossFaultFullSteps) {
+    const double enc = a.encoder_pos(), full = a.cfg->steps_per_unit / usteps_per_full;
+    const double err_full = (enc - a.step_pos()) * full;
+    auto fault = [&]() {
       fault_ = true; fault_code_ = static_cast<uint16_t>(F_STEP_LOSS_LIFT + i); invalidate(i);
       for (auto & b : ax_) {b.q.clear();}
-      a.lim.reset(a.encoder_pos()); a.offset = 0; a.corr_pending = 0;
-    } else if (std::fabs(err_full) > kResyncBandFullSteps) {
-      const long cycles = std::lround(err_full / 4.0);
-      a.corr_pending += static_cast<int64_t>(cycles) * 4 * a.cfg->microsteps; ++resync_count_; a.holdoff = static_cast<int>(kResyncHoldoff * 1000.0);
+      a.lim.reset(enc); a.offset = 0; a.gap_ticks = 0; a.err_prev = 0.0;
+    };
+    const bool jump = std::fabs(err_full - a.err_prev) > kStepLossFaultFullSteps; a.err_prev = err_full;   // a single jump larger than the threshold
+    if (std::fabs(err_full) > kStepLossFaultFullSteps) {++a.gap_ticks;} else {a.gap_ticks = 0;}          // a persistent gap
+    if (jump || a.gap_ticks > static_cast<int>(kFaultGapTime * 1000.0)) {fault(); return;}
+    if (std::fabs(err_full) > kResyncBandFullSteps) {
+      const int64_t emitted = a.step_target();
+      a.lim.p = enc; a.lim.v = clampd(a.enc_vel, -a.cfg->v_max, a.cfg->v_max);
+      a.offset = static_cast<int64_t>(std::llround(enc * a.cfg->steps_per_unit)) - emitted;
+      ++resync_count_;
+      a.resync_t[a.resync_n % 8] = tick_n_; ++a.resync_n;
+      if (a.resync_n > kMaxResyncs) {                          // the (n-kMax)-th previous re-base is within the window?
+        const uint64_t old = a.resync_t[(a.resync_n - 1 - kMaxResyncs) % 8];
+        if (tick_n_ - old <= static_cast<uint64_t>(kResyncWindow * 1000.0)) {fault();}
+      }
     }
   }
 
-  // feed the pending step-loss correction into the step bookkeeping at kResyncCatchupFullStepsPerS (a burst of 4 full steps per
-  // lost cycle would ring the rotor past the next unstable point)
-  void feed_corrections()
-  {
-    for (int i = 0; i <= ELBOW; ++i) {
-      AxisCore & a = ax_[i]; if (a.corr_pending == 0) {continue;}
-      const int64_t rate = std::max<int64_t>(1, static_cast<int64_t>(std::llround(kResyncCatchupFullStepsPerS * a.cfg->microsteps / 1000.0)));
-      const int64_t d = a.corr_pending > 0 ? std::min(a.corr_pending, rate) : -std::min(-a.corr_pending, rate);
-      a.offset += d; a.corr_pending -= d;
-    }
-  }
   void drive_tick(uint64_t, double dt)
   {
     AxisCore & a = ax_[DRIVE];
@@ -337,6 +344,7 @@ private:
   double servo_us_[2] = {1500.0, 1500.0}; uint64_t next_servo_us_ = 0;
   bool enabled_ = false, estop_ = false, watchdog_ = false, fault_ = false, homing_arm_ = false, homing_steer_ = false;
   bool pos_valid_arm_ = false, pos_valid_steer_ = false, underrun_any_ = false;
+  uint64_t tick_n_ = 0;
   uint16_t fault_code_ = F_NONE, clamp_count_ = 0, resync_count_ = 0;
   mutable uint8_t clamp_axes_ = 0;   // reset when a STATE is built
   uint64_t last_cmd_us_ = 0, echo_host_ = 0, echo_rx_ = 0;

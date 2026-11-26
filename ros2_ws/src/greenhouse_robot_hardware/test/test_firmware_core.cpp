@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <functional>
 
 #include "greenhouse_robot_hardware/fake_esp32.hpp"
@@ -119,4 +121,46 @@ TEST(FirmwareCore, SteeringNutStaysInsideTheSoftLimit)
   r.run(2.0, [&](CommandMsg & c, double) {hold_all(c, 0); c.axis[STEER_NUT].ref = -0.020f;});   // 20 mm right: past it
   EXPECT_GE(r.last.axis[STEER_NUT].pos, kAxes[STEER_NUT].lower - 1e-6);
   EXPECT_NEAR(r.last.axis[STEER_NUT].pos, kAxes[STEER_NUT].lower, 1e-4);
+}
+
+// Step 3 (2026-11-26): a blocked rotor is re-based (no step burst) and recovers through the limiter, without a fault.
+// The elbow (+-2.5 rad, same planning limits as the shoulder) is first moved to -1.5 rad so that 1 rad/s stays inside its range.
+TEST(FirmwareCore, BlockedRotorIsRebasedAndRecoversThroughTheLimiter)
+{
+  Rig r; r.run(0.2, hold_all, ModeRequest::ENABLE);
+  const double t_a = r.t * 1e-6 + 0.1, v = 1.0, q_a = -1.5;                       // phase A: smooth move 0 -> -1.5 rad over 4 s (<= 0.6 rad/s)
+  auto smooth = [&](double x) {const double u = std::min(1.0, std::max(0.0, x / 4.0)); return q_a * (3 * u * u - 2 * u * u * u);};
+  auto smooth_d = [&](double x) {const double u = std::min(1.0, std::max(0.0, x / 4.0)); return x < 0 || x > 4.0 ? 0.0 : q_a * (6 * u - 6 * u * u) / 4.0;};
+  r.run(4.5, [&](CommandMsg & c, double te) {
+    for (auto & a : c.axis) {a.cmd = AxisCmd::TRACK; a.ref = 0; a.ref_dot = 0;}
+    c.axis[ELBOW].ref = static_cast<float>(smooth(te - t_a)); c.axis[ELBOW].ref_dot = static_cast<float>(smooth_d(te - t_a));
+  });
+  const double t0 = r.t * 1e-6 + 0.2;                                              // phase B: 1 rad/s after a 0.5 s smooth start
+  auto refB = [&](double x) {x = std::max(0.0, x); return q_a + (x < 0.5 ? v * x * x : v * (x - 0.25));};
+  auto ramp = [&](CommandMsg & c, double te) {
+    for (auto & a : c.axis) {a.cmd = AxisCmd::TRACK; a.ref = 0; a.ref_dot = 0;}
+    const double x = std::max(0.0, te - t0);
+    c.axis[ELBOW].ref = static_cast<float>(refB(x)); c.axis[ELBOW].ref_dot = static_cast<float>(x < 0.5 ? 2 * v * x : v);
+  };
+  r.run(1.2, ramp);
+  const double full_step = 1.0 / (kAxes[ELBOW].steps_per_unit / kAxes[ELBOW].microsteps);
+  auto ref_now = [&]() {return refB(r.t * 1e-6 - t0);};      // the reference being EXECUTED now (stamped one lead time ago)
+  EXPECT_NEAR(r.last.axis[ELBOW].pos, ref_now(), 1.5 * full_step) << "tracking before the block";
+  r.esp.block(ELBOW, true);
+  r.run(0.3, ramp);                                                                // rotor frozen for 300 ms while the reference moves on
+  EXPECT_FALSE(r.last.status & ST_FAULT) << "a blocked rotor for 300 ms is re-based, not a fault";
+  EXPECT_GT(r.esp.core().resync_count(), 0) << "the slip was detected";
+  r.esp.block(ELBOW, false);
+  const double gap0 = ref_now() - r.last.axis[ELBOW].pos;
+  double t_rec = -1.0;
+  for (int k = 0; k < 300; ++k) {
+    r.run(0.01, ramp);
+    if (std::getenv("GH_DEBUG") && k % 10 == 0) {std::printf("k %d pos %.4f ref %.4f lim.v %.3f resync %d fault %d\n", k, r.last.axis[ELBOW].pos, ref_now(), r.esp.core().axis(ELBOW).lim.v, r.esp.core().resync_count(), r.last.fault_code);}
+    if (t_rec < 0 && std::fabs(r.last.axis[ELBOW].pos - ref_now()) <= 1.5 * full_step) {t_rec = (k + 1) * 0.01;}
+  }
+  EXPECT_FALSE(r.last.status & ST_FAULT);
+  ASSERT_GT(t_rec, 0.0) << "never recovered to the reference";
+  const double bound = gap0 / (kAxes[ELBOW].v_max - v) + 2.0 * kAxes[ELBOW].v_max / kAxes[ELBOW].a_max;   // close the gap at the limiter's speed margin + accel/decel
+  EXPECT_LE(t_rec, bound) << "recovery time " << t_rec << " s, gap at release " << gap0 << " rad";
+  EXPECT_NEAR(r.last.axis[ELBOW].pos, ref_now(), 2 * full_step) << "on the reference at the end";
 }

@@ -53,6 +53,17 @@ public:
     return k;
   }
   void inject_slip(int axis, double full_steps) {slip_[axis] += full_steps * kAxes[axis].microsteps;}
+  // Freeze the rotor of a stepper (blocked mechanically): the field runs on, the encoder stays. On release the rotor falls to the
+  // nearest stable point of the field (a whole number of electrical cycles behind it), as in a real slip.
+  void block(int axis, bool on)
+  {
+    const AxisCore & a = core_.axis(axis); const double spu = kAxes[axis].steps_per_unit;
+    if (on && !blocked_[axis]) {frozen_[axis] = (a.step_target() + slip_[axis]) / spu; blocked_[axis] = true;}
+    if (!on && blocked_[axis]) {
+      const double cycle = 4.0 * kAxes[axis].microsteps;
+      slip_[axis] = std::round((frozen_[axis] * spu - a.step_target()) / cycle) * cycle; blocked_[axis] = false;
+    }
+  }
   void set_estop(bool p) {core_.set_estop(p);}
   const FirmwareCore & core() const {return core_;}
   uint32_t bad_frames() const {return bad_frames_;}
@@ -79,7 +90,8 @@ private:
     for (int i = 0; i < kNumAxes; ++i) {
       const AxisCore & a = core_.axis(i); const AxisConfig & c = kAxes[i];
       if (c.counts_per_unit <= 0) {continue;}
-      const double pos = a.stepper() ? (a.step_target() + slip_[i]) / c.steps_per_unit : a.lim.p;
+      double pos = a.stepper() ? (a.step_target() + slip_[i]) / c.steps_per_unit : a.lim.p;
+      if (blocked_[i]) {pos = frozen_[i];}
       core_.set_encoder(i, static_cast<int32_t>(std::lround(pos * c.counts_per_unit)));
     }
   }
@@ -92,7 +104,7 @@ private:
   FirmwareCore core_; FrameSplitter split_; uint8_t pkt_[kMaxPacket];
   uint8_t out_[16 * kMaxFrame]; size_t out_n_ = 0;
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0;
-  double slip_[kNumAxes] = {};
+  double slip_[kNumAxes] = {}, frozen_[kNumAxes] = {}; bool blocked_[kNumAxes] = {};
 };
 
 }  // namespace gh_hw
