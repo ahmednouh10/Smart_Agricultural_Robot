@@ -124,12 +124,20 @@ Verified:
    - A stepper without an encoder that was de-energised loses `position_valid`. This applies to the steering nut, so it must be homed again.
    - The arm steppers keep `position_valid` because their encoders keep counting.
    - Releasing the E-stop **never** re-enables the firmware. The Pi must send `ENABLE`.
-5. **Step loss** (arm steppers with encoders, student 2026-11-26). `err` is encoder − executed, measured in full steps.
+5. **Step loss** (arm steppers with encoders, student 2026-11-26). `err` is encoder - planned position, measured in full steps.
    - A loaded stepper lags by up to 1 full step without losing anything, and a slip loses whole electrical cycles of 4 full steps.
-   - `|err| ≤ 2` (`resync_band`): nothing happens.
-   - `2 < |err| ≤ 16` (`fault`): the firmware shifts its step bookkeeping by the slipped whole cycles and re-issues those steps (closed loop).
-   - `|err| > 16`: FAULT `F_STEP_LOSS_<joint>`. All queues clear, the joint holds where the encoder says it is, and `position_valid_arm` is cleared, so re-homing is required.
-   - Both thresholds are ASSUMED and must be checked on the bench.
+   - `|err| <= 2` (`resync_band`): nothing happens.
+   - `2 < |err| <= 16`: the firmware **re-bases** (step 3, 2026-11-26; the earlier "re-issue the lost steps" made the field run away from a rotor at rest,
+     found by the MuJoCo loop test): (a) bookkeeping only: `offset` is set so that the position implied by the field equals the encoder position
+     while the emitted step target is unchanged (no step burst); (b) the follower restarts from the encoder position and the filtered encoder velocity
+     (10 ms); (c) it closes the gap to the moving reference through the limiter (`v_max`, `a_max`), inside the torque budget by sizing. While the
+     rotor stays blocked this repeats and the field stays within about 2 full steps of the rotor.
+   - FAULT `F_STEP_LOSS_<joint>` (all queues cleared, the joint holds where the encoder says, `position_valid_arm` cleared, re-homing required) if:
+     a single jump of `|err|` exceeds `kStepLossFaultFullSteps` (16, ASSUMED); or the planned position and the encoder are further apart than that
+     for `kFaultGapTime` (100 ms); or an axis re-bases more than `kMaxResyncs` (5) times within `kResyncWindow` (1 s).
+     Reading of the gap rule: "reference" is the limiter's planned position, not the raw setpoint: with the raw setpoint a rotor frozen for 300 ms
+     while the reference moves at 1 rad/s is 28 full steps behind (more than 16) for 130 ms and would fault by construction.
+   - All thresholds are ASSUMED and must be checked on the bench.
 6. **Homing** is a firmware routine (deterministic switch timing).
    - Arm: toward the `home` side in two passes, snapping the switch reading to the step phase. `HOME_ARM` triggers it.
    - Steering: toward the **left** end only (`HOME_STEER`; R&D finding B-R2).
@@ -208,5 +216,5 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 
 - **Drive speed loop (`DriveLoop`, `firmware_core.hpp`)**: wheel speeds from the encoder counts over a 20 ms window; `duty = (v_ref + tau_ff a_ref)/w_c0 (V_nom/V_b) + kp e + ki int(e) + kd (v_ref - v_meas) + dead-band`, `e` = planned minus measured carrier position clamped to +-`error_limit`; anti-windup by conditional integration; BRAKE (duty 0, motor shorted) when not enabled, in E-stop or when the axis command is not TRACK; COAST on the axis command COAST. All gains are CANDIDATE (`motors.yaml hardware.axes.drive.speed_loop`). STATE carries `wheel_counts`, `wheel_vel` and `drive_duty` from it when the hardware feeds `set_wheel_counts`.
 - **Servo pulse (`servo_pwm_us`)**: `pwm_center_us + dir pwm_us_per_rad q_planned`, 1 us resolution, latched once per 20 ms frame, clamped to 500..2500 us.
-- **Step-loss correction**: the whole cycles are fed in at `step_loss.catchup_rate` (30 full steps/s) and the check is suspended while they are pending and for `step_loss.holdoff` (20 ms) after.
+- **Step-loss recovery**: re-base instead of re-issuing the lost steps (section 5.5), with the rate / gap / jump fault rules.
 - **Simulation**: `greenhouse_esp32_sim/mujoco_esp32_sim` runs this core against MuJoCo behind a pseudo-terminal (`docs/rnd/2026-11-26/STEP3_DESIGN.md`).

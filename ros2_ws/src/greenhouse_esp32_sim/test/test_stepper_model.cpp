@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdio>
 #include <random>
 #include <vector>
 
@@ -150,6 +151,28 @@ TEST(Stepper, U6_ResonanceAndEnergy)
   ASSERT_GE(peaks.size(), 4u);
   const double rate = std::log(peaks[1] / peaks.back()) / (times.back() - times[1]);
   EXPECT_NEAR(rate, zeta * w, 0.10 * zeta * w) << "decay rate " << rate << " vs " << zeta * w;
+}
+
+TEST(Stepper, U6b_LiftRingingFrequencyAtTheMuJoCoStep)
+{
+  // the nominal lift (rigid coupling, armature J_r K^2, 12 kg load, default damping and the T8 screw loss): the explicit magnetic spring
+  // must ring at sqrt(T_h N_r K^2 / m_eff) within 5 % at the MuJoCo step (0.5 ms, w dt about 0.5) and at half of it
+  for (double dt : {5e-4, 2.5e-4}) {
+    StepperParams p = base_params(); p.K = 2.0 * M_PI / 0.008; p.eta = 0.64;
+    Toy t(p, 12.0, 20.0, dt);                                                 // URDF lift joint damping 20 N s/m
+    const double th0 = 0.05 / p.N_r; t.q = th0 / p.K; t.st.init(p, t.q, 0); t.st.th = th0;
+    const double k = p.T_h * p.N_r * p.K * p.K, w_an = std::sqrt(k / t.M);
+    double prev = t.q, first = -1, last = -1; int crossings = 0;
+    for (int i = 0; i < static_cast<int>(0.3 / dt); ++i) {
+      t.step(0);
+      if (prev > 0 && t.q <= 0) {const double tc = i * dt; if (first < 0) {first = tc;} else {last = tc; ++crossings;}}
+      prev = t.q;
+    }
+    ASSERT_GT(crossings, 4) << "dt " << dt;
+    const double f = crossings / (last - first);
+    std::printf("U6b dt %.2f ms: measured %.1f Hz, analytic %.1f Hz (%.1f %%), w dt %.2f\n", dt * 1e3, f, w_an / (2 * M_PI), 100.0 * (f / (w_an / (2 * M_PI)) - 1.0), w_an * dt);
+    EXPECT_NEAR(f, w_an / (2 * M_PI), 0.05 * w_an / (2 * M_PI)) << "measured " << f << " Hz, analytic " << w_an / (2 * M_PI) << " Hz, w dt = " << w_an * dt;
+  }
 }
 
 TEST(Stepper, U7_CouplingDeflectionAndBacklash)

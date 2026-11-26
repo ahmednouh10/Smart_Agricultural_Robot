@@ -256,3 +256,20 @@ sub-count stopping is the job of the Pi-side stop loop (R&D B), and the base cam
 New in the firmware (not a rule change): `error_limit` 0.1 rad on the position error the loop acts on (PROTOCOL 3: a blocked robot must not
 lunge) and the stiction compensation `deadband_duty` 0.09 (CANDIDATE, listed for approval with the gains; it is the dead-band of
 PROTOCOL 3, not a rolling-resistance model).
+
+**A6 (2026-11-26, made AFTER the U11 result and BEFORE any campaign result; reviewer decision): campaign P3 split.** U11 stays FAIL
+(125-131 of 131 saved trajectories change the clamp counter; causes in STEP3_DESIGN section 11). In the arm campaign (section 4) the
+per-target check P3 becomes **P3a** (resync_count = 0, slips (truth) = 0, no fault, no watchdog), which is graded, plus **P3b**
+(`clamp_count` and, per target, the peak demanded versus allowed acceleration of the commanded stream), which is reported only. The T5
+verdict is printed both ways: with P3b graded and without it. The fix (jerk-limited time parameterisation, Ruckig, and consistent
+approach-trajectory generation) is assigned to roadmap step 5. The firmware clamp margin (1.10) is not changed.
+
+**A7 (2026-11-26, before any campaign result; consequence of the reviewer-required step-loss redesign): F1 and the step-loss rules.** The
+firmware now RE-BASES on a slip (the bookkeeping absorbs the lost cycles without emitting steps, the follower restarts from the encoder
+position and velocity and catches up through the limiter, PROTOCOL 5.5). Faults: a single jump of more than `fault` (16) full steps, a
+gap of more than 16 full steps for 100 ms, or more than 5 re-bases on one axis within 1 s. F1 therefore changes: the 1- and 3-cycle blocked
+rotor cases must still be recovered without a fault (unchanged); the former "5 cycles -> fault" case is replaced by (a) a 210 ms block
+(about 5 cycles of plan) must be recovered without a fault, (b) a rotor blocked for 1.5 s must raise F_STEP_LOSS_SHOULDER (rate rule), and
+(c) the hardware test `StepLossIsCorrectedThenFaults` (a jump of 20 full steps faults) is unchanged. New hardware-package test:
+`BlockedRotorIsRebasedAndRecoversThroughTheLimiter` (rotor frozen 300 ms at 1 rad/s, no fault, back on the reference within the limiter's
+timing).

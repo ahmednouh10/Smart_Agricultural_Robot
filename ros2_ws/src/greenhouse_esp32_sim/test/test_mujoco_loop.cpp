@@ -96,11 +96,18 @@ int main(int argc, char ** argv)
   const char * xml = argv[1], * motors = argv[2];
 
   std::printf("F1 slip correction (shoulder moving at 1 rad/s is held for N x 42 ms = N lost cycles, then released)\n");
-  for (int cycles : {1, 3, 5}) {
+  for (int cycles : {1, 3}) {
     const SlipRun s = slip_block(xml, motors, 42.0 * cycles); char buf[220];
     std::snprintf(buf, sizeof(buf), "(held %.0f ms: truth lost up to %ld cycles, firmware resync %d, fault %d, final error %.2f full steps)", 42.0 * cycles, s.truth_cycles, s.resync, s.fault, s.err_full_after);
-    if (cycles <= 3) {check(s.resync >= 1 && s.fault == 0 && s.err_full_after <= 1.0, cycles == 1 ? "1-cycle slip corrected" : "3-cycle slip corrected", buf);}
-    else {check(s.fault == F_STEP_LOSS_SHOULDER, "5-cycle slip raises F_STEP_LOSS_SHOULDER", buf);}
+    check(s.resync >= 1 && s.fault == 0 && s.err_full_after <= 1.0, cycles == 1 ? "1-cycle slip corrected" : "3-cycle slip corrected", buf);
+  }
+  {   // RULES amendment A7: with the re-base recovery a 5-cycle block is recoverable; a rotor that stays blocked is a fault by the rate rule
+    const SlipRun s = slip_block(xml, motors, 210.0); char buf[220];
+    std::snprintf(buf, sizeof(buf), "(held 210 ms: truth lost up to %ld cycles, resync %d, fault %d, final error %.2f full steps)", s.truth_cycles, s.resync, s.fault, s.err_full_after);
+    check(s.fault == 0 && s.err_full_after <= 1.0, "a 210 ms block (5 cycles of plan) is recovered without a fault", buf);
+    const SlipRun b = slip_block(xml, motors, 1500.0);
+    std::snprintf(buf, sizeof(buf), "(held 1500 ms: resync %d, fault %d)", b.resync, b.fault);
+    check(b.fault == F_STEP_LOSS_SHOULDER, "a rotor blocked for 1.5 s raises F_STEP_LOSS_SHOULDER (more than 5 re-bases in 1 s)", buf);
   }
 
   std::printf("F3 overload positive control (lift pushed with a force above the pull-out torque)\n");
