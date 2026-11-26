@@ -96,7 +96,8 @@ def run_target(R, seg, method, i, n_done, n_all, approach_path_tol=None, label="
     tg = CMP["targets"][i]; r1 = CMP[method]["S1"][i]
     st(group=f"{label} {method}", target=f"target {i} ({n_done + 1}/{n_all})", step="home"); h = move(R, C0.HOME, settle=2.0)
     st(step="move"); rm = R.send(traj_points(r1["move"]["traj"]), extra=1.0)
-    st(step="approach"); ra = R.send(traj_points(r1["approach"]["traj"]), path_tol=approach_path_tol or CUT["path"], goal_tol=CUT["goal"], extra=3.0)
+    st(step="approach")      # T5np (diagnostic, not a rule): the approach is sent WITHOUT the JTC path tolerance (goal tolerance kept), P4 is still evaluated on the truth
+    ra = R.send(traj_points(r1["approach"]["traj"]), path_tol=None if label == "T5np" else (approach_path_tol or CUT["path"]), goal_tol=CUT["goal"], extra=3.0)
     seg.append(dict(kind=label, method=method, i=i, target=tg, home=h, move=rm, approach=ra, move_traj=r1["move"]["traj"], approach_traj=r1["approach"]["traj"],
                     approach_path_tol=approach_path_tol or CUT["path"]))
     print(f"{label} {method} target {i}: move {rm['code']}, approach {ra['code']}", flush=True)
@@ -107,12 +108,12 @@ def feasible(method, sel=None):
     return [i for i in f if sel is None or i in sel]
 
 
-def g_task(R, seg, method, sel):
-    idx = feasible(method, sel); n = len(idx) + (2 if method == "M3d-cal" and sel is None else 0)
-    if method == "M3d-cal" and sel is None:                   # V5 positive control first (tolerance control of the record, RULES V5)
+def g_task(R, seg, method, sel, label="T5"):
+    idx = feasible(method, sel); n = len(idx) + (2 if method == "M3d-cal" and sel is None and label == "T5" else 0)
+    if method == "M3d-cal" and sel is None and label == "T5":                   # V5 positive control first (tolerance control of the record, RULES V5)
         run_target(R, seg, "M3d-cal", 3, 0, n, label="V5_real")
         run_target(R, seg, "M3d-cal", 3, 1, n, approach_path_tol={j: 1e-5 for j in ARM}, label="V5_impossible")
-    for k, i in enumerate(idx): run_target(R, seg, method, i, k, len(idx))
+    for k, i in enumerate(idx): run_target(R, seg, method, i, k, len(idx), label=label)
 
 
 def g_s2(R, seg, sel, method="M2b.2"):
@@ -130,7 +131,8 @@ def g_s2(R, seg, sel, method="M2b.2"):
 
 
 GROUPS = {"steps": g_steps, "a2": g_a2, "a1": g_a1, "a3": g_a3, "s2": g_s2,
-          "task_M2b.2": lambda R, s, sel: g_task(R, s, "M2b.2", sel), "task_M3d-cal": lambda R, s, sel: g_task(R, s, "M3d-cal", sel)}
+          "task_M2b.2": lambda R, s, sel: g_task(R, s, "M2b.2", sel), "task_M3d-cal": lambda R, s, sel: g_task(R, s, "M3d-cal", sel),
+          "task_M2b.2_nopath": lambda R, s, sel: g_task(R, s, "M2b.2", sel, "T5np"), "task_M3d-cal_nopath": lambda R, s, sel: g_task(R, s, "M3d-cal", sel, "T5np")}
 
 
 def _js(o):

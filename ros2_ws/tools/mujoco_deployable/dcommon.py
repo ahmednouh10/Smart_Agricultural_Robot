@@ -325,7 +325,8 @@ def validity(run_dir, induced=()):
     t = dyn[:, 0]; s = t > t[0] + 2.0; off = dyn[s, ix["clock_offset_us"]]; ld = dyn[s, ix["link_delay_us"]]
     txt = open(os.path.join(run_dir, "launch.log"), errors="ignore").read().split("\n")
     # real errors only: the SIGINT teardown prints "process has died ... exit code -2" for every node, which is not a read() error
-    errs = [l for l in txt if "ERROR" in l and "process has died" not in l and "[launch]" not in l]
+    # (the JTC's "[tolerances] State tolerances failed" errors are goal aborts, not link errors: only the hardware plugin's read()/write() errors count)
+    errs = [l for l in txt if "ERROR" in l and ("GreenhouseRobotSystem" in l or "ESP32 link lost" in l or "serial write" in l or "Hardware" in l)]
     v6 = dict(bad_frames=int(diag[-1, 1 + 15]), read_errors=len(errs), read_error_samples=errs[:3], watchdog_events=int(np.sum(np.diff(dyn[:, ix["watchdog"]]) > 0)),
               watchdog_seen=bool(np.nanmax(dyn[:, ix["watchdog"]]) > 0), fault_seen=bool(np.nanmax(dyn[:, ix["fault"]]) > 0),
               fault_codes=sorted({int(x) for x in dyn[:, ix["fault_code"]] if x == x and x != 0}), link_ok_min=float(np.nanmin(dyn[:, ix["link_ok"]])))

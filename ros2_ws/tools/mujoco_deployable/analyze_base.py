@@ -210,7 +210,8 @@ def analyze_run(d):
         r = analyze_steer(b, (5, -5, 10, -10, 15, -15, 20, -20, 30, -30) if sc == "steer" else (15, -15))
     elif sc == "watchdog": r = analyze_watchdog(b)
     else: raise ValueError(sc)
-    r["meta"] = {k: b.meta[k] for k in ("git", "config_hash", "date", "wall_s", "V4", "valid", "temp_max", "thermal", "heat_abort", "sets", "cmd") if k in b.meta}
+    r["meta"] = {k: b.meta[k] for k in ("git", "config_hash", "date", "wall_s", "V4", "temp_max", "thermal", "heat_abort", "sets", "cmd") if k in b.meta}
+    r["meta"]["valid"] = D.validity(d, induced=("watchdog",) if sc == "watchdog" else ())
     r["scen"], r["tank"] = sc, b.tank; r["truth_time_check_ms"] = b.T.check_ms
     return r
 

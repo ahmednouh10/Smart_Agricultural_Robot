@@ -48,6 +48,13 @@ class Run:
         self.T = D.Truth(d, self.diag, z["clock_ref"]); T = self.T; self.t = T.t
         self.tq = np.column_stack([T["q_lift"], T["q_shoulder"], T["q_elbow"], T["q_pitch"]])
         self.status = T["status"].astype(int)
+        ix = {k: i + 1 for i, k in enumerate(D.Rec.ESP)}; self.off_t = self.dyn[:, 0]; self.off_est = self.dyn[:, ix["clock_offset_us"]] * 1e-6
+        # the Pi stamps setpoints with its own clock-offset estimate: the real execution delay is LEAD + (estimate - true offset), 25-30 ms in these runs
+        self.valid = D.validity(d)
+
+    def delay(self, t):
+        """effective delay [s] between the JTC reference at Pi time t and the firmware executing it: LEAD + (Pi offset estimate - true offset)"""
+        return LEAD + (np.interp(t, self.off_t, self.off_est) - D.ESP_OFFSET_S)
 
     # ---- time helpers
     def win(self, t0, t1): return self.T.win(t0, t1)
@@ -102,11 +109,11 @@ class Run:
         """TCP error [mm] max / rms between truth and the delayed reference over [t0, t1] (every 5 ms)"""
         sl = self.win(t0, t1); idx = np.arange(sl.start, sl.stop, 5)
         if len(idx) < 2: return math.nan, math.nan
-        ref = self.ref_at(self.t[idx] - ref_shift)
+        ref = self.ref_at(self.t[idx] - self.delay(self.t[idx]))
         e = np.array([np.linalg.norm(S.IK.fk(a)[0] - S.IK.fk(b)[0]) for a, b in zip(ref, self.tq[idx])]); return 1e3 * float(e.max()), 1e3 * float(np.sqrt(np.mean(e ** 2)))
 
     def joint_track(self, t0, t1):
-        sl = self.win(t0, t1); idx = np.arange(sl.start, sl.stop); ref = self.ref_at(self.t[idx] - LEAD)
+        sl = self.win(t0, t1); idx = np.arange(sl.start, sl.stop); ref = self.ref_at(self.t[idx] - self.delay(self.t[idx]))
         return np.abs(self.tq[idx] - ref)
 
     def parked(self):
@@ -184,7 +191,7 @@ def t2(r):
         if s["kind"] != "a2": continue
         ta, te, tend = s["t_accept"], s["t_traj_end"] + LEAD, s["t_end"]; qa, qb = np.array(s["qa"]), np.array(s["qb"]); tr = s["traj"]
         tc = np.array([0.0] + tr["T"]); Qc = np.vstack([qa, tr["Q"]]); Qd = np.vstack([np.zeros(4), tr["V"]]); Qdd = np.vstack([np.zeros(4), tr["A"]])
-        sl = r.win(ta, te); idx = np.arange(sl.start, sl.stop); ref = r.ref_at(r.t[idx] - LEAD); ld = r.loads(ta, te, tr["V"]); c = r.counters(ta, tend); joints = {}
+        sl = r.win(ta, te); idx = np.arange(sl.start, sl.stop); ref = r.ref_at(r.t[idx] - r.delay(r.t[idx])); ld = r.loads(ta, te, tr["V"]); c = r.counters(ta, tend); joints = {}
         for j in ARM:
             k = K[j]; moving = abs(qb[k] - qa[k]) > 1e-9; err = r.tq[idx, k] - ref[:, k]
             d = dict(moving=moving, err_peak=float(np.abs(err).max()), err_rms=float(np.sqrt(np.mean(err ** 2))), err_final=float(abs(np.mean(r.tq[r.win(tend - 0.5, tend), k] - qb[k]))),
@@ -280,15 +287,16 @@ def t7(blocks):
 
 
 def analyze_run(d):
-    r = Run(d); out = dict(tag=r.meta["tag"], group=r.meta["group"], meta={k: r.meta[k] for k in ("git", "config_hash", "date", "wall_s", "V4", "valid", "temp_max", "thermal", "heat_abort", "sets", "brake", "cmd") if k in r.meta},
+    r = Run(d); out = dict(tag=r.meta["tag"], group=r.meta["group"], meta={k: r.meta[k] for k in ("git", "config_hash", "date", "wall_s", "V4", "temp_max", "thermal", "heat_abort", "sets", "brake", "cmd") if k in r.meta},
                            truth_time_check_ms=r.T.check_ms, clock_ref_drift_ms=r.T.clock_ref_drift_ms, parked=r.parked())
     g = r.meta["group"]
-    if g.startswith("task"): out["T5"] = t5(r)
+    if g.startswith("task"): out["T5"] = t5(r)   # includes the T5np diagnostic rows (label T5np)
     if g == "steps": out["T1"] = t1(r)
     if g == "a2": out["T2"] = t2(r)
     if g == "a1": out["T3"] = t3(r)
     if g == "a3": out["T4"] = t4(r)
     if g == "s2": out["T6"] = t6(r)
+    out["meta"]["valid"] = r.valid; out["meta"]["delay_ms_range"] = [1e3 * float(np.min(r.delay(r.off_t))), 1e3 * float(np.max(r.delay(r.off_t)))]
     out["T7"] = t7(out)
     out["F2_resync_total"] = out["meta"]["valid"]["resync_total"]
     return out

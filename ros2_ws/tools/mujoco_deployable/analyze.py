@@ -22,7 +22,7 @@ def final_dir(m, rid):
 
 def arm_nominal(m):
     R = {"groups": {}}; T5 = []
-    for g in ("a1", "a2", "steps", "a3", "s2", "task_M2b.2", "task_M3d-cal"):
+    for g in ("a1", "a2", "steps", "a3", "s2", "task_M2b.2", "task_M3d-cal", "task_M2b.2_nopath", "task_M3d-cal_nopath"):
         d = final_dir(m, f"arm_{g}")
         if not d: continue
         o = AA.analyze_run(d); R["groups"][g] = dict(meta=o["meta"], parked=o["parked"], F2_resync_total=o["F2_resync_total"], clamp_total=o["meta"]["valid"]["clamp_total"],
@@ -30,7 +30,8 @@ def arm_nominal(m):
         for k in ("T1", "T2", "T3", "T4", "T6"):
             if k in o: R[k] = o[k]
         if "T5" in o: T5 += o["T5"]
-    R["T5"] = T5
+    R["T5np"] = [x for x in T5 if x["label"] == "T5np"]; T5 = [x for x in T5 if x["label"] != "T5np"]; R["T5"] = T5
+    R["T5np_verdict"] = {m_: AA.t5_verdict([dict(x, label="T5") for x in R["T5np"] if x["method"] == m_]) for m_ in ("M2b.2", "M3d-cal") if any(x["method"] == m_ for x in R["T5np"])}
     tt = [x for x in T5 if x["label"] == "T5"]; R["T5_verdict"] = {}
     for meth in ("M2b.2", "M3d-cal"):
         rows = [x for x in tt if x["method"] == meth]
@@ -70,8 +71,8 @@ def sens(m, arm, base):
         cid = rec["spec"]["sens"]; S.setdefault(cid, dict(desc=rec["spec"].get("desc", ""), sets=rec["spec"].get("sets", ""), env=rec["spec"].get("env", {})))
         d = os.path.join(RUNS, rec["final"])
         if rid.endswith("_arm"):
-            o = AA.analyze_run(d); rows = [x for x in o["T5"] if x["label"] == "T5" and x["i"] in SUBSET]
-            nom = {x["i"]: x for x in arm["T5"] if x["label"] == "T5" and x["method"] == "M2b.2" and x["i"] in SUBSET}
+            o = AA.analyze_run(d); rows = [x for x in o["T5"] if x["label"] == "T5np" and x["i"] in SUBSET]       # amendment A8: the subset is run without the JTC path tolerance (nominal T5 aborts every approach)
+            nom = {x["i"]: x for x in arm.get("T5np", []) if x["method"] == "M2b.2" and x["i"] in SUBSET}
             per = []; flips = []
             for x in rows:
                 n = nom.get(x["i"])
@@ -102,7 +103,11 @@ def sens(m, arm, base):
 def validity(m):
     runs = {}
     for rid, rec in m.items():
-        for att in rec.get("attempts", []): runs[att["tag"]] = dict(id=rid, **{k: att.get(k) for k in ("valid", "V4", "V6", "V7", "rtf_min", "lag_max_ms", "heat_abort", "temp_max", "rc", "error", "wall_s")})
+        for att in rec.get("attempts", []):
+            runs[att["tag"]] = dict(id=rid, **{k: att.get(k) for k in ("valid", "V4", "V6", "V7", "rtf_min", "lag_max_ms", "heat_abort", "temp_max", "rc", "error", "wall_s")})
+            dd = os.path.join(RUNS, att["tag"])
+            if att.get("valid") and os.path.exists(os.path.join(dd, "rec.npz")):          # V6 / V7 recomputed with the current rules of dcommon.validity
+                v = D.validity(dd, induced=("watchdog",) if "watchdog" in rid else ()); runs[att["tag"]].update(V6=v["V6"]["PASS"], V7=v["V7"]["PASS"], V6_detail=v["V6"], V7_detail=v["V7"])
     ok = [r for r in runs.values() if r.get("valid")]
     return dict(per_run=runs, n_runs=len(runs), n_invalid=sum(1 for r in runs.values() if not r.get("valid")),
                 rtf_min_all_valid=min((r["rtf_min"] for r in ok if r.get("rtf_min") is not None), default=None), lag_max_all_valid_ms=max((r["lag_max_ms"] for r in ok if r.get("lag_max_ms") is not None), default=None),

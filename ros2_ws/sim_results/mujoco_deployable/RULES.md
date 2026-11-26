@@ -273,3 +273,19 @@ rotor cases must still be recovered without a fault (unchanged); the former "5 c
 (c) the hardware test `StepLossIsCorrectedThenFaults` (a jump of 20 full steps faults) is unchanged. New hardware-package test:
 `BlockedRotorIsRebasedAndRecoversThroughTheLimiter` (rotor frozen 300 ms at 1 rad/s, no fault, back on the reference within the limiter's
 timing).
+
+**A8 (2026-11-27, made AFTER the nominal arm campaign results; the original verdicts stay visible in SUMMARY.md): diagnostic T5 variant and the sensitivity subset.**
+In the nominal T5 campaign (RULES §4) **every one of the 54 approaches is aborted by the Pi-side JTC with code -4** (path tolerance violated, shoulder error 9.1-10.3 mrad in M2b.2 and up to 9.8 mrad in M3d-cal
+against 8.95 mrad, read from the JTC log lines; one elbow case at 14.1 mrad against 13.84): the firmware executes every setpoint 30 ms after its stamp, so the reported state lags the reference by about the lead (28-29 ms at the approach
+speed of 0.34 rad/s), and `lead x v` already exceeds the 5 mm path tolerance. The nominal verdicts P1, P2, P4 and T5 stand as measured (FAIL) and V5 (real tolerance -> code 0)
+fails for the same reason (reported as FAIL, not as a harness error). Because an aborted approach holds the arm where it stopped, the truth metrics of the nominal T5 say nothing about the
+accuracy the stack could reach. Two additions, neither a change of a rule: (a) a **diagnostic variant T5np**: the same 25 + 29 targets, the approach sent WITHOUT the JTC
+path tolerance (goal tolerance and everything else unchanged); P2-P5 and R3 are evaluated on the truth exactly as in §4 and P4 still against the 5 mm path tolerance (on the truth, against the reference
+delayed by the effective firmware delay); reported next to, never instead of, the nominal T5; (b) the §6 arm sensitivity subset (targets 0, 12, 18, 20, 25) and S9 are run in the T5np variant and
+compared with the nominal T5np rows, because a flip cannot appear in a verdict that fails everywhere. Base sensitivity (steer +-15 deg) is unchanged.
+Scope note (not a rule change): the base steer +-15 deg case is run only for the cases that act on the steering stepper (S3, S5, S6, S7); S1, S2, S4, S8 do not touch the nut axis (rigid screw, servo and
+shoulder/elbow parameters only).
+**A9 (2026-11-27, after results): truth-vs-reference alignment.** The firmware delay is not exactly 30 ms: the Pi stamps setpoints with its own clock-offset estimate, which is off by 0-5 ms
+(link delay quantised by the 10 ms cadences). The analysis compares the truth with the JTC reference delayed by 30 ms + (the Pi's `clock_offset_us` estimate at that time - the true offset
+1.234567 s); the range of that delay is printed per run. The truth log is mapped to wall time exactly (CLOCK_MONOTONIC + 1.234567 s, `<log>.t0` and the recorder's clock reference).
+V6 counts only hardware read/write errors of `GreenhouseRobotSystem` (the JTC's "State tolerances failed" lines are goal aborts, not link errors).

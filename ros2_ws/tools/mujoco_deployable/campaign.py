@@ -19,6 +19,11 @@ def specs_arm():
     return [dict(id=f"arm_{g}", kind="arm", group=g) for g in ARM_GROUPS]
 
 
+def specs_diag():
+    """diagnostic runs, not part of RULES: the T5 approaches sent without the JTC path tolerance (to see the truth accuracy when the Pi-side gate does not abort)"""
+    return [dict(id=f"arm_{g}", kind="arm", group=g) for g in ("task_M2b.2_nopath", "task_M3d-cal_nopath")]
+
+
 def specs_base():
     out = []
     for tk in ("empty", "full"):
@@ -46,9 +51,9 @@ def sens_cases():
 def specs_sens():
     out = []
     for cid, desc, sets, env, base in sens_cases():
-        out.append(dict(id=f"sens_{cid}_arm", kind="arm", group="task_M2b.2", targets=SUB, sets=sets, env=env, sens=cid, desc=desc))
+        out.append(dict(id=f"sens_{cid}_arm", kind="arm", group="task_M2b.2_nopath", targets=SUB, sets=sets, env=env, sens=cid, desc=desc))
         if base: out.append(dict(id=f"sens_{cid}_base", kind="base", scen="steer15", tank="empty", sets=sets, env=env, sens=cid, desc=desc))
-    out.append(dict(id="sens_S9_arm", kind="arm", group="task_M2b.2", targets=SUB, brake=True, sens="S9", desc="drive axis in BRAKE while parked (no position hold)"))
+    out.append(dict(id="sens_S9_arm", kind="arm", group="task_M2b.2_nopath", targets=SUB, brake=True, sens="S9", desc="drive axis in BRAKE while parked (no position hold)"))
     return out
 
 
@@ -101,10 +106,10 @@ def run_one(sp, monitor, tries=3):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("what", choices=["arm", "base", "sens", "smoke", "all"]); ap.add_argument("--only"); ap.add_argument("--monitor", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("what", choices=["arm", "base", "sens", "smoke", "diag", "all"]); ap.add_argument("--only"); ap.add_argument("--monitor", action="store_true")
     ap.add_argument("--list", action="store_true"); ap.add_argument("--redo", action="store_true", help="repeat runs that are already valid"); a = ap.parse_args()
     D.set_status(run="campaign", group=a.what, target="", tank="", step="")
-    sp = {"arm": specs_arm, "base": specs_base, "sens": specs_sens, "smoke": specs_smoke, "all": lambda: specs_arm() + specs_base() + specs_sens() + specs_smoke()}[a.what]()
+    sp = {"arm": specs_arm, "base": specs_base, "sens": specs_sens, "smoke": specs_smoke, "diag": specs_diag, "all": lambda: specs_arm() + specs_diag() + specs_base() + specs_sens() + specs_smoke()}[a.what]()
     if a.only: sp = [x for x in sp if x["id"] in a.only.split(",")]
     if a.list:
         for x in sp: print(x["id"], x.get("sets", ""), x.get("env", ""))
