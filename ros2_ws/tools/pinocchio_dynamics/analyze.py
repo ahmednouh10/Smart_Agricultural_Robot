@@ -67,6 +67,14 @@ class Actuators:
         tm[:, :3] += self.Jr * self.r[:3] * qdd[:, :3]                   # stepper rotor inertia (servo: inside the MJCF)
         return tm, self.r * qd
 
+    @classmethod
+    def from_results(cls, a):
+        """Same mapping built from results.json meta.actuator (the numbers the report used), without motors.yaml/arm_model."""
+        obj = cls.__new__(cls); obj.m = None; obj.Jr = float(a["rotor_J"])
+        obj.r, obj.eta, obj.rated, obj.hold = (np.array(a[k], dtype=float) for k in ("r", "eta", "rated", "holding"))
+        obj.w0 = float(a["pullout_zero_speed"])
+        return obj
+
     def motor_mag(self, tau_mag, qdd):
         """Worst-case motor torque magnitude for a joint-torque magnitude (rotor term added with its own magnitude)."""
         tm = tau_mag / (self.r * self.eta)
