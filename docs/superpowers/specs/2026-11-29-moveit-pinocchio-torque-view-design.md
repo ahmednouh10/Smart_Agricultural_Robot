@@ -22,7 +22,7 @@ Date 2026-11-29. Branch `pinocchio-dynamics`. Status: awaiting the student's app
 4. **Per-motion verdict as soon as a motion is planned,** before Execute:
    - the peak load of each motor over the whole planned trajectory;
    - OK / OVER per motor;
-   - the speed scaling used.
+   - the effective speed of the motion (peak joint speed as a % of its limit). The planned-path message does not carry the panel's slider value; for a speed-limited motion the effective speed equals the slider setting.
 5. **Session log.** Every planned motion goes into a CSV/JSON log (goal, duration, peak loads, verdict), so a run of many random goals gives a total (N motions, M overloaded, by which motor).
 
 ## Non-goals
@@ -51,7 +51,7 @@ Date 2026-11-29. Branch `pinocchio-dynamics`. Status: awaiting the student's app
 - **Frames:** markers are drawn in the URDF TF frames that MoveIt/RViz use (`arm_link1` …). The MJCF and URDF frames are identical (check V0, 5e-15 m).
   - *My call:* at start-up the node checks Pinocchio's TCP against TF's `tcp`, and warns above 0.1 mm.
 - **Outputs:** the MarkerArray `/pinocchio/markers`; `/pinocchio/joint_torques` (JointState: effort = torque) for rqt_plot / PlotJuggler; `/pinocchio/motor_load`; the session log in `~/.ros/pinocchio_moveit_sessions/`.
-- **Speed:** set by the MoveIt panel's velocity/acceleration scaling sliders (default 0.5 from `joint_limits.yaml`). The verdict records the scaling, so slow and fast runs can be compared.
+- **Speed:** set by the MoveIt panel's velocity/acceleration scaling sliders (default 0.5 from `joint_limits.yaml`). The verdict records the effective speed (peak |q̇|/v_max), so slow and fast runs can be compared. Planning note, 2026-11-29: the scaling value itself is not in the planned-path message.
 
 ## Left to the builder
 - Marker layout and colours (same style as the existing replay: green → red, a 100 % plane).
