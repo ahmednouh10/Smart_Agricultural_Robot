@@ -12,6 +12,7 @@ MJCF model and publishes:
     source /opt/ros/humble/setup.bash && source ~/Assem6_urdf/ros2_ws/install/setup.bash
     ros2 launch tools/pinocchio_dynamics/rviz_torques.launch.py [target:=7] [speed:=1.0]
 """
+import json
 import math
 import os
 import sys
@@ -56,6 +57,7 @@ class Replay(Node):
         self.declare_parameter("speed", 1.0)
         self.declare_parameter("rate", 30.0)
         self.declare_parameter("pause", 1.0)                          # s held at the target before the next one
+        self.declare_parameter("tool_force", -1.0)                    # N, stalk pushing back along -approach; -1 = design F_TCP from results.json
         if not os.path.exists(C.MJCF) or not os.path.isdir(os.path.join(C.MODEL_DIR, "meshes_obj")):
             C.generate_mjcf()                                         # meshes are not committed: regenerate them
         self.full, self.m = C.load_arm(); self.d = self.m.createData()
@@ -66,6 +68,11 @@ class Replay(Node):
         t0 = self.get_parameter("target").value
         self.target = t0 if t0 >= 0 else 0; self.cycle = t0 < 0
         self.t = 0.0; self.hold = 0.0; self.max_rnea_dev = 0.0
+        R = json.load(open(os.path.join(C.OUT, "results.json")))     # motor mapping + design tool force (amendment A2)
+        a = R["meta"]["actuator"]; self.r, self.eta, self.rated = (np.array(a[k]) for k in ("r", "eta", "rated")); self.Jr = a["rotor_J"]
+        F = self.get_parameter("tool_force").value
+        self.F = R.get("tool_force", {}).get("F_design", 0.0) if F < 0 else F
+        self.tcp = self.m.getFrameId("tcp")
         self.pub_m = self.create_publisher(MarkerArray, "/pinocchio/markers", 10)
         self.pub_js = self.create_publisher(JointState, "/pinocchio/joint_states", 10)
         self.pub_u = self.create_publisher(Float64MultiArray, "/pinocchio/motor_load", 10)
@@ -82,9 +89,17 @@ class Replay(Node):
 
     def step(self):
         k, q, qd, qdd = self.sample()
-        tau = pin.rnea(self.m, self.d, q, qd, qdd) + self.m.damping * qd          # LIVE Pinocchio RNEA on the MJCF
-        self.max_rnea_dev = max(self.max_rnea_dev, float(np.abs(tau - self.z["tau"][k]).max()))
-        util = np.abs(self.z["util"][k])
+        tau_motion = pin.rnea(self.m, self.d, q, qd, qdd) + self.m.damping * qd   # LIVE Pinocchio RNEA on the MJCF
+        self.max_rnea_dev = max(self.max_rnea_dev, float(np.abs(tau_motion - self.z["tau"][k]).max()))
+        # the stalk pushes back on the tool with F along -approach (tcp z): RNEA with an external force (amendment A2)
+        pin.framesForwardKinematics(self.m, self.d, q)
+        Mt = self.d.oMf[self.tcp]; self.fw = -self.F * Mt.rotation[:, 2]; self.ptcp = Mt.translation.copy()
+        jw = self.m.frames[self.tcp].parentJoint
+        fext = [pin.Force.Zero() for _ in range(self.m.njoints)]
+        fext[jw] = self.d.oMi[jw].actInv(pin.Force(self.fw, np.cross(self.ptcp, self.fw)))
+        tau = pin.rnea(self.m, self.d, q, qd, qdd, fext) + self.m.damping * qd
+        tm = tau / (self.r * self.eta); tm[:3] += self.Jr * self.r[:3] * qdd[:3]
+        util = np.abs(tm) / self.rated
         now = self.get_clock().now().to_msg()
         self.publish_state(now, q, qd, tau, util)
         self.publish_markers(now, q, tau, util)
@@ -169,10 +184,17 @@ class Replay(Node):
         rl.pose.position.x, rl.pose.position.y, rl.pose.position.z = BAR_X, BAR_Y + 0.18, BAR_H + 0.05
         rl.scale.z = 0.03; rl.text = "100%=allowance(50%holding/stall)"; rl.color = ColorRGBA(r=1.0, g=0.6, b=0.6, a=1.0)
         arr.markers.append(rl)
+        if self.F > 0:                                                # tool force arrow at the tcp (scaled 5 cm per N)
+            fa = self.marker(now, "tool_force", 0, Marker.ARROW); p0 = self.ptcp - 0.05 * self.fw; p1 = self.ptcp
+            fa.points = [Point(x=float(p0[0]), y=float(p0[1]), z=float(p0[2])), Point(x=float(p1[0]), y=float(p1[1]), z=float(p1[2]))]
+            fa.scale.x, fa.scale.y, fa.scale.z = 0.008, 0.018, 0.025; fa.color = ColorRGBA(r=0.3, g=0.7, b=1.0, a=1.0); arr.markers.append(fa)
+            ft = self.marker(now, "tool_force", 1, Marker.TEXT_VIEW_FACING)
+            pose_msg(pin.SE3(np.eye(3), p0 + np.array([0, 0, 0.03])), ft.pose); ft.scale.z = 0.025
+            ft.text = f"stalk:{self.F:.1f}N"; ft.color = ColorRGBA(r=0.6, g=0.85, b=1.0, a=1.0); arr.markers.append(ft)
         T = float(self.z["T"][self.target])
         tt = self.marker(now, "title", 0, Marker.TEXT_VIEW_FACING)
         tt.pose.position.x, tt.pose.position.y, tt.pose.position.z = 0.0, 0.0, 1.25; tt.scale.z = 0.04
-        tt.text = (f"PinocchioRNEA(MJCF)_target{self.target}_t={self.t:4.2f}/{T:.2f}s"
+        tt.text = (f"PinocchioRNEA(MJCF)+{self.F:.0f}N_tool_force_target{self.target}_t={self.t:4.2f}/{T:.2f}s"
                    + ("_(lift-speed-limited:>4s)" if T > C.REACH_T + 1e-9 else ""))
         tt.color = ColorRGBA(r=1.0, g=1.0, b=1.0, a=1.0); arr.markers.append(tt)
         self.pub_m.publish(arr)

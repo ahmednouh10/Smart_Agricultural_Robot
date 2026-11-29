@@ -8,6 +8,7 @@ reached from HOME in an average of 4 s; validity checks V0-V6 against MuJoCo and
     python3 tools/pinocchio_dynamics/analyze.py          # -> results.json, trajectories.npz, then run report.py
 """
 import datetime
+import itertools
 import json
 import math
 import os
@@ -24,7 +25,7 @@ import common as C                                                    # noqa: E4
 VENV_PY = os.path.expanduser("~/venvs/mujoco4/bin/python")
 SWEEP_T = [2.0, 3.0, 4.0, 5.0, 6.0]
 N_RANDOM = 2000
-TOL = dict(V0=1e-4, V1=1e-6, V2=1e-9, V3a=1e-8, V3b=1e-6, V4=1e-9)   # RULES §4 [P]
+TOL = dict(V0=1e-4, V1=1e-6, V2=1e-9, V3a=1e-8, V3b=1e-6, V4=1e-9, V7=1e-6, V8=1e-9)   # RULES §4 [P]; V7/V8 amendment A2
 PHIS = [k * math.pi / 4 for k in range(8)]                            # RULES §2 G5 downhill directions
 
 
@@ -66,6 +67,12 @@ class Actuators:
         tm[:, :3] += self.Jr * self.r[:3] * qdd[:, :3]                   # stepper rotor inertia (servo: inside the MJCF)
         return tm, self.r * qd
 
+    def motor_mag(self, tau_mag, qdd):
+        """Worst-case motor torque magnitude for a joint-torque magnitude (rotor term added with its own magnitude)."""
+        tm = tau_mag / (self.r * self.eta)
+        tm[:, :3] += self.Jr * self.r[:3] * np.abs(qdd[:, :3])
+        return tm
+
     def pullout_ratio(self, tm, wm):
         po = self.hold[:3] * np.clip(1.0 - np.abs(wm[:, :3]) / self.w0, 1e-9, None)
         return np.abs(tm[:, :3]) / po
@@ -73,6 +80,26 @@ class Actuators:
 
 def peaks(x):
     return np.abs(x).max(axis=0)
+
+
+def tool_terms(model, data, q):
+    """Per sample: linear tcp Jacobian in world axes (n x 3 x 4) and the tcp approach axis z (n x 3).
+    An environment force f (world, N) acting ON the tool needs the extra joint effort  -J^T f  (RULES amendment A2)."""
+    tcp = model.getFrameId("tcp"); n = len(q)
+    J = np.zeros((n, 3, model.nv)); z = np.zeros((n, 3))
+    for k in range(n):
+        J[k] = pin.computeFrameJacobian(model, data, q[k], tcp, pin.LOCAL_WORLD_ALIGNED)[:3]
+        pin.updateFramePlacement(model, data, tcp); z[k] = data.oMf[tcp].rotation[:, 2]
+    return J, z
+
+
+def rnea_with_tool_force(model, data, q, v, a, fw):
+    """Independent route for check V8: pin.rnea with an external force fw (world) acting on the tool at the tcp."""
+    tcp = model.getFrameId("tcp"); pin.framesForwardKinematics(model, data, q)
+    p = data.oMf[tcp].translation; jw = model.frames[tcp].parentJoint
+    fext = [pin.Force.Zero() for _ in range(model.njoints)]
+    fext[jw] = data.oMi[jw].actInv(pin.Force(np.asarray(fw, float), np.cross(p, fw)))
+    return pin.rnea(model, data, q, v, a, fext)
 
 
 def main():
@@ -100,8 +127,11 @@ def main():
     res["checks"]["V0"] = dict(name="MJCF tcp at q_cut = target cut point", max=max(e0), tol=TOL["V0"], unit="m", passed=max(e0) <= TOL["V0"])
 
     # ---- reach moves (RULES §2) and per-target dynamics
-    store = dict(t=[], q=[], qd=[], qdd=[], tau=[], tau_m=[], util=[], idx=[0])
+    store = dict(t=[], q=[], qd=[], qdd=[], tau=[], tau_m=[], util=[], tau_app=[], idx=[0])
     aba_err = 0.0; peak_samples = []
+    F_TCP = float(AM.F_TCP)                                           # N, design contact force at the tool (arm_model, ASSUMED)
+    F_SWEEP = [0.0, 1.0, 2.0, 5.0, float(AM.F_TCP_PROBE)]             # A2 sensitivity on the ASSUMED tool force
+    sensF = {Fk: [] for Fk in F_SWEEP}; v8 = 0.0
     for i, t in enumerate(targets):
         qc = np.array(t["q_cut"]); dq = qc - C.HOME
         Tmin, tv, ta = C.t_min(dq, vmax, amax)
@@ -124,6 +154,21 @@ def main():
         tm_f = np.abs(tm) + fric / (act.r * act.eta) * (np.abs(qd) > 1e-9)
         util = np.abs(tm) / act.rated
         po = act.pullout_ratio(tm, wm)
+        # ---- amendment A2 (after results): external force at the tool, as in the accepted sizing (tools/arm_model.py)
+        Jl, zt = tool_terms(red, d, q)
+        lever = np.abs(Jl).max(axis=1)                                # worst-axis joint effort per newton at the tcp
+        tau_app = tau + damp + F_TCP * np.einsum("nij,ni->nj", Jl, zt)  # stalk pushes back along -approach (realistic case)
+        des = np.abs(tau + damp) + F_TCP * lever + fric               # design: worst axis + Coulomb (arm_model yaw_requirements)
+        des_s = np.max([np.abs(slope_tau[p] + damp) for p in PHIS], axis=0) + F_TCP * lever + fric
+        tm_des, tm_des_s = act.motor_mag(des, qdd), act.motor_mag(des_s, qdd)
+        tm_app = np.abs(act.motor(tau_app, qd, qdd)[0])
+        for Fk in F_SWEEP:
+            sensF[Fk].append(peaks(act.motor_mag(np.abs(tau + damp) + Fk * lever + fric, qdd)) / act.rated)
+        if i % 3 == 0:                                                # V8: J^T formula vs pin.rnea with fext
+            for k in range(0, len(q), 97):
+                for e in np.vstack([np.eye(3), -np.eye(3)]):
+                    v8 = max(v8, float(np.abs(rnea_with_tool_force(red, d, q[k], qd[k], qdd[k], F_TCP * e) - (tau[k] - F_TCP * Jl[k].T @ e)).max()))
+        store["tau_app"].append(tau_app)
         k_pk = np.abs(tau + damp).argmax(axis=0)
         share = {nm: (np.sqrt((x**2).mean(axis=0))).tolist() for nm, x in (("inertial", inert), ("coriolis", cor), ("gravity", grav), ("damping", damp))}
         res["targets"].append(dict(
@@ -134,7 +179,11 @@ def main():
             util=peaks(util).tolist(), util_slope=(tm_s.max(axis=0) / act.rated).tolist(),
             util_with_coulomb=(tm_f.max(axis=0) / act.rated).tolist(),
             pullout_ratio=po.max(axis=0).tolist(), peak_motor_rpm=(peaks(wm) * 60 / (2 * math.pi)).tolist(),
-            peak_qd=peaks(qd).tolist(), peak_qdd=peaks(qdd).tolist(), t_at_peak=tt[k_pk].tolist(), rms_share=share))
+            peak_qd=peaks(qd).tolist(), peak_qdd=peaks(qdd).tolist(), t_at_peak=tt[k_pk].tolist(), rms_share=share,
+            peak_lever=peaks(lever).tolist(), peak_tau_approach=peaks(tau_app).tolist(), util_approach=(peaks(tm_app) / act.rated).tolist(),
+            peak_tau_design=peaks(des).tolist(), peak_tau_design_slope=peaks(des_s).tolist(),
+            util_design=(peaks(tm_des) / act.rated).tolist(), util_design_slope=(peaks(tm_des_s) / act.rated).tolist(),
+            peak_motor_design_slope=peaks(tm_des_s).tolist()))
         for j in range(4):
             peak_samples.append((q[k_pk[j]], qd[k_pk[j]], qdd[k_pk[j]]))
         for key, v in (("t", tt), ("q", q), ("qd", qd), ("qdd", qdd), ("tau", tau + damp), ("tau_m", tm), ("util", util)):
@@ -156,7 +205,7 @@ def main():
                 lo_ = x
             else:
                 hi_ = x
-        TB = np.maximum(Tmins, hi_); pk, ut, us = [], [], []
+        TB = np.maximum(Tmins, hi_); pk, ut, us, ud, uds = [], [], [], [], []
         for i, t in enumerate(targets):
             tt, q, qd, qdd = C.quintic(C.HOME, np.array(t["q_cut"]), float(TB[i]))
             tau = np.array([pin.rnea(red, d, q[k], qd[k], qdd[k]) for k in range(len(q))]); damp = red.damping * qd
@@ -165,13 +214,46 @@ def main():
             slope_tm = [np.abs(act.motor(tau - g + np.einsum("nai,a->ni", B, C.slope_gravity(p)) + damp, qd, qdd)[0]).max(0) for p in PHIS]
             tms = np.max(slope_tm, axis=0)                            # worst downhill direction per joint
             tm, _ = act.motor(tau + damp, qd, qdd)
+            Jl, _z = tool_terms(red, d, q); lev = np.abs(Jl).max(axis=1)
+            sl = np.max([np.abs(tau - g + np.einsum("nai,a->ni", B, C.slope_gravity(p)) + damp) for p in PHIS], axis=0)
+            ud.append(peaks(act.motor_mag(np.abs(tau + damp) + F_TCP * lev + fric, qdd)) / act.rated)
+            uds.append(peaks(act.motor_mag(sl + F_TCP * lev + fric, qdd)) / act.rated)
             pk.append(peaks(tau + damp)); ut.append(peaks(tm) / act.rated); us.append(tms / act.rated)
-        pk, ut, us = np.array(pk), np.array(ut), np.array(us)
+        pk, ut, us, ud, uds = np.array(pk), np.array(ut), np.array(us), np.array(ud), np.array(uds)
         polB.update(floor=float(hi_), T=TB.tolist(), mean=float(TB.mean()), std=float(TB.std()), min=float(TB.min()), max=float(TB.max()),
                     n_below_4=int((TB < C.REACH_T - 1e-9).sum()), peak_tau_max=pk.max(0).tolist(), util_max=ut.max(0).tolist(),
                     util_slope_max=us.max(0).tolist(), n_over_rule=(np.maximum(ut, us) > 1.0).sum(0).tolist(),
+                    util_design_max=ud.max(0).tolist(), util_design_slope_max=uds.max(0).tolist(),
+                    n_over_rule_design=(np.maximum(ud, uds) > 1.0).sum(0).tolist(),
                     passed=bool(TB.mean() <= C.REACH_T + 1e-9))
     res["timing_A1"] = polB
+    # ---- amendment A2 checks: V8 (tool-force route) and V7 (reproduce the accepted KDL sizing envelope on its own grid)
+    res["checks"]["V8"] = dict(name="tool force: -J^T f route = pin.rnea with external force", max=v8, tol=TOL["V8"], unit="N m / N", passed=v8 <= TOL["V8"])
+    AR = json.load(open(os.path.join(C.WS, "sim_results", "arm_sizing", "arm_results.json")))
+    Vm = np.array([AR["motion"][k]["v"] for k in ("lift", "shoulder", "elbow", "pitch")])
+    Am = np.array([AR["motion"][k]["a"] for k in ("lift", "shoulder", "elbow", "pitch")])
+    lo, hi = red.lowerPositionLimit, red.upperPositionLimit
+    signs = list(itertools.product((1, -1), repeat=4)); g0 = red.gravity.linear.copy()
+    env_in, env_ct = np.zeros(4), np.zeros(4)
+    for q2, q3, q4 in itertools.product(np.linspace(lo[1], hi[1], 9), np.linspace(lo[2], hi[2], 11), np.linspace(lo[3], hi[3], 9)):
+        qg = np.array([0.2, q2, q3, q4]); z4 = np.zeros(4)
+        red.gravity.linear = g0
+        for e in np.vstack([np.eye(3), -np.eye(3)]):
+            env_ct = np.maximum(env_ct, np.abs(rnea_with_tool_force(red, d, qg, z4, z4, F_TCP * e)))
+        red.gravity.linear = np.zeros(3)
+        for sv in signs[::3]:
+            for sa in signs:
+                env_in = np.maximum(env_in, np.abs(pin.rnea(red, d, qg, Vm * np.array(sv), Am * np.array(sa))))
+    red.gravity.linear = g0
+    kin, kct = np.array(AR["envelope"]["inertia_only"]), np.array(AR["envelope"]["contact"])
+    rel7 = float(max(np.abs(env_in - kin).max() / np.abs(kin).max(), np.abs(env_ct - kct).max() / np.abs(kct).max()))
+    res["checks"]["V7"] = dict(name="reproduce accepted KDL sizing envelope (inertia_only, contact) on arm_model's grid",
+                               max=rel7, tol=TOL["V7"], unit="relative", passed=rel7 <= TOL["V7"],
+                               pinocchio=dict(inertia_only=env_in.tolist(), contact=env_ct.tolist()),
+                               kdl=dict(inertia_only=kin.tolist(), contact=kct.tolist()))
+    res["tool_force"] = dict(F_design=F_TCP, F_probe=float(AM.F_TCP_PROBE), coulomb=fric.tolist(),
+                             sweep={str(Fk): dict(util_max=np.max(v, axis=0).tolist(), n_over_rule=(np.array(v) > 1.0).sum(0).tolist())
+                                    for Fk, v in sensF.items()})
     res["checks"]["V3a"] = dict(name="ABA(q, qd, RNEA(q, qd, qdd)) = qdd on all trajectories", max=aba_err, tol=TOL["V3a"], unit="rad/s^2 (m/s^2)", passed=aba_err <= TOL["V3a"])
 
     # ---- fixed-duration sweep (RULES §2) and rotor-inertia sensitivity (RULES §7)

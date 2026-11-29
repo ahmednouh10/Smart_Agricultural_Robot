@@ -22,10 +22,12 @@ MESA = {"__GLX_VENDOR_LIBRARY_NAME": "mesa", "__EGL_VENDOR_LIBRARY_FILENAMES": "
 def generate_launch_description():
     args = [DeclareLaunchArgument("target", default_value="-1", description="target id 0-29, -1 = cycle all"),
             DeclareLaunchArgument("speed", default_value="1.0", description="replay speed factor"),
-            DeclareLaunchArgument("rviz", default_value="true", description="false = replay node only (headless test)")]
+            DeclareLaunchArgument("rviz", default_value="true", description="false = replay node only (headless test)"),
+            DeclareLaunchArgument("tool_force", default_value="-1.0", description="N, stalk pushes back along the approach; -1 = design F_TCP; 0 = motion only")]
     replay = ExecuteProcess(
         cmd=[sys.executable, os.path.join(HERE, "rviz_torque_replay.py"), "--ros-args",
-             "-p", ["target:=", LaunchConfiguration("target")], "-p", ["speed:=", LaunchConfiguration("speed")]],
+             "-p", ["target:=", LaunchConfiguration("target")], "-p", ["speed:=", LaunchConfiguration("speed")],
+             "-p", ["tool_force:=", LaunchConfiguration("tool_force")]],
         name="pinocchio_torque_replay", output="screen", on_exit=Shutdown())
     rviz = ExecuteProcess(cmd=["nice", "-n", "10", "rviz2", "-d", os.path.join(HERE, "rviz_torques.rviz")],
                           name="rviz2", output="screen", additional_env=MESA, on_exit=Shutdown(),

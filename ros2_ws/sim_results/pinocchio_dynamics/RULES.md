@@ -92,3 +92,22 @@ Motor-side load per joint, using `motors.yaml` data:
 - **Why the amendment:** the student asked for an *average* of 4 s. The results show that the mean of the per-target minimum times is below 4 s. So an average of 4 s is reachable if the short moves are allowed to finish faster than 4 s. Policy §2 never lets them do that.
 - **Added case, reported next to the original:** T_i = max(T_min,i, x), with x chosen by bisection so that mean(T_i) = 4.0 s. The same RNEA, slope and motor-load checks (§5) are applied to it.
 - **Nothing else changes:** no gate, limit or rule. Which policy the robot should use is the student's decision.
+
+### A2 (2026-11-29, AFTER results): the external force at the tool was missing from the load case
+- **Trigger:** the student reviewed the results and called the shoulder peak (0.069 N m) implausible.
+- **Investigation:**
+  - The arithmetic is right for the case that was computed. Pinocchio reproduces the accepted KDL sizing (`tools/arm_model.py`, `sim_results/arm_sizing/arm_results.json`).
+  - But §3 and §5 computed **motion-only** torques, with no external force at the tool.
+  - The accepted sizing uses a design contact force F_TCP = 2 N (ASSUMED, `arm_model.F_TCP`) at the worst lever. On the vertical-axis shoulder this force dominates: about 1.1 N m, against 0.07 N m from the 4 s motion.
+  - The bottom-up masses in `MASS_AND_DRIVETRAIN.md` §3 were also tested. They change the shoulder peak by only about 1.5 %, so they are not the cause.
+- **Original verdicts stay visible:** motion-only loads, "all steppers ≤ 9.5 % of allowance on level ground".
+  - That number is correct for motion only, but it is NOT the motor requirement.
+  - The PDF headline "torque is not the problem" is **retracted**.
+- **Added load cases** (reported for both timing policies):
+  - **design:** |τ_motion + damping| + F_TCP × worst-axis lever + Coulomb (ASSUMED), on level ground and on the 5° slope. This is the `arm_model.py` `yaw_requirements` rule, applied along the actual 4 s moves.
+  - **approach reaction:** the stalk pushes back with F_TCP along −tcp z, the approach axis. This is the realistic direction while cutting.
+  - The motor-side check is unchanged (§5, allowance 50 % of holding / stall).
+- **New checks** (tolerances proposed after seeing the investigation numbers; labelled as such):
+  - **V7:** Pinocchio-MJCF reproduces the KDL envelope `inertia_only` and `contact` on `arm_model.py`'s own grid (shoulder 9 × elbow 11 × pitch 9, same speed and acceleration signs, ±x/y/z force). Relative difference ≤ 1e-6.
+  - **V8:** the −Jᵀf route equals `pin.rnea` with an external force. Difference ≤ 1e-9 N m.
+- **Sensitivity:** F_TCP = 0, 1, 2, 5 and 10 N (10 N = `arm_model.F_TCP_PROBE`). A verdict that flips inside 1–5 N is labelled not robust.

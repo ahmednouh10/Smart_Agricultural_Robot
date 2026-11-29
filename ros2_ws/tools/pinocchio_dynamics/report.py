@@ -100,20 +100,35 @@ def fig_torque(R, red, d, tid, name):
 
 
 def fig_util(R):
-    U0 = np.array([t["util"] for t in R["targets"]]); US = np.array([t["util_slope"] for t in R["targets"]])
-    UF = np.array([t["util_with_coulomb"] for t in R["targets"]])
-    fig, ax = plt.subplots(figsize=(7.0, 2.6))
-    x = np.arange(4); w = 0.24
-    for k, (U, lab, col) in enumerate(((U0, "level ground", "#9ecae1"), (UF, "level + ASSUMED Coulomb friction", "#6baed6"), (US, "5° slope, worst direction", JC[0]))):
-        ax.bar(x + (k - 1) * w, 100 * U.max(0), width=w - 0.02, color=col, label=lab + " (max of 30)")
-        ax.scatter(np.repeat(x + (k - 1) * w, len(U)), 100 * U.ravel(order="F"), s=4, color=INK, alpha=0.35, zorder=3)
-    ax.axhline(100, color=INK, lw=1.0, ls="--"); ax.text(1.5, 97, "100 % = sizing allowance", ha="center", va="top", fontsize=7)
-    for k in range(4):
-        ax.text(x[k] + w, 100 * US.max(0)[k] + 2, f"{100 * US.max(0)[k]:.0f} %", ha="center", fontsize=7)
+    """Motor load per motor for the load cases of RULES §5 and amendment A2 (worst of the 30 moves + every move as a dot)."""
+    cases = [("util", "motion only (original §5)", "#c6dbef"), ("util_approach", "+ stalk pushes back 2 N along approach", "#6baed6"),
+             ("util_design", "design: 2 N worst direction + friction, level", "#2171b5"), ("util_design_slope", "design, 5° slope", "#08306b")]
+    fig, ax = plt.subplots(figsize=(7.0, 2.8)); x = np.arange(4); w = 0.2
+    for k, (key, lab, col) in enumerate(cases):
+        U = np.array([t[key] for t in R["targets"]])
+        ax.bar(x + (k - 1.5) * w, 100 * U.max(0), width=w - 0.02, color=col, label=lab)
+        ax.scatter(np.repeat(x + (k - 1.5) * w, len(U)), 100 * U.ravel(order="F"), s=3, color=INK, alpha=0.3, zorder=3)
+        if key == "util_design_slope":
+            for j in range(4):
+                ax.text(x[j] + (k - 1.5) * w, 100 * U.max(0)[j] + 4, f"{100 * U.max(0)[j]:.0f} %", ha="center", fontsize=6.5)
+    ax.axhline(100, color=INK, lw=1.0, ls="--"); ax.text(-0.45, 103, "100 % = sizing allowance (50 % of holding / stall)", fontsize=6.5)
     ax.set_xticks(x); ax.set_xticklabels(["lift stepper", "shoulder stepper", "elbow stepper", "wrist servo"])
-    ax.set_ylabel("motor load [% of allowance]"); ax.set_ylim(0, 105)
-    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=3, fontsize=6.5)
+    ax.set_ylabel("motor load [% of allowance]"); ax.set_ylim(0, 225)
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=6.3)
     return save(fig, "F4_motor_load")
+
+
+def fig_force(R):
+    """A2 sensitivity: worst motor load (design case, level) against the ASSUMED tool force."""
+    S = R["tool_force"]["sweep"]; F = sorted(S, key=float); x = [float(f) for f in F]
+    fig, ax = plt.subplots(figsize=(7.0, 2.4))
+    for j in range(4):
+        ax.plot(x, [100 * S[f]["util_max"][j] for f in F], color=JC[j], marker=JM[j], ls=JL[j], ms=4, label=C.SHORT[j])
+    ax.axhline(100, color=INK, lw=1.0, ls="--"); ax.axvline(R["tool_force"]["F_design"], color=MUTED, lw=0.8, ls=":")
+    ax.text(R["tool_force"]["F_design"] + 0.1, 760, f"design {R['tool_force']['F_design']:.0f} N (ASSUMED)", fontsize=6.5, va="top")
+    ax.set_xlabel("force on the tool, worst direction [N]"); ax.set_ylabel("max motor load [% allowance]")
+    ax.legend(frameon=False, fontsize=6.8, loc="upper left")
+    return save(fig, "F7_tool_force_sweep")
 
 
 def fig_sweep(R):
@@ -124,7 +139,7 @@ def fig_sweep(R):
     axs[0].legend(frameon=False, fontsize=6.8, loc="upper right")
     axs[0].axvline(C.REACH_T, color=INK, lw=0.8, ls="--"); axs[0].set_xlim(1.7, 6.3)
     axs[0].set_xlabel("move duration T (every target) [s]"); axs[0].set_ylabel("max motor load [% allowance]")
-    axs[0].set_title("torque: all joints far below the allowance", fontsize=8)
+    axs[0].set_title("motion-only torque (no tool force) vs move time", fontsize=8)
     axs[1].bar(np.array(x) - 0.17, [R["sweep"][t]["v_over"] for t in Ts], width=0.32, color=JC[0], label="speed limit exceeded")
     axs[1].bar(np.array(x) + 0.17, [R["sweep"][t]["a_over"] for t in Ts], width=0.32, color="#9ecae1", label="acceleration limit exceeded")
     axs[1].axvline(C.REACH_T, color=INK, lw=0.8, ls="--")
@@ -150,7 +165,7 @@ def fig_mass(R):
 
 
 def fig_checks(R):
-    keys = ["V0", "V1", "V2", "V3a", "V3b", "V4"]
+    keys = ["V0", "V1", "V2", "V3a", "V3b", "V4", "V7", "V8"]
     fig, ax = plt.subplots(figsize=(7.0, 2.2))
     x = np.arange(len(keys) + 1)
     vals = [max(R["checks"][k]["max"], 1e-17) for k in keys] + [R["checks"]["V5"]["max"]]
@@ -196,7 +211,24 @@ def summary(R, D, figs):
               + " (lift / shoulder / elbow / pitch); moves over the allowance: " + str(B["n_over_rule"]) + ". "
               "The original verdict above stays: with every move at least 4 s the average is not met.", ""]
     L += [
-          "## Required torques (RNEA + MJCF damping), level ground", "",
+          "## Correction (amendment A2, after results): the tool force was missing", "",
+          "The first version reported motion-only torques and concluded 'torque is not the problem'. **That conclusion is retracted.** "
+          "The accepted sizing (`tools/arm_model.py`) adds a design contact force at the tool "
+          f"(F_TCP = {R['tool_force']['F_design']:.0f} N, ASSUMED) at the worst lever. On the vertical-axis shoulder this force dominates. "
+          f"Check V7 shows Pinocchio-MJCF reproduces that KDL envelope to {R['checks']['V7']['max']:.1g} (relative).", "",
+          "| joint | motion only | + stalk pushes back along approach | design, level | design, 5° slope |", "|---|---|---|---|---|"]
+    for j in range(4):
+        L.append(f"| {C.SHORT[j]} | {A('peak_tau')[:, j].max():.3g} {C.UNIT[j]} ({100 * A('util')[:, j].max():.0f} %) | "
+                 f"{A('peak_tau_approach')[:, j].max():.3g} {C.UNIT[j]} ({100 * A('util_approach')[:, j].max():.0f} %) | "
+                 f"{A('peak_tau_design')[:, j].max():.3g} {C.UNIT[j]} ({100 * A('util_design')[:, j].max():.0f} %) | "
+                 f"{A('peak_tau_design_slope')[:, j].max():.3g} {C.UNIT[j]} ({100 * A('util_design_slope')[:, j].max():.0f} %) |")
+    nd = [int((A('util_design_slope')[:, j] > 1).sum()) for j in range(4)]
+    L += ["", "Joint torque, with the worst motor load over the 30 moves in brackets (100 % = 50 % of holding / stall). "
+          f"Moves over the allowance in the design case (slope): lift {nd[0]}, shoulder {nd[1]}, elbow {nd[2]}, pitch {nd[3]} of 30.", "",
+          "Tool-force sensitivity (design case, level): " + "; ".join(
+              f"{float(F):g} N: " + "/".join(f"{100 * u:.0f}" for u in v["util_max"]) + " %" for F, v in sorted(R["tool_force"]["sweep"].items(), key=lambda kv: float(kv[0])))
+          + " (lift/shoulder/elbow/pitch). The shoulder verdict flips between 1 N and 2 N → **not robust**: the real contact/cut force must be measured.", ""]
+    L += ["## Motion-only torques (original §3/§5 case), level ground", "",
           "| joint | peak (max of 30) | peak (mean) | 5° slope peak (max) | motor load level (max) | motor load slope (max) | + ASSUMED Coulomb (max) |",
           "|---|---|---|---|---|---|---|"]
     for j in range(4):
@@ -238,11 +270,11 @@ def main():
     full, red = C.load_arm(); d = red.createData()
     U = np.array([t["util"] for t in R["targets"]]); worst_sh = int(U[:, 1].argmax())
     longest = int(np.argmax([t["T"] for t in R["targets"]]))
-    figs = [fig_timing(R, D), fig_torque(R, red, d, worst_sh, "F2a_torque_worst_shoulder"), fig_torque(R, red, d, longest, "F2b_torque_longest"),
+    figs = [fig_timing(R, D), fig_force(R), fig_torque(R, red, d, worst_sh, "F2a_torque_worst_shoulder"), fig_torque(R, red, d, longest, "F2b_torque_longest"),
             fig_mass(R), fig_util(R), fig_sweep(R), fig_checks(R)]
     R["report"] = dict(worst_shoulder_target=worst_sh, longest_target=longest)
     json.dump(R["report"], open(os.path.join(C.OUT, "report_meta.json"), "w"))
-    summary(R, D, figs + [os.path.join(FIG, "rviz_target7.png")])
+    summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")])
     print("SUMMARY.md +", len(figs), "figures; derived:", json.dumps(D))
 
 
