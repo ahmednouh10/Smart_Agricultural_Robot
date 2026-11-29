@@ -28,7 +28,7 @@ LOG_COLUMNS = ["time", "n", "duration", "speed_pct", "tool_force", "peak_lift", 
 AXIS = dict(lift=(0, 0, 1), shoulder=(0, 0, 1), elbow=(0, 0, 1), pitch=(0, 1, 0))   # joint axis in the child-link frame (URDF = MJCF)
 JC = [(0.0, 0.447, 0.698), (0.835, 0.369, 0.0), (0.0, 0.62, 0.451), (0.8, 0.475, 0.655)]   # Okabe-Ito, report order
 BAR = dict(x=0.45, y=-0.55, h=0.6, step=0.12)                         # load bars in the panel frame [m]; h = 100 % allowance
-STRIP = dict(x=0.45, y=-1.65, z=0.0, w=0.9, h=0.6)                    # history strip: w spans history_s, h = 100 %
+STRIP = dict(x=0.45, y=-0.95, z=1.35, w=0.9, h=0.35)                  # history chart above the bars: w spans history_s, h = 100 %
 
 
 class MonitorCore:
@@ -129,15 +129,15 @@ def build_markers(sample, verdict, history, frames, tool_force):
             mk.append(dict(ns="history", id=j, type="LINE_STRIP", frame=P, points=pts, scale=(0.006, 0, 0), rgba=JC[j] + (1.0,)))
     mk.append(dict(ns="history", id=10, type="LINE_STRIP", frame=P, scale=(0.004, 0, 0), rgba=(1.0, 0.2, 0.2, 0.8),
                    points=[(STRIP["x"], STRIP["y"], STRIP["z"] + STRIP["h"]), (STRIP["x"], STRIP["y"] + STRIP["w"], STRIP["z"] + STRIP["h"])]))
-    mk.append(dict(ns="history_text", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] + STRIP["h"] + 0.07),
+    mk.append(dict(ns="history_text", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] - 0.05),
                    scale=(0, 0, 0.026), rgba=(1, 1, 1, 1), text="motor_load_history|lift|shoulder|elbow|pitch|red=100%"))
     if verdict is not None:                                            # per-motion verdict panel
         parts = [f"{C.SHORT[j]}_{100 * verdict.peak_load[j]:.0f}%{'OVER' if verdict.peak_load[j] >= 1.0 else 'OK'}" for j in range(4)]
         txt = (f"last_motion({verdict.duration:.1f}s,speed_{verdict.speed_pct:.0f}%_of_limit):" + "|".join(parts)
                + ("|=>OVER" if not verdict.ok else "|=>ALL_OK"))
-        mk.append(dict(ns="verdict", id=0, type="TEXT", frame=P, pose=(BAR["x"], -1.2, 1.0), scale=(0, 0, 0.035),
+        mk.append(dict(ns="verdict", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] + 2 * STRIP["h"] + 0.17), scale=(0, 0, 0.035),
                        rgba=(1.0, 0.15, 0.15, 1.0) if not verdict.ok else (0.3, 1.0, 0.3, 1.0), text=txt))
-    mk.append(dict(ns="title", id=0, type="TEXT", frame=P, pose=(0.0, 0.0, 1.35), scale=(0, 0, 0.04), rgba=(1, 1, 1, 1),
+    mk.append(dict(ns="title", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] + 2 * STRIP["h"] + 0.27), scale=(0, 0, 0.04), rgba=(1, 1, 1, 1),
                    text="Pinocchio_RNEA(MJCF)_motor_load:" + load_case_text(tool_force) + "|100%=50%holding/stall"))
     return mk
 
