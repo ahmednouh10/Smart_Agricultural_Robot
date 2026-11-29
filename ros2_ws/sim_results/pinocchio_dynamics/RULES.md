@@ -86,4 +86,9 @@ Motor-side load per joint, using `motors.yaml` data:
 - `trajectories.npz`: q, q̇, q̈ and τ per target, used by the RViz2 replay (`tools/pinocchio_dynamics/rviz_torque_replay.py`).
 
 ## 9 Amendments
-(none yet)
+
+### A1 (2026-11-29, AFTER results): a second timing policy for the "average 4 s" requirement
+- **Original policy (§2) and its verdict stay as they are:** T_i = max(4 s, T_min,i) gives an average of 4.82 s, so **NOT met**. Ten moves are limited by the lift speed.
+- **Why the amendment:** the student asked for an *average* of 4 s. The results show that the mean of the per-target minimum times is below 4 s. So an average of 4 s is reachable if the short moves are allowed to finish faster than 4 s. Policy §2 never lets them do that.
+- **Added case, reported next to the original:** T_i = max(T_min,i, x), with x chosen by bisection so that mean(T_i) = 4.0 s. The same RNEA, slope and motor-load checks (§5) are applied to it.
+- **Nothing else changes:** no gate, limit or rule. Which policy the robot should use is the student's decision.
