@@ -24,7 +24,10 @@ import common as C                                                    # noqa: E4
 from jtc_spline import points_from_msg, resample                      # noqa: E402
 from torque_model import ArmTorqueModel                               # noqa: E402
 
-LOG_COLUMNS = ["time", "n", "duration", "speed_pct", "tool_force", "peak_lift", "peak_shoulder", "peak_elbow", "peak_pitch", "over", "ok"]
+LOG_COLUMNS = (["time", "n", "duration", "speed_pct", "tool_force", "peak_lift", "peak_shoulder", "peak_elbow", "peak_pitch", "over", "ok"]
+               + [f"peak_pullout_{n}" for n in C.SHORT[:3]] + [f"q_start_{n}" for n in C.SHORT] + [f"q_goal_{n}" for n in C.SHORT])
+STATE_HZ = 50.0                 # arm_controller state_publish_rate (greenhouse_robot_bringup/config/controllers.yaml)
+STATE_QUEUE_DEPTH = 200         # 4 s of controller_state: survives the Plan-time verdict computed in the same executor
 AXIS = dict(lift=(0, 0, 1), shoulder=(0, 0, 1), elbow=(0, 0, 1), pitch=(0, 1, 0))   # joint axis in the child-link frame (URDF = MJCF)
 JC = [(0.0, 0.447, 0.698), (0.835, 0.369, 0.0), (0.0, 0.62, 0.451), (0.8, 0.475, 0.655)]   # Okabe-Ito, report order
 BAR = dict(x=0.45, y=-0.55, h=0.6, step=0.12)                         # load bars in the panel frame [m]; h = 100 % allowance
@@ -91,7 +94,15 @@ class MonitorCore:
             if new:
                 w.writerow(LOG_COLUMNS)
             w.writerow([datetime.datetime.now().isoformat(timespec="seconds"), len(self.verdicts), f"{v.duration:.3f}", f"{v.speed_pct:.1f}",
-                        f"{v.tool_force:g}", *[f"{100 * x:.1f}" for x in v.peak_load], ";".join(v.over), str(v.ok)])
+                        f"{v.tool_force:g}", *[f"{100 * x:.1f}" for x in v.peak_load], ";".join(v.over), str(v.ok),
+                        *[f"{100 * x:.1f}" for x in v.peak_load_pullout], *[f"{x:.4f}" for x in v.q_start], *[f"{x:.4f}" for x in v.q_goal]])
+
+    def summary(self):
+        """Session total: N motions, M over the allowance, by which motor."""
+        n_over = sum(not v.ok for v in self.verdicts)
+        by = {nm: sum(nm in v.over for v in self.verdicts) for nm in C.SHORT}
+        tail = ", ".join(f"{nm} {k}" for nm, k in by.items() if k)
+        return f"{len(self.verdicts)} motions, {n_over} over the allowance" + (f" ({tail})" if tail else "")
 
 
 def load_rgba(u):
@@ -100,7 +111,8 @@ def load_rgba(u):
 
 
 def load_case_text(tool_force):
-    return f"design_case:{tool_force:.1f}N_tool_force+friction" if tool_force else "motion+friction(0N_tool_force)"
+    return (f"design_case:{tool_force:.1f}N_tool_force(ASSUMED)+Coulomb(ASSUMED)" if tool_force
+            else "motion+Coulomb(ASSUMED)(0N_tool_force)")
 
 
 def build_markers(sample, verdict, history, frames, tool_force):
@@ -111,11 +123,12 @@ def build_markers(sample, verdict, history, frames, tool_force):
         end = tuple(sgn * L * a for a in AXIS[nm])
         mk.append(dict(ns="torque_arrows", id=j, type="ARROW", frame=frames[nm], points=[(0, 0, 0), end], scale=(0.012, 0.024, 0.03), rgba=load_rgba(u)))
         unit = "N" if nm == "lift" else "Nm"
+        case = "design" if tool_force else "with_friction"            # the number the load bar uses, next to the motion-only torque
         mk.append(dict(ns="torque_text", id=j, type="TEXT", frame=frames[nm], pose=(end[0], end[1], end[2] + 0.03), scale=(0, 0, 0.028),
-                       rgba=(1, 1, 1, 1), text=f"{nm}:{sample.tau_motion[j]:+.3f}{unit}"))
+                       rgba=(1, 1, 1, 1), text=f"{nm}:motion{sample.tau_motion[j]:+.3f}{unit}|{case}{sample.tau_case[j]:.3f}{unit}"))
         h = max(1e-3, BAR["h"] * u); y = BAR["y"] + BAR["step"] * j           # live load bars
         mk.append(dict(ns="load_bars", id=j, type="CUBE", frame=P, pose=(BAR["x"], y, h / 2), scale=(0.07, 0.07, h), rgba=load_rgba(u)))
-        po = f"|pullout:{100 * sample.load_pullout[j]:.0f}%" if j < 3 else ""
+        po = f"|pullout(PLACEHOLDER):{100 * sample.load_pullout[j]:.0f}%" if j < 3 else ""
         mk.append(dict(ns="load_text", id=j, type="TEXT", frame=P, pose=(BAR["x"], y, h + 0.04), scale=(0, 0, 0.026), rgba=(1, 1, 1, 1),
                        text=f"{nm}:{100 * u:.0f}%{po}"))
     mk.append(dict(ns="load_bars", id=10, type="CUBE", frame=P, pose=(BAR["x"], BAR["y"] + 1.5 * BAR["step"], BAR["h"]),
@@ -132,7 +145,7 @@ def build_markers(sample, verdict, history, frames, tool_force):
     mk.append(dict(ns="history_text", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] - 0.05),
                    scale=(0, 0, 0.026), rgba=(1, 1, 1, 1), text="motor_load_history|lift|shoulder|elbow|pitch|red=100%"))
     if verdict is not None:                                            # per-motion verdict panel
-        parts = [f"{C.SHORT[j]}_{100 * verdict.peak_load[j]:.0f}%{'OVER' if verdict.peak_load[j] >= 1.0 else 'OK'}" for j in range(4)]
+        parts = [f"{C.SHORT[j]}_{100 * verdict.peak_load[j]:.0f}%{'OVER' if C.SHORT[j] in verdict.over else 'OK'}" for j in range(4)]
         txt = (f"last_motion({verdict.duration:.1f}s,speed_{verdict.speed_pct:.0f}%_of_limit):" + "|".join(parts)
                + ("|=>OVER" if not verdict.ok else "|=>ALL_OK"))
         mk.append(dict(ns="verdict", id=0, type="TEXT", frame=P, pose=(STRIP["x"], STRIP["y"] + STRIP["w"] / 2, STRIP["z"] + 2 * STRIP["h"] + 0.17), scale=(0, 0, 0.035),
@@ -176,7 +189,7 @@ def main():
             self.pub_m = self.create_publisher(MarkerArray, "/pinocchio/markers", 10)
             self.pub_js = self.create_publisher(JointState, "/pinocchio/joint_torques", 10)
             self.pub_u = self.create_publisher(Float64MultiArray, "/pinocchio/motor_load", 10)
-            self.create_subscription(JointTrajectoryControllerState, "/arm_controller/controller_state", self.on_state, 10)
+            self.create_subscription(JointTrajectoryControllerState, "/arm_controller/controller_state", self.on_state, STATE_QUEUE_DEPTH)
             self.create_subscription(DisplayTrajectory, "/display_planned_path", self.on_plan, 10)
             self.create_timer(1.0 / self.get_parameter("rate").value, self.publish)
             self.get_logger().info(f"Pinocchio {pin.__version__} on {C.MJCF}; load case {load_case_text(F)}; session log {log}")
@@ -240,7 +253,7 @@ def main():
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     finally:
-        print(f"session: {len(node.core.verdicts)} motions, {sum(not v.ok for v in node.core.verdicts)} over the allowance; log {node.core.log_path}", flush=True)
+        print(f"session: {node.core.summary()}; log {node.core.log_path}", flush=True)
         try:
             node.destroy_node()
         except KeyboardInterrupt:

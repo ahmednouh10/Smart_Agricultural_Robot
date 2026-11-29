@@ -55,7 +55,11 @@ def test_plan_verdict_and_log_row(model, tmp_path):
     rows = list(csv.DictReader(open(log)))
     assert len(rows) == 1
     assert list(rows[0]) == ["time", "n", "duration", "speed_pct", "tool_force", "peak_lift", "peak_shoulder",
-                             "peak_elbow", "peak_pitch", "over", "ok"]
+                             "peak_elbow", "peak_pitch", "over", "ok",
+                             "peak_pullout_lift", "peak_pullout_shoulder", "peak_pullout_elbow",
+                             "q_start_lift", "q_start_shoulder", "q_start_elbow", "q_start_pitch",
+                             "q_goal_lift", "q_goal_shoulder", "q_goal_elbow", "q_goal_pitch"]
+    assert float(rows[0]["q_goal_shoulder"]) == pytest.approx(1.0) and float(rows[0]["q_start_lift"]) == pytest.approx(0.2)
     assert rows[0]["ok"] == "False" and "shoulder" in rows[0]["over"]
 
 
@@ -91,3 +95,35 @@ def test_markers_show_over_in_red_and_load_case(model):
     assert any("2.0N" in m["text"] for m in texts if m["ns"] == "title")
     mk0 = build_markers(s, None, core.history, FRAMES, tool_force=0.0)
     assert any("motion" in m["text"] for m in mk0 if m["ns"] == "title")
+
+
+def test_arrow_label_shows_motion_and_case_torque(model):   # final review I2: no motion-only number under a design-case title
+    core = MonitorCore(model, tool_force=2.0)
+    s = core.on_reference(0.0, list(C.ARM), Q, V, A)
+    lab = [m for m in build_markers(s, None, core.history, FRAMES, tool_force=2.0) if m["ns"] == "torque_text" and m["id"] == 1][0]["text"]
+    assert "motion" in lab and "design" in lab
+    assert f"{s.tau_case[1]:.3f}" in lab
+
+
+def test_labels_mark_assumed_and_placeholder(model):         # final review I4: evidence labels on screen
+    core = MonitorCore(model, tool_force=2.0)
+    s = core.on_reference(0.0, list(C.ARM), Q, V, A)
+    mk = build_markers(s, None, core.history, FRAMES, tool_force=2.0)
+    title = [m for m in mk if m["ns"] == "title"][0]["text"]
+    assert "ASSUMED" in title
+    assert all("PLACEHOLDER" in m["text"] for m in mk if m["ns"] == "load_text" and m["id"] < 3)
+
+
+def test_state_queue_covers_a_long_verdict(model):           # final review I5: live samples must survive the Plan-time verdict
+    import time
+    from moveit_torque_monitor import STATE_HZ, STATE_QUEUE_DEPTH
+    core = MonitorCore(model, tool_force=2.0)
+    t0 = time.time(); core.on_plan([rest_plan(C.HOME, [0.4, 1.5, -2.4, 1.0], T=15.0)]); dt = time.time() - t0
+    assert STATE_QUEUE_DEPTH / STATE_HZ > 2 * dt
+
+
+def test_session_summary_counts_by_motor(model):             # final review I6: total N motions, M over, by which motor
+    core = MonitorCore(model, tool_force=2.0)
+    core.on_plan([rest_plan(C.HOME, [0.2, 1.0, 1.4, 0.0])]); core.on_plan([rest_plan(C.HOME, [0.2, 0.9, 1.2, 0.0])])
+    txt = core.summary()
+    assert "2 motions" in txt and "2 over" in txt and "shoulder 2" in txt

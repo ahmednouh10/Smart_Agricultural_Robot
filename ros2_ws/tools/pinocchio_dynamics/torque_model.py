@@ -32,6 +32,8 @@ class Verdict:
     tool_force: float
     over: list = field(default_factory=list)
     ok: bool = True
+    q_start: np.ndarray = None      # (4,) first and last state: identifies the motion in the session log
+    q_goal: np.ndarray = None
 
 
 class ArmTorqueModel:
@@ -58,7 +60,8 @@ class ArmTorqueModel:
     def verdict(self, t, q, qd, qdd, tool_force):
         S = [self.sample(q[k], qd[k], qdd[k], tool_force) for k in range(len(t))]
         peak = np.max([s.load for s in S], axis=0)
-        over = [C.SHORT[j] for j in range(4) if peak[j] >= 1.0]
+        over = [C.SHORT[j] for j in range(4) if not np.isfinite(peak[j]) or peak[j] >= 1.0]   # NaN/inf never reads OK
         return Verdict(duration=float(t[-1] - t[0]), peak_load=peak, peak_load_pullout=np.max([s.load_pullout for s in S], axis=0),
                        peak_tau_case=np.max([s.tau_case for s in S], axis=0),
-                       speed_pct=float(100 * np.max(np.abs(qd) / self.vmax)), tool_force=float(tool_force), over=over, ok=not over)
+                       speed_pct=float(100 * np.max(np.abs(qd) / self.vmax)), tool_force=float(tool_force), over=over, ok=not over,
+                       q_start=np.array(q[0], dtype=float), q_goal=np.array(q[-1], dtype=float))

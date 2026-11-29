@@ -70,3 +70,8 @@ def test_missing_arm_joint_raises():
 def test_fewer_than_two_points_raises():
     with pytest.raises(ValueError):
         resample(C.ARM, [pt(0.0, Q0)])
+
+
+def test_resample_rejects_non_increasing_times():          # final review I1: a duplicate timestamp must not give NaN samples
+    with pytest.raises(ValueError):
+        resample(C.ARM, [pt(0.0, Q0), pt(1.0, Q1), pt(1.0, Q1)])

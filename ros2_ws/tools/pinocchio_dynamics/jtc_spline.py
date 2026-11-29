@@ -40,6 +40,8 @@ def resample(joint_names, points, dt=1e-3):
     if len(points) < 2:
         raise ValueError("trajectory needs at least 2 points")
     ts = np.array([float(p["t"]) for p in points])
+    if np.any(np.diff(ts) <= 0):                                       # a zero-length segment would divide by zero (NaN samples)
+        raise ValueError("trajectory times must strictly increase")
     P = np.array([_arm(joint_names, p["positions"]) for p in points])
     has_v = all(len(p["velocities"]) == len(joint_names) for p in points)
     has_a = has_v and all(len(p["accelerations"]) == len(joint_names) for p in points)

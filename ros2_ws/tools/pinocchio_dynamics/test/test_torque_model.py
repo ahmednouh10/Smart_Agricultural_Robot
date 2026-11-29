@@ -71,3 +71,16 @@ def test_verdict_matches_results_json_target(tm):
     t, q, qd, qdd = C.quintic(C.HOME, np.array(tg["q_cut"]), tg["T"])
     v = tm.verdict(t, q, qd, qdd, tool_force=tm.F_design)
     assert np.allclose(v.peak_load, tg["util_design"], rtol=1e-6)
+
+
+def test_verdict_non_finite_is_never_ok(tm):                # final review I1: NaN peaks must read OVER, never ALL_OK
+    t, q, qd, qdd = C.quintic(C.HOME, np.array([0.2, 0.3, 0.2, 0.0]), 2.0, dt=0.01)
+    qdd = qdd.copy(); qdd[5, 1] = np.nan
+    v = tm.verdict(t, q, qd, qdd, tool_force=0.0)
+    assert not v.ok and "shoulder" in v.over
+
+
+def test_verdict_records_start_and_goal(tm):                # final review I3: the log must identify the motion
+    t, q, qd, qdd = C.quintic(C.HOME, np.array([0.2, 0.3, 0.2, 0.0]), 2.0, dt=0.01)
+    v = tm.verdict(t, q, qd, qdd, tool_force=0.0)
+    assert np.allclose(v.q_start, C.HOME) and np.allclose(v.q_goal, [0.2, 0.3, 0.2, 0.0])
