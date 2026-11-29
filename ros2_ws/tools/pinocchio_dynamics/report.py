@@ -177,8 +177,44 @@ def fig_checks(R):
     return save(fig, "F6_validity")
 
 
+def fig_analytic(AD):
+    """Analytic forward dynamics integrated open-loop with RK4 vs the planned move (checks V12, V12b, V12c; RULES A4)."""
+    S = AD["sim"]; t = np.array(S["t"]); qs = np.array(S["q_sim"]); qr = np.array(S["q_ref"])
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.5))
+    for j in range(4):
+        axs[0].plot(t, qr[:, j], color=JC[j], ls=JL[j], lw=2.4, alpha=0.35)
+        axs[0].plot(t, qs[:, j], color=JC[j], ls=JL[j], lw=1.0, marker=JM[j], ms=2.5, markevery=6, label=C.SHORT[j])
+    axs[0].set_xlabel("t [s]"); axs[0].set_ylabel("q [rad] (lift [m])"); axs[0].legend(frameon=False, fontsize=6.5, ncol=2)
+    axs[0].set_title(f"target {S['target']}: simulated (thin, 0.25 ms) on planned (wide)", fontsize=7.5)
+    shades = ["#c6dbef", "#6baed6", "#2171b5", "#08306b"]
+    for (lab, e), col in zip(sorted(S["err_curves"].items(), key=lambda kv: -float(kv[0].split()[0])), shades):
+        axs[1].semilogy(S["t_curves"][lab], np.maximum(e, 1e-18), color=col, label=f"RK4 step {lab}")
+    axs[1].axhline(AD["checks"]["V12"]["tol"], color=INK, ls="--", lw=1.0)
+    axs[1].text(0.1, AD["checks"]["V12"]["tol"] * 2.5, "tolerance 1e-6", fontsize=6.5)
+    axs[1].set_ylim(1e-17, 1e-1); axs[1].set_xlabel("t [s]"); axs[1].set_ylabel("max |q_sim − q_plan|")
+    axs[1].set_title(f"error grows like e^(λt), λ ≈ {AD['sim']['wrist_lambda']['max']:.1f} 1/s (wrist)", fontsize=7.5)
+    axs[1].legend(frameon=False, fontsize=6.2, loc="lower right")
+    fig.tight_layout()
+    return save(fig, "F8_analytic_forward_sim")
+
+
 def fmt(v, n=3):
     return f"{v:.{n}g}"
+
+
+def analytic_summary():
+    ap = os.path.join(C.OUT, "analytic_dynamics.json")
+    if not os.path.exists(ap):
+        return []
+    AD = json.load(open(ap)); L = ["## Analytic dynamics: Newton–Euler and Lagrange (RULES A3)", "",
+          f"Symbolic derivation (SymPy {AD['meta']['sympy']}) from the MJCF parameters; notation {AD['meta']['notation']}. "
+          "Full-precision expressions: `analytic_dynamics.json`.", "", "| check | what | max | tolerance | verdict |", "|---|---|---|---|---|"]
+    for k, c_ in AD["checks"].items():
+        L.append(f"| {k} | {c_['name']} | {c_['max']:.3g} | {c_['tol']:.0e} | {'PASS' if c_['passed'] else 'FAIL'} |")
+    L += ["", "Number of terms per joint torque (Lagrange / Newton–Euler, identical after reduction): " +
+          ", ".join(f"τ{k}: {AD['nterms'][f'tau_L_{k}']} / {AD['nterms'][f'tau_NE_{k}']}" for k in range(1, 5)) +
+          f"; det M: {AD['nterms']['detM']} terms.", ""]
+    return L
 
 
 def summary(R, D, figs):
@@ -256,6 +292,7 @@ def summary(R, D, figs):
     L += ["", "Rotor-inertia sensitivity (×0.5 / ×2): max loads " + "; ".join(
           f"×{k}: " + "/".join(f"{100 * u:.1f}" for u in v["util_max"]) + " %" for k, v in R["sens_rotor"].items()) +
           " → no verdict flips (robust).", "",
+          ] + analytic_summary() + [
           "## What was NOT done", "",
           "- No hardware measurement: every motor number rests on `motors.yaml` store data; rotor inertia, Coulomb friction and the pull-out curve are ASSUMED/PLACEHOLDER.",
           "- The reach motion is a joint-space quintic HOME → cut with no pre-cut stop and no collision check (definition ASSUMED, RULES §2).",
@@ -274,6 +311,9 @@ def main():
             fig_mass(R), fig_util(R), fig_sweep(R), fig_checks(R)]
     R["report"] = dict(worst_shoulder_target=worst_sh, longest_target=longest)
     json.dump(R["report"], open(os.path.join(C.OUT, "report_meta.json"), "w"))
+    ap = os.path.join(C.OUT, "analytic_dynamics.json")
+    if os.path.exists(ap):
+        figs.append(fig_analytic(json.load(open(ap))))
     summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")])
     print("SUMMARY.md +", len(figs), "figures; derived:", json.dumps(D))
 

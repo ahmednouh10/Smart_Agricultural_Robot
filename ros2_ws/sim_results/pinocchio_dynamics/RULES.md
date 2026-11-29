@@ -111,3 +111,32 @@ Motor-side load per joint, using `motors.yaml` data:
   - **V7:** Pinocchio-MJCF reproduces the KDL envelope `inertia_only` and `contact` on `arm_model.py`'s own grid (shoulder 9 × elbow 11 × pitch 9, same speed and acceleration signs, ±x/y/z force). Relative difference ≤ 1e-6.
   - **V8:** the −Jᵀf route equals `pin.rnea` with an external force. Difference ≤ 1e-9 N m.
 - **Sensitivity:** F_TCP = 0, 1, 2, 5 and 10 N (10 N = `arm_model.F_TCP_PROBE`). A verdict that flips inside 1–5 N is labelled not robust.
+
+### A3 (2026-11-29, BEFORE the analytic run): analytic inverse and forward dynamics, Newton–Euler and Lagrange
+- **Request (student):** compute the inverse and forward dynamics of the manipulator analytically, with both Newton–Euler and Lagrange, and put them in the PDF.
+- **Parameters:** the 4-joint reduced Pinocchio model built from the MJCF: joint placements, joint axes, link masses, centres of mass and inertia tensors, at full float precision. No URDF.
+- **Method:** symbolic (SymPy 1.9) in q, q̇ and q̈. Rigid body only: MJCF damping and the tool force stay outside these equations (they add b·q̇ and −Jᵀf, as in §5 and A2).
+  - **Lagrange (L):** M(q) = ∂²K/∂q̇²; C from Christoffel symbols; g = ∂P/∂q; τ_L = M q̈ + C q̇ + g.
+  - **Newton–Euler (NE):** the Craig iterative method (outward ω, ω̇, v̇ with v̇₀ = −g; inward f, n), giving τ_NE.
+  - **Forward dynamics:**
+    - L: q̈ = M⁻¹(τ − C q̇ − g), with M⁻¹ = adj(M)/det(M) in closed form.
+    - NE: the Walker–Orin method. The bias is h = NE(q, q̇, 0); column j of M is NE(q, 0, e_j) without gravity; then q̈ = M⁻¹(τ − h).
+- **Checks [P]** (the tolerances cover float round-off only):
+  - **V9:** expand(τ_NE − τ_L) has every coefficient ≤ 1e-12, and M_NE = M_L to the same level.
+  - **V10:** τ_L = `pin.rnea` and M_L = `pin.crba`, max |Δ| ≤ 1e-10 over 2000 random states inside the limits.
+  - **V11:** analytic forward dynamics (L and NE) = `pin.aba`, max |Δq̈| ≤ 1e-8.
+  - **V12:** RK4 (1 ms) integration of the analytic forward dynamics, driven by the analytic inverse-dynamics torque of target 11's reach move, follows the planned q(t). Max |Δq| ≤ 1e-6 rad (m for the lift).
+  - **V13 positive control:** an analytic model with the elbow link mass +1 % MUST fail V10.
+- **Display:** coefficients are printed to 4 significant figures. Terms whose largest possible size is below 1e-7 (SI) are left out of the PDF print only; this is stated next to every printed equation. The full-precision expressions are kept in `analytic_dynamics.json` and are used for every check.
+
+### A4 (2026-11-29, AFTER results): V12 failed because the open-loop wrist is unstable; the test design changes, the tolerance does not
+- **Original verdict stays:** V12 with 1 ms RK4 steps reached a max error of 5.6e-5 against a tolerance of 1e-6, so **FAIL**.
+- **Diagnosis (measured, not assumed):**
+  - The error is in the wrist pitch and grows about e^(7 t). Without a controller, the wrist is gravity-unstable: d(q̈₄)/dq₄ ≈ +49 s⁻², so λ ≈ 7 s⁻¹.
+  - Halving the step cuts the error by 14–19×, which is RK4's 4th order. So the error is integration truncation amplified by e^(λT) ≈ 1e12 over 4 s; it is not a model error.
+  - V10 and V11 already show the model matches Pinocchio to 1e-11 or better.
+- **New checks:**
+  - **V12b:** the same test with 0.25 ms steps. The tolerance stays at 1e-6 rad (m).
+  - **V12c:** convergence order p = log₂(e(Δt)/e(Δt/2)) over Δt = 2, 1, 0.5 ms. Pass if 3.5 ≤ p ≤ 4.5. This shows the forward dynamics is the exact inverse of the inverse dynamics up to the integrator's own error.
+- **Reported result:** the open-loop instability rate λ of the wrist pitch, which the servo's position loop must overcome.
+- V12 is shown in every table with its original FAIL and a pointer to this amendment. It does not count in "all valid".

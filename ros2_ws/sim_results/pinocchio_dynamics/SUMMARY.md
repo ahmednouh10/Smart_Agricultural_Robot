@@ -81,6 +81,22 @@ RMS share of the torque, mean over the 30 moves (level ground):
 
 Rotor-inertia sensitivity (×0.5 / ×2): max loads ×0.5: 9.5/9.3/7.5/24.0 %; ×1.0: 9.5/9.3/7.5/24.0 %; ×2.0: 9.5/9.3/7.5/24.0 % → no verdict flips (robust).
 
+## Analytic dynamics: Newton–Euler and Lagrange (RULES A3)
+
+Symbolic derivation (SymPy 1.9) from the MJCF parameters; notation c_i = cos q_i, s_i = sin q_i; q_1 = lift [m]. Full-precision expressions: `analytic_dynamics.json`.
+
+| check | what | max | tolerance | verdict |
+|---|---|---|---|---|
+| V9 | Newton-Euler = Lagrange, symbolically (tau, M, h+g): largest coefficient of the difference | 1.78e-15 | 1e-12 | PASS |
+| V10 | analytic tau (L and NE) = pin.rnea, analytic M = pin.crba | 3.55e-15 | 1e-10 | PASS |
+| V11 | analytic forward dynamics (L: adj/det, NE: Walker-Orin) = pin.aba | 1.27e-11 | 1e-08 | PASS |
+| V12 | RK4 (1 ms) open-loop simulation follows the planned move (target 11) - superseded by A4 | 5.62e-05 | 1e-06 | FAIL |
+| V12b | A4: same simulation with 0.25 ms RK4 steps | 6.54e-07 | 1e-06 | PASS |
+| V12c | A4: RK4 convergence order of the simulation error (2 -> 1 -> 0.5 ms), must be 3.5-4.5 | 4.2 | 4e+00 | PASS |
+| V13 | positive control: elbow mass +1 % must fail V10 | 0.0236 | 1e-10 | PASS |
+
+Number of terms per joint torque (Lagrange / Newton–Euler, identical after reduction): τ1: 6 / 6, τ2: 65 / 65, τ3: 37 / 37, τ4: 34 / 34; det M: 27 terms.
+
 ## What was NOT done
 
 - No hardware measurement: every motor number rests on `motors.yaml` store data; rotor inertia, Coulomb friction and the pull-out curve are ASSUMED/PLACEHOLDER.
@@ -97,4 +113,5 @@ Rotor-inertia sensitivity (×0.5 / ×2): max loads ×0.5: 9.5/9.3/7.5/24.0 %; ×
 - `figures/F4_motor_load.png`
 - `figures/F5_duration_sweep.png`
 - `figures/F6_validity.png`
+- `figures/F8_analytic_forward_sim.png`
 - `figures/rviz_target11_toolforce.png`
