@@ -9,32 +9,32 @@
 
 Repositioning steps (kind, id, transit s, cycle s):
 
-- unstow a1_L1: transit 3.5499999999999683, cycle 6.0099999999999705, strict OVER_TIME
-- band_change a1_L2: transit 8.019999999999873, cycle 10.489999999999876, strict OVER_TIME
-- side_change a1_R1: transit 6.079999999999915, cycle 8.439999999999916, strict OVER_TIME
-- band_change a1_R2: transit 8.259999999999868, cycle 10.60999999999987, strict OVER_TIME
-- unstow a2_L1: transit 3.279999999999974, cycle 5.749999999999975, strict OVER_TIME
-- band_change a2_L2: transit 8.389999999999866, cycle 10.859999999999866, strict OVER_TIME
-- side_change a2_R1: transit 6.1899999999999125, cycle 8.549999999999914, strict OVER_TIME
-- band_change a2_R2: transit 8.549999999999862, cycle 10.899999999999864, strict OVER_TIME
-- unstow a3_L1: transit 3.709999999999965, cycle 6.169999999999967, strict OVER_TIME
-- band_change a3_L2: transit 8.969999999999853, cycle 11.429999999999854, strict OVER_TIME
-- side_change a3_R1: transit 6.2799999999999105, cycle 8.639999999999912, strict OVER_TIME
-- band_change a3_R2: transit 8.979999999999853, cycle 11.329999999999854, strict OVER_TIME
+- unstow a1_L1: transit 3.379999999999972, cycle 5.689999999999973, strict OVER_TIME
+- band_change a1_L2: transit 4.459999999999949, cycle 6.769999999999951, strict OVER_TIME
+- side_change a1_R1: transit 5.659999999999924, cycle 7.849999999999925, strict OVER_TIME
+- band_change a1_R2: transit 4.669999999999945, cycle 6.859999999999946, strict OVER_TIME
+- unstow a2_L1: transit 3.1199999999999775, cycle 5.429999999999978, strict OVER_TIME
+- band_change a2_L2: transit 4.789999999999942, cycle 7.099999999999944, strict OVER_TIME
+- side_change a2_R1: transit 5.709999999999923, cycle 7.899999999999924, strict OVER_TIME
+- band_change a2_R2: transit 4.939999999999939, cycle 7.12999999999994, strict OVER_TIME
+- unstow a3_L1: transit 3.45999999999997, cycle 5.759999999999971, strict OVER_TIME
+- band_change a3_L2: transit 5.35999999999993, cycle 7.659999999999932, strict OVER_TIME
+- side_change a3_R1: transit 5.689999999999923, cycle 7.889999999999924, strict OVER_TIME
+- band_change a3_R2: transit 5.36999999999993, cycle 7.559999999999931, strict OVER_TIME
 
 ## random30: 30 moves, 24 cycle moves
 
 | view | judged | OK | OVER_TIME | OVER_LOAD | FAILED |
 |---|---|---|---|---|---|
-| rule | 24 | 20 | 2 | 0 | 2 |
-| strict | 30 | 20 | 8 | 0 | 2 |
+| rule | 24 | 21 | 1 | 0 | 2 |
+| strict | 30 | 23 | 5 | 0 | 2 |
 
 Repositioning steps (kind, id, transit s, cycle s):
 
-- unstow r25: transit 6.7899999999999, cycle 8.7399999999999, strict OVER_TIME
-- band_change r14: transit 3.7199999999999647, cycle 5.419999999999966, strict OVER_TIME
-- band_change r20: transit 4.249999999999954, cycle 6.249999999999955, strict OVER_TIME
-- band_change r17: transit 2.769999999999985, cycle 4.4699999999999855, strict OVER_TIME
-- side_change r02: transit 9.539999999999841, cycle 11.239999999999842, strict OVER_TIME
-- band_change r09: transit 3.8799999999999613, cycle 5.559999999999962, strict OVER_TIME
+- unstow r25: transit 6.359999999999909, cycle 8.30999999999991, strict OVER_TIME
+- band_change r14: transit 2.289999999999995, cycle 3.9899999999999953, strict OK
+- band_change r20: transit 2.6099999999999883, cycle 4.599999999999989, strict OVER_TIME
+- band_change r17: transit 1.8500000000000014, cycle 3.550000000000002, strict OK
+- side_change r02: transit 9.11999999999985, cycle 10.819999999999851, strict OVER_TIME
+- band_change r09: transit 2.4099999999999926, cycle 4.089999999999994, strict OVER_TIME
 

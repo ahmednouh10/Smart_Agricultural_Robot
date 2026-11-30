@@ -1,0 +1,220 @@
+{
+ "tomato_aisle": {
+  "v1": {
+   "moves": 12,
+   "cycle_moves": 0,
+   "rule": {
+    "OK": 0,
+    "OVER_TIME": 0,
+    "OVER_LOAD": 0,
+    "FAILED": 0
+   },
+   "strict": {
+    "OK": 0,
+    "OVER_TIME": 12,
+    "OVER_LOAD": 0,
+    "FAILED": 0
+   },
+   "all_t_transit": {
+    "n": 12,
+    "median": 7.149999999999892,
+    "worst": 8.979999999999853
+   },
+   "all_t_cycle": {
+    "n": 12,
+    "median": 9.564999999999895,
+    "worst": 11.429999999999854
+   },
+   "cycle_t_transit": {
+    "n": 0,
+    "median": null,
+    "worst": null
+   },
+   "cycle_t_cycle": {
+    "n": 0,
+    "median": null,
+    "worst": null
+   },
+   "repositioning_t_transit": {
+    "n": 12,
+    "median": 7.149999999999892,
+    "worst": 8.979999999999853
+   },
+   "repositioning_t_cycle": {
+    "n": 12,
+    "median": 9.564999999999895,
+    "worst": 11.429999999999854
+   },
+   "start_assumed": [],
+   "clean_cycle_t_cycle": {
+    "median": null,
+    "worst": null
+   },
+   "not_robust": 0
+  },
+  "v2": {
+   "moves": 12,
+   "cycle_moves": 0,
+   "rule": {
+    "OK": 0,
+    "OVER_TIME": 0,
+    "OVER_LOAD": 0,
+    "FAILED": 0
+   },
+   "strict": {
+    "OK": 0,
+    "OVER_TIME": 12,
+    "OVER_LOAD": 0,
+    "FAILED": 0
+   },
+   "all_t_transit": {
+    "n": 12,
+    "median": 4.864999999999941,
+    "worst": 5.709999999999923
+   },
+   "all_t_cycle": {
+    "n": 12,
+    "median": 7.114999999999942,
+    "worst": 7.899999999999924
+   },
+   "cycle_t_transit": {
+    "n": 0,
+    "median": null,
+    "worst": null
+   },
+   "cycle_t_cycle": {
+    "n": 0,
+    "median": null,
+    "worst": null
+   },
+   "repositioning_t_transit": {
+    "n": 12,
+    "median": 4.864999999999941,
+    "worst": 5.709999999999923
+   },
+   "repositioning_t_cycle": {
+    "n": 12,
+    "median": 7.114999999999942,
+    "worst": 7.899999999999924
+   },
+   "start_assumed": [],
+   "clean_cycle_t_cycle": {
+    "median": null,
+    "worst": null
+   },
+   "not_robust": 0
+  }
+ },
+ "random30": {
+  "v1": {
+   "moves": 30,
+   "cycle_moves": 24,
+   "rule": {
+    "OK": 20,
+    "OVER_TIME": 2,
+    "OVER_LOAD": 0,
+    "FAILED": 2
+   },
+   "strict": {
+    "OK": 20,
+    "OVER_TIME": 8,
+    "OVER_LOAD": 0,
+    "FAILED": 2
+   },
+   "all_t_transit": {
+    "n": 29,
+    "median": 1.5300000000000011,
+    "worst": 34.49000000000171
+   },
+   "all_t_cycle": {
+    "n": 28,
+    "median": 3.535000000000002,
+    "worst": 36.20000000000171
+   },
+   "cycle_t_transit": {
+    "n": 23,
+    "median": 1.1700000000000008,
+    "worst": 34.49000000000171
+   },
+   "cycle_t_cycle": {
+    "n": 22,
+    "median": 2.905000000000001,
+    "worst": 36.20000000000171
+   },
+   "repositioning_t_transit": {
+    "n": 6,
+    "median": 4.064999999999958,
+    "worst": 9.539999999999841
+   },
+   "repositioning_t_cycle": {
+    "n": 6,
+    "median": 5.9049999999999585,
+    "worst": 11.239999999999842
+   },
+   "start_assumed": [
+    "r21",
+    "r02"
+   ],
+   "clean_cycle_t_cycle": {
+    "median": 2.8800000000000012,
+    "worst": 4.009999999999999
+   },
+   "not_robust": 8
+  },
+  "v2": {
+   "moves": 30,
+   "cycle_moves": 24,
+   "rule": {
+    "OK": 21,
+    "OVER_TIME": 1,
+    "OVER_LOAD": 0,
+    "FAILED": 2
+   },
+   "strict": {
+    "OK": 23,
+    "OVER_TIME": 5,
+    "OVER_LOAD": 0,
+    "FAILED": 2
+   },
+   "all_t_transit": {
+    "n": 29,
+    "median": 1.280000000000001,
+    "worst": 19.58000000000026
+   },
+   "all_t_cycle": {
+    "n": 28,
+    "median": 3.1250000000000013,
+    "worst": 21.290000000000262
+   },
+   "cycle_t_transit": {
+    "n": 23,
+    "median": 1.0500000000000007,
+    "worst": 19.58000000000026
+   },
+   "cycle_t_cycle": {
+    "n": 22,
+    "median": 2.8550000000000013,
+    "worst": 21.290000000000262
+   },
+   "repositioning_t_transit": {
+    "n": 6,
+    "median": 2.5099999999999905,
+    "worst": 9.11999999999985
+   },
+   "repositioning_t_cycle": {
+    "n": 6,
+    "median": 4.344999999999992,
+    "worst": 10.819999999999851
+   },
+   "start_assumed": [
+    "r21",
+    "r02"
+   ],
+   "clean_cycle_t_cycle": {
+    "median": 2.840000000000001,
+    "worst": 3.979999999999999
+   },
+   "not_robust": 8
+  }
+ }
+}

@@ -117,7 +117,7 @@ SAMPLING_NOTE = (
     "limits, wrist pitch solved so theta = 0); (2) start and end use the same elbow branch (sign of q_elbow), so no branch "
     "change through the singularity is ever asked for; (3) the start reach is inside 0.35-0.553 m, like the end reach; (4) "
     "transits are straight tool-space lines of 0.15-0.60 m at pitch 0, and a run counts as a failure when the straight line "
-    "leaves the joint range (all 9 failures of the selected setting are of this kind). The MoveIt-planned transits of Task 4 "
+    "leaves the joint range or ends 0.05 mm or more from the target (the `reason` of every failed run is in selected_runs; nearly all are the joint range). The MoveIt-planned transits of Task 4 "
     "may differ (other pose distribution, branch changes, non-straight paths), so the numbers need not carry over.")
 
 
