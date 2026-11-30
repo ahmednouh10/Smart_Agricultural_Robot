@@ -1,0 +1,34 @@
+# Motor / camera point masses that the MJCF (spreadsheet masses) does not contain. Added to the reduced arm model by
+# common.add_point_masses(); `com` is in the frame of `joint` (the child body frame of that joint) [m].
+# label: CATALOG = manufacturer / shop data sheet, SHOP = weight stated on the shop page, ASSUMED / INFERRED = engineering estimate.
+motors:
+  - name: shoulder_stepper
+    joint: lift_joint
+    mass_kg: 0.350
+    com: [0.0488, 0.0002, -0.0370]
+    source: https://abra-electronics.com/3d-printers-en/electronics-en/stepper-motors/nema-17/mot-17hs8401b-17hs8401b-nema-17-43mm-1.8a-dual-phase-stepper-motor-1.8.html
+    label: SHOP        # 17HS8401, 350 g
+  - name: elbow_stepper
+    joint: lift_joint
+    mass_kg: 0.350
+    com: [0.0488, 0.0002, -0.0370]
+    source: https://abra-electronics.com/3d-printers-en/electronics-en/stepper-motors/nema-17/mot-17hs8401b-17hs8401b-nema-17-43mm-1.8a-dual-phase-stepper-motor-1.8.html
+    label: SHOP        # 17HS8401, 350 g
+  - name: mg995_wrist_servo
+    joint: elbow_joint
+    mass_kg: 0.055
+    com: [0.2088, 0.0, -0.0657]     # the wrist axis
+    source: https://eu.robotshop.com/products/mg995-micro-servo-motor-rc-servo-20-kg-metal-gear-servo-4x
+    label: SHOP        # MG995, 55 g
+  - name: ft5835m_shear_servo
+    joint: wrist_pitch_joint
+    mass_kg: 0.074
+    com: [0.0401, -0.0546, 0.0211]
+    source: https://rcdrone.top/products/feetech-ft5835m-7-4v-35kg-servo
+    label: SHOP        # FT5835M, 74 g
+  - name: d405_camera
+    joint: wrist_pitch_joint
+    mass_kg: 0.060
+    com: [0.0155, -0.0592, 0.0615]
+    source: https://www.therobotreport.com/intel-adds-short-range-realsense-d405-depth-camera/
+    label: CATALOG     # 60 g; COM 0.01 m behind the face is INFERRED

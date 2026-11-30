@@ -70,6 +70,18 @@ def load_arm(path=MJCF):
     return full, reduce_to_arm(full)
 
 
+def add_point_masses(model, items):
+    """Copy of `model` with each item {joint, mass, com (that joint's frame, m)} added to that joint's inertia as a point
+    mass (zero rotational inertia about its own COM)."""
+    out = pin.Model(model)
+    for it in items:
+        jid = out.getJointId(it["joint"])
+        if jid >= out.njoints:
+            raise KeyError(f"unknown joint {it['joint']!r}")
+        out.inertias[jid] = out.inertias[jid] + pin.Inertia(float(it["mass"]), np.asarray(it["com"], dtype=float), np.zeros((3, 3)))
+    return out
+
+
 def visual_model(model, path=MJCF):
     """Visual geometry of the (reduced) model from the MJCF, for RViz."""
     return pin.buildGeomFromMJCF(model, path, pin.GeometryType.VISUAL)
