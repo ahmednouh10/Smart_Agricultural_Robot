@@ -217,7 +217,190 @@ def analytic_summary():
     return L
 
 
-def summary(R, D, figs):
+# ---------------------------------------------------------------- cut-cycle check (Task 5): every number from sim_results/cut_cycle/*.json
+CYC = os.path.join(os.path.dirname(C.OUT), "cut_cycle")
+PHASE_C = dict(transit="#0072B2", look="#E69F00", approach="#009E73", cut="#D55E00")
+KIND_LETTER = dict(cycle="", unstow="U", band_change="B", side_change="S")
+KIND_NAME = dict(cycle="leaf cycle", unstow="unstow", band_change="band change", side_change="side change")
+BAD = ("FAILED", "NOT_CLEAN")
+
+
+def cycle_rows(S):
+    return [r for sp in S["spots"] for r in sp["rows"]]
+
+
+def load_cycle():
+    p = os.path.join(CYC, "results.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def _jmax(vals):
+    """(max value, joint name) of a 4-vector of motor loads."""
+    j = int(np.argmax(vals)); return float(vals[j]), C.SHORT[j]
+
+
+def cycle_stats(RC):
+    """Numbers the PDF needs, derived once from results.json (+ the calibration files); written to cycle_derived.json."""
+    meta = RC["meta"]; B = meta["budget"]; out = dict(budget=B, speeds=meta["speeds"], tool_force=meta["tool_force_N"], runs=meta["runs"], sets={})
+    for sname, S in RC["sets"].items():
+        rows = cycle_rows(S); sm = S["summary"]
+        clean = [r for r in rows if r["status"] not in BAD]
+        cyc = [r for r in clean if r["kind"] == "cycle"]
+        d = dict(moves=sm["moves"], cycle_moves=sm["cycle_moves"], n_clean=len(clean), rule=sm["rule"], strict=sm["strict"], stability=sm["stability"],
+                 failed=sm["failed"], not_clean=sm["not_clean"], not_robust=sm["not_robust"], over_load_2N=sm["over_load_2N_only"], flag_reach=sm["flag_reach"],
+                 max_dev_mm=sm["max_dev_mm"], replans_total=sm["replans_total"], cpu_peak_c=S["cpu_peak_c"], n_runs=S["n_runs"])
+        if cyc:
+            w = max(cyc, key=lambda r: r["t_cycle"]); tc = [r["t_cycle"] for r in cyc]
+            d["cycle_t"] = dict(n=len(cyc), median=float(np.median(tc)), worst=w["t_cycle"], worst_id=w["id"], margin=B["t_budget"] - w["t_cycle"],
+                                transit_median=float(np.median([r["t_transit"] for r in cyc])), approach_median=float(np.median([r["t_approach"] for r in cyc])),
+                                n_over=sum(1 for t in tc if t > B["t_budget"] + 1e-9), floor_median=float(np.median([r["floor_t_cycle"] for r in cyc])))
+        if clean:
+            w = max(clean, key=lambda r: r["t_cycle"]); d["all_t"] = dict(n=len(clean), median=float(np.median([r["t_cycle"] for r in clean])), worst=w["t_cycle"], worst_id=w["id"],
+                                                                            worst_kind=w["kind"], transit_median=float(np.median([r["t_transit"] for r in clean])))
+        d["repositioning"] = [dict(id=r["id"], kind=r["kind"], lift_travel_m=r["lift_travel_m"], t_transit=r["t_transit"], t_cycle=r["t_cycle"], floor_t_cycle=r["floor_t_cycle"],
+                                   status_strict=r["status_strict"]) for r in rows if r["kind"] != "cycle" and r["status"] not in BAD]
+        ld = {}
+        for key, lab in (("peak_load_transit", "transit"), ("peak_load_approach", "approach_1N"), ("peak_load_approach_2N", "approach_2N")):
+            if clean:
+                r = max(clean, key=lambda r: max(r[key])); v, jn = _jmax(r[key]); ld[lab] = dict(value=v, joint=jn, id=r["id"], per_joint=[max(x[key][j] for x in clean) for j in range(4)])
+        d["load"] = ld
+        d["n_over_1N"] = sum(1 for r in clean if max(r["peak_load_approach"]) >= 1.0 or max(r["peak_load_transit"]) >= 1.0)
+        d["n_over_2N"] = sum(1 for r in clean if max(r["peak_load_approach_2N"]) >= 1.0)
+        d["flip_slope"] = [r["id"] for r in clean if not r["ok_load_slope"]]; d["flip_bottom_up"] = [r["id"] for r in clean if not r["ok_load_bottom_up"]]
+        d["flip_2N"] = [r["id"] for r in clean if not r["ok_load_2N"]]
+        out["sets"][sname] = d
+    # the lift alone: rest-to-rest trapezoid of the lift limit (0.04 m/s, 0.1 m/s^2 are the APPROVED limits, meta of the older analysis)
+    return out
+
+
+def calib_stats():
+    out = {}
+    for tag, fn in (("v2", "transit_dls_calibration.json"), ("v1", "transit_dls_calibration_v1.json")):
+        p = os.path.join(CYC, fn)
+        if os.path.exists(p):
+            K = json.load(open(p)); s = K["selected"]; runs = K["selected_runs"]
+            out[tag] = dict(prm=s["prm"], success=s["success"], dur_med=s["dur_med"], n=K["n"], speed=K["v"], acc=K["a"], n_limit_bound=s["n_limit_bound"],
+                            scale_median=float(np.median([x["scale"] for x in runs])), dev_max=s["dev_max"], peak_cpu_temp_c=K["peak_cpu_temp_c"], grid=K["grid"])
+    return out
+
+
+def _pc(x):
+    return "-" if x is None else f"{100 * x:.0f} %"
+
+
+def _jl(vals):
+    v, jn = _jmax(vals); return f"{100 * v:.0f} % {jn}"
+
+
+def cycle_summary_lines(RC):
+    """SUMMARY.md section: per-leaf rows (phase times, loads, status in both views), counts per view, stability, failures, not-clean moves."""
+    B = RC["meta"]["budget"]; L = [f"## Cut-cycle check: 4 s per leaf (RULES A5-A8, generated from `sim_results/cut_cycle/results.json`)", "",
+         f"Cycle = transit + look {B['t_look']} s + approach + cut {B['t_cut']} s; the budget is {B['t_budget']:.0f} s. Median run per move over the repeated runs "
+         "(RULES A8). Rule view: only leaf cycles are judged; repositioning steps (unstow U, band change B, side change S) are listed but not timed. "
+         "Strict view: every move is judged. Loads are the worst joint, in % of the allowance (1 N at the tool for the approach; 2 N is the worst case).", ""]
+    for sname, S in RC["sets"].items():
+        sm = S["summary"]; st = sm["stability"]; rows = cycle_rows(S)
+        L += [f"### {sname}: {sm['moves']} moves, {sm['cycle_moves']} leaf cycles, {S['n_runs']} runs", "",
+              "| view | judged | OK | OVER_TIME | OVER_LOAD | FAILED | not clean |", "|---|---|---|---|---|---|---|"]
+        for view in ("rule", "strict"):
+            v = sm[view]; L.append(f"| {view} | {v['judged']} | {v['OK']} | {v['OVER_TIME']} | {v['OVER_LOAD']} | {v['FAILED']} | {v['not_clean']} |")
+        L += ["", f"Stability over runs: strict view {st['strict_stable']} of {st['moves']} moves keep the same status in every run (flips: {', '.join(st['strict_flips']) or 'none'}); "
+              f"rule view {st['rule_stable']} of {st['rule_cycle_moves']} (flips: {', '.join(st['rule_flips']) or 'none'}).", ""]
+        D_ = cycle_stats({"meta": RC["meta"], "sets": {sname: S}})["sets"][sname]
+        if "cycle_t" in D_:
+            c = D_["cycle_t"]
+            L += [f"Leaf cycles, clean: {c['n']}; median {c['median']:.2f} s, **worst {c['worst']:.2f} s ({c['worst_id']})**, {c['n_over']} over {B['t_budget']:.0f} s "
+                  f"(margin of the worst: {c['margin']:.2f} s).", ""]
+        else:
+            L += ["Leaf cycles: none. Every move of this set is a repositioning step, so the rule view is empty (reported as empty, not as a pass).", ""]
+        if "all_t" in D_:
+            a = D_["all_t"]; L += [f"Every clean move, strict view: median {a['median']:.2f} s, **worst {a['worst']:.2f} s ({a['worst_id']}, {KIND_NAME[a['worst_kind']]})**.", ""]
+        for key, lab in (("transit", "transit (0 N)"), ("approach_1N", "approach + cut hold, 1 N"), ("approach_2N", "approach + cut hold, 2 N (worst case)")):
+            x = D_["load"].get(key)
+            if x:
+                L.append(f"- worst load, {lab}: {100 * x['value']:.0f} % ({x['joint']}, {x['id']}); per joint " + " / ".join(f"{100 * v:.0f}" for v in x["per_joint"]) + " % (lift / shoulder / elbow / pitch)")
+        L += [f"- clean moves at or over 100 % at 1 N: {D_['n_over_1N']}; at 2 N: {D_['n_over_2N']} of {D_['n_clean']}.",
+              f"- load verdict flips with the 5 degree slope: {', '.join(D_['flip_slope']) or 'none'}; with bottom-up masses: {', '.join(D_['flip_bottom_up']) or 'none'} "
+              f"(labelled not robust: {', '.join(sm['not_robust']) or 'none'}).", ""]
+        if sm["failed"]:
+            L += ["Failed moves:", ""] + [f"- {f['id']} ({f['kind']}): {f['reason']}" for f in sm["failed"]] + [""]
+        if sm["not_clean"]:
+            L += ["Not clean (start assumed after a FAILED move; raw values, not counted):", ""] + [
+                f"- {n['id']} ({KIND_NAME[n['kind']]}, after {n['after']}): transit {n['t_transit']:.2f} s, cycle {n['t_cycle']:.2f} s; would be {n['status_would_be']} (rule) / {n['status_strict_would_be']} (strict)"
+                for n in sm["not_clean"]] + [""]
+        L += ["| id | kind | transit s | look s | approach s | cut s | cycle s | load transit | load 1 N | load 2 N | rule view | strict view | note |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in rows:
+            fmt_t = lambda v: "-" if v is None else f"{v:.2f}"
+            ld = [(_jl(r[k]) if k in r else "-") for k in ("peak_load_transit", "peak_load_approach", "peak_load_approach_2N")]
+            rule = r["status"] if r["kind"] == "cycle" else "not timed"
+            if r["status"] == "NOT_CLEAN":
+                rule = f"NOT_CLEAN (would be {r['status_would_be']})" if r["kind"] == "cycle" else "NOT_CLEAN"
+            note = []
+            if r["status"] == "FAILED": note.append(r["reason"])
+            if r["status"] == "NOT_CLEAN": note.append(f"starts after {r['start_assumed_after']}")
+            if r.get("flag_reach"): note.append(f"reach {r['reach_m']:.2f} m")
+            if r.get("not_robust"): note.append("load not robust")
+            L.append(f"| {r['id']} | {KIND_NAME[r['kind']]} | {fmt_t(r['t_transit'])} | {fmt_t(r['t_look'])} | {fmt_t(r['t_approach'])} | {fmt_t(r['t_cut'])} | {fmt_t(r['t_cycle'])} | "
+                     f"{ld[0]} | {ld[1]} | {ld[2]} | {rule} | {r['status_strict']} | {'; '.join(note)} |")
+        L.append("")
+    return L
+
+
+def fig_cycle_times(RC):
+    """Stacked phase times of every move, both sets, with the 4 s line: no leaf is hidden in an average."""
+    B = RC["meta"]["budget"]; names = list(RC["sets"]); ymax = 11.0
+    sets = [(n, cycle_rows(RC["sets"][n])) for n in names]
+    fig, axs = plt.subplots(1, len(sets), figsize=(7.2, 3.1), gridspec_kw=dict(width_ratios=[len(r) + 1 for _, r in sets]), sharey=True)
+    for ax, (sname, rows) in zip(np.atleast_1d(axs), sets):
+        for i, r in enumerate(rows):
+            if r["status"] == "FAILED":
+                ax.text(i, 0.15, "FAILED", rotation=90, ha="center", va="bottom", fontsize=6, color=INK); continue
+            parts = [("transit", r["t_transit"]), ("look", r["t_look"]), ("approach", r["t_approach"]), ("cut", r["t_cut"])]
+            if r["status"] == "NOT_CLEAN":
+                tot = min(r["t_cycle"], ymax)
+                ax.bar(i, tot, width=0.72, color="white", edgecolor=MUTED, hatch="////", lw=0.6)
+                ax.text(i, tot - 0.2, f"not clean, raw {r['t_cycle']:.1f} s", rotation=90, ha="center", va="top", fontsize=5.8, color=INK, bbox=dict(fc="white", ec="none", pad=0.6))
+                continue
+            b = 0.0
+            for ph, v in parts:
+                ax.bar(i, v, bottom=b, width=0.72, color=PHASE_C[ph], lw=0, label=ph if i == 0 or False else None); b += v
+            if b > B["t_budget"] + 1e-9:
+                ax.text(i, b + 0.15, f"{b:.1f}", ha="center", va="bottom", fontsize=5.5, color=INK)
+        ax.axhline(B["t_budget"], color=INK, lw=1.0, ls="--")
+        ax.set_xticks(range(len(rows))); ax.set_xticklabels([f"{r['id']} {KIND_LETTER[r['kind']]}".strip() for r in rows], rotation=90, fontsize=6.2)
+        ax.set_xlim(-0.7, len(rows) - 0.3); ax.set_ylim(0, ymax); ax.set_title(f"{sname} ({len(rows)} moves)", fontsize=8)
+    np.atleast_1d(axs)[0].set_ylabel("time per move [s]")
+    fig.supxlabel("leaf id and kind (U unstow, B band change, S side change, none = leaf cycle)", fontsize=6.8, y=0.0)
+    np.atleast_1d(axs)[-1].text(len(sets[-1][1]) - 0.4, B["t_budget"], " 4 s", va="bottom", ha="right", fontsize=6.5)
+    hs = [plt.Rectangle((0, 0), 1, 1, color=PHASE_C[p]) for p in PHASE_C]
+    fig.legend(hs, ["transit (DLS)", "look (0.5 s, ASSUMED)", "approach (DLS)", "cut (0.4 s, ASSUMED)"], frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.03), fontsize=6.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    return save(fig, "F9_cycle_times")
+
+
+def fig_phase_loads(RC):
+    """Worst motor load per joint and phase over the clean moves of each set, one dot per move."""
+    cases = [("peak_load_transit", "transit (0 N)", "#c6dbef"), ("peak_load_approach", "approach + cut, 1 N", "#2171b5"), ("peak_load_approach_2N", "approach + cut, 2 N (worst case)", "#08306b")]
+    names = list(RC["sets"]); fig, axs = plt.subplots(1, len(names), figsize=(7.2, 2.7), sharey=True); w = 0.26; x = np.arange(4)
+    for ax, sname in zip(np.atleast_1d(axs), names):
+        rows = [r for r in cycle_rows(RC["sets"][sname]) if r["status"] not in BAD]
+        for k, (key, lab, col) in enumerate(cases):
+            U = np.array([r[key] for r in rows]); xs = x + (k - 1) * w
+            ax.bar(xs, 100 * U.max(0), width=w - 0.02, color=col, label=lab)
+            ax.scatter(np.repeat(xs, len(U)), 100 * U.ravel(order="F"), s=3, color=INK, alpha=0.3, zorder=3)
+            if k == 1:
+                for j in range(4):
+                    ax.text(xs[j], 100 * U.max(0)[j] + 3, f"{100 * U.max(0)[j]:.0f}", ha="center", fontsize=6)
+        ax.axhline(100, color=INK, lw=1.0, ls="--"); ax.set_xticks(x); ax.set_xticklabels(C.SHORT); ax.set_title(f"{sname} ({len(rows)} clean moves)", fontsize=8)
+    np.atleast_1d(axs)[0].set_ylabel("motor load [% of allowance]")
+    np.atleast_1d(axs)[0].text(-0.45, 103, "100 % = allowance", fontsize=6.3)
+    h, l = np.atleast_1d(axs)[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.04), fontsize=6.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    return save(fig, "F10_phase_loads")
+
+
+def summary(R, D, figs, cycle=()):
     T = R["targets"]; A = lambda k: np.array([t[k] for t in T])
     L = [f"# Pinocchio arm dynamics from the MJCF: summary (generated by report.py, {R['meta']['date']})", "",
          f"Model: `{R['meta']['mjcf']}` (sha256 `{R['meta']['mjcf_sha256'][:16]}…`), Pinocchio {R['meta']['pinocchio']}, "
@@ -293,6 +476,7 @@ def summary(R, D, figs):
           f"×{k}: " + "/".join(f"{100 * u:.1f}" for u in v["util_max"]) + " %" for k, v in R["sens_rotor"].items()) +
           " → no verdict flips (robust).", "",
           ] + analytic_summary() + [
+          ] + list(cycle) + [
           "## What was NOT done", "",
           "- No hardware measurement: every motor number rests on `motors.yaml` store data; rotor inertia, Coulomb friction and the pull-out curve are ASSUMED/PLACEHOLDER.",
           "- The reach motion is a joint-space quintic HOME → cut with no pre-cut stop and no collision check (definition ASSUMED, RULES §2).",
@@ -314,7 +498,11 @@ def main():
     ap = os.path.join(C.OUT, "analytic_dynamics.json")
     if os.path.exists(ap):
         figs.append(fig_analytic(json.load(open(ap))))
-    summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")])
+    RC = load_cycle(); cyc_lines = []
+    if RC:
+        cs = cycle_stats(RC); cs["calibration"] = calib_stats(); json.dump(cs, open(os.path.join(CYC, "cycle_derived.json"), "w"), indent=1)
+        figs += [fig_cycle_times(RC), fig_phase_loads(RC)]; cyc_lines = cycle_summary_lines(RC)
+    summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")], cyc_lines)
     print("SUMMARY.md +", len(figs), "figures; derived:", json.dumps(D))
 
 

@@ -1,0 +1,580 @@
+{
+ "budget": {
+  "t_look": 0.5,
+  "t_cut": 0.4,
+  "t_budget": 4.0
+ },
+ "speeds": {
+  "transit": [
+   0.4,
+   1.0
+  ],
+  "approach": [
+   0.1,
+   0.2
+  ]
+ },
+ "tool_force": {
+  "design": 1.0,
+  "worst": 2.0
+ },
+ "runs": {
+  "tomato_aisle": 2,
+  "random30": 3
+ },
+ "sets": {
+  "tomato_aisle": {
+   "moves": 12,
+   "cycle_moves": 0,
+   "n_clean": 12,
+   "rule": {
+    "OK": 0,
+    "OVER_TIME": 0,
+    "OVER_LOAD": 0,
+    "FAILED": 0,
+    "judged": 0,
+    "not_clean": 0,
+    "repositioning_not_timed": 12
+   },
+   "strict": {
+    "OK": 0,
+    "OVER_TIME": 12,
+    "OVER_LOAD": 0,
+    "FAILED": 0,
+    "judged": 12,
+    "not_clean": 0
+   },
+   "stability": {
+    "n_runs": 2,
+    "moves": 12,
+    "strict_flips": [],
+    "rule_flips": [],
+    "strict_stable": 12,
+    "rule_cycle_moves": 0,
+    "rule_stable": 0
+   },
+   "failed": [],
+   "not_clean": [],
+   "not_robust": [],
+   "over_load_2N": [
+    "a1_L1",
+    "a1_L2",
+    "a1_R1",
+    "a1_R2",
+    "a2_L1",
+    "a2_L2",
+    "a2_R1",
+    "a2_R2",
+    "a3_L1",
+    "a3_L2",
+    "a3_R1",
+    "a3_R2"
+   ],
+   "flag_reach": [],
+   "max_dev_mm": 4.096020092873067,
+   "replans_total": 0,
+   "cpu_peak_c": 76.25,
+   "n_runs": 2,
+   "all_t": {
+    "n": 12,
+    "median": 7.114999999999942,
+    "worst": 7.899999999999924,
+    "worst_id": "a2_R1",
+    "worst_kind": "side_change",
+    "transit_median": 4.864999999999941
+   },
+   "repositioning": [
+    {
+     "id": "a1_L1",
+     "kind": "unstow",
+     "lift_travel_m": 0.04264165619255478,
+     "t_transit": 3.379999999999972,
+     "t_cycle": 5.689999999999973,
+     "floor_t_cycle": 3.4155605033586176,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a1_L2",
+     "kind": "band_change",
+     "lift_travel_m": 0.15808076394179,
+     "t_transit": 4.459999999999949,
+     "t_cycle": 6.769999999999951,
+     "floor_t_cycle": 6.301538197089498,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a1_R1",
+     "kind": "side_change",
+     "lift_travel_m": 0.10762923605821012,
+     "t_transit": 5.659999999999924,
+     "t_cycle": 7.849999999999925,
+     "floor_t_cycle": 5.040250000000002,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a1_R2",
+     "kind": "band_change",
+     "lift_travel_m": 0.16533076394178997,
+     "t_transit": 4.669999999999945,
+     "t_cycle": 6.859999999999946,
+     "floor_t_cycle": 6.482788197089499,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a2_L1",
+     "kind": "unstow",
+     "lift_travel_m": 0.0574316561925548,
+     "t_transit": 3.1199999999999775,
+     "t_cycle": 5.429999999999978,
+     "floor_t_cycle": 3.7853105033586183,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a2_L2",
+     "kind": "band_change",
+     "lift_travel_m": 0.17013076394179005,
+     "t_transit": 4.789999999999942,
+     "t_cycle": 7.099999999999944,
+     "floor_t_cycle": 6.602788197089501,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a2_R1",
+     "kind": "side_change",
+     "lift_travel_m": 0.10409923605821014,
+     "t_transit": 5.709999999999923,
+     "t_cycle": 7.899999999999924,
+     "floor_t_cycle": 4.952000000000002,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a2_R2",
+     "kind": "band_change",
+     "lift_travel_m": 0.17640076394178994,
+     "t_transit": 4.939999999999939,
+     "t_cycle": 7.12999999999994,
+     "floor_t_cycle": 6.759538197089498,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a3_L1",
+     "kind": "unstow",
+     "lift_travel_m": 0.06446165619255478,
+     "t_transit": 3.45999999999997,
+     "t_cycle": 5.759999999999971,
+     "floor_t_cycle": 3.961060503358618,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a3_L2",
+     "kind": "band_change",
+     "lift_travel_m": 0.19277076394178994,
+     "t_transit": 5.35999999999993,
+     "t_cycle": 7.659999999999932,
+     "floor_t_cycle": 7.168788197089498,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a3_R1",
+     "kind": "side_change",
+     "lift_travel_m": 0.14677923605821008,
+     "t_transit": 5.689999999999923,
+     "t_cycle": 7.889999999999924,
+     "floor_t_cycle": 6.019000000000001,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "a3_R2",
+     "kind": "band_change",
+     "lift_travel_m": 0.19337076394178998,
+     "t_transit": 5.36999999999993,
+     "t_cycle": 7.559999999999931,
+     "floor_t_cycle": 7.183788197089498,
+     "status_strict": "OVER_TIME"
+    }
+   ],
+   "load": {
+    "transit": {
+     "value": 0.36319822142954633,
+     "joint": "shoulder",
+     "id": "a1_R1",
+     "per_joint": [
+      0.24316600303841102,
+      0.36319822142954633,
+      0.23154569639142392,
+      0.35974789061567447
+     ]
+    },
+    "approach_1N": {
+     "value": 0.6808486826053316,
+     "joint": "shoulder",
+     "id": "a3_L1",
+     "per_joint": [
+      0.2403359435713255,
+      0.6808486826053316,
+      0.4767883457731024,
+      0.5448516146003762
+     ]
+    },
+    "approach_2N": {
+     "value": 1.2814197996347874,
+     "joint": "shoulder",
+     "id": "a3_L1",
+     "per_joint": [
+      0.24798762352766662,
+      1.2814197996347874,
+      0.8694682694688922,
+      0.7562950694500723
+     ]
+    }
+   },
+   "n_over_1N": 0,
+   "n_over_2N": 12,
+   "flip_slope": [],
+   "flip_bottom_up": [],
+   "flip_2N": [
+    "a1_L1",
+    "a1_L2",
+    "a1_R1",
+    "a1_R2",
+    "a2_L1",
+    "a2_L2",
+    "a2_R1",
+    "a2_R2",
+    "a3_L1",
+    "a3_L2",
+    "a3_R1",
+    "a3_R2"
+   ]
+  },
+  "random30": {
+   "moves": 30,
+   "cycle_moves": 24,
+   "n_clean": 26,
+   "rule": {
+    "OK": 21,
+    "OVER_TIME": 0,
+    "OVER_LOAD": 0,
+    "FAILED": 2,
+    "judged": 23,
+    "not_clean": 1,
+    "repositioning_not_timed": 6
+   },
+   "strict": {
+    "OK": 23,
+    "OVER_TIME": 3,
+    "OVER_LOAD": 0,
+    "FAILED": 2,
+    "judged": 28,
+    "not_clean": 2
+   },
+   "stability": {
+    "n_runs": 3,
+    "moves": 30,
+    "strict_flips": [],
+    "rule_flips": [],
+    "strict_stable": 30,
+    "rule_cycle_moves": 24,
+    "rule_stable": 24
+   },
+   "failed": [
+    {
+     "id": "r27",
+     "kind": "cycle",
+     "reason": "transit: MoveIt found no path",
+     "start_assumed": false
+    },
+    {
+     "id": "r18",
+     "kind": "cycle",
+     "reason": "approach: end point not reached (position error 0.160 mm, pitch error 0.000 deg)",
+     "start_assumed": false
+    }
+   ],
+   "not_clean": [
+    {
+     "id": "r21",
+     "kind": "cycle",
+     "t_transit": 29.61000000000183,
+     "t_cycle": 31.320000000001826,
+     "status_would_be": "OVER_TIME",
+     "status_strict_would_be": "OVER_TIME",
+     "after": "r27"
+    },
+    {
+     "id": "r02",
+     "kind": "side_change",
+     "t_transit": 9.11999999999985,
+     "t_cycle": 10.819999999999851,
+     "status_would_be": "OK",
+     "status_strict_would_be": "OVER_TIME",
+     "after": "r18"
+    }
+   ],
+   "not_robust": [
+    "r25",
+    "r11",
+    "r22",
+    "r00",
+    "r20",
+    "r05",
+    "r07",
+    "r12"
+   ],
+   "over_load_2N": [
+    "r25",
+    "r14",
+    "r26",
+    "r11",
+    "r22",
+    "r00",
+    "r20",
+    "r28",
+    "r05",
+    "r06",
+    "r29",
+    "r15",
+    "r17",
+    "r10",
+    "r07",
+    "r08",
+    "r12",
+    "r13",
+    "r04",
+    "r09",
+    "r19",
+    "r01",
+    "r23",
+    "r24",
+    "r03",
+    "r16"
+   ],
+   "flag_reach": [
+    "r25",
+    "r00",
+    "r20",
+    "r05",
+    "r12",
+    "r18"
+   ],
+   "max_dev_mm": 9.769484223297653,
+   "replans_total": 3,
+   "cpu_peak_c": 78.5,
+   "n_runs": 3,
+   "cycle_t": {
+    "n": 21,
+    "median": 2.840000000000001,
+    "worst": 3.979999999999999,
+    "worst_id": "r07",
+    "margin": 0.020000000000000906,
+    "transit_median": 1.0500000000000007,
+    "approach_median": 0.8100000000000005,
+    "n_over": 0,
+    "floor_median": 2.4138212684213376
+   },
+   "all_t": {
+    "n": 26,
+    "median": 2.985000000000001,
+    "worst": 8.30999999999991,
+    "worst_id": "r25",
+    "worst_kind": "unstow",
+    "transit_median": 1.225000000000001
+   },
+   "repositioning": [
+    {
+     "id": "r25",
+     "kind": "unstow",
+     "lift_travel_m": 0.0561063485737644,
+     "t_transit": 6.359999999999909,
+     "t_cycle": 8.30999999999991,
+     "floor_t_cycle": 3.403063550908677,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "r14",
+     "kind": "band_change",
+     "lift_travel_m": 0.07274602234359706,
+     "t_transit": 2.289999999999995,
+     "t_cycle": 3.9899999999999953,
+     "floor_t_cycle": 3.663899771202435,
+     "status_strict": "OK"
+    },
+    {
+     "id": "r20",
+     "kind": "band_change",
+     "lift_travel_m": 0.0837787584084212,
+     "t_transit": 2.6099999999999883,
+     "t_cycle": 4.599999999999989,
+     "floor_t_cycle": 4.1179208052212415,
+     "status_strict": "OVER_TIME"
+    },
+    {
+     "id": "r17",
+     "kind": "band_change",
+     "lift_travel_m": 0.05493350251609219,
+     "t_transit": 1.8500000000000014,
+     "t_cycle": 3.550000000000002,
+     "floor_t_cycle": 3.218590932206193,
+     "status_strict": "OK"
+    },
+    {
+     "id": "r09",
+     "kind": "band_change",
+     "lift_travel_m": 0.07665068832491528,
+     "t_transit": 2.4099999999999926,
+     "t_cycle": 4.089999999999994,
+     "floor_t_cycle": 3.790697301355975,
+     "status_strict": "OVER_TIME"
+    }
+   ],
+   "load": {
+    "transit": {
+     "value": 0.36132881048361626,
+     "joint": "shoulder",
+     "id": "r12",
+     "per_joint": [
+      0.2456383208328035,
+      0.36132881048361626,
+      0.24489207684754602,
+      0.33281818024969523
+     ]
+    },
+    "approach_1N": {
+     "value": 0.7965727966342047,
+     "joint": "shoulder",
+     "id": "r05",
+     "per_joint": [
+      0.24457540039747647,
+      0.7965727966342047,
+      0.6851063726986568,
+      0.5733889376893937
+     ]
+    },
+    "approach_2N": {
+     "value": 1.3629607704454627,
+     "joint": "shoulder",
+     "id": "r05",
+     "per_joint": [
+      0.25222708035381763,
+      1.3629607704454627,
+      1.1540419506394024,
+      0.8196177805930518
+     ]
+    }
+   },
+   "n_over_1N": 0,
+   "n_over_2N": 26,
+   "flip_slope": [
+    "r25",
+    "r11",
+    "r22",
+    "r00",
+    "r20",
+    "r05",
+    "r07",
+    "r12"
+   ],
+   "flip_bottom_up": [],
+   "flip_2N": [
+    "r25",
+    "r14",
+    "r26",
+    "r11",
+    "r22",
+    "r00",
+    "r20",
+    "r28",
+    "r05",
+    "r06",
+    "r29",
+    "r15",
+    "r17",
+    "r10",
+    "r07",
+    "r08",
+    "r12",
+    "r13",
+    "r04",
+    "r09",
+    "r19",
+    "r01",
+    "r23",
+    "r24",
+    "r03",
+    "r16"
+   ]
+  }
+ },
+ "calibration": {
+  "v2": {
+   "prm": {
+    "eps": 0.13,
+    "lmax": 0.05,
+    "K": 10.0
+   },
+   "success": 0.9666666666666667,
+   "dur_med": 3.239999999999975,
+   "n": 300,
+   "speed": 0.4,
+   "acc": 1.0,
+   "n_limit_bound": 300,
+   "scale_median": 0.35956076601025655,
+   "dev_max": 3.543184688132569,
+   "peak_cpu_temp_c": 86.125,
+   "grid": {
+    "eps": [
+     0.09,
+     0.11,
+     0.13,
+     0.15
+    ],
+    "lmax": [
+     0.05,
+     0.08,
+     0.11,
+     0.15,
+     0.2
+    ],
+    "K": [
+     5.0,
+     10.0
+    ]
+   }
+  },
+  "v1": {
+   "prm": {
+    "eps": 0.09,
+    "lmax": 0.05,
+    "K": 10.0
+   },
+   "success": 0.97,
+   "dur_med": 3.7849999999999633,
+   "n": 300,
+   "speed": 0.4,
+   "acc": 1.0,
+   "n_limit_bound": 300,
+   "scale_median": 0.3599383206462998,
+   "dev_max": 2.9333251828799276,
+   "peak_cpu_temp_c": 82.375,
+   "grid": {
+    "eps": [
+     0.09,
+     0.11,
+     0.13,
+     0.15
+    ],
+    "lmax": [
+     0.05,
+     0.08,
+     0.11,
+     0.15,
+     0.2
+    ],
+    "K": [
+     5.0,
+     10.0
+    ]
+   }
+  }
+ }
+}

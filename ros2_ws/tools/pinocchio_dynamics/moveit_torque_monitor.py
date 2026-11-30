@@ -8,6 +8,7 @@ for every planned motion (design: docs/superpowers/specs/2026-11-29-moveit-pinoc
            /pinocchio/motor_load (Float64MultiArray), session log CSV
 
 Load case (title text): design = |RNEA + damping| + tool force at the worst lever + ASSUMED Coulomb (RULES A2);
+tool_force 1.0 (launch default) = the 1 N approach design of the cut-cycle check, 2.0 = worst case,
 tool_force:=0 -> motion + friction. 100 % = sizing allowance (50 % of holding / stall).
 """
 import csv
@@ -111,8 +112,11 @@ def load_rgba(u):
 
 
 def load_case_text(tool_force):
-    return (f"design_case:{tool_force:.1f}N_tool_force(ASSUMED)+Coulomb(ASSUMED)" if tool_force
-            else "motion+Coulomb(ASSUMED)(0N_tool_force)")
+    """Title text of the RViz2 view; no spaces (RViz2 draws them as wide gaps). 1 N = the approach design of the cut-cycle check."""
+    if not tool_force:
+        return "motion+Coulomb(ASSUMED)(0N_tool_force)"
+    name = "approach_design" if abs(tool_force - 1.0) < 1e-9 else "tool_force"
+    return f"{tool_force:.1f}N_{name}(ASSUMED)+Coulomb(ASSUMED)"
 
 
 def build_markers(sample, verdict, history, frames, tool_force):
