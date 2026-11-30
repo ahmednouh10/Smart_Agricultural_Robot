@@ -52,18 +52,23 @@ def cpu_temp():
     return None
 
 
+class SensorError(RuntimeError):
+    """The CPU temperature sensor (k10temp) cannot be read: the thermal guard must not fail open."""
+
+
 class TempMonitor:
-    """Background sampler of the CPU temperature (peak over the run)."""
-    def __init__(self, period=2.0):
-        self.peak, self.period, self._stop = 0.0, period, threading.Event()
+    """Background sampler of the CPU temperature (peak over the run; None if no read ever succeeded)."""
+    def __init__(self, period=2.0, read=cpu_temp):
+        self.peak, self.period, self.read, self._stop = None, period, read, threading.Event()
         self._th = threading.Thread(target=self._loop, daemon=True)
 
     def _loop(self):
-        while not self._stop.is_set():
-            t = cpu_temp()
+        while True:
+            t = self.read()
             if t is not None:
-                self.peak = max(self.peak, t)
-            self._stop.wait(self.period)
+                self.peak = t if self.peak is None else max(self.peak, t)
+            if self._stop.wait(self.period):
+                break
 
     def __enter__(self):
         self._th.start(); return self
@@ -72,16 +77,54 @@ class TempMonitor:
         self._stop.set(); self._th.join()
 
 
-def thermal_guard(log=print, poll=5.0, read=cpu_temp, sleep=time.sleep):
-    """Block while the CPU is >= 85 C until it has cooled to <= 70 C. Returns the seconds paused."""
-    t = read()
-    if t is None or t < TEMP_PAUSE:
+def thermal_guard(log=print, poll=5.0, read=cpu_temp, sleep=time.sleep, first=False, allow_no_sensor=False, max_missing=60):
+    """Block while the CPU is >= 85 C until it has cooled to <= 70 C. Returns the seconds paused. Fails closed: with
+    first=True (before the run starts) an unreadable sensor raises SensorError unless allow_no_sensor (then it warns); on
+    a later unreadable sensor it warns and keeps pausing and re-reading (every `poll` s, at most max_missing times in a
+    row, then SensorError) instead of continuing as if the CPU were cool."""
+    t = read(); t0 = time.time(); missing = 0
+    if t is None and first:
+        if not allow_no_sensor:
+            raise SensorError("k10temp CPU temperature cannot be read: refusing to start a heavy run without the thermal guard "
+                              "(pass allow_no_sensor=True to override)")
+        log("WARNING: k10temp CPU temperature cannot be read; running WITHOUT thermal guard (allow_no_sensor)")
         return 0.0
-    t0 = time.time(); log(f"thermal guard: {t:.1f} C >= {TEMP_PAUSE:.0f} C, pausing until <= {TEMP_RESUME:.0f} C")
-    while t is not None and t > TEMP_RESUME:
+    while t is None:
+        missing += 1
+        if missing > max_missing:
+            raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
+        log("WARNING: k10temp read failed, pausing conservatively and retrying")
+        sleep(poll); t = read()
+    if t < TEMP_PAUSE:
+        return time.time() - t0 if missing else 0.0
+    log(f"thermal guard: {t:.1f} C >= {TEMP_PAUSE:.0f} C, pausing until <= {TEMP_RESUME:.0f} C")
+    while t is None or t > TEMP_RESUME:
+        if t is None:
+            missing += 1
+            if missing > max_missing:
+                raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
+            log("WARNING: k10temp read failed while cooling down, still pausing")
+        else:
+            missing = 0
         sleep(poll); t = read()
     log(f"thermal guard: resumed at {t} C after {time.time() - t0:.0f} s")
     return time.time() - t0
+
+
+SAMPLING_NOTE = (
+    "The success rate describes this transit family only, not general transits: (1) start and end poses are forward "
+    "kinematics of joint configurations drawn uniformly in joint space (lift 0.05-0.37 m, shoulder/elbow/pitch within the model "
+    "limits, wrist pitch solved so theta = 0); (2) start and end use the same elbow branch (sign of q_elbow), so no branch "
+    "change through the singularity is ever asked for; (3) the start reach is inside 0.35-0.553 m, like the end reach; (4) "
+    "transits are straight tool-space lines of 0.15-0.60 m at pitch 0, and a run counts as a failure when the straight line "
+    "leaves the joint range (all 9 failures of the selected setting are of this kind). The MoveIt-planned transits of Task 4 "
+    "may differ (other pose distribution, branch changes, non-straight paths), so the numbers need not carry over.")
+
+
+def patch_sampling_note(path):
+    """Add the `sampling` key to an existing calibration JSON, leaving every other key untouched."""
+    d = json.load(open(path)); d["sampling"] = SAMPLING_NOTE
+    json.dump(d, open(path, "w"), indent=1)
 
 
 # ------------------------------------------------------------------------------------------------ calibration set
@@ -153,14 +196,14 @@ def select(rows):
     return sorted(cand, key=lambda r: (r["dur_med"], r["prm"]["eps"]))[0]
 
 
-def run(grid=GRID, n=300, seed=21, v=0.4, a=1.0, guard=True, procs=None, log=print):
+def run(grid=GRID, n=300, seed=21, v=0.4, a=1.0, guard=True, procs=None, log=print, allow_no_sensor=False):
     trs = calibration_set(n, seed)
     settings = [dict(eps=e, lmax=l, K=k) for e, l, k in itertools.product(grid["eps"], grid["lmax"], grid["K"])]
     t0 = time.time(); rows, runs = [], {}
     with TempMonitor() as mon, Pool(procs or min(4, os.cpu_count() or 1), initializer=_init) as pool:
         for i, s in enumerate(settings):
             if guard:
-                thermal_guard(log)
+                thermal_guard(log, first=(i == 0), allow_no_sensor=allow_no_sensor)
             res = pool.map(_one, [(D.DLSParams(**s), tr, v, a) for tr in trs], chunksize=4)
             row = _summarise(s, res); rows.append(row); runs[json.dumps(s)] = res
             log(f"[{i + 1}/{len(settings)}] eps {s['eps']:.2f} lmax {s['lmax']:.2f} K {s['K']:>4.0f}: success {100 * row['success']:.1f} %, "
@@ -172,7 +215,7 @@ def run(grid=GRID, n=300, seed=21, v=0.4, a=1.0, guard=True, procs=None, log=pri
                   success=sel["band_success"][b]) for b in range(NB)]
     return dict(n=len(trs), seed=seed, v=v, a=a, grid=grid, criterion=f"ok AND max_dev_mm <= {DEV_MAX_MM:g} AND end_err_mm < {END_MAX_MM:g}",
                 rows=rows, selected=sel, selected_band_success=bands, selected_runs=sel_runs, transits=trs,
-                runtime_s=time.time() - t0, peak_cpu_temp_c=mon.peak)
+                runtime_s=time.time() - t0, peak_cpu_temp_c=mon.peak, sampling=SAMPLING_NOTE)
 
 
 def main():
@@ -180,13 +223,15 @@ def main():
         os.nice(10)
     except OSError:
         pass
-    r = run(GRID, n=300, seed=21)
+    if "--patch-sampling-note" in sys.argv:           # add the note to the committed JSON without re-running
+        patch_sampling_note(os.path.join(OUT, "transit_dls_calibration.json")); return
+    r = run(GRID, n=300, seed=21, allow_no_sensor="--allow-no-sensor" in sys.argv)
     os.makedirs(OUT, exist_ok=True)
     json.dump(r, open(os.path.join(OUT, "transit_dls_calibration.json"), "w"), indent=1)
     s = r["selected"]
     print("SELECTED", json.dumps(s["prm"]), f"success {100 * s['success']:.1f} %, median duration {s['dur_med']:.2f} s")
     print("per-band success", [round(b["success"], 3) for b in r["selected_band_success"]])
-    print(f"runtime {r['runtime_s']:.0f} s, peak CPU {r['peak_cpu_temp_c']:.1f} C")
+    print(f"runtime {r['runtime_s']:.0f} s, peak CPU {r['peak_cpu_temp_c']} C")
 
 
 if __name__ == "__main__":
