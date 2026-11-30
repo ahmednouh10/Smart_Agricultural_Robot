@@ -10,6 +10,7 @@ then report.py). Nothing is typed by hand.
 import json
 import math
 import os
+import re
 import subprocess
 import warnings
 
@@ -27,6 +28,7 @@ from reportlab.pdfbase import pdfmetrics              # noqa: E402
 from reportlab.pdfbase.pdfmetrics import registerFontFamily  # noqa: E402
 from reportlab.pdfbase.ttfonts import TTFont          # noqa: E402
 from reportlab.platypus import CondPageBreak, Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle  # noqa: E402
+import yaml                                           # noqa: E402
 
 warnings.filterwarnings("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__)); BUILD = os.path.join(HERE, "build"); os.makedirs(BUILD, exist_ok=True)
@@ -41,7 +43,6 @@ CAP = AR["checks"]["shoulder_capacity"]["17HS8401 (NEMA 17, 48 mm)"]            
 SH = ["lift", "shoulder", "elbow", "pitch"]; UN = M["units"]
 A = lambda k: np.array([t[k] for t in T])
 # ================================================================ 8  cut cycle (4 s per leaf): all numbers from sim_results/cut_cycle/*.json
-import re as _re
 CYC = os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle")
 RC = json.load(open(os.path.join(CYC, "results.json"))); CD = json.load(open(os.path.join(CYC, "cycle_derived.json")))
 CMP = json.load(open(os.path.join(CYC, "comparison_v1_v2.json"))); R1 = json.load(open(os.path.join(CYC, "run1_tomato_constant_radius.json")))
@@ -49,10 +50,9 @@ DG = json.load(open(os.path.join(CYC, "diag_accel_scaling.json")))
 K2, K1 = CD["calibration"]["v2"], CD["calibration"]["v1"]
 sT, sR = CD["sets"]["tomato_aisle"], CD["sets"]["random30"]; CB = CD["budget"]; CM = RC["meta"]
 LV, LA = M["vmax"][0], M["amax"][0]                                    # approved lift limits (m/s, m/s^2)
-_gm = _re.search(r"GUIDE_MU, GUIDE_SPAN = ([\d.]+), ([\d.]+)", open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "torque_model.py")).read())
+_gm = re.search(r"GUIDE_MU, GUIDE_SPAN = ([\d.]+), ([\d.]+)", open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "torque_model.py")).read())
 GMU, GSPAN = float(_gm.group(1)), float(_gm.group(2))
-import yaml as _yaml
-MM_Y = _yaml.safe_load(open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "motor_masses.yaml")))["motors"]
+MM_Y = yaml.safe_load(open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "motor_masses.yaml")))["motors"]
 KIND = dict(cycle="leaf cycle", unstow="unstow", band_change="band change", side_change="side change")
 JS = ["L", "S", "E", "P"]
 crows = lambda S: [r for sp in S["spots"] for r in sp["rows"]]
@@ -63,7 +63,7 @@ allow_tr = CB["t_budget"] - CB["t_look"] - CB["t_cut"] - sR["cycle_t"]["approach
 dz_fit = (allow_tr - LV / LA) * LV                                      # lift climb that fills that allowance if ONLY the lift moves
 
 CONST = CD["constants"]; BAND = CONST["band_climb_m"]; BANDCM = f"{100 * BAND:g} cm"; RECON = CD["reconcile"]; SLOPE = f"{M['slope_deg']:.0f}°"
-_a6 = _re.search(r"about (\d+) cm above the TCP", open(os.path.join(RES, "RULES.md")).read().split("### A6")[1].split("### A7")[0]); A6_CM = _a6.group(1)   # quoted from RULES A6
+_a6 = re.search(r"about (\d+) cm above the TCP", open(os.path.join(RES, "RULES.md")).read().split("### A6")[1].split("### A7")[0]); A6_CM = _a6.group(1)   # quoted from RULES A6
 def _git(*a):
     try:
         return subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True, timeout=20).stdout.strip()
@@ -163,12 +163,11 @@ bul(f"<b>An average of 4 s is still possible</b> ({SUP}; kept as history) if the
     f"Then the average is exactly {B['mean']:.2f} s, and the shoulder load rises to {pct(B['util_max'][1])} (level) / {pct(B['util_slope_max'][1])} (slope). "
     "This option was added after the results (amendment A1). A per-leaf requirement does not allow it: a fast leaf cannot pay for a slow one. "
     f"With the tool force, the shoulder is again over the allowance ({pct(B['util_design_slope_max'][1])}).")
-if os.path.exists(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json")):
-    _CD = json.load(open(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json"))); _sR, _sT = _CD["sets"]["random30"], _CD["sets"]["tomato_aisle"]
-    bul(f"<b>Cut cycle per leaf (Section 8).</b> The full cycle (transit, look, approach, cut) was planned with MoveIt paths and Jacobian/DLS timing. "
-        f"Random 30 targets: {_sR['rule']['OK']} of {_sR['cycle_moves']} leaf cycles are within 4 s (slowest clean leaf {_sR['cycle_t']['worst']:.2f} s, {_sR['cycle_t']['margin']:.2f} s under the limit), {_sR['rule']['FAILED']} failed, {_sR['rule']['not_clean']} not clean. "
-        f"Tomato aisle: all {_sT['moves']} moves are repositioning steps (the leaves are far apart in height) and all {_sT['strict']['OVER_TIME']} are over 4 s: "
-        f"<b>with the lift at {M['vmax'][0]:g} m/s a leaf far above the last one cannot be reached within 4 s.</b>")
+# Section 8 summary bullet (CD, sR, sT: cycle_derived.json, loaded with the other cut-cycle files above)
+bul(f"<b>Cut cycle per leaf (Section 8).</b> The full cycle (transit, look, approach, cut) was planned with MoveIt paths and Jacobian/DLS timing. "
+    f"Random 30 targets: {sR['rule']['OK']} of {sR['cycle_moves']} leaf cycles are within 4 s (slowest clean leaf {sR['cycle_t']['worst']:.2f} s, {sR['cycle_t']['margin']:.2f} s under the limit), {sR['rule']['FAILED']} failed, {sR['rule']['not_clean']} not clean. "
+    f"Tomato aisle: all {sT['moves']} moves are repositioning steps (the leaves are far apart in height) and all {sT['strict']['OVER_TIME']} are over 4 s: "
+    f"<b>with the lift at {M['vmax'][0]:g} m/s a leaf far above the last one cannot be reached within 4 s.</b>")
 bul(f"<b>RViz2</b> shows the robot from the MJCF with a live torque arrow on every joint (including the tool force) and a motor-load bar chart (Section 9).")
 if os.path.exists(os.path.join(RES, 'analytic_dynamics.json')):
     _AD = json.load(open(os.path.join(RES, 'analytic_dynamics.json')))
@@ -303,7 +302,6 @@ para(f"The shoulder inertia changes from {MM['d_shoulder'][0]:.4f} to {MM['d_sho
 
 
 # ---------------------------------------------------------------- 7 analytic dynamics (RULES A3), from analytic_dynamics.json
-import re  # noqa: E402
 
 ADp = os.path.join(RES, "analytic_dynamics.json")
 AD = json.load(open(ADp)) if os.path.exists(ADp) else None
@@ -572,14 +570,15 @@ per_leaf_table(crows(RC["sets"]["tomato_aisle"]), f"Table: the {len(crows(RC['se
 
 story.append(CondPageBreak(90 * mm))
 h2("8.7  What this means for the 4 s requirement")
-lift_rep = sorted([(x["lift_travel_m"], x["id"], x["kind"], x["t_cycle"], x["status_strict"], "tomato" if x["id"].startswith("a") else "random") for sd_ in (sT, sR) for x in sd_["repositioning"] if x["kind"] == "band_change"])
+lift_rep = sorted(((x, sn) for sn, sd_ in (("tomato", sT), ("random", sR)) for x in sd_["repositioning"] if x["kind"] == "band_change"),
+                  key=lambda xs: (xs[0]["lift_travel_m"], xs[0]["id"]))
 para(f"<b>Plain answer:</b> with the lift at {LV:g} m/s and {LA:g} m/s², the arm <b>cannot</b> move between leaves that are far apart in height inside 4 s. "
      f"The lift alone needs {lift_only(BAND):.2f} s for a {BANDCM} climb. With the median approach of {sR['cycle_t']['approach_median']:.2f} s, the transit may use {allow_tr:.2f} s, "
      f"and the lift alone fills it at a climb of about <b>{100 * dz_fit:.1f} cm</b>. Any other joint moving at the same time makes it worse. "
      f"The rule of the order (a band changes above {BANDCM} of climb) is therefore a design choice that sits below this limit, not at it.")
 tb = [["set", "move", "lift climb cm", "lift alone s", "transit s", "cycle s", "joint-limit floor s", "strict view"]]; hl = []
-for i, (dz, id_, kd, tc, st_, sn) in enumerate(lift_rep, 1):
-    xr = next(x for sd_ in (sT, sR) for x in sd_["repositioning"] if x["id"] == id_)
+for i, (xr, sn) in enumerate(lift_rep, 1):
+    dz, id_, kd, tc, st_ = xr["lift_travel_m"], xr["id"], xr["kind"], xr["t_cycle"], xr["status_strict"]
     tb.append([sn, f"{id_} ({KIND[kd]})", f"{100 * dz:.1f}", f"{lift_only(dz):.2f}", f"{xr['t_transit']:.2f}", f"{tc:.2f}", f"{xr['floor_t_cycle']:.2f}", st_]); hl += [i] if st_ != "OK" else []
 table(tb, [16, 40, 19, 19, 16, 16, 26, 22], hl=hl, pad=3)
 para("Table: every band change, sorted by lift climb. \"lift alone\" is the time the lift would need if nothing else moved (rest-to-rest at the approved limits). "

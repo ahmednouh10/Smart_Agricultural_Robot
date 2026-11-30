@@ -299,7 +299,7 @@ class Checker:
 
     def spot(self, cl, leaves, log=print):
         """One row per move of one parked spot (see module docstring). leaves: dicts of order_leaves (cut in base_footprint)."""
-        sb = _sb(); D = self.D
+        sb = _sb()
         reach = lambda lf, p: solve_leaf(lf["cut"], p, sb.HOME, branch=lf.get("branch")) is not None
         start = sb.tcp_bf(sb.HOME)[0][:2]
         order = order_leaves(leaves, start_xy=start, reachable=reach)
@@ -311,7 +311,7 @@ class Checker:
                        max_dev_mm=None, max_dev_approach_mm=None, collision_free=None, scale=None, limit_bound=None, lift_travel_m=None)
             t0 = time.time()
             try:
-                self._move(cl, row, lf, q_prev, order[n - 1]["cut"] if n else None)
+                self._move(cl, row, lf, q_prev)
             except Exception as e:                                                     # a crash must not look like a pass
                 row["fail_reason"] = f"internal error: {type(e).__name__}: {e}"
             row["wall_s"] = time.time() - t0
@@ -322,8 +322,8 @@ class Checker:
             log(f"  {row['id']:7s} {row['kind']:11s} transit {row['t_transit']} cycle {row['t_cycle']} {row['status']} / strict {row['status_strict']} {row['reason']}")
         return rows
 
-    def _move(self, cl, row, lf, q_prev, prev_cut):
-        sb = _sb(); D = self.D
+    def _move(self, cl, row, lf, q_prev):
+        D = self.D
         if lf["unreachable"]:
             row["fail_reason"] = "leaf unreachable at every tried pitch (IK)"; return
         s = solve_leaf(lf["cut"], lf["pitch"], q_prev, branch=lf.get("branch"))
@@ -382,7 +382,7 @@ class Checker:
         row["ok_time"] = None if row["t_cycle"] is None or row["kind"] != "cycle" else bool(row["t_cycle"] <= T_BUDGET)
         row["ok_time_strict"] = None if row["t_cycle"] is None else bool(row["t_cycle"] <= T_BUDGET)
         row["line_t_cycle"] = None if row.get("line_t_transit") is None or row["t_approach"] is None else row["line_t_transit"] + T_LOOK + row["t_approach"] + T_CUT
-        for view, key in (("rule", "status"), ("strict", "status_strict")):
+        for view, key in VIEWS:
             if row["fail_reason"]:
                 st = "FAILED"
             elif not row.get("ok_load", False):
@@ -393,7 +393,7 @@ class Checker:
                 st = "OVER_TIME"
             else:
                 st = "OK"
-            row[key + "_would_be" if key == "status_strict" else "status_would_be"] = st
+            row[key + "_would_be"] = st
             row[key] = "NOT_CLEAN" if row.get("start_assumed") else st                # RULES A8: start from a pose never reached
         row["reason"] = row["fail_reason"]
         if row.get("start_assumed"):
@@ -471,7 +471,7 @@ def aggregate_set(runs):
         spots.append(dict(name=sp["name"], stop_pose=sp["stop_pose"], rows=rows)); all_pick += rows
     summ = summarise(all_pick)
     summ["by_spot"] = {sp["name"]: summarise(sp["rows"]) for sp in spots}
-    per_run = [dict(run=k + 1, **{v: {st: n for st, n in r["summary"][v].items()} for v, _ in VIEWS}, not_clean=len(r["summary"]["not_clean"])) for k, r in enumerate(runs)]
+    per_run = [dict(run=k + 1, **{v: dict(r["summary"][v]) for v, _ in VIEWS}, not_clean=len(r["summary"]["not_clean"])) for k, r in enumerate(runs)]
     summ["per_run"] = per_run
     summ["stability"] = dict(n_runs=len(runs), moves=len(all_pick), strict_flips=flips["strict"], rule_flips=flips["rule"],
                              strict_stable=len(all_pick) - len(flips["strict"]), rule_cycle_moves=sum(r["kind"] == "cycle" for r in all_pick),
@@ -504,6 +504,16 @@ VIEWS = (("rule", "status"), ("strict", "status_strict"))
 STATUSES = ("OK", "OVER_TIME", "OVER_LOAD", "FAILED")
 
 
+def _bound(rows, key):
+    """Statistics of one informational time bound (floor_t_cycle / line_t_cycle) over the moves that have it; None when none has."""
+    b = [r for r in rows if r.get(key) is not None]
+    if not b:
+        return None
+    return dict(n=len(b), t_cycle_median=float(np.median([r[key] for r in b])), t_cycle_min=min(r[key] for r in b),
+                n_over_4s=sum(r[key] > T_BUDGET for r in b), n_cycle=sum(r["kind"] == "cycle" for r in b),
+                n_cycle_over_4s=sum(r["kind"] == "cycle" and r[key] > T_BUDGET for r in b))
+
+
 def summarise(rows):
     """Headline numbers of a list of moves. RULES A8: moves with start_assumed (NOT_CLEAN) are counted only as `not_clean` and enter
     no OK / OVER / time / load figure; they are listed with their raw times and would-be verdicts."""
@@ -528,16 +538,11 @@ def summarise(rows):
         if c:
             w = max(c, key=lambda r: r["t_cycle"]); s["worst_cycle"] = dict(id=w["id"], kind=w["kind"], t_cycle=w["t_cycle"])
             s["t_transit_median"] = float(np.median([r["t_transit"] for r in c])); s["t_cycle_median"] = float(np.median([r["t_cycle"] for r in c]))
-    fl = [r for r in rows if r.get("floor_t_cycle") is not None]
-    if fl:    # informational: joint-limit floor of every move, independent of path and tracker
-        s["floor_bound"] = dict(n=len(fl), t_cycle_median=float(np.median([r["floor_t_cycle"] for r in fl])), t_cycle_min=min(r["floor_t_cycle"] for r in fl),
-                                n_over_4s=sum(r["floor_t_cycle"] > T_BUDGET for r in fl), n_cycle=sum(r["kind"] == "cycle" for r in fl),
-                                n_cycle_over_4s=sum(r["kind"] == "cycle" and r["floor_t_cycle"] > T_BUDGET for r in fl))
-    ln = [r for r in rows if r.get("line_t_cycle") is not None]
-    if ln:    # informational lower bound without MoveIt detours
-        s["line_bound"] = dict(n=len(ln), t_cycle_median=float(np.median([r["line_t_cycle"] for r in ln])), t_cycle_min=min(r["line_t_cycle"] for r in ln),
-                               n_over_4s=sum(r["line_t_cycle"] > T_BUDGET for r in ln), n_cycle=sum(r["kind"] == "cycle" for r in ln),
-                               n_cycle_over_4s=sum(r["kind"] == "cycle" and r["line_t_cycle"] > T_BUDGET for r in ln))
+    # informational: joint-limit floor of every move (independent of path and tracker), and the straight-line DLS bound (no MoveIt detours)
+    for name, key in (("floor_bound", "floor_t_cycle"), ("line_bound", "line_t_cycle")):
+        b = _bound(rows, key)
+        if b:
+            s[name] = b
     ld = [r for r in rows if "peak_load_transit" in r]
     if ld:
         pk = lambda r: max(max(r["peak_load_transit"]), max(r["peak_load_approach"]))

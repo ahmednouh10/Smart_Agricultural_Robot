@@ -294,7 +294,6 @@ def cycle_stats(RC):
         d["flip_slope"] = [r["id"] for r in clean if not r["ok_load_slope"]]; d["flip_bottom_up"] = [r["id"] for r in clean if not r["ok_load_bottom_up"]]
         d["flip_2N"] = [r["id"] for r in clean if not r["ok_load_2N"]]
         out["sets"][sname] = d
-    # the lift alone: rest-to-rest trapezoid of the lift limit (0.04 m/s, 0.1 m/s^2 are the APPROVED limits, meta of the older analysis)
     return out
 
 
@@ -317,9 +316,9 @@ def _jl(vals):
     v, jn = _jmax(vals); return f"{100 * v:.0f} % {jn}"
 
 
-def cycle_summary_lines(RC):
+def cycle_summary_lines(RC, cs=None):
     """SUMMARY.md section: per-leaf rows (phase times, loads, status in both views), counts per view, stability, failures, not-clean moves."""
-    B = RC["meta"]["budget"]; L = [f"## Cut-cycle check: 4 s per leaf (RULES A5-A8, generated from `sim_results/cut_cycle/results.json`)", "",
+    B = RC["meta"]["budget"]; L = ["## Cut-cycle check: 4 s per leaf (RULES A5-A8, generated from `sim_results/cut_cycle/results.json`)", "",
          f"Cycle = transit + look {B['t_look']} s + approach + cut {B['t_cut']} s; the budget is {B['t_budget']:.0f} s. Median run per move over the repeated runs "
          "(RULES A8). Rule view: only leaf cycles are judged; repositioning steps (unstow U, band change B, side change S) are listed but not timed. "
          "Strict view: every move is judged. Loads are the worst joint, in % of the allowance (1 N at the tool for the approach; 2 N is the worst case).", ""]
@@ -333,7 +332,7 @@ def cycle_summary_lines(RC):
             v = sm[view]; L.append(f"| {view} | {v['judged']} | {v['OK']} | {v['OVER_TIME']} | {v['OVER_LOAD']} | {v['FAILED']} | {v['not_clean']} |")
         L += ["", f"Stability over runs: strict view {st['strict_stable']} of {st['moves']} moves keep the same status in every run (flips: {', '.join(st['strict_flips']) or 'none'}); "
               f"rule view {st['rule_stable']} of {st['rule_cycle_moves']} (flips: {', '.join(st['rule_flips']) or 'none'}).", ""]
-        D_ = cycle_stats({"meta": RC["meta"], "sets": {sname: S}})["sets"][sname]
+        D_ = (cs or cycle_stats({"meta": RC["meta"], "sets": {sname: S}}))["sets"][sname]     # cs: cycle_stats(RC) already built by main
         if "cycle_t" in D_:
             c = D_["cycle_t"]
             L += [f"Leaf cycles, clean: {c['n']}; median {c['median']:.2f} s, **worst {c['worst']:.2f} s ({c['worst_id']})**, {c['n_over']} over {B['t_budget']:.0f} s "
@@ -402,7 +401,7 @@ def fig_cycle_times(RC):
                 continue
             b = 0.0
             for ph, v in parts:
-                ax.bar(i, v, bottom=b, width=0.72, color=PHASE_C[ph], lw=0, label=ph if i == 0 or False else None); b += v
+                ax.bar(i, v, bottom=b, width=0.72, color=PHASE_C[ph], lw=0, label=ph if i == 0 else None); b += v
             if b > B["t_budget"] + 1e-9:
                 ax.text(i, b + 0.15, f"{b:.1f}", ha="center", va="bottom", fontsize=5.5, color=INK)
         ax.axhline(B["t_budget"], color=INK, lw=1.0, ls="--")
@@ -541,7 +540,7 @@ def main():
     RC = load_cycle(); cyc_lines = []
     if RC:
         cs = cycle_stats(RC); cs["calibration"] = calib_stats(); cs["reconcile"] = reconcile(R); json.dump(cs, open(os.path.join(CYC, "cycle_derived.json"), "w"), indent=1)
-        figs += [fig_cycle_times(RC), fig_phase_loads(RC)]; cyc_lines = cycle_summary_lines(RC)
+        figs += [fig_cycle_times(RC), fig_phase_loads(RC)]; cyc_lines = cycle_summary_lines(RC, cs)
     summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")], cyc_lines)
     print("SUMMARY.md +", len(figs), "figures; derived:", json.dumps(D))
 

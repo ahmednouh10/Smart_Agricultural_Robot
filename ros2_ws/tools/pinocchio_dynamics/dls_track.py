@@ -16,7 +16,7 @@ exceeds the limits the path is re-run with a lower speed (RULES A7: the accelera
 (v1 divided a by max(ratio_a, ratio_v^2) in every case, which made lift ramps far too slow; the v1 results are kept as *_v1.)
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pinocchio as pin
@@ -187,7 +187,6 @@ def _accel(V, t):
 def _run(model, data, q0, P, cum, v, a, prm, Lt):
     L = float(cum[-1])
     ta, tc, v, T = _profile(L, v, a)
-    x_end = P[-1]
     q = np.asarray(q0, float).copy()
     ts, Q, V = [0.0], [q.copy()], [np.zeros(4)]
     t = 0.0
@@ -264,7 +263,7 @@ def track(model, q0, waypoints_task, v, a, prm, vmax, amax):
     end_err = 1e3 * float(np.linalg.norm(end[:3] - wp[-1, :3]))
     end_pitch = abs(math.degrees(end[3] - wp[-1, 3]))
     X = np.array([task(model, data, q)[:3] for q in Q])
-    dev = _deviation_mm(X, np.asarray(wp, float)[:, :3][np.r_[True, np.linalg.norm(np.diff(wp[:, :3], axis=0), axis=1) > 1e-12]])
+    dev = _deviation_mm(X, wp[:, :3][np.r_[True, np.linalg.norm(np.diff(wp[:, :3], axis=0), axis=1) > 1e-12]])
     reasons = []
     if end_err > prm.tol_pos * 1e3 or end_pitch > prm.tol_pitch_deg:
         reasons.append(f"end point not reached (position error {end_err:.3f} mm, pitch error {end_pitch:.3f} deg)")

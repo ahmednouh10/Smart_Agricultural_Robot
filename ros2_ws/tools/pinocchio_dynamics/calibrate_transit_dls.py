@@ -85,31 +85,48 @@ def thermal_guard(log=print, poll=5.0, read=cpu_temp, sleep=time.sleep, first=Fa
     row, then SensorError) instead of continuing as if the CPU were cool."""
     t = read(); t0 = time.time(); missing = 0
     if t is None and first:
-        if not allow_no_sensor:
-            raise SensorError("k10temp CPU temperature cannot be read: refusing to start a heavy run without the thermal guard "
-                              "(pass allow_no_sensor=True to override)")
-        log("WARNING: k10temp CPU temperature cannot be read; running WITHOUT thermal guard (allow_no_sensor)")
-        return 0.0
+        return _no_sensor_at_start(log, allow_no_sensor)
     while t is None:
-        missing += 1
-        if missing > max_missing:
-            raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
+        missing = _count_missing(missing, max_missing)
         log("WARNING: k10temp read failed, pausing conservatively and retrying")
         sleep(poll); t = read()
     if t < TEMP_PAUSE:
         return time.time() - t0 if missing else 0.0
     log(f"thermal guard: {t:.1f} C >= {TEMP_PAUSE:.0f} C, pausing until <= {TEMP_RESUME:.0f} C")
-    while t is None or t > TEMP_RESUME:
-        if t is None:
-            missing += 1
-            if missing > max_missing:
-                raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
-            log("WARNING: k10temp read failed while cooling down, still pausing")
-        else:
-            missing = 0
-        sleep(poll); t = read()
+    t = _wait_below(t, TEMP_RESUME, poll, read, sleep, missing, max_missing,
+                    on_missing=lambda: log("WARNING: k10temp read failed while cooling down, still pausing"))
     log(f"thermal guard: resumed at {t} C after {time.time() - t0:.0f} s")
     return time.time() - t0
+
+
+def _no_sensor_at_start(log, allow_no_sensor):
+    """Fail closed when the sensor cannot be read before a heavy run starts; with allow_no_sensor warn and run unguarded (returns 0.0)."""
+    if not allow_no_sensor:
+        raise SensorError("k10temp CPU temperature cannot be read: refusing to start a heavy run without the thermal guard "
+                          "(pass allow_no_sensor=True to override)")
+    log("WARNING: k10temp CPU temperature cannot be read; running WITHOUT thermal guard (allow_no_sensor)")
+    return 0.0
+
+
+def _count_missing(missing, max_missing):
+    """One more unreadable poll in a row; SensorError once there are more than max_missing."""
+    missing += 1
+    if missing > max_missing:
+        raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
+    return missing
+
+
+def _wait_below(t, limit, poll, read, sleep, missing, max_missing, on_missing, on_hot=None):
+    """Poll until a readable temperature <= limit; unreadable polls count towards max_missing (fail closed). Returns that temperature."""
+    while t is None or t > limit:
+        if t is None:
+            missing = _count_missing(missing, max_missing); on_missing()
+        else:
+            missing = 0
+            if on_hot:
+                on_hot(t)
+        sleep(poll); t = read()
+    return t
 
 
 SAMPLING_NOTE = (
@@ -201,21 +218,12 @@ def wait_cool(limit=TEMP_RESUME, log=print, poll=5.0, read=cpu_temp, sleep=time.
     """Block until the CPU is <= limit (default 70 C) BEFORE a heavy run starts (the in-run guard only pauses at 85 C; the re-run reached
     86.1 C). Returns the seconds waited. Fails closed like thermal_guard: an unreadable sensor at the start raises SensorError (unless
     allow_no_sensor, then it warns); later unreadable reads are retried at most max_missing times in a row, then SensorError."""
-    t = read(); t0 = time.time(); missing = 0
+    t = read(); t0 = time.time()
     if t is None:
-        if not allow_no_sensor:
-            raise SensorError("k10temp CPU temperature cannot be read: refusing to start a heavy run without the thermal guard (pass allow_no_sensor=True to override)")
-        log("WARNING: k10temp CPU temperature cannot be read; running WITHOUT thermal guard (allow_no_sensor)")
-        return 0.0
-    while t is None or t > limit:
-        if t is None:
-            missing += 1
-            if missing > max_missing:
-                raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
-            log("WARNING: k10temp read failed while waiting for the CPU to cool, still waiting")
-        else:
-            missing = 0; log(f"waiting for CPU <= {limit:.0f} C (now {t:.1f} C)")
-        sleep(poll); t = read()
+        return _no_sensor_at_start(log, allow_no_sensor)
+    _wait_below(t, limit, poll, read, sleep, 0, max_missing,
+                on_missing=lambda: log("WARNING: k10temp read failed while waiting for the CPU to cool, still waiting"),
+                on_hot=lambda tc: log(f"waiting for CPU <= {limit:.0f} C (now {tc:.1f} C)"))
     return time.time() - t0
 
 
