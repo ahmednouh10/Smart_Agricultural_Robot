@@ -32,6 +32,7 @@ class DLSParams:
     settle: float = 1.0
     tol_pos: float = 5e-5
     tol_pitch_deg: float = 0.01
+    blend: float = 0.03          # m, max corner-rounding distance (0 = sharp corners); see _blend
 
 
 @dataclass
@@ -116,6 +117,28 @@ def _polyline(wp, Lt):
     return P, np.concatenate([[0.0], np.cumsum(seg)])
 
 
+def _blend(P, d, n=24):
+    """Round every interior corner of the 4-D polyline P with a quadratic Bezier that starts/ends min(d, half the adjacent
+    segments) before/after the corner (tangent continuous). A sharp corner is an instantaneous jump of the reference
+    velocity, i.e. a one-step joint velocity jump of J^+ dv that no acceleration limit can accommodate at a useful speed;
+    the rounded corner turns the same direction change into a centripetal acceleration that time scaling can meet. The
+    deviation of the rounded path from the corner is d |u_in - u_out| / 4 (about 4 mm for d = 30 mm and a 30 degree turn)."""
+    if d <= 0 or len(P) < 3:
+        return P
+    out = [P[0]]
+    for i in range(1, len(P) - 1):
+        l1, l2 = np.linalg.norm(P[i] - P[i - 1]), np.linalg.norm(P[i + 1] - P[i])
+        u1, u2 = (P[i] - P[i - 1]) / l1, (P[i + 1] - P[i]) / l2
+        di = min(d, 0.5 * l1, 0.5 * l2)
+        if np.linalg.norm(u1 - u2) < 1e-9 or di <= 1e-12:
+            out.append(P[i]); continue
+        A, B = P[i] - di * u1, P[i] + di * u2
+        for tt in np.linspace(0.0, 1.0, n):
+            out.append((1 - tt) ** 2 * A + 2 * tt * (1 - tt) * P[i] + tt ** 2 * B)
+    out.append(P[-1])
+    return np.array(out)
+
+
 def _profile(L, v, a):
     ta = v / a
     if a * ta * ta > L:
@@ -149,6 +172,14 @@ def _deviation_mm(X, P3):
 
 
 # ---------------------------------------------------------------------------------------------------- one DLS run
+def _accel(V, t):
+    """Joint acceleration on the Euler grid: per sample the larger (by magnitude) of the backward and forward difference
+    of V, so a one-step velocity jump (path corner, start) is measured in full instead of halved by a central difference."""
+    d = np.diff(V, axis=0) / np.diff(t)[:, None]
+    fwd = np.vstack([d, d[-1:]]); bwd = np.vstack([d[:1], d])
+    return np.where(np.abs(fwd) >= np.abs(bwd), fwd, bwd)
+
+
 def _run(model, data, q0, P, cum, v, a, prm, Lt):
     L = float(cum[-1])
     ta, tc, v, T = _profile(L, v, a)
@@ -176,9 +207,8 @@ def _run(model, data, q0, P, cum, v, a, prm, Lt):
             break
         if t > T + prm.settle:
             break
-    V[-1] = np.zeros(4)
-    ts = np.array(ts); V = np.array(V)
-    return ts, np.array(Q), V, np.gradient(V, ts, axis=0)
+    ts = np.array(ts); V = np.array(V)                  # V[-1] is the real last qd (not forced to zero)
+    return ts, np.array(Q), V, _accel(V, ts)
 
 
 def track(model, q0, waypoints_task, v, a, prm, vmax, amax):
@@ -188,12 +218,15 @@ def track(model, q0, waypoints_task, v, a, prm, vmax, amax):
     q0 = np.asarray(q0, float)
     wp = np.asarray(waypoints_task, float).reshape(-1, 4)
     P, cum = _polyline(wp, Lt)
+    zero_len = cum[-1] <= 1e-12
+    if not zero_len and prm.blend > 0 and len(P) > 2:
+        P = _blend(P, prm.blend); P, cum = _polyline(P * np.array([1, 1, 1, 1 / Lt]), Lt)   # re-dedupe the dense path
     if cum[-1] <= 1e-12:
         z = np.zeros((1, 4))
         return TrackResult(np.zeros(1), q0[None, :].copy(), z, z.copy(), 0.0, 0.0, 0.0, 0.0, 1.0, False, True, "ok (zero-length path)", 0)
     vmax = np.asarray(vmax, float); amax = np.asarray(amax, float)
     v_nom, v_s, a_s = float(v), float(v), float(a)
-    it = 0
+    it = 0; prev = None
     while True:
         it += 1
         t, Q, V, A = _run(model, data, q0, P, cum, v_s, a_s, prm, Lt)
@@ -203,9 +236,17 @@ def track(model, q0, waypoints_task, v, a, prm, vmax, amax):
         within = False
         if it >= MAX_SCALE_ITERS:
             break
-        rv_c = max(rv, 1.0)                              # never speed up because only the acceleration is over
-        v_next = v_s * MARGIN / rv_c
-        a_next = a_s * MARGIN / max(ra, rv_c ** 2)
+        rv_c, ra_c = max(rv, 1.0), max(ra, 1.0)          # never speed up because only the other quantity is over
+        # Acceleration over the limit: lower v as well as a (a corner velocity jump does not depend on a at all). The
+        # exponent p of ra ~ v^p is 2 for a pure ramp+path-curvature model and 1 for a corner; start with sqrt(ra) and
+        # then use the exponent measured between the last two runs (secant in log space), clamped to [0.5, 2].
+        p = 2.0
+        if prev is not None and abs(math.log(v_s / prev[0])) > 1e-9 and ra > 1.0 and prev[1] > 1.0:
+            p = min(2.0, max(0.5, math.log(ra / prev[1]) / math.log(v_s / prev[0])))
+        prev = (v_s, ra)
+        f = max(rv_c, ra_c ** (1.0 / p))                 # factor by which v must come down
+        v_next = v_s * MARGIN / f
+        a_next = a_s * MARGIN / max(ra_c, f ** 2)
         if v_next < MIN_SCALE * v_nom:
             break
         v_s, a_s = v_next, a_next

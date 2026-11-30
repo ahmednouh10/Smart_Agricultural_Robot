@@ -145,3 +145,54 @@ def test_degenerate_path(arm, data, lim):
     assert r.end_err_mm < 0.05
     q = D.joint_path_to_task(arm, data, np.array([q0, q0 + [0.0, 0.1, 0.0, 0.0]]))
     assert q.shape == (2, 4)
+
+
+def _target3_line(arm):
+    t = C.load_targets()[2]
+    wp = np.array([[*t["pre"], t["pitch"]], [*t["cut"], t["pitch"]]])
+    return np.array(t["q_pre"]), wp
+
+
+def test_no_end_of_motion_acceleration_artefact(arm, data, lim):
+    """The last velocity sample is the real last qd (not forced to 0): no V[-2]/dt spike, scaling unaffected by it."""
+    vmax, amax = lim
+    q0, wp = _target3_line(arm)
+    r = D.track(arm, q0, wp, 0.10, 0.20, D.DLSParams(eps=0.15, lmax=0.05, K=10.0), vmax, amax)
+    assert r.ok, r.reason
+    dt = r.t[-1] - r.t[-2]
+    np.testing.assert_allclose(r.V[-1] * dt, r.Q[-1] - r.Q[-2], atol=1e-12)   # the last velocity sample is the real last qd
+    assert np.max(np.abs(r.V[-1]) / vmax) < 1e-2                       # ends at tolerance: velocity ~ 0
+    assert np.all(np.max(np.abs(r.A[-3:]), axis=0) <= np.max(np.abs(r.A[:-3]), axis=0))   # no jump beyond the profile's own level
+    np.testing.assert_allclose(r.A[-1], (r.V[-1] - r.V[-2]) / (r.t[-1] - r.t[-2]), atol=1e-12)
+    # ending on the settle timeout (no convergence wait) must not shrink a gentle line either
+    r0 = D.track(arm, q0, wp, 0.10, 0.20, D.DLSParams(eps=0.15, lmax=0.05, K=10.0, settle=0.0), vmax, amax)
+    assert r0.scale == pytest.approx(1.0) and r0.iterations == 1 and not r0.limit_bound
+
+
+def test_zigzag_polyline_scaled_and_tracked(arm, data, lim):
+    """4 waypoints / 3 segments with 90 degree corners at 0.4 / 1.0: corner velocity changes are measured in full (forward/
+    backward difference) and scaled away; the corners are rounded (DLSParams.blend) so that this is feasible at all."""
+    vmax, amax = lim
+    wp = np.array([[0.55, -0.15, 0.60, 0.0], [0.55, 0.10, 0.60, 0.0], [0.50, 0.10, 0.60, 0.0], [0.50, -0.10, 0.60, 0.0]])
+    q0 = _ik(arm, data, wp[0, :3], 0.0, [0.2, -0.5, 1.2, 0.0])
+    r = D.track(arm, q0, wp, 0.4, 1.0, D.DLSParams(eps=0.15, lmax=0.05, K=10.0), vmax, amax)
+    assert r.ok, r.reason
+    assert r.max_dev_mm <= 10.0
+    assert r.end_err_mm < 0.05
+    assert np.max(np.abs(r.V[-1]) / vmax) < 1e-2                         # the reference stopped at the end
+    assert np.max(np.abs(r.V) / vmax) <= 1.0 + 1e-6
+    assert np.max(np.abs(r.A) / amax) <= 1.0 + 1e-6
+    assert r.limit_bound and r.scale < 1.0 and r.iterations <= 8
+    # corner jumps are not hidden: A is at least the largest single-step velocity change / dt
+    dt = r.t[1] - r.t[0]
+    assert np.max(np.abs(r.A) / amax) >= np.max(np.abs(np.diff(r.V, axis=0)) / dt / amax) - 1e-9
+
+
+def test_sharp_corner_without_blend_reports_failure_not_exception(arm, data, lim):
+    """blend = 0 keeps the sharp corners: a one-step joint velocity jump cannot meet amax, so the tracker must say so."""
+    vmax, amax = lim
+    wp = np.array([[0.55, -0.15, 0.60, 0.0], [0.55, 0.10, 0.60, 0.0], [0.50, 0.10, 0.60, 0.0]])
+    q0 = _ik(arm, data, wp[0, :3], 0.0, [0.2, -0.5, 1.2, 0.0])
+    r = D.track(arm, q0, wp, 0.4, 1.0, D.DLSParams(eps=0.15, lmax=0.05, K=10.0, blend=0.0), vmax, amax)
+    assert r.iterations <= 8 and r.limit_bound
+    assert not r.ok and "limits still exceeded" in r.reason
