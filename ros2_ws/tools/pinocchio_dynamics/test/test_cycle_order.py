@@ -58,3 +58,80 @@ def test_empty_and_single_side():
     assert CC.order_leaves([]) == []
     out = CC.order_leaves([leaf("a", 0.1, -0.4, 0.4)])
     assert out[0]["kind"] == "unstow" and out[0]["side"] == "right"
+
+
+# ---------------------------------------------------------------- RULES A8: NOT_CLEAN and repeat runs
+def mv(i, kind="cycle", t_transit=1.0, fail="", ok_load=True):
+    ok = not fail
+    return dict(id=i, kind=kind, fail_reason=fail, t_transit=None if not ok else t_transit, t_approach=0.8 if ok else None,
+                t_cycle=(t_transit + 0.5 + 0.8 + 0.4) if ok else None, ok_load=ok_load if ok else None)
+
+
+def chain(*rows):
+    out = []
+    for r in rows:
+        CC.judge_next(out, r); out.append(r)
+    return out
+
+
+def test_move_after_failed_is_not_clean_and_excluded():
+    rows = chain(mv("a"), mv("b", fail="transit: MoveIt found no path"), mv("c", t_transit=19.6), mv("d"), mv("e", kind="band_change", t_transit=9.0))
+    assert [r["start_assumed"] for r in rows] == [False, False, True, False, False]
+    assert [r["status"] for r in rows] == ["OK", "FAILED", "NOT_CLEAN", "OK", "OK"]
+    assert rows[2]["status_strict"] == "NOT_CLEAN" and rows[2]["status_would_be"] == "OVER_TIME"      # would-be verdict kept
+    assert rows[2]["t_cycle"] == pytest.approx(19.6 + 1.7) and "start assumed" in rows[2]["reason"]
+    assert rows[4]["status"] == "OK" and rows[4]["status_strict"] == "OVER_TIME"
+    s = CC.summarise(rows)
+    assert s["rule"]["OVER_TIME"] == 0 and s["rule"]["OK"] == 2 and s["rule"]["FAILED"] == 1 and s["rule"]["not_clean"] == 1
+    assert s["strict"]["OVER_TIME"] == 1 and s["strict"]["OK"] == 2 and s["strict"]["not_clean"] == 1
+    assert s["worst_cycle"]["id"] == "e" and s["worst_transit"]["t_transit"] == pytest.approx(9.0)    # r21-like 19.6 s no longer the headline
+    nc = s["not_clean"]
+    assert len(nc) == 1 and nc[0]["id"] == "c" and nc[0]["t_transit"] == 19.6 and nc[0]["t_cycle"] == pytest.approx(21.3)
+    assert nc[0]["status_would_be"] == "OVER_TIME" and nc[0]["status_strict_would_be"] == "OVER_TIME" and nc[0]["after"] == "b"
+
+
+def test_failed_after_failed_chains():
+    rows = chain(mv("a", fail="x"), mv("b", fail="y"), mv("c"))
+    assert [r["status"] for r in rows] == ["FAILED", "NOT_CLEAN", "NOT_CLEAN"]
+
+
+def test_stability_label():
+    assert CC.stability_label(["OK", "OK"]) == "stable"
+    assert CC.stability_label(["OK", "OVER_TIME", "OK"]) == "flips: OK×2/OVER_TIME×1"
+    assert CC.stability_label(["OVER_TIME", "OK"]) == "flips: OK×1/OVER_TIME×1"
+
+
+def test_median_run_pick_and_stats():
+    runs = [mv("r", t_transit=3.0), mv("r", t_transit=1.0), mv("r", t_transit=2.0)]
+    for r in runs:
+        CC.judge_next([], r)
+    i, row = CC.pick_median_run(runs)
+    assert i == 2 and row["t_transit"] == 2.0                                      # the middle one of three
+    two = [mv("r", t_transit=1.0), mv("r", t_transit=3.0)]
+    for r in two:
+        CC.judge_next([], r)
+    assert CC.pick_median_run(two)[0] == 1                                         # the worse of two
+    withfail = [mv("r", fail="boom"), mv("r", t_transit=1.0), mv("r", t_transit=2.0)]
+    for r in withfail:
+        CC.judge_next([], r)
+    assert CC.pick_median_run(withfail)[0] == 2                                    # FAILED sorts last; index n//2 of the sorted clean+failed
+    st = CC.move_stats(runs)
+    assert st["t_transit"] == dict(min=1.0, median=2.0, max=3.0) and st["n_clean"] == 3
+    nc = [mv("r"), mv("r", t_transit=50.0)]
+    nc[1]["start_assumed"] = True; CC.Checker._judge(nc[1]); CC.Checker._judge(nc[0])
+    assert CC.move_stats(nc)["t_transit"]["max"] == 1.0 and CC.pick_median_run(nc)[0] == 0   # unclean runs do not enter times or the pick
+
+
+def test_aggregate_set_headline_uses_median_run_and_reports_stability():
+    def run(times):
+        rows = chain(*[mv(i, t_transit=t) for i, t in times])
+        return dict(spots=[dict(name="s", stop_pose=None, rows=rows)], summary=CC.summarise(rows), cpu_peak_c=70.0, wall_s=1.0)
+    runs = [run([("a", 1.0), ("b", 1.0)]), run([("a", 1.2), ("b", 3.0)]), run([("a", 1.1), ("b", 1.5)])]    # b: cycle 2.7, 4.7 (OVER_TIME), 3.2
+    out = CC.aggregate_set(runs)
+    a, b = out["spots"][0]["rows"]
+    assert a["runs"]["picked_run"] == 3 and a["runs"]["stability_strict"] == "stable" and a["runs"]["t_transit"]["max"] == 1.2
+    assert b["runs"]["status_strict"] == ["OK", "OVER_TIME", "OK"] and b["runs"]["stability_strict"] == "flips: OK×2/OVER_TIME×1"
+    assert b["runs"]["picked_run"] == 3 and b["t_transit"] == 1.5                                       # cycle 2.7 (run 1), 3.2 (run 3), 4.7 (run 2): median = run 3
+    s = out["summary"]
+    assert s["stability"]["strict_flips"] == ["b"] and s["stability"]["rule_flips"] == ["b"] and s["stability"]["strict_stable"] == 1
+    assert len(s["per_run"]) == 3 and s["per_run"][1]["rule"]["OVER_TIME"] == 1

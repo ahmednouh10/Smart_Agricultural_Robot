@@ -20,6 +20,7 @@ import math
 import os
 import sys
 import time
+from collections import Counter
 from dataclasses import replace
 
 import numpy as np
@@ -302,13 +303,12 @@ class Checker:
         reach = lambda lf, p: solve_leaf(lf["cut"], p, sb.HOME, branch=lf.get("branch")) is not None
         start = sb.tcp_bf(sb.HOME)[0][:2]
         order = order_leaves(leaves, start_xy=start, reachable=reach)
-        rows, q_prev, prev_failed = [], np.array(sb.HOME, float), False
+        rows, q_prev = [], np.array(sb.HOME, float)
         for n, lf in enumerate(order):
             row = dict(id=lf["id"], kind=lf["kind"], side=lf["side"], band=lf["band"], pitch=lf["pitch"], band_pitch=lf["band_pitch"],
                        pitch_fallback=lf["pitch_fallback"], cut=lf["cut"], reach_m=None, flag_reach=None, fail_reason="", replans=None,
                        blend=None, pipeline=None, t_transit=None, t_look=T_LOOK, t_approach=None, t_cut=T_CUT, t_cycle=None,
                        max_dev_mm=None, max_dev_approach_mm=None, collision_free=None, scale=None, limit_bound=None, lift_travel_m=None)
-            row["start_assumed"] = prev_failed          # True: the previous move FAILED, this one starts from its planned cut pose
             t0 = time.time()
             try:
                 self._move(cl, row, lf, q_prev, order[n - 1]["cut"] if n else None)
@@ -317,8 +317,7 @@ class Checker:
             row["wall_s"] = time.time() - t0
             if row.get("q_cut") is not None:
                 q_prev = np.array(row["q_cut"], float)
-            self._judge(row)
-            prev_failed = bool(row["fail_reason"])
+            judge_next(rows, row)                                                     # sets start_assumed, status, NOT_CLEAN (RULES A8)
             rows.append(row)
             log(f"  {row['id']:7s} {row['kind']:11s} transit {row['t_transit']} cycle {row['t_cycle']} {row['status']} / strict {row['status_strict']} {row['reason']}")
         return rows
@@ -392,8 +391,11 @@ class Checker:
                 st = "OVER_TIME"
             else:
                 st = "OK"
-            row[key] = st
+            row[key + "_would_be" if key == "status_strict" else "status_would_be"] = st
+            row[key] = "NOT_CLEAN" if row.get("start_assumed") else st                # RULES A8: start from a pose never reached
         row["reason"] = row["fail_reason"]
+        if row.get("start_assumed"):
+            row["reason"] = f"start assumed (follows FAILED {row.get('start_assumed_after')})" + (f"; own: {row['fail_reason']}" if row["fail_reason"] else "")
         row["not_robust"] = bool(row.get("robust_load") is False)
 
 
@@ -404,6 +406,76 @@ def t_floor(dq, vmax, amax):
     dq = np.abs(np.asarray(dq, float)); v, a = np.asarray(vmax, float), np.asarray(amax, float)
     t = np.where(dq >= v * v / a, dq / v + v / a, 2.0 * np.sqrt(dq / a))
     return float(t.max())
+
+
+def judge_next(rows, row):
+    """Judge `row`, the move that follows `rows` in the chain. RULES A8: a move that directly follows a FAILED move starts from that
+    move's planned cut pose, which the robot never reached: start_assumed True, status NOT_CLEAN in both views (the would-be verdict and
+    the raw times stay in the row)."""
+    prev = rows[-1] if rows else None
+    row["start_assumed"] = bool(prev and prev["fail_reason"])
+    row["start_assumed_after"] = prev["id"] if row["start_assumed"] else None
+    Checker._judge(row)
+
+
+def stability_label(statuses):
+    """"stable", or "flips: OK\u00d72/OVER_TIME\u00d71" (count per status over the runs)."""
+    if len(set(statuses)) <= 1:
+        return "stable"
+    c = Counter(statuses)
+    return "flips: " + "/".join(f"{k}\u00d7{c[k]}" for k in sorted(c))
+
+
+def _clean(r):
+    return not r.get("start_assumed")
+
+
+def pick_median_run(rows):
+    """Index and row of the median run of one move over its runs (RULES A8): the clean runs (all runs if none is clean) sorted by
+    cycle time, FAILED (no cycle time) last, element n // 2 (the worse of two)."""
+    idx = [i for i, r in enumerate(rows) if _clean(r)] or list(range(len(rows)))
+    order = sorted(idx, key=lambda i: (rows[i]["t_cycle"] is None, rows[i]["t_cycle"] or 0.0, i))
+    i = order[len(order) // 2]
+    return i, rows[i]
+
+
+def move_stats(rows):
+    """min / median / max of the transit and the cycle time over the clean runs of one move."""
+    out = dict(n_runs=len(rows), n_clean=sum(_clean(r) for r in rows))
+    for f in ("t_transit", "t_cycle"):
+        v = [r[f] for r in rows if _clean(r) and r.get(f) is not None]
+        out[f] = dict(min=min(v), median=float(np.median(v)), max=max(v)) if v else None
+    return out
+
+
+def aggregate_set(runs):
+    """One set over its runs (list of per-run set dicts with the same spots and moves): median-run row per move (+ `runs` stats and
+    stability), summary of those rows, the per-run counts and the stability of the headline."""
+    spots, all_pick, flips = [], [], dict(strict=[], rule=[])
+    for si, sp in enumerate(runs[0]["spots"]):
+        rows = []
+        for mi in range(len(sp["rows"])):
+            per = [run["spots"][si]["rows"][mi] for run in runs]
+            assert len({r["id"] for r in per}) == 1, "runs are not on the same move order"
+            i, row = pick_median_run(per); row = dict(row); st = move_stats(per)
+            ss, sr = [r["status_strict"] for r in per], [r["status"] for r in per]
+            row["runs"] = dict(st, picked_run=i + 1, status_strict=ss, status_rule=sr, stability_strict=stability_label(ss),
+                               stability_rule=stability_label(sr) if row["kind"] == "cycle" else "n/a (not timed in the rule view)")
+            if row["runs"]["stability_strict"] != "stable":
+                flips["strict"].append(row["id"])
+            if row["kind"] == "cycle" and row["runs"]["stability_rule"] != "stable":
+                flips["rule"].append(row["id"])
+            rows.append(row)
+        spots.append(dict(name=sp["name"], stop_pose=sp["stop_pose"], rows=rows)); all_pick += rows
+    summ = summarise(all_pick)
+    summ["by_spot"] = {sp["name"]: summarise(sp["rows"]) for sp in spots}
+    per_run = [dict(run=k + 1, **{v: {st: n for st, n in r["summary"][v].items()} for v, _ in VIEWS}, not_clean=len(r["summary"]["not_clean"])) for k, r in enumerate(runs)]
+    summ["per_run"] = per_run
+    summ["stability"] = dict(n_runs=len(runs), moves=len(all_pick), strict_flips=flips["strict"], rule_flips=flips["rule"],
+                             strict_stable=len(all_pick) - len(flips["strict"]), rule_cycle_moves=sum(r["kind"] == "cycle" for r in all_pick),
+                             rule_stable=sum(r["kind"] == "cycle" for r in all_pick) - len(flips["rule"]))
+    return dict(spots=spots, summary=summ, n_runs=len(runs), cpu_peak_c=max(r["cpu_peak_c"] or 0 for r in runs), wall_s=[r["wall_s"] for r in runs],
+                frame_check=runs[0].get("frame_check"))
 
 
 def _load_ok(d):
@@ -431,14 +503,20 @@ STATUSES = ("OK", "OVER_TIME", "OVER_LOAD", "FAILED")
 
 
 def summarise(rows):
-    s = dict(moves=len(rows), cycle_moves=sum(r["kind"] == "cycle" for r in rows))
+    """Headline numbers of a list of moves. RULES A8: moves with start_assumed (NOT_CLEAN) are counted only as `not_clean` and enter
+    no OK / OVER / time / load figure; they are listed with their raw times and would-be verdicts."""
+    unclean = [r for r in rows if r.get("start_assumed")]; rows_all = rows; rows = [r for r in rows if not r.get("start_assumed")]
+    s = dict(moves=len(rows_all), cycle_moves=sum(r["kind"] == "cycle" for r in rows_all))
     for view, key in VIEWS:
         sel = rows if view == "strict" else [r for r in rows if r["kind"] == "cycle"]
         s[view] = {st: sum(r[key] == st for r in sel) for st in STATUSES}
         s[view]["judged"] = len(sel)
+        s[view]["not_clean"] = sum(r["kind"] == "cycle" for r in unclean) if view == "rule" else len(unclean)
         if view == "rule":
             # repositioning steps are not judged on time in the rule view, but their load/failure status is still reported
-            s[view]["repositioning_not_timed"] = sum(r["kind"] != "cycle" for r in rows)
+            s[view]["repositioning_not_timed"] = sum(r["kind"] != "cycle" for r in rows_all)
+    s["not_clean"] = [dict(id=r["id"], kind=r["kind"], t_transit=r["t_transit"], t_cycle=r["t_cycle"], status_would_be=r["status_would_be"],
+                           status_strict_would_be=r["status_strict_would_be"], after=r["start_assumed_after"]) for r in unclean]
     s["repositioning"] = [dict(id=r["id"], kind=r["kind"], t_transit=r["t_transit"], t_cycle=r["t_cycle"], status_strict=r["status_strict"])
                           for r in rows if r["kind"] != "cycle"]
     done = [r for r in rows if r["t_transit"] is not None]
@@ -465,23 +543,26 @@ def summarise(rows):
         w2 = max(ld, key=lambda r: max(r["peak_load_approach_2N"])); s["worst_load_2N"] = dict(id=w2["id"], peak=max(w2["peak_load_approach_2N"]))
         s["not_robust"] = [r["id"] for r in ld if r["not_robust"]]
         s["over_load_2N_only"] = [r["id"] for r in ld if r["ok_load"] and not r["ok_load_2N"]]
-    s["failed"] = [dict(id=r["id"], kind=r["kind"], reason=r["fail_reason"]) for r in rows if r["fail_reason"]]
-    s["start_assumed"] = [r["id"] for r in rows if r.get("start_assumed")]
-    s["flag_reach"] = [r["id"] for r in rows if r.get("flag_reach")]
-    s["pitch_fallback"] = [dict(id=r["id"], pitch=r["pitch"], band_pitch=r["band_pitch"]) for r in rows if r["pitch_fallback"]]
-    s["max_dev_mm"] = max([r["max_dev_mm"] for r in done] or [0.0])
-    s["blends_used"] = {str(b): sum(r["blend"] == b for r in rows) for b in sorted({r["blend"] for r in rows if r["blend"] is not None}, reverse=True)}
-    s["replans_total"] = sum(r["replans"] or 0 for r in rows)
+    s["failed"] = [dict(id=r["id"], kind=r["kind"], reason=r["fail_reason"], start_assumed=bool(r.get("start_assumed"))) for r in rows_all if r["fail_reason"]]
+    s["start_assumed"] = [r["id"] for r in unclean]
+    s["flag_reach"] = [r["id"] for r in rows_all if r.get("flag_reach")]
+    s["pitch_fallback"] = [dict(id=r["id"], pitch=r.get("pitch"), band_pitch=r.get("band_pitch")) for r in rows_all if r.get("pitch_fallback")]
+    s["max_dev_mm"] = max([r["max_dev_mm"] for r in done if r.get("max_dev_mm") is not None] or [0.0])
+    s["blends_used"] = {str(b): sum(r.get("blend") == b for r in rows_all) for b in sorted({r["blend"] for r in rows_all if r.get("blend") is not None}, reverse=True)}
+    s["replans_total"] = sum(r.get("replans") or 0 for r in rows_all)
     return s
 
 
 CSV_FIELDS = ["set", "spot", "id", "kind", "side", "band", "pitch", "pitch_fallback", "reach_m", "flag_reach", "t_transit", "t_look", "t_approach",
-              "t_cut", "t_cycle", "ok_time", "ok_time_strict", "peak_load_transit", "peak_load_approach", "peak_load_approach_2N", "ok_load",
-              "ok_load_bottom_up", "ok_load_slope", "not_robust", "line_t_transit", "line_t_cycle", "line_len_m", "floor_t_transit", "floor_t_approach", "floor_t_cycle", "max_dev_mm", "max_dev_approach_mm", "collision_free", "replans", "blend",
-              "scale", "limit_bound", "lift_travel_m", "start_assumed", "status", "status_strict", "reason"]
+              "t_cut", "t_cycle", "t_transit_min", "t_transit_median", "t_transit_max", "t_cycle_min", "t_cycle_median", "t_cycle_max", "n_runs", "n_clean",
+              "picked_run", "stability_strict", "stability_rule", "ok_time", "ok_time_strict", "peak_load_transit", "peak_load_approach",
+              "peak_load_approach_2N", "ok_load", "ok_load_bottom_up", "ok_load_slope", "not_robust", "line_t_transit", "line_t_cycle", "line_len_m",
+              "floor_t_transit", "floor_t_approach", "floor_t_cycle", "max_dev_mm", "max_dev_approach_mm", "collision_free", "replans", "blend",
+              "scale", "limit_bound", "lift_travel_m", "start_assumed", "status", "status_strict", "status_would_be", "status_strict_would_be", "reason"]
 
 
 def write_outputs(results):
+    """results.json, cycles.csv, cycle_summary.md from the aggregated results (median run per move, see aggregate_set)."""
     json.dump(_sb().jsonable(results), open(os.path.join(OUT, "results.json"), "w"), indent=1)
     with open(os.path.join(OUT, "cycles.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore"); w.writeheader()
@@ -491,18 +572,48 @@ def write_outputs(results):
                     d = dict(r, set=sname, spot=sp["name"])
                     for k in ("peak_load_transit", "peak_load_approach", "peak_load_approach_2N"):
                         d[k] = " ".join(f"{v:.3f}" for v in r[k]) if k in r else ""
+                    ru = r.get("runs") or {}
+                    for f_ in ("t_transit", "t_cycle"):
+                        for stat in ("min", "median", "max"):
+                            d[f"{f_}_{stat}"] = (ru.get(f_) or {}).get(stat)
+                    d.update(n_runs=ru.get("n_runs"), n_clean=ru.get("n_clean"), picked_run=ru.get("picked_run"),
+                             stability_strict=ru.get("stability_strict"), stability_rule=ru.get("stability_rule"))
                     w.writerow(d)
     with open(os.path.join(OUT, "cycle_summary.md"), "w") as f:
-        f.write("# Cut-cycle check: summary (generated by cycle_check.py from results.json; do not edit)\n\n")
+        f.write("# Cut-cycle check: summary (generated by cycle_check.py from results.json; do not edit)\n\n"
+                "Headline = the median run per move over the repeated runs (RULES A8); NOT_CLEAN moves are excluded from the counts.\n\n")
         for sname, S in results["sets"].items():
-            m = S["summary"]
-            f.write(f"## {sname}: {m['moves']} moves, {m['cycle_moves']} cycle moves\n\n| view | judged | OK | OVER_TIME | OVER_LOAD | FAILED |\n|---|---|---|---|---|---|\n")
+            m = S["summary"]; st = m["stability"]
+            f.write(f"## {sname}: {m['moves']} moves, {m['cycle_moves']} cycle moves, {st['n_runs']} runs\n\n"
+                    "| view | judged | OK | OVER_TIME | OVER_LOAD | FAILED | not clean |\n|---|---|---|---|---|---|---|\n")
             for view, _ in VIEWS:
-                v = m[view]; f.write(f"| {view} | {v['judged']} | " + " | ".join(str(v[st]) for st in STATUSES) + " |\n")
+                v = m[view]; f.write(f"| {view} | {v['judged']} | " + " | ".join(str(v[x]) for x in STATUSES) + f" | {v['not_clean']} |\n")
+            f.write(f"\nStability over runs: strict view {st['strict_stable']} of {st['moves']} moves stable (flips: {', '.join(st['strict_flips']) or '-'}); "
+                    f"rule view {st['rule_stable']} of {st['rule_cycle_moves']} cycle moves stable (flips: {', '.join(st['rule_flips']) or '-'}).\n\nPer run (rule view / strict view counts, not clean):\n\n")
+            for r in m["per_run"]:
+                cnt = lambda v: ", ".join("%s %d" % (x, r[v][x]) for x in STATUSES)
+                f.write("- run %d: rule %s; strict %s; not clean %d\n" % (r["run"], cnt("rule"), cnt("strict"), r["not_clean"]))
+            f.write("\nNot clean (start assumed after a FAILED move; raw values, not counted):\n\n")
+            for r in m["not_clean"]:
+                f.write(f"- {r['kind']} {r['id']} (after {r['after']}): transit {r['t_transit']}, cycle {r['t_cycle']}, would be {r['status_would_be']} (rule) / {r['status_strict_would_be']} (strict)\n")
             f.write("\nRepositioning steps (kind, id, transit s, cycle s):\n\n")
             for r in m["repositioning"]:
                 f.write(f"- {r['kind']} {r['id']}: transit {r['t_transit']}, cycle {r['t_cycle']}, strict {r['status_strict']}\n")
             f.write("\n")
+
+
+def aggregate_all(log=print):
+    """Rebuild results.json / cycles.csv / cycle_summary.md from every results_run<k>.json."""
+    files = sorted((f for f in os.listdir(OUT) if f.startswith("results_run") and f.endswith(".json")), key=lambda f: int(f[len("results_run"):-5]))
+    per_set, meta = {}, {}
+    for f in files:
+        R = json.load(open(os.path.join(OUT, f))); meta = R["meta"]
+        for n, S in R["sets"].items():
+            per_set.setdefault(n, []).append(S)
+    results = dict(meta=dict(meta, runs={n: len(v) for n, v in per_set.items()}, run_files=files), sets={n: aggregate_set(v) for n, v in per_set.items()})
+    write_outputs(results)
+    log(f"aggregated {files}: " + ", ".join(f"{n} {len(v)} runs" for n, v in per_set.items()))
+    return results
 
 
 # ================================================================================================ CLI
@@ -516,14 +627,20 @@ def wait_cool(limit=70.0, log=print, poll=10.0):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--set", choices=["tomato_aisle", "random30"], required=True)
+    ap.add_argument("--set", choices=["tomato_aisle", "random30"])
+    ap.add_argument("--run", type=int, default=1, help="run number k: stores sim_results/cut_cycle/results_run<k>.json (repeat runs, RULES A8)")
+    ap.add_argument("--aggregate", action="store_true", help="only rebuild results.json / cycles.csv / cycle_summary.md from the stored runs")
     ap.add_argument("--max-leaves", type=int, default=0, help="debug: use only the first N leaves of each spot")
     ap.add_argument("--no-write", action="store_true")
     a = ap.parse_args()
+    if a.aggregate:
+        aggregate_all(); return
+    if not a.set:
+        ap.error("--set is required")
     import calibrate_transit_dls as CAL
     wait_cool()
     sb = _sb(); cl = sb.Clients()
-    path = os.path.join(OUT, "results.json")
+    path = os.path.join(OUT, f"results_run{a.run}.json")
     results = json.load(open(path)) if os.path.exists(path) else dict(meta={}, sets={})
     t0 = time.time(); spots = []
     with CAL.TempMonitor() as tmon:
@@ -544,7 +661,7 @@ def main():
         peak = tmon.peak
     cl.close()
     rows = [r for s in spots for r in s["rows"]]
-    S = dict(spots=spots, summary=summarise(rows), cpu_peak_c=peak, wall_s=time.time() - t0, frame_check=fc)
+    S = dict(spots=spots, summary=summarise(rows), cpu_peak_c=peak, wall_s=time.time() - t0, frame_check=fc, run=a.run)
     S["summary"]["by_spot"] = {s["name"]: summarise(s["rows"]) for s in spots}
     results["sets"][a.set] = S
     results["meta"].update(prm_transit=_CHECKER.prm_transit.__dict__, prm_approach=_CHECKER.prm_approach.__dict__,
@@ -554,9 +671,10 @@ def main():
                            reach_flag_m=REACH_FLAG, planners=[list(p) for p in PLANNERS], max_replans=MAX_REPLANS, retry_blends=list(RETRY_BLENDS),
                            min_sin_phi=MIN_SIN_PHI, fallback_offsets=list(FALLBACK_OFFSETS))
     if not a.no_write:
-        write_outputs(results)
-    print(json.dumps(_sb().jsonable(S["summary"]), indent=1)[:6000])
-    print(f"CPU peak {peak} C, wall {S['wall_s']:.0f} s")
+        json.dump(sb.jsonable(results), open(path, "w"), indent=1)
+        aggregate_all()
+    print(json.dumps(sb.jsonable(S["summary"]), indent=1)[:3000])
+    print(f"run {a.run}: CPU peak {peak} C, wall {S['wall_s']:.0f} s")
 
 
 if __name__ == "__main__":
