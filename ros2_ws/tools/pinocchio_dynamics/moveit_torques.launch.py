@@ -2,7 +2,8 @@
 
     source /opt/ros/humble/setup.bash && source ~/Assem6_urdf/ros2_ws/install/setup.bash
     cd ~/Assem6_urdf/ros2_ws
-    ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py                  # design case (2 N tool force + friction)
+    ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py                  # 1 N approach design (cut-cycle model: datasheet motors, guide friction) + friction
+    ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py tool_force:=2.0  # 2 N worst case
     ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py tool_force:=0.0  # motion + friction only
 
 In RViz: MotionPlanning panel -> Planning tab -> Goal State: <random valid> -> Plan (the verdict appears) -> Execute.
@@ -66,7 +67,7 @@ def setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("rviz", default_value="true", description="false = headless (smoke tests)"),
-        DeclareLaunchArgument("tool_force", default_value="-1.0", description="N at the tool, worst direction; -1 = design value from results.json; 0 = motion + friction"),
+        DeclareLaunchArgument("tool_force", default_value="1.0", description="N at the tool, worst direction; default 1 = the approach design of the cut-cycle check; 2 = worst case; -1 = design value from results.json; 0 = motion + friction"),
         DeclareLaunchArgument("history_s", default_value="8.0", description="seconds of motor-load history shown in RViz"),
         # scoped: the include's rviz:=false must not overwrite this file's own `rviz` argument (Humble launch configurations
         # set by an include leak into the parent scope otherwise, and the torque RViz silently never started)

@@ -1,0 +1,352 @@
+{
+ "tomato_aisle": {
+  "moves": [
+   {
+    "id": "a1_L1",
+    "kind": "unstow",
+    "floor": 1.4660414048138692,
+    "t_moveit_dls": 3.5499999999999683,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a1_L2",
+    "kind": "band_change",
+    "floor": 4.3520190985447496,
+    "t_moveit_dls": 8.019999999999873,
+    "line_committed": 8.029999999999873,
+    "line_alt": 4.459999999999949
+   },
+   {
+    "id": "a1_R1",
+    "kind": "side_change",
+    "floor": 3.090730901455253,
+    "t_moveit_dls": 6.079999999999915,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a1_R2",
+    "kind": "band_change",
+    "floor": 4.53326909854475,
+    "t_moveit_dls": 8.259999999999868,
+    "line_committed": 8.269999999999868,
+    "line_alt": 4.669999999999945
+   },
+   {
+    "id": "a2_L1",
+    "kind": "unstow",
+    "floor": 3.5662309014552522,
+    "t_moveit_dls": 3.279999999999974,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a2_L2",
+    "kind": "band_change",
+    "floor": 4.653269098544752,
+    "t_moveit_dls": 8.389999999999866,
+    "line_committed": 8.399999999999865,
+    "line_alt": 4.789999999999942
+   },
+   {
+    "id": "a2_R1",
+    "kind": "side_change",
+    "floor": 3.0024809014552534,
+    "t_moveit_dls": 6.1899999999999125,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a2_R2",
+    "kind": "band_change",
+    "floor": 4.810019098544749,
+    "t_moveit_dls": 8.549999999999862,
+    "line_committed": 8.549999999999862,
+    "line_alt": 4.939999999999939
+   },
+   {
+    "id": "a3_L1",
+    "kind": "unstow",
+    "floor": 4.038480901455252,
+    "t_moveit_dls": 3.709999999999965,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a3_L2",
+    "kind": "band_change",
+    "floor": 5.219269098544749,
+    "t_moveit_dls": 8.969999999999853,
+    "line_committed": 8.979999999999853,
+    "line_alt": 5.35999999999993
+   },
+   {
+    "id": "a3_R1",
+    "kind": "side_change",
+    "floor": 4.069480901455252,
+    "t_moveit_dls": 6.2799999999999105,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "a3_R2",
+    "kind": "band_change",
+    "floor": 5.2342690985447495,
+    "t_moveit_dls": 8.979999999999853,
+    "line_committed": 8.989999999999853,
+    "line_alt": 5.36999999999993
+   }
+  ],
+  "n_compared": 6,
+  "median_ratio_committed_over_alt": 1.7422113377228132,
+  "max_alt_over_floor": 1.0301616556359048
+ },
+ "random30": {
+  "moves": [
+   {
+    "id": "r25",
+    "kind": "unstow",
+    "floor": 1.8026587143441097,
+    "t_moveit_dls": 6.7899999999999,
+    "line_committed": 5.119999999999935,
+    "line_alt": 5.119999999999935
+   },
+   {
+    "id": "r27",
+    "kind": "cycle",
+    "floor": 1.133584688916214,
+    "t_moveit_dls": null,
+    "line_committed": 1.500000000000001,
+    "line_alt": 1.2000000000000008
+   },
+   {
+    "id": "r21",
+    "kind": "cycle",
+    "floor": 1.3279639044131386,
+    "t_moveit_dls": 34.49000000000171,
+    "line_committed": 2.53999999999999,
+    "line_alt": 2.53999999999999
+   },
+   {
+    "id": "r14",
+    "kind": "band_change",
+    "floor": 2.2186505585899265,
+    "t_moveit_dls": 3.7199999999999647,
+    "line_committed": 3.7199999999999647,
+    "line_alt": 2.289999999999995
+   },
+   {
+    "id": "r26",
+    "kind": "cycle",
+    "floor": 1.4849983461429845,
+    "t_moveit_dls": 2.199999999999997,
+    "line_committed": 2.199999999999997,
+    "line_alt": 1.5500000000000012
+   },
+   {
+    "id": "r11",
+    "kind": "cycle",
+    "floor": 0.5665806766290616,
+    "t_moveit_dls": 0.7600000000000005,
+    "line_committed": 0.7600000000000005,
+    "line_alt": 0.7600000000000005
+   },
+   {
+    "id": "r22",
+    "kind": "cycle",
+    "floor": 1.2292246261527984,
+    "t_moveit_dls": 2.0899999999999994,
+    "line_committed": 2.0899999999999994,
+    "line_alt": 2.0899999999999994
+   },
+   {
+    "id": "r00",
+    "kind": "cycle",
+    "floor": 1.1102510834156167,
+    "t_moveit_dls": 1.5300000000000011,
+    "line_committed": 1.5200000000000011,
+    "line_alt": 1.280000000000001
+   },
+   {
+    "id": "r20",
+    "kind": "band_change",
+    "floor": 2.4944689602105297,
+    "t_moveit_dls": 4.249999999999954,
+    "line_committed": 4.249999999999954,
+    "line_alt": 2.569999999999989
+   },
+   {
+    "id": "r28",
+    "kind": "cycle",
+    "floor": 0.909942641688339,
+    "t_moveit_dls": 1.1700000000000008,
+    "line_committed": 1.0100000000000007,
+    "line_alt": 1.0100000000000007
+   },
+   {
+    "id": "r05",
+    "kind": "cycle",
+    "floor": 0.6257415190083869,
+    "t_moveit_dls": 0.7700000000000005,
+    "line_committed": 0.7700000000000005,
+    "line_alt": 0.7700000000000005
+   },
+   {
+    "id": "r06",
+    "kind": "cycle",
+    "floor": 1.2050596877982889,
+    "t_moveit_dls": 2.1699999999999977,
+    "line_committed": 2.4199999999999924,
+    "line_alt": 2.4199999999999924
+   },
+   {
+    "id": "r29",
+    "kind": "cycle",
+    "floor": 0.8275360147262096,
+    "t_moveit_dls": 1.0300000000000007,
+    "line_committed": 1.0200000000000007,
+    "line_alt": 1.0200000000000007
+   },
+   {
+    "id": "r15",
+    "kind": "cycle",
+    "floor": 1.3899689447379566,
+    "t_moveit_dls": 2.0000000000000013,
+    "line_committed": 2.0000000000000013,
+    "line_alt": 1.460000000000001
+   },
+   {
+    "id": "r17",
+    "kind": "band_change",
+    "floor": 1.7733375629023047,
+    "t_moveit_dls": 2.769999999999985,
+    "line_committed": 2.759999999999985,
+    "line_alt": 1.8600000000000014
+   },
+   {
+    "id": "r10",
+    "kind": "cycle",
+    "floor": 0.6228294377081816,
+    "t_moveit_dls": 0.8100000000000005,
+    "line_committed": 0.8100000000000005,
+    "line_alt": 0.8100000000000005
+   },
+   {
+    "id": "r07",
+    "kind": "cycle",
+    "floor": 1.2686058150271935,
+    "t_moveit_dls": 2.149999999999998,
+    "line_committed": 2.3299999999999943,
+    "line_alt": 2.3299999999999943
+   },
+   {
+    "id": "r08",
+    "kind": "cycle",
+    "floor": 0.8133448209488237,
+    "t_moveit_dls": 1.0300000000000007,
+    "line_committed": 0.9300000000000006,
+    "line_alt": 0.9300000000000006
+   },
+   {
+    "id": "r12",
+    "kind": "cycle",
+    "floor": 0.5273615618388781,
+    "t_moveit_dls": 0.8400000000000005,
+    "line_committed": 0.8200000000000005,
+    "line_alt": 0.8200000000000005
+   },
+   {
+    "id": "r18",
+    "kind": "cycle",
+    "floor": 0.28610505678893494,
+    "t_moveit_dls": 0.4000000000000002,
+    "line_committed": 0.5200000000000002,
+    "line_alt": 0.5200000000000002
+   },
+   {
+    "id": "r02",
+    "kind": "side_change",
+    "floor": 8.020606581174603,
+    "t_moveit_dls": 9.539999999999841,
+    "line_committed": null,
+    "line_alt": null
+   },
+   {
+    "id": "r13",
+    "kind": "cycle",
+    "floor": 1.2903200494907532,
+    "t_moveit_dls": 1.8200000000000014,
+    "line_committed": 1.8200000000000014,
+    "line_alt": 1.390000000000001
+   },
+   {
+    "id": "r04",
+    "kind": "cycle",
+    "floor": 1.0155850137704339,
+    "t_moveit_dls": 1.2500000000000009,
+    "line_committed": 1.2500000000000009,
+    "line_alt": 1.0800000000000007
+   },
+   {
+    "id": "r09",
+    "kind": "band_change",
+    "floor": 2.316267208122882,
+    "t_moveit_dls": 3.8799999999999613,
+    "line_committed": 3.8799999999999613,
+    "line_alt": 2.4099999999999926
+   },
+   {
+    "id": "r19",
+    "kind": "cycle",
+    "floor": 1.3847283774954862,
+    "t_moveit_dls": 1.9900000000000015,
+    "line_committed": 1.9900000000000015,
+    "line_alt": 1.470000000000001
+   },
+   {
+    "id": "r01",
+    "kind": "cycle",
+    "floor": 0.6498120060609966,
+    "t_moveit_dls": 0.7700000000000005,
+    "line_committed": 0.7700000000000005,
+    "line_alt": 0.7700000000000005
+   },
+   {
+    "id": "r23",
+    "kind": "cycle",
+    "floor": 0.9335045486075724,
+    "t_moveit_dls": 1.1700000000000008,
+    "line_committed": 1.1700000000000008,
+    "line_alt": 1.1700000000000008
+   },
+   {
+    "id": "r24",
+    "kind": "cycle",
+    "floor": 0.9601263642773441,
+    "t_moveit_dls": 1.1600000000000008,
+    "line_committed": 1.1600000000000008,
+    "line_alt": 1.0500000000000007
+   },
+   {
+    "id": "r03",
+    "kind": "cycle",
+    "floor": 0.32359323973786597,
+    "t_moveit_dls": 0.5000000000000002,
+    "line_committed": 0.5100000000000002,
+    "line_alt": 0.5100000000000002
+   },
+   {
+    "id": "r16",
+    "kind": "cycle",
+    "floor": 0.44632770913870506,
+    "t_moveit_dls": 0.5800000000000003,
+    "line_committed": 0.5800000000000003,
+    "line_alt": 0.5800000000000003
+   }
+  ],
+  "n_compared": 29,
+  "median_ratio_committed_over_alt": 1.0,
+  "max_alt_over_floor": 2.8402492159270576
+ }
+}

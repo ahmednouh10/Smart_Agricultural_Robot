@@ -21,6 +21,8 @@ All validity checks pass: **True**.
 
 ## Reach time (the 4 s requirement)
 
+**This section's average-based requirement is superseded on 2026-11-30 by the per-leaf requirement (cut-cycle section).** It is kept as history; the current verdict is the cut-cycle section below.
+
 - Average reach time HOME → cut over the 30 targets: **4.82 s** (requirement ≤ 4.0 s) → **NOT met**; spread 1.32 s, range 4.00–8.43 s.
 - 10 of 30 moves need more than 4 s; every one is limited by the **lift speed** (0.04 m/s, 300 rpm on the T8 screw): #2 5.64 s, #4 6.84 s, #7 8.43 s, #8 6.22 s, #10 7.98 s, #12 6.55 s, #17 6.42 s, #18 6.63 s, #21 4.38 s, #28 5.41 s.
 - Even if every short move ran at its own limit, the average could not go below **3.72 s** (mean of the per-target minimum).
@@ -97,6 +99,110 @@ Symbolic derivation (SymPy 1.9) from the MJCF parameters; notation c_i = cos q_i
 
 Number of terms per joint torque (Lagrange / Newton–Euler, identical after reduction): τ1: 6 / 6, τ2: 65 / 65, τ3: 37 / 37, τ4: 34 / 34; det M: 27 terms.
 
+## Cut-cycle check: 4 s per leaf (RULES A5-A8, generated from `sim_results/cut_cycle/results.json`)
+
+Cycle = transit + look 0.5 s + approach + cut 0.4 s; the budget is 4 s. Median run per move over the repeated runs (RULES A8). Rule view: only leaf cycles are judged; repositioning steps (unstow U, band change B, side change S) are listed but not timed. Strict view: every move is judged. Loads are the worst joint, in % of the allowance (1 N at the tool for the approach; 2 N is the worst case).
+
+Not modelled here (spec goal 8, deferred out of this branch; MuJoCo sim / firmware path, step-gated): the cut is a fixed 0.4 s ASSUMED budget item; the shear servo stall timeout (about 0.15 s in the spec) and the simulated servo torque build-up are not modelled. The real cut time is a bench item.
+
+### tomato_aisle: 12 moves, 0 leaf cycles, 2 runs
+
+| view | judged | OK | OVER_TIME | OVER_LOAD | FAILED | not clean |
+|---|---|---|---|---|---|---|
+| rule | 0 | 0 | 0 | 0 | 0 | 0 |
+| strict | 12 | 0 | 12 | 0 | 0 | 0 |
+
+Stability over runs: strict view 12 of 12 moves keep the same status in every run (flips: none); rule view 0 of 0 (flips: none).
+
+Leaf cycles: none. Every move of this set is a repositioning step, so the rule view is empty (reported as empty, not as a pass).
+
+Every clean move, strict view: median 7.11 s, **worst 7.90 s (a2_R1, side change)**.
+
+- worst load, transit (0 N): 36 % (shoulder, a1_R1); per joint 24 / 36 / 23 / 36 % (lift / shoulder / elbow / pitch)
+- worst load, approach + cut hold, 1 N: 68 % (shoulder, a3_L1); per joint 24 / 68 / 48 / 54 % (lift / shoulder / elbow / pitch)
+- worst load, approach + cut hold, 2 N (worst case): 128 % (shoulder, a3_L1); per joint 25 / 128 / 87 / 76 % (lift / shoulder / elbow / pitch)
+- clean moves at or over 100 % at 1 N: 0; at 2 N: 12 of 12.
+- load verdict flips with the 5 degree slope: none; with bottom-up masses: none (labelled not robust: none).
+
+| id | kind | transit s | look s | approach s | cut s | cycle s | load transit | load 1 N | load 2 N | rule view | strict view | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| a1_L1 | unstow | 3.38 | 0.50 | 1.41 | 0.40 | 5.69 | 36 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a1_L2 | band change | 4.46 | 0.50 | 1.41 | 0.40 | 6.77 | 33 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a1_R1 | side change | 5.66 | 0.50 | 1.29 | 0.40 | 7.85 | 36 % shoulder | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+| a1_R2 | band change | 4.67 | 0.50 | 1.29 | 0.40 | 6.86 | 33 % pitch | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+| a2_L1 | unstow | 3.12 | 0.50 | 1.41 | 0.40 | 5.43 | 36 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a2_L2 | band change | 4.79 | 0.50 | 1.41 | 0.40 | 7.10 | 33 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a2_R1 | side change | 5.71 | 0.50 | 1.29 | 0.40 | 7.90 | 33 % pitch | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+| a2_R2 | band change | 4.94 | 0.50 | 1.29 | 0.40 | 7.13 | 33 % pitch | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+| a3_L1 | unstow | 3.46 | 0.50 | 1.40 | 0.40 | 5.76 | 36 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a3_L2 | band change | 5.36 | 0.50 | 1.40 | 0.40 | 7.66 | 33 % pitch | 68 % shoulder | 128 % shoulder | not timed | OVER_TIME |  |
+| a3_R1 | side change | 5.69 | 0.50 | 1.30 | 0.40 | 7.89 | 33 % pitch | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+| a3_R2 | band change | 5.37 | 0.50 | 1.29 | 0.40 | 7.56 | 33 % pitch | 67 % shoulder | 126 % shoulder | not timed | OVER_TIME |  |
+
+### random30: 30 moves, 24 leaf cycles, 3 runs
+
+| view | judged | OK | OVER_TIME | OVER_LOAD | FAILED | not clean |
+|---|---|---|---|---|---|---|
+| rule | 23 | 21 | 0 | 0 | 2 | 1 |
+| strict | 28 | 23 | 3 | 0 | 2 | 2 |
+
+Stability over runs: strict view 30 of 30 moves keep the same status in every run (flips: none); rule view 24 of 24 (flips: none).
+
+Leaf cycles, clean: 21; median 2.84 s, **worst 3.98 s (r07)**, 0 over 4 s (margin of the worst: 0.02 s).
+
+Every clean move, strict view: median 2.99 s, **worst 8.31 s (r25, unstow)**.
+
+- worst load, transit (0 N): 36 % (shoulder, r12); per joint 25 / 36 / 24 / 33 % (lift / shoulder / elbow / pitch)
+- worst load, approach + cut hold, 1 N: 80 % (shoulder, r05); per joint 24 / 80 / 69 / 57 % (lift / shoulder / elbow / pitch)
+- worst load, approach + cut hold, 2 N (worst case): 136 % (shoulder, r05); per joint 25 / 136 / 115 / 82 % (lift / shoulder / elbow / pitch)
+- clean moves at or over 100 % at 1 N: 0; at 2 N: 26 of 26.
+- load verdict flips with the 5 degree slope: r25, r11, r22, r00, r20, r05, r07, r12; with bottom-up masses: none (labelled not robust: r25, r11, r22, r00, r20, r05, r07, r12).
+
+Leaves beyond the 0.51 m reach (flag `flag_reach`; the stretched arm is the weak direction of the radial approach): r25 (0.52 m, NOT_TIMED), r00 (0.53 m, OK), r20 (0.53 m, NOT_TIMED), r05 (0.52 m, OK), r12 (0.53 m, OK), r18 (0.55 m, FAILED).
+
+Failed moves:
+
+- r27 (cycle): transit: MoveIt found no path
+- r18 (cycle): approach: end point not reached (position error 0.160 mm, pitch error 0.000 deg)
+
+Not clean (start assumed after a FAILED move; raw values, not counted):
+
+- r21 (leaf cycle, after r27): transit 31.82 s, cycle 33.53 s; would be OVER_TIME (rule) / OVER_TIME (strict)
+- r02 (side change, after r18): transit 9.12 s, cycle 10.82 s; would be NOT_TIMED (rule) / OVER_TIME (strict)
+
+| id | kind | transit s | look s | approach s | cut s | cycle s | load transit | load 1 N | load 2 N | rule view | strict view | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r25 | unstow | 6.36 | 0.50 | 1.05 | 0.40 | 8.31 | 32 % pitch | 74 % shoulder | 125 % shoulder | not timed | OVER_TIME | reach 0.52 m; load not robust |
+| r27 | leaf cycle | - | 0.50 | - | 0.40 | - | - | - | - | FAILED | FAILED | transit: MoveIt found no path |
+| r21 | leaf cycle | 31.82 | 0.50 | 0.81 | 0.40 | 33.53 | 37 % pitch | 65 % shoulder | 115 % shoulder | NOT_CLEAN (would be OVER_TIME) | NOT_CLEAN | starts after r27 |
+| r14 | band change | 2.29 | 0.50 | 0.80 | 0.40 | 3.99 | 32 % pitch | 66 % shoulder | 118 % shoulder | not timed | OK |  |
+| r26 | leaf cycle | 1.55 | 0.50 | 0.81 | 0.40 | 3.26 | 33 % pitch | 65 % shoulder | 117 % shoulder | OK | OK |  |
+| r11 | leaf cycle | 0.75 | 0.50 | 0.78 | 0.40 | 2.43 | 32 % pitch | 73 % shoulder | 131 % shoulder | OK | OK | load not robust |
+| r22 | leaf cycle | 2.06 | 0.50 | 0.95 | 0.40 | 3.91 | 33 % pitch | 72 % shoulder | 130 % shoulder | OK | OK | load not robust |
+| r00 | leaf cycle | 1.28 | 0.50 | 1.12 | 0.40 | 3.30 | 32 % pitch | 68 % shoulder | 119 % shoulder | OK | OK | reach 0.53 m; load not robust |
+| r20 | band change | 2.61 | 0.50 | 1.09 | 0.40 | 4.60 | 32 % pitch | 76 % shoulder | 129 % shoulder | not timed | OVER_TIME | reach 0.53 m; load not robust |
+| r28 | leaf cycle | 1.01 | 0.50 | 0.96 | 0.40 | 2.87 | 33 % pitch | 67 % shoulder | 120 % shoulder | OK | OK |  |
+| r05 | leaf cycle | 0.77 | 0.50 | 1.03 | 0.40 | 2.70 | 32 % pitch | 80 % shoulder | 136 % shoulder | OK | OK | reach 0.52 m; load not robust |
+| r06 | leaf cycle | 2.16 | 0.50 | 0.78 | 0.40 | 3.84 | 33 % pitch | 71 % shoulder | 127 % shoulder | OK | OK |  |
+| r29 | leaf cycle | 1.03 | 0.50 | 0.81 | 0.40 | 2.74 | 32 % pitch | 65 % shoulder | 116 % shoulder | OK | OK |  |
+| r15 | leaf cycle | 1.46 | 0.50 | 0.81 | 0.40 | 3.17 | 33 % pitch | 65 % shoulder | 115 % shoulder | OK | OK |  |
+| r17 | band change | 1.85 | 0.50 | 0.80 | 0.40 | 3.55 | 33 % pitch | 67 % shoulder | 120 % shoulder | not timed | OK |  |
+| r10 | leaf cycle | 0.81 | 0.50 | 0.78 | 0.40 | 2.49 | 33 % pitch | 68 % shoulder | 121 % shoulder | OK | OK |  |
+| r07 | leaf cycle | 2.12 | 0.50 | 0.96 | 0.40 | 3.98 | 35 % shoulder | 73 % shoulder | 130 % shoulder | OK | OK | load not robust |
+| r08 | leaf cycle | 0.90 | 0.50 | 0.88 | 0.40 | 2.68 | 33 % pitch | 69 % shoulder | 124 % shoulder | OK | OK |  |
+| r12 | leaf cycle | 0.83 | 0.50 | 1.11 | 0.40 | 2.84 | 36 % shoulder | 69 % shoulder | 122 % shoulder | OK | OK | reach 0.53 m; load not robust |
+| r18 | leaf cycle | 0.52 | 0.50 | - | 0.40 | - | - | - | - | FAILED | FAILED | approach: end point not reached (position error 0.160 mm, pitch error 0.000 deg); reach 0.55 m |
+| r02 | side change | 9.12 | 0.50 | 0.80 | 0.40 | 10.82 | 32 % pitch | 63 % shoulder | 114 % shoulder | NOT_CLEAN | NOT_CLEAN | starts after r18 |
+| r13 | leaf cycle | 1.39 | 0.50 | 0.80 | 0.40 | 3.09 | 32 % pitch | 64 % shoulder | 117 % shoulder | OK | OK |  |
+| r04 | leaf cycle | 1.08 | 0.50 | 0.78 | 0.40 | 2.76 | 33 % pitch | 67 % shoulder | 122 % shoulder | OK | OK |  |
+| r09 | band change | 2.41 | 0.50 | 0.78 | 0.40 | 4.09 | 33 % pitch | 66 % shoulder | 121 % shoulder | not timed | OVER_TIME |  |
+| r19 | leaf cycle | 1.48 | 0.50 | 0.78 | 0.40 | 3.16 | 33 % pitch | 64 % shoulder | 117 % shoulder | OK | OK |  |
+| r01 | leaf cycle | 0.77 | 0.50 | 0.78 | 0.40 | 2.45 | 32 % pitch | 68 % shoulder | 124 % shoulder | OK | OK |  |
+| r23 | leaf cycle | 1.17 | 0.50 | 0.81 | 0.40 | 2.88 | 33 % pitch | 62 % shoulder | 112 % shoulder | OK | OK |  |
+| r24 | leaf cycle | 1.05 | 0.50 | 0.81 | 0.40 | 2.76 | 33 % pitch | 62 % shoulder | 113 % shoulder | OK | OK |  |
+| r03 | leaf cycle | 0.50 | 0.50 | 0.78 | 0.40 | 2.18 | 33 % pitch | 66 % shoulder | 120 % shoulder | OK | OK |  |
+| r16 | leaf cycle | 0.58 | 0.50 | 0.78 | 0.40 | 2.26 | 33 % pitch | 67 % shoulder | 123 % shoulder | OK | OK |  |
+
 ## What was NOT done
 
 - No hardware measurement: every motor number rests on `motors.yaml` store data; rotor inertia, Coulomb friction and the pull-out curve are ASSUMED/PLACEHOLDER.
@@ -114,4 +220,6 @@ Number of terms per joint torque (Lagrange / Newton–Euler, identical after red
 - `figures/F5_duration_sweep.png`
 - `figures/F6_validity.png`
 - `figures/F8_analytic_forward_sim.png`
+- `figures/F9_cycle_times.png`
+- `figures/F10_phase_loads.png`
 - `figures/rviz_target11_toolforce.png`
