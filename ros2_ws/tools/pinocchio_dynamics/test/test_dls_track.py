@@ -196,3 +196,21 @@ def test_sharp_corner_without_blend_reports_failure_not_exception(arm, data, lim
     r = D.track(arm, q0, wp, 0.4, 1.0, D.DLSParams(eps=0.15, lmax=0.05, K=10.0, blend=0.0), vmax, amax)
     assert r.iterations <= 8 and r.limit_bound
     assert not r.ok and "limits still exceeded" in r.reason
+
+
+def test_velocity_bound_transit_keeps_acceleration(arm, data, lim):
+    """A7: a pure lift climb is velocity-bound (0.04 m/s) and acceleration-feasible. Only v may be scaled: the duration must be
+    within 5 % of the joint-limit floor L/v + v/a of the lift (0.2 m: 0.2/0.04 + 0.04/0.1 = 5.4 s), not seconds more
+    (v1 scaled a by f^2 as well and took 9.6 s here)."""
+    vmax, amax = lim
+    q0 = np.array([0.05, 0.5, -1.0, 0.0])
+    p0 = D.task(arm, data, q0)
+    L = 0.20
+    wp = np.array([p0, p0 + np.array([0.0, 0.0, L, 0.0])])
+    r = D.track(arm, q0, wp, 0.4, 1.0, D.DLSParams(eps=0.15, lmax=0.05, K=10.0), vmax, amax)
+    assert r.ok, r.reason
+    floor = L / vmax[0] + vmax[0] / amax[0]
+    assert floor * 0.99 <= r.duration <= 1.05 * floor, (r.duration, floor)
+    assert np.max(np.abs(r.V / vmax)) <= 1.0 + 1e-6 and np.max(np.abs(r.A / amax)) <= 1.0 + 1e-6
+    assert r.limit_bound and r.scale == pytest.approx(vmax[0] / 0.4, rel=0.05)
+

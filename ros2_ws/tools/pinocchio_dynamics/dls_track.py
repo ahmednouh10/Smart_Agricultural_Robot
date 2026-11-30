@@ -237,16 +237,21 @@ def track(model, q0, waypoints_task, v, a, prm, vmax, amax):
         if it >= MAX_SCALE_ITERS:
             break
         rv_c, ra_c = max(rv, 1.0), max(ra, 1.0)          # never speed up because only the other quantity is over
-        # Acceleration over the limit: lower v as well as a (a corner velocity jump does not depend on a at all). The
-        # exponent p of ra ~ v^p is 2 for a pure ramp+path-curvature model and 1 for a corner; start with sqrt(ra) and
-        # then use the exponent measured between the last two runs (secant in log space), clamped to [0.5, 2].
-        p = 2.0
-        if prev is not None and abs(math.log(v_s / prev[0])) > 1e-9 and ra > 1.0 and prev[1] > 1.0:
-            p = min(2.0, max(0.5, math.log(ra / prev[1]) / math.log(v_s / prev[0])))
-        prev = (v_s, ra)
-        f = max(rv_c, ra_c ** (1.0 / p))                 # factor by which v must come down
-        v_next = v_s * MARGIN / f
-        a_next = a_s * MARGIN / max(ra_c, f ** 2)
+        if ra <= 1.0 + LIMIT_TOL:
+            # Only the velocity limit binds (RULES A7): scale v only. The acceleration of the ramps is not what is over the limit,
+            # and a lower v lowers the curvature / corner part of it, so a stays as it is (v1 also divided a by f^2 here).
+            v_next, a_next = v_s * MARGIN / rv_c, a_s
+        else:
+            # Acceleration over the limit: lower v as well as a (a corner velocity jump does not depend on a at all). The
+            # exponent p of ra ~ v^p is 2 for a pure ramp+path-curvature model and 1 for a corner; start with sqrt(ra) and
+            # then use the exponent measured between the last two runs (secant in log space), clamped to [0.5, 2].
+            p = 2.0
+            if prev is not None and abs(math.log(v_s / prev[0])) > 1e-9 and prev[1] > 1.0:
+                p = min(2.0, max(0.5, math.log(ra / prev[1]) / math.log(v_s / prev[0])))
+            prev = (v_s, ra)
+            f_a = ra_c ** (1.0 / p)                      # factor by which the acceleration problem asks v to come down
+            v_next = v_s * MARGIN / max(rv_c, f_a)       # both over: v by the larger factor ...
+            a_next = a_s * MARGIN / max(ra_c, f_a ** 2)  # ... a by the acceleration factor only
         if v_next < MIN_SCALE * v_nom:
             break
         v_s, a_s = v_next, a_next
