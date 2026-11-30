@@ -50,3 +50,69 @@ def test_launch_default_tool_force_is_1N():
     import moveit_torque_monitor as mtm
     assert "1.0N_approach_design" in mtm.load_case_text(1.0)
     assert " " not in mtm.load_case_text(1.0)                             # RViz2 draws spaces as wide gaps
+
+
+# ------------------------------------------------------------------------------------------------ fix round 1
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+PDF_SRC = os.path.join(REPO, "docs", "model_src", "build_pinocchio_pdf.py")
+
+
+def test_summary_flags_reach_leaves(results):
+    import report
+    for sname, S in results["sets"].items():
+        text = "\n".join(report.cycle_summary_lines({"meta": results["meta"], "sets": {sname: S}}))
+        flagged = S["summary"]["flag_reach"]
+        line = [l for l in text.splitlines() if l.startswith("Leaves beyond")]
+        assert (len(line) == 1) == bool(flagged)
+        for i in flagged:
+            assert i in line[0]
+    # the per-leaf rows carry the mark
+    sec = "\n".join(report.cycle_summary_lines(results)).split("### random30")[1]
+    for r in [r for sp in results["sets"]["random30"]["spots"] for r in sp["rows"] if r["flag_reach"]]:
+        assert re.search(rf"^\| {r['id']} \|.*reach {r['reach_m']:.2f} m", sec, re.M)
+
+
+def test_reconcile_old_and_new_design_case(results):
+    """Section 1 (2 N along the whole HOME -> cut path, 5 deg slope) vs Section 8 (2 N in the approach only): numbers come from a computation."""
+    import numpy as np
+    import report
+    R = json.load(open(os.path.join(os.path.dirname(RES), "..", "pinocchio_dynamics", "results.json")))
+    rc = report.reconcile(R)
+    util = np.array([t["util_design"] for t in R["targets"]]); sl = np.array([t["util_design_slope"] for t in R["targets"]])
+    assert rc["path_level"] == pytest.approx(list(util.max(0)))
+    assert rc["path_slope"] == pytest.approx(list(sl.max(0)))
+    assert all(c <= p + 1e-9 for c, p in zip(rc["cut_only"], rc["path_level"]))   # one pose can never exceed the max over the path
+    assert rc["home"][1] > rc["cut_only"][1]                                       # the shoulder peak is near HOME, not at the cut
+    assert rc["force_N"] == R["tool_force"]["F_design"]
+
+
+def test_constants_come_from_the_code(results):
+    import inspect
+    import calibrate_transit_dls as K
+    import cycle_check as CC
+    import report
+    c = report.cycle_constants()
+    assert c["band_climb_m"] == inspect.signature(CC.order_leaves).parameters["band_climb"].default
+    assert (c["end_max_mm"], c["dev_max_mm"], c["stem_segments"]) == (K.END_MAX_MM, K.DEV_MAX_MM, CC.STEM_SEGMENTS)
+    assert "0.5 s" not in report.fig_cycle_times.__code__.co_consts and not any("0.5 s" in str(x) or "0.4 s" in str(x) for x in report.fig_cycle_times.__code__.co_consts)
+
+
+def test_pdf_source_has_no_stale_or_hand_typed_statements():
+    s = open(PDF_SRC).read()
+    for bad in ("for an average reach time of", "in an average of 4 s", "The lift (0.04 m/s)", "error below 0.05 mm", "deviation ≤ 10 mm", "3 parked spots",
+                "tapered stack of 5 cylinders", "about 8 cm above the tool", "lift_only(0.05)", "(and on the random set the elbow)",
+                "give the same counts. The tracker fix", "(spots area1, area2, area3"):
+        assert bad not in s, bad
+    assert "superseded" in s
+
+
+def test_built_pdf_labels_the_average_policy_as_superseded():
+    import shutil
+    import subprocess
+    if not shutil.which("pdftotext"):
+        pytest.skip("pdftotext missing")
+    txt = subprocess.run(["pdftotext", os.path.join(REPO, "docs", "Arm_Dynamics_Pinocchio.pdf"), "-"], capture_output=True, text=True).stdout
+    flat = " ".join(txt.split())
+    assert "average reach time of" not in flat
+    assert flat.count("superseded on 2026-11-30") >= 3                     # intro, 'average still possible' bullet, decision (b)
+    assert "Why: the student asked for the arm to reach a target in an average" not in flat

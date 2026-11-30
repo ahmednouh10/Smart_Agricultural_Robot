@@ -154,6 +154,8 @@ Every clean move, strict view: median 2.99 s, **worst 8.31 s (r25, unstow)**.
 - clean moves at or over 100 % at 1 N: 0; at 2 N: 26 of 26.
 - load verdict flips with the 5 degree slope: r25, r11, r22, r00, r20, r05, r07, r12; with bottom-up masses: none (labelled not robust: r25, r11, r22, r00, r20, r05, r07, r12).
 
+Leaves beyond the 0.51 m reach (flag `flag_reach`; the stretched arm is the weak direction of the radial approach): r25 (0.52 m, OK), r00 (0.53 m, OK), r20 (0.53 m, OK), r05 (0.52 m, OK), r12 (0.53 m, OK), r18 (0.55 m, FAILED).
+
 Failed moves:
 
 - r27 (cycle): transit: MoveIt found no path

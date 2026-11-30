@@ -39,6 +39,31 @@ AR = json.load(open(os.path.join(REPO, "ros2_ws", "sim_results", "arm_sizing", "
 CAP = AR["checks"]["shoulder_capacity"]["17HS8401 (NEMA 17, 48 mm)"]                                    # N at the tool vs belt ratio
 SH = ["lift", "shoulder", "elbow", "pitch"]; UN = M["units"]
 A = lambda k: np.array([t[k] for t in T])
+# ================================================================ 8  cut cycle (4 s per leaf): all numbers from sim_results/cut_cycle/*.json
+import re as _re
+CYC = os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle")
+RC = json.load(open(os.path.join(CYC, "results.json"))); CD = json.load(open(os.path.join(CYC, "cycle_derived.json")))
+CMP = json.load(open(os.path.join(CYC, "comparison_v1_v2.json"))); R1 = json.load(open(os.path.join(CYC, "run1_tomato_constant_radius.json")))
+DG = json.load(open(os.path.join(CYC, "diag_accel_scaling.json")))
+K2, K1 = CD["calibration"]["v2"], CD["calibration"]["v1"]
+sT, sR = CD["sets"]["tomato_aisle"], CD["sets"]["random30"]; CB = CD["budget"]; CM = RC["meta"]
+LV, LA = M["vmax"][0], M["amax"][0]                                    # approved lift limits (m/s, m/s^2)
+_gm = _re.search(r"GUIDE_MU, GUIDE_SPAN = ([\d.]+), ([\d.]+)", open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "torque_model.py")).read())
+GMU, GSPAN = float(_gm.group(1)), float(_gm.group(2))
+import yaml as _yaml
+MM_Y = _yaml.safe_load(open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "motor_masses.yaml")))["motors"]
+KIND = dict(cycle="leaf cycle", unstow="unstow", band_change="band change", side_change="side change")
+JS = ["L", "S", "E", "P"]
+crows = lambda S: [r for sp in S["spots"] for r in sp["rows"]]
+lift_only = lambda dz: (dz / LV + LV / LA) if dz >= LV ** 2 / LA else 2 * math.sqrt(dz / LA)   # rest-to-rest trapezoid of the lift alone [s]
+ld_s = lambda v: f"{100 * max(v):.0f} {JS[int(np.argmax(v))]}"
+t_s = lambda v: "-" if v is None else f"{v:.2f}"
+allow_tr = CB["t_budget"] - CB["t_look"] - CB["t_cut"] - sR["cycle_t"]["approach_median"]       # transit allowance with the median approach time
+dz_fit = (allow_tr - LV / LA) * LV                                      # lift climb that fills that allowance if ONLY the lift moves
+
+CONST = CD["constants"]; BAND = CONST["band_climb_m"]; BANDCM = f"{100 * BAND:g} cm"; RECON = CD["reconcile"]; SLOPE = f"{M['slope_deg']:.0f}°"
+_a6 = _re.search(r"about (\d+) cm above the TCP", open(os.path.join(RES, "RULES.md")).read().split("### A6")[1].split("### A7")[0]); A6_CM = _a6.group(1)   # quoted from RULES A6
+SUP = "superseded on 2026-11-30 by the per-leaf requirement (Section 8)"
 
 # ---------------------------------------------------------------- document helpers (same look as build_arm_pdf.py)
 FD = "/usr/share/fonts/truetype/dejavu/"
@@ -96,15 +121,17 @@ pct = lambda v: f"{100 * v:.0f} %"
 # ---------------------------------------------------------------- content
 story += [Paragraph("Arm Dynamics with Pinocchio on the MuJoCo Model", ST["title"]),
           Paragraph(f"Required torques (RNEA), inertia matrix (CRBA) and forward dynamics (ABA) of the greenhouse robot arm "
-                    f"for an average reach time of {M['reach_T']:.0f} s. Generated {M['date']} from <i>results.json</i>; "
+                    f"against the requirement of at most {CB['t_budget']:.0f} s per leaf (cut cycle, Section 8; the earlier average of {M['reach_T']:.0f} s from HOME to cut is {SUP}). Generated {M['date']} from <i>results.json</i>; "
                     f"Pinocchio {M['pinocchio']}, MuJoCo {M['mujoco']} (reference), git {M['git']}.", ST["sub"])]
 
 h1("1  Summary in plain words")
 para("<b>In one sentence:</b> Pinocchio, a fast library for robot dynamics, was run on the same MuJoCo model (MJCF) that the "
      "simulations use. It computed how much torque each arm motor must give to bring the shear from HOME to each of the 30 cut "
      "targets, and checked that against what the motors can give.")
-para("<b>Why:</b> the student asked for the arm to reach a target in an average of 4 s. A faster move needs more torque. "
-     "We need to know whether the motors chosen can do it, and if not, which part limits the speed.")
+para(f"<b>Why:</b> the requirement is now <b>at most {CB['t_budget']:.0f} s per leaf</b>, from leaving the previous pose until the shear closes (spec 2026-11-30, Section 8). "
+     f"This analysis started from an earlier requirement, an <i>average</i> of {M['reach_T']:.0f} s from HOME to the cut pose (Sections 2-7, amendment A1). "
+     f"The average policy is <b>{SUP}</b>, because an average can hide a leaf that takes more than {CB['t_budget']:.0f} s. It is kept below as history. "
+     "A faster move needs more torque. We need to know whether the motors chosen can do it, and if not, which part limits the speed.")
 bul(f"<b>The model is trustworthy.</b> Pinocchio agrees with MuJoCo's own dynamics to {g(R['checks']['V1']['max'], 2)} N m (numerical "
     f"round-off). It agrees with the older KDL/URDF model as well. A deliberately wrong model (elbow 1 % heavier) is caught. All validity checks pass.")
 bul(f"<b>Correction (version 2).</b> The first version computed only the torque of the motion itself and said 'torque is not the problem'. "
@@ -115,12 +142,18 @@ bul(f"<b>With the tool force, the shoulder and elbow steppers are too weak.</b> 
     f"the shoulder needs up to {A('peak_tau_design_slope')[:, 1].max():.2f} N m and the elbow {A('peak_tau_design_slope')[:, 2].max():.2f} N m at the joint. "
     f"That is {pct(A('util_design_slope')[:, 1].max())} and {pct(A('util_design_slope')[:, 2].max())} of the allowance, on every one of the 30 moves. "
     f"If the stalk only pushes back along the approach, the shoulder needs {pct(A('util_approach')[:, 1].max())}. "
+    f"<b>Reconciliation with Section 8.</b> These numbers are the {SLOPE} slope case with the {TF['F_design']:.0f} N applied along the <i>whole</i> HOME → cut motion. "
+    f"Recomputed on level ground, the same whole-motion case gives {pct(RECON['path_level'][1])} (shoulder) and {pct(RECON['path_level'][2])} (elbow); "
+    f"with the {TF['F_design']:.0f} N only at the cut pose it gives {pct(RECON['cut_only'][1])} and {pct(RECON['cut_only'][2])}, and at HOME alone the shoulder is already at {pct(RECON['home'][1])}. "
+    f"So the whole-motion peak is an early pose of the move, not a pose where a leaf is cut. Section 8 applies the force only in the approach and the cut hold (poses in front of the leaf and at the leaf, level ground) "
+    f"and finds {pct(sR['load']['approach_2N']['per_joint'][1])} (shoulder) and {pct(sR['load']['approach_2N']['per_joint'][2])} (elbow) at {CD['tool_force']['worst']:g} N on the random 30, "
+    f"{pct(sT['load']['approach_2N']['per_joint'][1])} (shoulder) on the tomato aisle. "
     "The verdict depends on the force, which is ASSUMED, so the real force must be measured.")
-bul(f"<b>The lift speed is the problem.</b> If every move takes at least 4 s, the average is <b>{D['T_mean']:.2f} s</b>. The requirement "
+bul(f"<b>The lift speed is the problem</b> (earlier average requirement, {SUP}). If every move takes at least 4 s, the average is <b>{D['T_mean']:.2f} s</b>. The requirement "
     f"is NOT met, because {D['n_ext']} moves need a large lift travel, and the lift is capped at {D['vlift_now']} m/s.")
-bul(f"<b>An average of 4 s is still possible</b> if the short moves are allowed to be faster than 4 s (down to {B['floor']:.2f} s). "
+bul(f"<b>An average of 4 s is still possible</b> ({SUP}; kept as history) if the short moves are allowed to be faster than 4 s (down to {B['floor']:.2f} s). "
     f"Then the average is exactly {B['mean']:.2f} s, and the shoulder load rises to {pct(B['util_max'][1])} (level) / {pct(B['util_slope_max'][1])} (slope). "
-    "This option was added after the results (amendment A1) and needs the student's choice. "
+    "This option was added after the results (amendment A1). A per-leaf requirement does not allow it: a fast leaf cannot pay for a slow one. "
     f"With the tool force, the shoulder is again over the allowance ({pct(B['util_design_slope_max'][1])}).")
 if os.path.exists(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json")):
     _CD = json.load(open(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json"))); _sR, _sT = _CD["sets"]["random30"], _CD["sets"]["tomato_aisle"]
@@ -182,6 +215,7 @@ para(f"<b>What this proves (verified):</b> RNEA, CRBA and ABA are used correctly
 
 story.append(CondPageBreak(110 * mm))
 h1("4  Reach time and the 4 s requirement")
+para(f"<b>Note (2026-11-30):</b> the average-based verdicts of this section are {SUP}. They are kept to show how the analysis went; the current verdict is in Section 8.")
 figure("F1_reach_time.png", 165, "Figure 2. Reach time per target. Bars: the duration used (at least 4 s). Dots: the shortest time "
        "the joint limits allow. Dark bars are moves the lift speed makes longer than 4 s.")
 para(f"<b>Original rule (RULES §2), verdict NOT met:</b> the average is <b>{D['T_mean']:.2f} s</b> (spread {R['timing']['std']:.2f} s). "
@@ -371,28 +405,6 @@ if AD is not None:
         rows.append([k, c_["name"], ", ".join(f"{o_:.2f}" for o_ in c_["orders"]) if k == "V12c" else g(c_["max"], 2), tol_s, verdict])
     table(rows, [14, 90, 24, 20, 21])
 
-# ================================================================ 8  cut cycle (4 s per leaf): all numbers from sim_results/cut_cycle/*.json
-import re as _re
-CYC = os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle")
-RC = json.load(open(os.path.join(CYC, "results.json"))); CD = json.load(open(os.path.join(CYC, "cycle_derived.json")))
-CMP = json.load(open(os.path.join(CYC, "comparison_v1_v2.json"))); R1 = json.load(open(os.path.join(CYC, "run1_tomato_constant_radius.json")))
-DG = json.load(open(os.path.join(CYC, "diag_accel_scaling.json")))
-K2, K1 = CD["calibration"]["v2"], CD["calibration"]["v1"]
-sT, sR = CD["sets"]["tomato_aisle"], CD["sets"]["random30"]; CB = CD["budget"]; CM = RC["meta"]
-LV, LA = M["vmax"][0], M["amax"][0]                                    # approved lift limits (m/s, m/s^2)
-_gm = _re.search(r"GUIDE_MU, GUIDE_SPAN = ([\d.]+), ([\d.]+)", open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "torque_model.py")).read())
-GMU, GSPAN = float(_gm.group(1)), float(_gm.group(2))
-import yaml as _yaml
-MM_Y = _yaml.safe_load(open(os.path.join(REPO, "ros2_ws", "tools", "pinocchio_dynamics", "motor_masses.yaml")))["motors"]
-KIND = dict(cycle="leaf cycle", unstow="unstow", band_change="band change", side_change="side change")
-JS = ["L", "S", "E", "P"]
-crows = lambda S: [r for sp in S["spots"] for r in sp["rows"]]
-lift_only = lambda dz: (dz / LV + LV / LA) if dz >= LV ** 2 / LA else 2 * math.sqrt(dz / LA)   # rest-to-rest trapezoid of the lift alone [s]
-ld_s = lambda v: f"{100 * max(v):.0f} {JS[int(np.argmax(v))]}"
-t_s = lambda v: "-" if v is None else f"{v:.2f}"
-allow_tr = CB["t_budget"] - CB["t_look"] - CB["t_cut"] - sR["cycle_t"]["approach_median"]       # transit allowance with the median approach time
-dz_fit = (allow_tr - LV / LA) * LV                                      # lift climb that fills that allowance if ONLY the lift moves
-
 _gaps = []
 for _sp in RC["sets"]["tomato_aisle"]["spots"]:
     for _side in ("left", "right"):
@@ -411,7 +423,7 @@ para("<b>Why this section exists.</b> Sections 1-7 timed one move from HOME to a
 para("<b>Words used here.</b> The <i>Jacobian</i> J is the table that turns the joint speeds into the speed of the tool. <i>DLS</i> (damped least "
      "squares) is a safe way to invert J: near a fully stretched arm J loses a direction (a <i>singularity</i>), and DLS gives up a little accuracy there "
      "instead of asking for huge joint speeds. A <i>leaf cycle</i> is a move between two leaves at nearly the same height. A <i>repositioning step</i> is "
-     "any other move: <i>unstow</i> (the first move out of the folded pose), <i>band change</i> (the lift climbs more than 5 cm) and <i>side change</i> "
+     "any other move: <i>unstow</i> (the first move out of the folded pose), <i>band change</i> (the lift climbs more than " + BANDCM + ") and <i>side change</i> "
      "(to the other side of the aisle). The <i>allowance</i> of a motor is 50 % of its holding or stall torque (as in Section 5).")
 
 h2("8.1  The answer in short")
@@ -428,7 +440,7 @@ bul(f"<b>Motor loads (1 N at the tool, 100 % = allowance).</b> The worst is the 
     f"{100 * sT['load']['approach_2N']['value']:.0f} %: {sR['n_over_2N']} of {sR['n_clean']} clean random moves and {sT['n_over_2N']} of {sT['n_clean']} tomato moves are over the allowance. "
     "The force at the tool is ASSUMED, so the load verdict is only as good as that number.")
 bul(f"<b>What limits the time.</b> The joint limits, not the tool speed: in the transit calibration all {K2['n_limit_bound']} of {K2['n']} straight transits were held back by a joint limit "
-    f"(median speed scale {K2['scale_median']:.2f}), so the tool never reached {K2['speed']} m/s. The lift (0.04 m/s) sets the time of every band change (8.7).")
+    f"(median speed scale {K2['scale_median']:.2f}), so the tool never reached {K2['speed']} m/s. The lift ({LV:g} m/s) sets the time of every band change (8.7).")
 
 h2("8.2  Method")
 bul("<b>Goal poses</b> come from the analytic inverse kinematics (Section 7 notation): a pose at the leaf (cut) and one in front of it (pre-cut), with one wrist pitch per height band.")
@@ -446,21 +458,21 @@ bul(f"<b>Time profile.</b> The tool speed follows a trapezoid along the path len
     f"(shoulder and elbow {M['vmax'][1]:g} rad/s and {M['amax'][1]:g} rad/s², wrist {M['vmax'][3]:g} and {M['amax'][3]:g}, lift {M['vmax'][0]:g} m/s and {M['amax'][0]:g} m/s²), "
     "the whole motion is slowed down until it fits. The approved limits are not changed.")
 bul(f"<b>Safety.</b> Every executed DLS motion is collision-checked again in the MoveIt scene. It must stay within {CM['dev_mm']['transit']:g} mm of the planned path "
-    f"({CM['dev_mm']['approach']:g} mm on the approach) and reach its end pose (error below 0.05 mm). Otherwise the corner blend is reduced, the path is re-planned (up to {CM['max_replans']} times) or the move is marked FAILED. "
+    f"({CM['dev_mm']['approach']:g} mm on the approach) and reach its end pose (error below {CONST['end_max_mm']:g} mm). Otherwise the corner blend is reduced, the path is re-planned (up to {CM['max_replans']} times) or the move is marked FAILED. "
     f"Largest deviation found: {sT['max_dev_mm']:.1f} mm (tomato aisle), {sR['max_dev_mm']:.1f} mm (random 30).")
 para("<b>Motor loads per phase.</b> The motion torque comes from Pinocchio RNEA on the MJCF (Section 2), plus friction. The force of the stalk on the tool is added as a <i>static</i> torque, "
      "without damping:")
 eq(r"\tau_{\mathrm{tool}} \;=\; J^{T} f")
 para(f"Transit has no tool force. Approach and the cut hold use <b>{CM['tool_force_N']['design']:g} N</b> in the worst direction (the design case); <b>{CM['tool_force_N']['worst']:g} N</b> is reported as the worst case and "
      "does not decide the verdict. The worse of the two phases decides OK or OVER_LOAD (OVER_LOAD means a load of 100 % or more). Each verdict is also computed again with the bottom-up masses and "
-     "with a 5° slope (worst of 8 downhill directions); if the verdict flips, the move is labelled <b>not robust</b>.")
+     f"with a {SLOPE} slope (worst of 8 downhill directions); if the verdict flips, the move is labelled <b>not robust</b>.")
 para("<b>Masses and friction (labels as in the project rules).</b> The link masses come from the spreadsheet. Motors and camera are added as point masses: "
      + "; ".join(f"{m['name'].replace('_', ' ')} {1000 * m['mass_kg']:.0f} g ({m['label']})" for m in MM_Y)
      + f". The lift guide friction depends on the pose (coefficient {GMU:g}, bearing span {1000 * GSPAN:.0f} mm, ASSUMED). Nothing was weighed on the robot. "
      f"The look ({CB['t_look']} s) and cut ({CB['t_cut']} s) times are ASSUMED budget items.")
 
 h2("8.3  The order of the leaves and the time budget")
-bul("<b>One aisle side at a time</b>; both sides <b>bottom to top</b> in height bands (a band changes when the lift must climb more than 5 cm).")
+bul("<b>One aisle side at a time</b>; both sides <b>bottom to top</b> in height bands (a band changes when the lift must climb more than " + BANDCM + ").")
 bul("Inside a band the <b>nearest leaf</b> comes next, and the wrist uses <b>one pitch per band</b>.")
 bul(f"<b>Budget per leaf cycle:</b> transit + {CB['t_look']} s look + approach + {CB['t_cut']} s cut ≤ {CB['t_budget']:.0f} s. With the median approach of {sR['cycle_t']['approach_median']:.2f} s, "
     f"the transit may take about {allow_tr:.2f} s. The retract overlaps the next transit.")
@@ -468,7 +480,7 @@ bul("<b>Two views, both reported.</b> Rule view: only leaf cycles are judged aga
     "Strict view: every move is judged. Neither view is averaged: the slowest leaf is always named.")
 
 h2("8.4  Calibration: the joint limits bind every straight transit")
-para(f"Before the main runs, the transit DLS settings were chosen on {K2['n']} straight transits (a grid of ε, λ<sub>max</sub> and K; the rule: end point reached, deviation ≤ 10 mm). "
+para(f"Before the main runs, the transit DLS settings were chosen on {K2['n']} straight transits (a grid of ε, λ<sub>max</sub> and K; the rule: end point reached, deviation ≤ {CONST['dev_max_mm']:g} mm). "
      f"The selected setting is <b>ε {K2['prm']['eps']}, λ<sub>max</sub> {K2['prm']['lmax']}, K {K2['prm']['K']:g}</b>: {100 * K2['success']:.1f} % of the transits succeeded, the median transit takes "
      f"<b>{K2['dur_med']:.2f} s</b>, and the largest deviation is {K2['dev_max']:.1f} mm.")
 para(f"<b>Finding:</b> in <b>{K2['n_limit_bound']} of {K2['n']}</b> transits a joint limit, not the tool speed, set the duration. The median speed scale is <b>{K2['scale_median']:.2f}</b>: "
@@ -494,48 +506,69 @@ for n_ in sR["not_clean"]:
     bul(f"<b>{n_['id']}</b> ({KIND[n_['kind']]}, after {n_['after']}): raw transit {n_['t_transit']:.1f} s, cycle {n_['t_cycle']:.1f} s; it would have been {n_['status_would_be']} (rule view) and {n_['status_strict_would_be']} (strict view).")
 para(f"<b>Loads.</b> Worst at 1 N: {100 * sR['load']['approach_1N']['value']:.0f} % ({sR['load']['approach_1N']['joint']}, {sR['load']['approach_1N']['id']}); worst at 2 N: {100 * sR['load']['approach_2N']['value']:.0f} % "
      f"({sR['load']['approach_2N']['joint']}, {sR['load']['approach_2N']['id']}). <b>Not robust:</b> the load verdict of {len(sR['not_robust'])} moves "
-     f"({', '.join(sR['not_robust'])}) flips from OK to OVER_LOAD under the 5° slope"
+     f"({', '.join(sR['not_robust'])}) flips from OK to OVER_LOAD under the {SLOPE} slope"
      f"{'' if not sR['flip_bottom_up'] else ' or with bottom-up masses'}. Joint over the allowance in the slope case: {', '.join(_fj)}.")
+_fr = sR["flag_reach"]; _byid = {r["id"]: r for r in crows(RC["sets"]["random30"])}
+if _fr:
+    _wl = sR["load"]["approach_1N"]["id"]
+    para(f"<b>Reach flags.</b> {len(_fr)} of the {sR['moves']} leaves are beyond the {CM['reach_flag_m']} m reach (mark R in the table): "
+         + ", ".join(f"{i} ({_byid[i]['reach_m']:.2f} m, {_byid[i]['status']})" for i in _fr)
+         + ". The stretched arm is the weak direction of the radial approach, so these are the leaves most likely to fail."
+         + (f" {_wl} is the worst-load move of the set and is flagged." if _wl in _fr else "")
+         + "".join(f" {i} is the failed approach ({_byid[i]['reason']})." for i in _fr if _byid[i]["status"] == "FAILED")
+         + f" Of the {len(sR['not_robust'])} not-robust moves, {len([i for i in sR['not_robust'] if i in _fr])} are flagged.")
+else:
+    para(f"<b>Reach flags.</b> No random-30 leaf is beyond the {CM['reach_flag_m']} m reach.")
 figure("F9_cycle_times.png", 172, "Figure 10. Time of every move, split into its phases, against the 4 s limit (dashed). A bar above the line is over 4 s; its total is printed. "
        "FAILED moves have no bar; not clean moves are hatched with their raw time. Nothing is averaged.")
+def _over(sd, key):
+    return [SH[j] for j in range(4) if sd["load"][key]["per_joint"][j] >= 1.0]
+_o1 = {n_: _over(sd, "approach_1N") for n_, sd in (("tomato_aisle", sT), ("random30", sR))}; _o2 = {n_: _over(sd, "approach_2N") for n_, sd in (("tomato_aisle", sT), ("random30", sR))}
 figure("F10_phase_loads.png", 172, "Figure 11. Worst motor load over the clean moves of each set, per joint and phase (dots = single moves). 100 % is the allowance. "
-       "At 1 N every joint stays under it; at 2 N the shoulder (and on the random set the elbow) goes over.")
+       + ("At 1 N every joint stays under it; " if not any(_o1.values()) else "At 1 N the joints over it are " + "; ".join(f"{n_}: {', '.join(v) or 'none'}" for n_, v in _o1.items()) + "; ")
+       + "at 2 N the joints over it are " + "; ".join(f"{n_}: {', '.join(v) or 'none'}" for n_, v in _o2.items()) + ".")
 
 def per_leaf_table(rows, cap):
     para(cap)
-    tb = [["id", "kind", "transit", "approach", "cycle", "load 0 N", "load 1 N", "load 2 N", "rule view", "strict view"]]; hl = []
+    tb = [["id", "kind", "transit", "approach", "cycle", "load 0 N", "load 1 N", "load 2 N", "rule view", "strict view", "marks"]]; hl = []
+    mk = lambda r: ("R" if r.get("flag_reach") else "") + ("N" if r.get("not_robust") else "")
     for i, r in enumerate(rows, 1):
         if r["status"] == "FAILED":
-            tb.append([r["id"], KIND[r["kind"]], "-", "-", "-", "-", "-", "-", "FAILED", "FAILED"]); hl.append(i); continue
+            tb.append([r["id"], KIND[r["kind"]], "-", "-", "-", "-", "-", "-", "FAILED", "FAILED", mk(r)]); hl.append(i); continue
         rule = (r["status"] if r["kind"] == "cycle" else "not timed")
         if r["status"] == "NOT_CLEAN":
             rule = "NOT_CLEAN"; hl.append(i)
         elif r["status_strict"] != "OK":
             hl.append(i)
         tb.append([r["id"], KIND[r["kind"]], t_s(r["t_transit"]), t_s(r["t_approach"]), t_s(r["t_cycle"]), ld_s(r["peak_load_transit"]), ld_s(r["peak_load_approach"]),
-                   ld_s(r["peak_load_approach_2N"]), rule, r["status_strict"]])
-    table(tb, [14, 22, 15, 17, 13, 16, 16, 16, 23, 22], hl=hl, pad=3)
+                   ld_s(r["peak_load_approach_2N"]), rule, r["status_strict"], mk(r)])
+    table(tb, [13, 19, 14, 17, 12, 15, 15, 15, 21, 21, 12], hl=hl, pad=3)
 
 story.append(CondPageBreak(80 * mm))
 per_leaf_table(crows(RC["sets"]["random30"]), f"Table: every random-30 move in the order the robot would cut them (median run). cycle = transit + {CB['t_look']} s look + approach + {CB['t_cut']} s cut. "
                 f"Times are in s. Loads are the worst joint in % of its allowance (L lift, S shoulder, E elbow, P pitch); 0 N is the transit, 1 N and 2 N the approach with the cut hold. "
+                f"Marks: R = leaf beyond the {CM['reach_flag_m']} m reach, N = load verdict not robust (flips under the {SLOPE} slope or with bottom-up masses). "
                 "Shaded rows are not OK in the strict view. A NOT_CLEAN row shows its raw numbers for information only.")
 
 story.append(CondPageBreak(70 * mm))
 h2("8.6  Results: the tomato aisle")
-para(f"The tomato-aisle set has 3 parked spots with 4 leaves each, {RC['sets']['tomato_aisle']['n_runs']} runs. In every spot the leaves are in two height bands about {GAPMIN:.0f} to {GAPMAX:.0f} cm apart, so each spot "
-     "has one unstow, one band change on the left, one side change and one band change on the right. <b>There is no leaf cycle.</b> The rule view has nothing to judge. "
+_spots = RC["sets"]["tomato_aisle"]["spots"]; _seq = [tuple(r["kind"] for r in sp["rows"]) for sp in _spots]
+_per = ", ".join(str(len(sp["rows"])) for sp in _spots); _nb = sorted({len({r["band"] for r in sp["rows"]}) for sp in _spots})
+_order = (f"in every spot the moves are, in order: {', '.join(KIND[k] for k in _seq[0])}" if len(set(_seq)) == 1
+          else "; ".join(f"{sp['name']}: {', '.join(KIND[k] for k in q)}" for sp, q in zip(_spots, _seq)))
+para(f"The tomato-aisle set has {len(_spots)} parked spots ({', '.join(sp['name'] for sp in _spots)}) with {_per} leaves, {RC['sets']['tomato_aisle']['n_runs']} runs. The leaves of one side are in "
+     f"{'/'.join(str(n) for n in _nb)} height bands about {GAPMIN:.0f} to {GAPMAX:.0f} cm apart, so {_order}. <b>There is no leaf cycle.</b> The rule view has nothing to judge. "
      f"The verdict therefore rests on the strict view: <b>{sT['strict']['OVER_TIME']} of {sT['strict']['judged']} moves are over 4 s</b>. The loads are low (worst {100 * sT['load']['approach_1N']['value']:.0f} % at 1 N, "
      f"{sT['load']['approach_1N']['joint']}); {sT['n_over_2N']} of {sT['n_clean']} moves are over the allowance at 2 N. {'No leaf was flagged as beyond the ' + str(CM['reach_flag_m']) + ' m reach.' if not sT['flag_reach'] else 'Leaves flagged beyond the ' + str(CM['reach_flag_m']) + ' m reach: ' + ', '.join(sT['flag_reach']) + '.'}")
-per_leaf_table(crows(RC["sets"]["tomato_aisle"]), "Table: the 12 tomato-aisle moves (spots area1, area2, area3, in this order; median run). Same columns as the table of the random 30 (times in s).")
+per_leaf_table(crows(RC["sets"]["tomato_aisle"]), f"Table: the {len(crows(RC['sets']['tomato_aisle']))} tomato-aisle moves (spots {', '.join(sp['name'] for sp in RC['sets']['tomato_aisle']['spots'])}, in this order; median run). Same columns as the table of the random 30 (times in s).")
 
 story.append(CondPageBreak(90 * mm))
 h2("8.7  What this means for the 4 s requirement")
 lift_rep = sorted([(x["lift_travel_m"], x["id"], x["kind"], x["t_cycle"], x["status_strict"], "tomato" if x["id"].startswith("a") else "random") for sd_ in (sT, sR) for x in sd_["repositioning"] if x["kind"] == "band_change"])
 para(f"<b>Plain answer:</b> with the lift at {LV:g} m/s and {LA:g} m/s², the arm <b>cannot</b> move between leaves that are far apart in height inside 4 s. "
-     f"The lift alone needs {lift_only(0.05):.2f} s for a 5 cm climb. With the median approach of {sR['cycle_t']['approach_median']:.2f} s, the transit may use {allow_tr:.2f} s, "
+     f"The lift alone needs {lift_only(BAND):.2f} s for a {BANDCM} climb. With the median approach of {sR['cycle_t']['approach_median']:.2f} s, the transit may use {allow_tr:.2f} s, "
      f"and the lift alone fills it at a climb of about <b>{100 * dz_fit:.1f} cm</b>. Any other joint moving at the same time makes it worse. "
-     "The rule of the order (a band changes above 5 cm of climb) is therefore a design choice that sits below this limit, not at it.")
+     f"The rule of the order (a band changes above {BANDCM} of climb) is therefore a design choice that sits below this limit, not at it.")
 tb = [["set", "move", "lift climb cm", "lift alone s", "transit s", "cycle s", "joint-limit floor s", "strict view"]]; hl = []
 for i, (dz, id_, kd, tc, st_, sn) in enumerate(lift_rep, 1):
     xr = next(x for sd_ in (sT, sR) for x in sd_["repositioning"] if x["id"] == id_)
@@ -553,8 +586,8 @@ story.append(CondPageBreak(80 * mm))
 h2("8.8  History kept visible (RULES A6, A7, A8)")
 n_r1 = sum(1 for r in crows(R1["sets"]["tomato_aisle"]) if r["status"] == "FAILED")
 bul(f"<b>Run 1 of the tomato aisle (stem scene, A6).</b> The first scene modelled each stem as one cylinder of the base radius. <b>{n_r1} of {len(crows(R1['sets']['tomato_aisle']))} moves FAILED</b>, mostly because "
-    "MoveIt saw the wrist touching a stem about 8 cm above the tool, where the real stem is thinner; later moves failed because their start was already in collision. "
-    "The scene was changed to a tapered stack of 5 cylinders (never thinner than the real stem). The run-1 file is kept (<i>run1_tomato_constant_radius.json</i>) and is not replaced.")
+    f"MoveIt saw the wrist touching a stem about {A6_CM} cm above the tool (RULES A6), where the real stem is thinner; later moves failed because their start was already in collision. "
+    f"The scene was changed to a tapered stack of {CONST['stem_segments']} cylinders (never thinner than the real stem). The run-1 file is kept (<i>run1_tomato_constant_radius.json</i>) and is not replaced.")
 _alt = ", ".join(f"{x['line_alt']:.2f}" for x in DG["tomato_aisle"]["moves"] if x["line_alt"])
 _com = ", ".join(f"{x['line_committed']:.2f}" for x in DG["tomato_aisle"]["moves"] if x["line_committed"])
 bul("<b>The v1 scaling defect (A7).</b> When only the lift speed limit bound, the tracker also cut the acceleration far too much, so the lift ramps took seconds. "
@@ -579,11 +612,13 @@ for sn in ("random30", "tomato_aisle"):
         tb.append(["leaf cycles, cycle median / worst s", sn] + [f"{c[v]['cycle_t_cycle']['median']:.2f} / {c[v]['cycle_t_cycle']['worst']:.2f} (n={c[v]['cycle_t_cycle']['n']})" for v in ("v1", "v2_single", "v2_median")])
 table(tb, [58, 26, 30, 30, 30], hl=[], pad=3)
 para(f"Table: v1 (tracker defect) against v2 (fixed). Transit setting v1: ε {K1['prm']['eps']}, median transit {K1['dur_med']:.2f} s; v2: ε {K2['prm']['eps']}, {K2['dur_med']:.2f} s. "
-     "The v2 single run and the median of the repeats give the same counts. The tracker fix lowered the times of the band changes and the moves that follow them (A7).")
+     + ("The v2 single run and the median of the repeats give the same counts. " if all(CMP[_sn]["v2_single"][_v] == CMP[_sn]["v2_median"][_v] for _sn in CMP for _v in ("rule", "strict"))
+        else "The v2 single run and the median of the repeats differ in some counts (see the table). ") +
+     "The tracker fix lowered the times of the band changes and the moves that follow them (A7).")
 
 h2("8.9  Limits of this check")
 bul("<b>The leaves are not in the MoveIt scene</b> of the tomato aisle (only beds and stems), so a collision-free verdict ignores contact between the arm and a leaf.")
-bul("<b>Masses are not weighed.</b> Motor and camera masses are shop or catalogue values; the link masses come from the spreadsheet. The tool force (1 N, 2 N), the guide friction, the 0.5 s look and the 0.4 s cut are ASSUMED.")
+bul(f"<b>Masses are not weighed.</b> Motor and camera masses are shop or catalogue values; the link masses come from the spreadsheet. The tool force ({CM['tool_force_N']['design']:g} N, {CM['tool_force_N']['worst']:g} N), the guide friction, the {CB['t_look']:g} s look and the {CB['t_cut']:g} s cut are ASSUMED.")
 bul("<b>The random 30 targets are not a real plant.</b> They stress the arm over its reach; they do not describe the tomato aisle.")
 bul(f"<b>MoveIt is random.</b> Only {sR['n_runs']} runs (random 30) and {sT['n_runs']} (tomato aisle) were made. A move that failed in none of them may still fail on another run.")
 bul(f"<b>Laptop temperature.</b> The CPU peaked at {K2['peak_cpu_temp_c']:.1f} °C during one calibration (the thermal guard only checks between settings, not inside one); the runs peaked at {sR['cpu_peak_c']:.1f} °C and {sT['cpu_peak_c']:.1f} °C.")
@@ -620,8 +655,8 @@ bul("<b>Cut-cycle check.</b> Its own limits (leaves missing from the MoveIt scen
 
 story.append(CondPageBreak(70 * mm))
 h1("11  Decisions for the student")
-bul(f"<b>Which timing policy?</b> (a) Every move takes at least 4 s: average {D['T_mean']:.2f} s, not met. (b) Short moves may run faster "
-    f"(down to {B['floor']:.2f} s): average {B['mean']:.2f} s, met. Either way the shoulder is over its allowance once the tool force is included. "
+bul(f"<b>Timing policy (earlier average requirement; {SUP}; kept as history).</b> (a) Every move takes at least 4 s: average {D['T_mean']:.2f} s, not met. (b) Short moves may run faster "
+    f"(down to {B['floor']:.2f} s): average {B['mean']:.2f} s, met under the old requirement only; a per-leaf limit does not allow it. Either way the shoulder is over its allowance once the tool force is included. "
     f"(c) Raise the lift speed to about {D['vlift_need']:.3f} m/s ({D['rpm_need']:.0f} rpm). This would change the approved 300 rpm sizing envelope and needs a bench test.")
 bul(f"<b>Measure the force on the tool</b> while the shear pushes into and cuts a stalk. Everything above hinges on it: the shoulder is fine near 1 N and "
     f"overloaded at 2 N. If {TF['F_design']:.0f} N is confirmed, the accepted sizing already lists the options. A larger shoulder belt ratio raises the force the "
@@ -632,10 +667,10 @@ para("<b>From the cut-cycle check (Section 8):</b>")
 bul(f"<b>The lift speed and the band spacing against the 4 s rule.</b> On the real aisle the leaves of one side are about {GAPMIN:.0f} to {GAPMAX:.0f} cm apart in height, and the transit of a climb that size takes {min(x['t_transit'] for x in sT['repositioning'] if x['kind'] == 'band_change'):.2f} s or more with the lift at {LV:g} m/s. "
     f"Options: accept that a band change is a separate step outside the 4 s (as the rule view does); raise the lift speed (the joint-limit floor of the whole cycle for these climbs is {min(x['floor_t_cycle'] for x in sT['repositioning'] if x['kind'] == 'band_change'):.2f} s or more, so the lift is what limits); "
     "or choose a plant layout or a pick order with leaves less than the limit of Section 8.7 apart. Which does the student want to judge the 4 s requirement by?")
-bul(f"<b>Are DLS-timed transits the right choice?</b> The calibration measured a speed scale of {K2['scale_median']:.2f}: the joint limits, not the 0.4 m/s tool speed, set the time, and the median transit takes {K2['dur_med']:.2f} s. "
+bul(f"<b>Are DLS-timed transits the right choice?</b> The calibration measured a speed scale of {K2['scale_median']:.2f}: the joint limits, not the {K2['speed']:g} m/s tool speed, set the time, and the median transit takes {K2['dur_med']:.2f} s. "
     "Joint-space timing (MoveIt's own) was ruled out by the design, but the question is open whether the straight-line tool path is worth that. Keep DLS timing, or allow a faster joint-space transit between leaves?")
-bul(f"<b>Cutting on a slope.</b> {len(sR['not_robust'])} random-30 loads flip to OVER_LOAD on a 5° slope (joint: {', '.join(_fj)}). Must the robot cut on a slope, or is level ground a design condition?")
-bul(f"<b>The 4 s limit has little margin.</b> The slowest random-30 leaf cycle is {sR['cycle_t']['worst']:.2f} s. The 0.5 s look and 0.4 s cut are assumed; if either grows by {sR['cycle_t']['margin']:.2f} s, that leaf is over. They are bench items.")
+bul(f"<b>Cutting on a slope.</b> {len(sR['not_robust'])} random-30 loads flip to OVER_LOAD on a {SLOPE} slope (joint: {', '.join(_fj)}). Must the robot cut on a slope, or is level ground a design condition?")
+bul(f"<b>The 4 s limit has little margin.</b> The slowest random-30 leaf cycle is {sR['cycle_t']['worst']:.2f} s. The {CB['t_look']:g} s look and {CB['t_cut']:g} s cut are assumed; if either grows by {sR['cycle_t']['margin']:.2f} s, that leaf is over. They are bench items.")
 bul("<b>Merge.</b> Should branch <i>pinocchio-dynamics</i> be merged into main?")
 
 h1("12  Reproduce")

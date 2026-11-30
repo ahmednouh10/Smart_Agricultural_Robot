@@ -239,9 +239,31 @@ def _jmax(vals):
     j = int(np.argmax(vals)); return float(vals[j]), C.SHORT[j]
 
 
+def cycle_constants():
+    """Constants of the cut-cycle code the PDF quotes (read from the code, never typed): band climb [m], calibration end / deviation limits [mm], stem segments."""
+    import inspect
+    import calibrate_transit_dls as K
+    import cycle_check as CC
+    return dict(band_climb_m=float(inspect.signature(CC.order_leaves).parameters["band_climb"].default), end_max_mm=float(K.END_MAX_MM),
+                dev_max_mm=float(K.DEV_MAX_MM), stem_segments=int(CC.STEM_SEGMENTS))
+
+
+def reconcile(R):
+    """Why Section 1 (design case 2 N, 5 deg slope: 193 %) and the cut-cycle check (2 N, approach only: 136 %) differ. Max over the 30 targets of the
+    motor load per joint: the old analysis applies the tool force along the whole HOME -> cut quintic (path_level / path_slope, from results.json);
+    here the same model with the force at the cut pose only (cut_only) and at HOME (home) is recomputed with Pinocchio."""
+    import torque_model as TM
+    tm = TM.ArmTorqueModel(masses="spreadsheet", guide_friction=False); F = float(R["tool_force"]["F_design"]); z = np.zeros(4)
+    util = np.array([t["util_design"] for t in R["targets"]]); sl = np.array([t["util_design_slope"] for t in R["targets"]])
+    cut = np.array([tm.sample(np.array(t["q_cut"]), z, z, F).load for t in R["targets"]])
+    home = tm.sample(np.array(R["meta"]["home"]), z, z, F).load
+    return dict(force_N=F, path_level=[float(x) for x in util.max(0)], path_slope=[float(x) for x in sl.max(0)], cut_only=[float(x) for x in cut.max(0)],
+                home=[float(x) for x in home])
+
+
 def cycle_stats(RC):
     """Numbers the PDF needs, derived once from results.json (+ the calibration files); written to cycle_derived.json."""
-    meta = RC["meta"]; B = meta["budget"]; out = dict(budget=B, speeds=meta["speeds"], tool_force=meta["tool_force_N"], runs=meta["runs"], sets={})
+    meta = RC["meta"]; B = meta["budget"]; out = dict(constants=cycle_constants(), budget=B, speeds=meta["speeds"], tool_force=meta["tool_force_N"], runs=meta["runs"], sets={})
     for sname, S in RC["sets"].items():
         rows = cycle_rows(S); sm = S["summary"]
         clean = [r for r in rows if r["status"] not in BAD]
@@ -322,6 +344,10 @@ def cycle_summary_lines(RC):
         L += [f"- clean moves at or over 100 % at 1 N: {D_['n_over_1N']}; at 2 N: {D_['n_over_2N']} of {D_['n_clean']}.",
               f"- load verdict flips with the 5 degree slope: {', '.join(D_['flip_slope']) or 'none'}; with bottom-up masses: {', '.join(D_['flip_bottom_up']) or 'none'} "
               f"(labelled not robust: {', '.join(sm['not_robust']) or 'none'}).", ""]
+        if sm["flag_reach"]:
+            byid = {r["id"]: r for r in rows}
+            L += [f"Leaves beyond the {RC['meta']['reach_flag_m']} m reach (flag `flag_reach`; the stretched arm is the weak direction of the radial approach): "
+                  + ", ".join(f"{i} ({byid[i]['reach_m']:.2f} m, {byid[i]['status']})" for i in sm["flag_reach"]) + ".", ""]
         if sm["failed"]:
             L += ["Failed moves:", ""] + [f"- {f['id']} ({f['kind']}): {f['reason']}" for f in sm["failed"]] + [""]
         if sm["not_clean"]:
@@ -373,7 +399,7 @@ def fig_cycle_times(RC):
     fig.supxlabel("leaf id and kind (U unstow, B band change, S side change, none = leaf cycle)", fontsize=6.8, y=0.0)
     np.atleast_1d(axs)[-1].text(len(sets[-1][1]) - 0.4, B["t_budget"], " 4 s", va="bottom", ha="right", fontsize=6.5)
     hs = [plt.Rectangle((0, 0), 1, 1, color=PHASE_C[p]) for p in PHASE_C]
-    fig.legend(hs, ["transit (DLS)", "look (0.5 s, ASSUMED)", "approach (DLS)", "cut (0.4 s, ASSUMED)"], frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.03), fontsize=6.8)
+    fig.legend(hs, ["transit (DLS)", f"look ({B['t_look']:g} s, ASSUMED)", "approach (DLS)", f"cut ({B['t_cut']:g} s, ASSUMED)"], frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.03), fontsize=6.8)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     return save(fig, "F9_cycle_times")
 
@@ -500,7 +526,7 @@ def main():
         figs.append(fig_analytic(json.load(open(ap))))
     RC = load_cycle(); cyc_lines = []
     if RC:
-        cs = cycle_stats(RC); cs["calibration"] = calib_stats(); json.dump(cs, open(os.path.join(CYC, "cycle_derived.json"), "w"), indent=1)
+        cs = cycle_stats(RC); cs["calibration"] = calib_stats(); cs["reconcile"] = reconcile(R); json.dump(cs, open(os.path.join(CYC, "cycle_derived.json"), "w"), indent=1)
         figs += [fig_cycle_times(RC), fig_phase_loads(RC)]; cyc_lines = cycle_summary_lines(RC)
     summary(R, D, figs + [os.path.join(FIG, "rviz_target11_toolforce.png")], cyc_lines)
     print("SUMMARY.md +", len(figs), "figures; derived:", json.dumps(D))
