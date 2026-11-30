@@ -2,7 +2,7 @@
 
     source /opt/ros/humble/setup.bash && source ~/Assem6_urdf/ros2_ws/install/setup.bash
     cd ~/Assem6_urdf/ros2_ws
-    ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py                  # 1 N approach design (cut-cycle check) + friction
+    ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py                  # 1 N approach design (cut-cycle model: datasheet motors, guide friction) + friction
     ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py tool_force:=2.0  # 2 N worst case
     ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py tool_force:=0.0  # motion + friction only
 

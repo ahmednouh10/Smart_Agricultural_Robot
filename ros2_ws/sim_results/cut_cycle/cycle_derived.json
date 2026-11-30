@@ -301,8 +301,8 @@
     {
      "id": "r21",
      "kind": "cycle",
-     "t_transit": 29.61000000000183,
-     "t_cycle": 31.320000000001826,
+     "t_transit": 31.820000000002175,
+     "t_cycle": 33.530000000002175,
      "status_would_be": "OVER_TIME",
      "status_strict_would_be": "OVER_TIME",
      "after": "r27"
@@ -312,7 +312,7 @@
      "kind": "side_change",
      "t_transit": 9.11999999999985,
      "t_cycle": 10.819999999999851,
-     "status_would_be": "OK",
+     "status_would_be": "NOT_TIMED",
      "status_strict_would_be": "OVER_TIME",
      "after": "r18"
     }
@@ -364,7 +364,7 @@
     "r18"
    ],
    "max_dev_mm": 9.769484223297653,
-   "replans_total": 3,
+   "replans_total": 4,
    "cpu_peak_c": 78.5,
    "n_runs": 3,
    "cycle_t": {

@@ -10,6 +10,7 @@ then report.py). Nothing is typed by hand.
 import json
 import math
 import os
+import subprocess
 import warnings
 
 import matplotlib
@@ -63,6 +64,13 @@ dz_fit = (allow_tr - LV / LA) * LV                                      # lift c
 
 CONST = CD["constants"]; BAND = CONST["band_climb_m"]; BANDCM = f"{100 * BAND:g} cm"; RECON = CD["reconcile"]; SLOPE = f"{M['slope_deg']:.0f}°"
 _a6 = _re.search(r"about (\d+) cm above the TCP", open(os.path.join(RES, "RULES.md")).read().split("### A6")[1].split("### A7")[0]); A6_CM = _a6.group(1)   # quoted from RULES A6
+def _git(*a):
+    try:
+        return subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True, timeout=20).stdout.strip()
+    except Exception:
+        return ""
+CYC_DATE = _git("log", "-1", "--format=%cs", "--", "ros2_ws/sim_results/cut_cycle/results.json") or "unknown date"
+BUILD_GIT = (_git("rev-parse", "--short=7", "HEAD") or "unknown") + (" + uncommitted changes" if _git("status", "--porcelain", "--untracked-files=no") else "")
 SUP = "superseded on 2026-11-30 by the per-leaf requirement (Section 8)"
 
 # ---------------------------------------------------------------- document helpers (same look as build_arm_pdf.py)
@@ -73,8 +81,8 @@ registerFontFamily("Body", normal="Body", bold="BodyB", italic="BodyI", boldItal
 ST = dict(
     title=ParagraphStyle("t", fontName="BodyB", fontSize=15, leading=19, alignment=TA_CENTER, spaceAfter=3),
     sub=ParagraphStyle("s", fontName="BodyI", fontSize=9, leading=12, alignment=TA_CENTER, spaceAfter=8, textColor=colors.HexColor("#444")),
-    h1=ParagraphStyle("h1", fontName="BodyB", fontSize=11.5, leading=14.5, spaceBefore=8, spaceAfter=3, textColor=colors.HexColor("#1b3a5c")),
-    h2=ParagraphStyle("h2", fontName="BodyB", fontSize=9.8, leading=12.5, spaceBefore=5, spaceAfter=2, textColor=colors.HexColor("#1b3a5c")),
+    h1=ParagraphStyle("h1", keepWithNext=1, fontName="BodyB", fontSize=11.5, leading=14.5, spaceBefore=8, spaceAfter=3, textColor=colors.HexColor("#1b3a5c")),
+    h2=ParagraphStyle("h2", keepWithNext=1, fontName="BodyB", fontSize=9.8, leading=12.5, spaceBefore=5, spaceAfter=2, textColor=colors.HexColor("#1b3a5c")),
     p=ParagraphStyle("p", fontName="Body", fontSize=9, leading=12.2, alignment=TA_JUSTIFY, spaceAfter=3),
     b=ParagraphStyle("b", fontName="Body", fontSize=9, leading=12.2, leftIndent=10, bulletIndent=2, spaceAfter=1.5),
     cap=ParagraphStyle("c", fontName="BodyI", fontSize=7.8, leading=10, alignment=TA_CENTER, spaceAfter=5),
@@ -121,8 +129,8 @@ pct = lambda v: f"{100 * v:.0f} %"
 # ---------------------------------------------------------------- content
 story += [Paragraph("Arm Dynamics with Pinocchio on the MuJoCo Model", ST["title"]),
           Paragraph(f"Required torques (RNEA), inertia matrix (CRBA) and forward dynamics (ABA) of the greenhouse robot arm "
-                    f"against the requirement of at most {CB['t_budget']:.0f} s per leaf (cut cycle, Section 8; the earlier average of {M['reach_T']:.0f} s from HOME to cut is {SUP}). Generated {M['date']} from <i>results.json</i>; "
-                    f"Pinocchio {M['pinocchio']}, MuJoCo {M['mujoco']} (reference), git {M['git']}.", ST["sub"])]
+                    f"against the requirement of at most {CB['t_budget']:.0f} s per leaf (cut cycle, Section 8; the earlier average of {M['reach_T']:.0f} s from HOME to cut is {SUP}). Dynamics results {M['date']} (<i>results.json</i>); "
+                    f"Pinocchio {M['pinocchio']}, MuJoCo {M['mujoco']} (reference); dynamics analysis git {M['git']}; cut-cycle results {CYC_DATE}; PDF built at git {BUILD_GIT}.", ST["sub"])]
 
 h1("1  Summary in plain words")
 para("<b>In one sentence:</b> Pinocchio, a fast library for robot dynamics, was run on the same MuJoCo model (MJCF) that the "
@@ -158,7 +166,7 @@ bul(f"<b>An average of 4 s is still possible</b> ({SUP}; kept as history) if the
 if os.path.exists(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json")):
     _CD = json.load(open(os.path.join(REPO, "ros2_ws", "sim_results", "cut_cycle", "cycle_derived.json"))); _sR, _sT = _CD["sets"]["random30"], _CD["sets"]["tomato_aisle"]
     bul(f"<b>Cut cycle per leaf (Section 8).</b> The full cycle (transit, look, approach, cut) was planned with MoveIt paths and Jacobian/DLS timing. "
-        f"Random 30 targets: {_sR['rule']['OK']} of {_sR['cycle_moves']} leaf cycles are within 4 s (slowest {_sR['cycle_t']['worst']:.2f} s), {_sR['rule']['FAILED']} failed. "
+        f"Random 30 targets: {_sR['rule']['OK']} of {_sR['cycle_moves']} leaf cycles are within 4 s (slowest clean leaf {_sR['cycle_t']['worst']:.2f} s, {_sR['cycle_t']['margin']:.2f} s under the limit), {_sR['rule']['FAILED']} failed, {_sR['rule']['not_clean']} not clean. "
         f"Tomato aisle: all {_sT['moves']} moves are repositioning steps (the leaves are far apart in height) and all {_sT['strict']['OVER_TIME']} are over 4 s: "
         f"<b>with the lift at {M['vmax'][0]:g} m/s a leaf far above the last one cannot be reached within 4 s.</b>")
 bul(f"<b>RViz2</b> shows the robot from the MJCF with a live torque arrow on every joint (including the tool force) and a motor-load bar chart (Section 9).")
@@ -503,7 +511,7 @@ for f_ in sR["failed"]:
     bul(f"<b>{f_['id']}</b> ({KIND[f_['kind']]}): {f_['reason']}.")
 para("<b>Not clean moves.</b> A move that starts right after a FAILED move starts from a pose the robot never reached. It is marked NOT_CLEAN, keeps its raw numbers, and is left out of every count and every time figure (rule A8):")
 for n_ in sR["not_clean"]:
-    bul(f"<b>{n_['id']}</b> ({KIND[n_['kind']]}, after {n_['after']}): raw transit {n_['t_transit']:.1f} s, cycle {n_['t_cycle']:.1f} s; it would have been {n_['status_would_be']} (rule view) and {n_['status_strict_would_be']} (strict view).")
+    bul(f"<b>{n_['id']}</b> ({KIND[n_['kind']]}, after {n_['after']}): raw transit {n_['t_transit']:.1f} s, cycle {n_['t_cycle']:.1f} s; it would have been {n_['status_would_be'].replace('NOT_TIMED', 'not timed')} (rule view) and {n_['status_strict_would_be']} (strict view).")
 para(f"<b>Loads.</b> Worst at 1 N: {100 * sR['load']['approach_1N']['value']:.0f} % ({sR['load']['approach_1N']['joint']}, {sR['load']['approach_1N']['id']}); worst at 2 N: {100 * sR['load']['approach_2N']['value']:.0f} % "
      f"({sR['load']['approach_2N']['joint']}, {sR['load']['approach_2N']['id']}). <b>Not robust:</b> the load verdict of {len(sR['not_robust'])} moves "
      f"({', '.join(sR['not_robust'])}) flips from OK to OVER_LOAD under the {SLOPE} slope"
@@ -512,7 +520,7 @@ _fr = sR["flag_reach"]; _byid = {r["id"]: r for r in crows(RC["sets"]["random30"
 if _fr:
     _wl = sR["load"]["approach_1N"]["id"]
     para(f"<b>Reach flags.</b> {len(_fr)} of the {sR['moves']} leaves are beyond the {CM['reach_flag_m']} m reach (mark R in the table): "
-         + ", ".join(f"{i} ({_byid[i]['reach_m']:.2f} m, {_byid[i]['status']})" for i in _fr)
+         + ", ".join(f"{i} ({_byid[i]['reach_m']:.2f} m, {_byid[i]['status'].replace('NOT_TIMED', 'not timed')})" for i in _fr)
          + ". The stretched arm is the weak direction of the radial approach, so these are the leaves most likely to fail."
          + (f" {_wl} is the worst-load move of the set and is flagged." if _wl in _fr else "")
          + "".join(f" {i} is the failed approach ({_byid[i]['reason']})." for i in _fr if _byid[i]["status"] == "FAILED")
@@ -535,7 +543,7 @@ def per_leaf_table(rows, cap):
     for i, r in enumerate(rows, 1):
         if r["status"] == "FAILED":
             tb.append([r["id"], KIND[r["kind"]], "-", "-", "-", "-", "-", "-", "FAILED", "FAILED", mk(r)]); hl.append(i); continue
-        rule = (r["status"] if r["kind"] == "cycle" else "not timed")
+        rule = (r["status"] if r["kind"] == "cycle" or r["status"] != "NOT_TIMED" else "not timed")
         if r["status"] == "NOT_CLEAN":
             rule = "NOT_CLEAN"; hl.append(i)
         elif r["status_strict"] != "OK":
@@ -621,7 +629,8 @@ bul("<b>The leaves are not in the MoveIt scene</b> of the tomato aisle (only bed
 bul(f"<b>Masses are not weighed.</b> Motor and camera masses are shop or catalogue values; the link masses come from the spreadsheet. The tool force ({CM['tool_force_N']['design']:g} N, {CM['tool_force_N']['worst']:g} N), the guide friction, the {CB['t_look']:g} s look and the {CB['t_cut']:g} s cut are ASSUMED.")
 bul("<b>The random 30 targets are not a real plant.</b> They stress the arm over its reach; they do not describe the tomato aisle.")
 bul(f"<b>MoveIt is random.</b> Only {sR['n_runs']} runs (random 30) and {sT['n_runs']} (tomato aisle) were made. A move that failed in none of them may still fail on another run.")
-bul(f"<b>Laptop temperature.</b> The CPU peaked at {K2['peak_cpu_temp_c']:.1f} °C during one calibration (the thermal guard only checks between settings, not inside one); the runs peaked at {sR['cpu_peak_c']:.1f} °C and {sT['cpu_peak_c']:.1f} °C.")
+bul(f"<b>Laptop temperature.</b> The CPU peaked at {K2['peak_cpu_temp_c']:.1f} °C during one calibration (the thermal guard only checks between settings, not inside one); the runs peaked at {sR['cpu_peak_c']:.1f} °C and {sT['cpu_peak_c']:.1f} °C. The calibration code now waits for a CPU at or below 70 °C before it starts and uses 2 processes (RULES A9); the stored calibrations were not repeated.")
+bul(f"<b>The cut is a fixed time.</b> The cut is a budget item of {CB['t_cut']:g} s (ASSUMED). The stall timeout of the shear servo (about 0.15 s in the spec) and the simulated servo torque build-up are <b>not modelled here</b>: spec goal 8 was deferred out of this branch, because it belongs to the MuJoCo simulation and firmware path, which is step-gated (RULES A9).")
 bul("<b>Nothing was measured on the robot.</b> Contact force, cut time, masses, the look time on the Pi 4 and the D405 on the Pi 4 are bench items.")
 
 story.append(CondPageBreak(150 * mm))
@@ -637,8 +646,11 @@ bul("TF <i>world → pin/&lt;joint&gt;</i>.")
 para("The force on the tool is set with <i>tool_force:=</i>: −1 (default) uses the design value from results.json, and 0 shows the motion only. "
      "The live RNEA matched the stored results exactly during the test run. RViz runs on Mesa, never on the NVIDIA GPU (laptop rule).")
 para(f"<b>Live view with MoveIt.</b> <i>moveit_torques.launch.py</i> shows the same torques and motor loads while MoveIt plans and executes (mock hardware). "
+     f"It uses the cut-cycle design model: spreadsheet masses and datasheet motors (SHOP / CATALOG labels), with the pose-dependent lift guide friction (ASSUMED). "
      f"Its default tool force is now <b>{CM['tool_force_N']['design']:g} N</b>, the approach design of the cut-cycle check (Section 8); the title in RViz2 reads "
-     f"\"{CM['tool_force_N']['design']:.1f}N_approach_design\". Use <i>tool_force:={CM['tool_force_N']['worst']:.1f}</i> for the worst case and <i>tool_force:=0.0</i> for motion and friction only.")
+     f"\"{CM['tool_force_N']['design']:.1f}N_approach_design\". Use <i>tool_force:={CM['tool_force_N']['worst']:.1f}</i> for the worst case and <i>tool_force:=0.0</i> for motion and friction only. "
+     "<b>Not the cut-cycle verdict:</b> this view is <b>MoveIt-timed</b>. It follows the time parameterization that MoveIt gives the motion, while the cut-cycle check times every motion with the Jacobian/DLS tracker and the approved joint limits. "
+     "The loads shown here are therefore a visual aid for the poses and the forces, not the numbers of Section 8.")
 code("source /opt/ros/humble/setup.bash && source ~/Assem6_urdf/ros2_ws/install/setup.bash\n"
      "cd ~/Assem6_urdf/ros2_ws\n"
      "ros2 launch tools/pinocchio_dynamics/rviz_torques.launch.py                    # cycle all 30 moves, 2 N tool force\n"
@@ -664,23 +676,39 @@ bul(f"<b>Measure the force on the tool</b> while the shear pushes into and cuts 
     "(arm_results.json). The other options are a larger motor, or keeping the tool force low by design (approach slowly and cut with the shear servo, not by pushing the arm).")
 bul("<b>Confirm the definition of 'reach'.</b> Is it HOME → cut, HOME → pre-cut, or including the 30 mm cut approach? Is HOME the start?")
 para("<b>From the cut-cycle check (Section 8):</b>")
-bul(f"<b>The lift speed and the band spacing against the 4 s rule.</b> On the real aisle the leaves of one side are about {GAPMIN:.0f} to {GAPMAX:.0f} cm apart in height, and the transit of a climb that size takes {min(x['t_transit'] for x in sT['repositioning'] if x['kind'] == 'band_change'):.2f} s or more with the lift at {LV:g} m/s. "
-    f"Options: accept that a band change is a separate step outside the 4 s (as the rule view does); raise the lift speed (the joint-limit floor of the whole cycle for these climbs is {min(x['floor_t_cycle'] for x in sT['repositioning'] if x['kind'] == 'band_change'):.2f} s or more, so the lift is what limits); "
+_climb = [x for x in sT["repositioning"] if x["kind"] == "band_change"]
+_dz = [x["lift_travel_m"] for x in _climb]
+bul(f"<b>The lift speed and the band spacing against the 4 s rule.</b> On the real aisle the band changes need lift climbs of {100 * min(_dz):.1f} to {100 * max(_dz):.1f} cm (measured; the cut heights of the two bands differ by {GAPMIN:.0f} to {GAPMAX:.0f} cm), "
+    f"and the transit of such a climb takes {min(x['t_transit'] for x in _climb):.2f} s or more with the lift at {LV:g} m/s. "
+    f"Options: accept that a band change is a separate step outside the 4 s (as the rule view does); raise the lift speed (the joint-limit floor of the whole cycle for these climbs is {min(x['floor_t_cycle'] for x in _climb):.2f} s or more, so the lift is what limits); "
     "or choose a plant layout or a pick order with leaves less than the limit of Section 8.7 apart. Which does the student want to judge the 4 s requirement by?")
 bul(f"<b>Are DLS-timed transits the right choice?</b> The calibration measured a speed scale of {K2['scale_median']:.2f}: the joint limits, not the {K2['speed']:g} m/s tool speed, set the time, and the median transit takes {K2['dur_med']:.2f} s. "
     "Joint-space timing (MoveIt's own) was ruled out by the design, but the question is open whether the straight-line tool path is worth that. Keep DLS timing, or allow a faster joint-space transit between leaves?")
 bul(f"<b>Cutting on a slope.</b> {len(sR['not_robust'])} random-30 loads flip to OVER_LOAD on a {SLOPE} slope (joint: {', '.join(_fj)}). Must the robot cut on a slope, or is level ground a design condition?")
 bul(f"<b>The 4 s limit has little margin.</b> The slowest random-30 leaf cycle is {sR['cycle_t']['worst']:.2f} s. The {CB['t_look']:g} s look and {CB['t_cut']:g} s cut are assumed; if either grows by {sR['cycle_t']['margin']:.2f} s, that leaf is over. They are bench items.")
+bul(f"<b>Open item: the cut itself (spec goal 8, deferred).</b> The check uses a fixed {CB['t_cut']:g} s cut. The stall timeout of the shear servo (about 0.15 s in the spec) and the simulated servo torque build-up belong to the MuJoCo simulation and firmware path (step-gated) and were not done in this branch. Does the student confirm that they stay a separate step, with the real cut time measured on the bench?")
 bul("<b>Merge.</b> Should branch <i>pinocchio-dynamics</i> be merged into main?")
 
 h1("12  Reproduce")
 code("cd ~/Assem6_urdf && source /opt/ros/humble/setup.bash && source ros2_ws/install/setup.bash\n"
      "python3 ros2_ws/tools/pinocchio_dynamics/analyze.py      # MJCF -> RNEA/CRBA/ABA, checks V0-V6 -> results.json\n"
      "python3 ros2_ws/tools/pinocchio_dynamics/analytic_dynamics.py  # symbolic NE + Lagrange -> analytic_dynamics.json\n"
-     "python3 ros2_ws/tools/pinocchio_dynamics/calibrate_transit_dls.py  # Section 8.4 (MoveIt not needed)\n"
-     "python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set random30   # also tomato_aisle; needs MoveIt (mock) running\n"
+     "# --- cut-cycle check (Section 8): one heavy job at a time, CPU at or below 70 C first ---\n"
+     "nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/calibrate_transit_dls.py   # Section 8.4, no MoveIt needed\n"
+     "# terminal 2: MoveIt on mock hardware, planners OMPL+CHOMP with OMPL as fallback (the launch default is OMPL only)\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 ros2 launch greenhouse_robot_moveit_config mock_moveit.launch.py pipelines:=ompl_chomp,ompl\n"
+     "# terminal 1: the runs, one after the other\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set random30 --run 1\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set random30 --run 2\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set random30 --run 3\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set tomato_aisle --run 1\n"
+     "ROS_DOMAIN_ID=81 nice -n 10 python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --set tomato_aisle --run 2\n"
+     "python3 ros2_ws/tools/pinocchio_dynamics/cycle_check.py --aggregate   # results.json, cycles.csv, cycle_summary.md from the stored runs\n"
+     "python3 ros2_ws/tools/pinocchio_dynamics/compare_cycle_versions.py     # v1 vs v2 table\n"
      "python3 ros2_ws/tools/pinocchio_dynamics/report.py       # figures + SUMMARY.md\n"
      "python3 docs/model_src/build_pinocchio_pdf.py            # this PDF")
+para("<b>Notes.</b> <i>--set</i> without <i>--run</i> writes run 1 and <b>overwrites</b> an existing run 1. Each run re-aggregates automatically; <i>--aggregate</i> alone rebuilds the aggregate from the stored runs without MoveIt "
+     "(no MoveIt is needed to rebuild the report and this PDF from the stored runs). The live view of Section 9 is started with <i>ros2 launch tools/pinocchio_dynamics/moveit_torques.launch.py</i>.")
 para("Files: <i>ros2_ws/sim_results/pinocchio_dynamics/</i> holds RULES.md, results.json, derived.json, SUMMARY.md, figures/ and model/robot_arm.xml. "
      "The code is in <i>ros2_ws/tools/pinocchio_dynamics/</i>. References: J. Craig, <i>Introduction to Robotics</i>, 4e, ch. 6 and 9; "
      "M. Spong et al., <i>Robot Modeling and Control</i>, 2e, ch. 6 and 8; the Pinocchio documentation (RNEA, CRBA, ABA).")

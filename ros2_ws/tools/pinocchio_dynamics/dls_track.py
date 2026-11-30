@@ -9,7 +9,11 @@ one of tools/comparison/run_compare.dls_line, generalised to a polyline of task 
     smin = smallest singular value of J[:2, 1:3] (the planar shoulder-elbow block), explicit Euler q += qd dt.
 
 The reference moves along the polyline on a trapezoid of its arc length (v, a). If the joint speed or acceleration
-exceeds the limits the path is re-run with v scaled by 1/ratio_v and a by 1/max(ratio_a, ratio_v^2).
+exceeds the limits the path is re-run with a lower speed (RULES A7: the acceleration is lowered only when the acceleration limit binds):
+  only the velocity over its limit: v scaled by 1/ratio_v, a unchanged;
+  only the acceleration over its limit: a scaled by its ratio, and v by the corner rule (exponent measured between the last two runs);
+  both over: v by the larger of the two factors, a by the acceleration factor.
+(v1 divided a by max(ratio_a, ratio_v^2) in every case, which made lift ramps far too slow; the v1 results are kept as *_v1.)
 """
 import math
 from dataclasses import dataclass, field

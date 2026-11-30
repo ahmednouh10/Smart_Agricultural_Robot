@@ -116,3 +116,79 @@ def test_built_pdf_labels_the_average_policy_as_superseded():
     assert "average reach time of" not in flat
     assert flat.count("superseded on 2026-11-30") >= 3                     # intro, 'average still possible' bullet, decision (b)
     assert "Why: the student asked for the arm to reach a target in an average" not in flat
+
+
+# ------------------------------------------------------------------------------------------------ final fix wave
+def _pdf_text():
+    import shutil
+    import subprocess
+    if not shutil.which("pdftotext"):
+        pytest.skip("pdftotext missing")
+    txt = subprocess.run(["pdftotext", os.path.join(REPO, "docs", "Arm_Dynamics_Pinocchio.pdf"), "-"], capture_output=True, text=True).stdout
+    return " ".join(txt.split())
+
+
+def test_summary_marks_the_average_requirement_superseded():
+    import inspect
+    import report
+    sm = open(os.path.join(os.path.dirname(RES), "..", "pinocchio_dynamics", "SUMMARY.md")).read()
+    sec = sm.split("## Reach time")[1].split("\n## ")[0]
+    assert "superseded on 2026-11-30 by the per-leaf requirement (cut-cycle section)" in sec
+    assert "superseded" in inspect.getsource(report.fig_timing)
+    assert report.SUPERSEDED in sec
+
+
+def test_summary_records_the_deferred_stall_timeout_item(results):
+    import report
+    text = "\n".join(report.cycle_summary_lines(results))
+    assert "stall timeout" in text and "not modelled" in text
+
+
+def test_cycle_ymax_follows_the_data():
+    import report
+    rows = [dict(status="OK", t_cycle=8.3), dict(status="OK", t_cycle=3.0), dict(status="FAILED", t_cycle=None), dict(status="NOT_CLEAN", t_cycle=31.0)]
+    y = report.cycle_ymax(rows)
+    assert 8.3 < y < 11.0                                                  # clean totals plus a margin; the not-clean raw bar is clipped and labelled
+    assert report.cycle_ymax([dict(status="OK", t_cycle=20.0)]) > 20.0     # not a constant
+    assert report.cycle_ymax([dict(status="FAILED", t_cycle=None)]) > 4.0  # never below the 4 s line
+
+
+def test_rules_a9_records_rulings():
+    t = open(os.path.join(os.path.dirname(RES), "..", "pinocchio_dynamics", "RULES.md")).read()
+    a9 = t.split("### A9")[1].lower()
+    for needle in ("not_timed", "nearest leaf", "3-d", "first run", "stall timeout", "ompl_chomp", "band"):
+        assert needle in a9, needle
+
+
+def test_pdf_reproduce_section_is_complete():
+    flat = _pdf_text()
+    for needle in ("ROS_DOMAIN_ID=81", "pipelines:=ompl_chomp,ompl", "calibrate_transit_dls.py", "--set random30 --run 3", "--set tomato_aisle --run 2", "overwrites",
+                   "--aggregate", "compare_cycle_versions.py"):
+        assert needle in flat, needle
+
+
+def test_pdf_live_view_section_states_the_model_and_the_timing():
+    flat = _pdf_text()
+    assert "spreadsheet masses and datasheet motors" in flat and "MoveIt-timed" in flat and "visual aid" in flat
+
+
+def test_pdf_limits_and_decisions_mention_the_deferred_stall_timeout():
+    flat = _pdf_text()
+    assert flat.count("stall timeout") >= 2 and "simulated servo torque build-up" in flat
+
+
+def test_pdf_page1_is_complete_and_identifies_the_build():
+    import re
+    flat = _pdf_text()
+    cd = json.load(open(os.path.join(os.path.dirname(RES), "cycle_derived.json")))
+    s = cd["sets"]["random30"]
+    assert f"{s['rule']['not_clean']} not clean" in flat.split("Cut cycle per leaf")[1][:900]
+    assert f"{s['cycle_t']['margin']:.2f} s under" in flat.split("Cut cycle per leaf")[1][:900]
+    assert re.search(r"cut-cycle results 20\d\d-\d\d-\d\d", flat) and re.search(r"PDF built at git [0-9a-f]{7}", flat)
+
+
+def test_pdf_decision_quotes_the_measured_lift_climbs():
+    flat = _pdf_text()
+    cd = json.load(open(os.path.join(os.path.dirname(RES), "cycle_derived.json")))
+    dz = [x["lift_travel_m"] for x in cd["sets"]["tomato_aisle"]["repositioning"] if x["kind"] == "band_change"]
+    assert f"lift climbs of {100 * min(dz):.1f} to {100 * max(dz):.1f} cm" in flat

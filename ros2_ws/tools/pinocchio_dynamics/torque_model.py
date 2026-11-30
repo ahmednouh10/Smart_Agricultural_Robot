@@ -15,7 +15,7 @@ import common as C
 MOTOR_MASSES = os.path.join(C.HERE, "motor_masses.yaml")
 G = 9.81
 GUIDE_MU, GUIDE_SPAN = 0.10, 0.08         # lift carriage guide: friction coefficient and bearing span [m] (ASSUMED, = tools/arm_model.py LIFT)
-# bottom-up / spreadsheet mass ratios per arm link (ros2_ws/MASS_AND_DRIVETRAIN.md section 3); "bottom_up" divides mass and inertia by them
+# spreadsheet / bottom-up mass ratios per arm link (ros2_ws/MASS_AND_DRIVETRAIN.md section 3); "bottom_up" divides mass and inertia by them
 BOTTOM_UP_RATIO = {"lift_joint": 0.486, "shoulder_joint": 0.877, "elbow_joint": 0.565, "wrist_pitch_joint": 1.382}
 MASS_MODES = ("spreadsheet", "spreadsheet+motors", "bottom_up")
 

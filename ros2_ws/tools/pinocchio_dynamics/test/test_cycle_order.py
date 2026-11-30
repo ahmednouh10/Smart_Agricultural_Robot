@@ -1,4 +1,5 @@
 """Task 4 (cut-cycle check): leaf ordering and move classification are pure functions (no ROS, no MoveIt)."""
+import numpy as np
 import pytest
 
 import cycle_check as CC
@@ -77,10 +78,10 @@ def chain(*rows):
 def test_move_after_failed_is_not_clean_and_excluded():
     rows = chain(mv("a"), mv("b", fail="transit: MoveIt found no path"), mv("c", t_transit=19.6), mv("d"), mv("e", kind="band_change", t_transit=9.0))
     assert [r["start_assumed"] for r in rows] == [False, False, True, False, False]
-    assert [r["status"] for r in rows] == ["OK", "FAILED", "NOT_CLEAN", "OK", "OK"]
+    assert [r["status"] for r in rows] == ["OK", "FAILED", "NOT_CLEAN", "OK", "NOT_TIMED"]     # RULES A9: repositioning steps are not timed in the rule view
     assert rows[2]["status_strict"] == "NOT_CLEAN" and rows[2]["status_would_be"] == "OVER_TIME"      # would-be verdict kept
     assert rows[2]["t_cycle"] == pytest.approx(19.6 + 1.7) and "start assumed" in rows[2]["reason"]
-    assert rows[4]["status"] == "OK" and rows[4]["status_strict"] == "OVER_TIME"
+    assert rows[4]["status"] == "NOT_TIMED" and rows[4]["status_strict"] == "OVER_TIME"
     s = CC.summarise(rows)
     assert s["rule"]["OVER_TIME"] == 0 and s["rule"]["OK"] == 2 and s["rule"]["FAILED"] == 1 and s["rule"]["not_clean"] == 1
     assert s["strict"]["OVER_TIME"] == 1 and s["strict"]["OK"] == 2 and s["strict"]["not_clean"] == 1
@@ -135,3 +136,76 @@ def test_aggregate_set_headline_uses_median_run_and_reports_stability():
     s = out["summary"]
     assert s["stability"]["strict_flips"] == ["b"] and s["stability"]["rule_flips"] == ["b"] and s["stability"]["strict_stable"] == 1
     assert len(s["per_run"]) == 3 and s["per_run"][1]["rule"]["OVER_TIME"] == 1
+
+
+# ---------------------------------------------------------------- final fix wave
+def test_all_unclean_runs_use_the_first_run_as_headline():
+    """RULES A8: no clean run -> the first run (not the median of the unclean ones)."""
+    runs = [mv("r", t_transit=t) for t in (29.0, 34.5, 19.6)]
+    for r in runs:
+        r["start_assumed"] = True; CC.Checker._judge(r)
+    assert all(r["status"] == "NOT_CLEAN" for r in runs)
+    i, row = CC.pick_median_run(runs)
+    assert i == 0 and row["t_transit"] == 29.0
+
+
+def test_repositioning_is_not_timed_in_the_rule_view():
+    rows = chain(mv("a", kind="unstow", t_transit=9.0), mv("b", kind="band_change", t_transit=0.5), mv("c", kind="side_change", ok_load=False), mv("d"))
+    assert [r["status"] for r in rows] == ["NOT_TIMED", "NOT_TIMED", "OVER_LOAD", "OK"]        # load / failure still show in the rule view
+    assert [r["status_strict"] for r in rows] == ["OVER_TIME", "OK", "OVER_LOAD", "OK"]        # strict view unchanged
+    assert [r["status_would_be"] for r in rows][:2] == ["NOT_TIMED", "NOT_TIMED"]
+    s = CC.summarise(rows)
+    assert s["rule"]["OK"] == 1 and s["rule"]["OVER_TIME"] == 0 and s["rule"]["judged"] == 1 and s["rule"]["repositioning_not_timed"] == 3
+    assert s["strict"]["OK"] == 2 and s["strict"]["OVER_TIME"] == 1 and s["strict"]["OVER_LOAD"] == 1
+    assert "NOT_TIMED" not in CC.STATUSES
+
+
+def test_rejudge_run_relabels_stored_rows_and_recomputes_the_summary():
+    rows = chain(mv("a", kind="unstow"), mv("b", fail="x"), mv("c"))
+    for r in rows:
+        r["status"] = "OK" if r["status"] == "NOT_TIMED" else r["status"]
+    rows[0]["status"] = "OK"
+    S = dict(spots=[dict(name="s", stop_pose=None, rows=rows)], summary=None)
+    CC.rejudge_run(S)
+    assert [r["status"] for r in rows] == ["NOT_TIMED", "FAILED", "NOT_CLEAN"]
+    assert S["summary"]["strict"]["FAILED"] == 1 and S["summary"]["by_spot"]["s"]["moves"] == 3
+
+
+def test_judge_over_load_and_non_finite_load():
+    for ok_load in (False, None):
+        row = mv("x", ok_load=ok_load); row["ok_load"] = ok_load
+        CC.Checker._judge(row)
+        assert row["status"] == "OVER_LOAD" and row["status_strict"] == "OVER_LOAD"            # a missing load verdict never reads OK
+    long_ = mv("y", t_transit=9.0, ok_load=False); CC.Checker._judge(long_)
+    assert long_["status"] == "OVER_LOAD"                                                    # OVER_LOAD outranks OVER_TIME
+    nan = dict(transit=np.array([0.1, np.nan, 0.1, 0.1]), approach=np.full(4, 0.5)); inf = dict(transit=np.full(4, 0.1), approach=np.array([0.1, np.inf, 0.1, 0.1]))
+    ok = dict(transit=np.full(4, 0.1), approach=np.full(4, 0.99)); edge = dict(transit=np.full(4, 0.1), approach=np.array([1.0, 0.1, 0.1, 0.1]))
+    assert not CC._load_ok(nan) and not CC._load_ok(inf) and not CC._load_ok(edge) and CC._load_ok(ok)       # NaN, inf and exactly 1.0 are OVER_LOAD
+
+
+class _TM:
+    """Stub of ArmTorqueModel.sample: load = force + 0.01 * |q| (so every call is identifiable); records every call."""
+    def __init__(self):
+        self.calls = []
+
+    def sample(self, q, v, a, force, phase="transit"):
+        from types import SimpleNamespace
+        self.calls.append((float(force), phase, float(np.abs(v).max()), float(np.abs(a).max())))
+        return SimpleNamespace(load=np.full(4, float(force)) + 0.01 * np.abs(np.asarray(q, float)))
+
+
+def test_checker_loads_phase_wiring():
+    from types import SimpleNamespace
+    ck = object.__new__(CC.Checker)                                   # no MoveIt, no models: loads() only needs _peak and the sample stub
+    path = lambda q0: SimpleNamespace(Q=np.array([[q0] * 4, [q0 + 1] * 4]), V=np.full((2, 4), 0.2), A=np.full((2, 4), 0.3))
+    tm = _TM(); q_cut = np.full(4, 5.0)
+    out = ck.loads(tm, path(1.0), path(2.0), q_cut)
+    assert set(out) == {"transit", "approach", "approach_2N"}
+    assert CC.F_DESIGN == 1.0 and CC.F_WORST == 2.0
+    tr_calls, rest = tm.calls[:2], tm.calls[2:]
+    assert all(c[0] == 0.0 and c[1] == "transit" for c in tr_calls)                                       # transit: 0 N
+    assert [c[:2] for c in rest[:3]] == [(1.0, "approach")] * 3 and [c[:2] for c in rest[3:]] == [(2.0, "approach")] * 3   # 2 samples + hold, at 1 N then 2 N
+    assert rest[2][2:] == (0.0, 0.0) and rest[5][2:] == (0.0, 0.0)                                         # the hold is at rest
+    assert np.allclose(out["transit"], 0.0 + 0.01 * 2.0)
+    assert np.allclose(out["approach"], 1.0 + 0.01 * 5.0)                                                 # the cut hold (q = 5) is the peak
+    assert np.allclose(out["approach_2N"], 2.0 + 0.01 * 5.0)

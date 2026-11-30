@@ -33,6 +33,9 @@ plt.rcParams.update({"font.size": 8.5, "axes.labelsize": 8.5, "legend.fontsize":
                      "lines.linewidth": 1.6})
 
 
+SUPERSEDED = "superseded on 2026-11-30 by the per-leaf requirement (cut-cycle section)"
+
+
 def save(fig, name):
     p = os.path.join(FIG, name + ".png"); fig.savefig(p, bbox_inches="tight"); plt.close(fig); return p
 
@@ -59,8 +62,8 @@ def fig_timing(R, D):
     ax.bar(ids[~ext], T[~ext], width=0.7, color="#9ecae1", label="reach time = 4 s (limits allow it)")
     ax.bar(ids[ext], T[ext], width=0.7, color=JC[0], label="longer than 4 s: lift speed limit")
     ax.scatter(ids, Tmin, s=12, color=INK, zorder=3, label="shortest time the joint limits allow")
-    ax.axhline(C.REACH_T, color=INK, lw=1.0, ls="--"); ax.text(len(T) - 0.2, C.REACH_T, " requirement\n 4 s (average)", ha="left", va="center", fontsize=6.5)
-    ax.axhline(D["T_mean"], color=JC[1], lw=1.0); ax.text(len(T) - 0.2, D["T_mean"], f" average\n {D['T_mean']:.2f} s", ha="left", va="center", color=INK, fontsize=6.5)
+    ax.axhline(C.REACH_T, color=INK, lw=1.0, ls="--"); ax.text(len(T) - 0.2, C.REACH_T - 0.15, " earlier requirement\n 4 s (average),\n superseded 2026-11-30", ha="left", va="top", fontsize=6.0)
+    ax.axhline(D["T_mean"], color=JC[1], lw=1.0); ax.text(len(T) - 0.2, D["T_mean"] + 0.1, f" average\n {D['T_mean']:.2f} s", ha="left", va="bottom", color=INK, fontsize=6.5)
     ax.set_xlabel("target id"); ax.set_ylabel("reach time HOME → cut [s]"); ax.set_xticks(ids[::2]); ax.set_xlim(-0.8, len(T) - 0.2)
     ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.22), ncol=3)
     return save(fig, "F1_reach_time")
@@ -320,6 +323,8 @@ def cycle_summary_lines(RC):
          f"Cycle = transit + look {B['t_look']} s + approach + cut {B['t_cut']} s; the budget is {B['t_budget']:.0f} s. Median run per move over the repeated runs "
          "(RULES A8). Rule view: only leaf cycles are judged; repositioning steps (unstow U, band change B, side change S) are listed but not timed. "
          "Strict view: every move is judged. Loads are the worst joint, in % of the allowance (1 N at the tool for the approach; 2 N is the worst case).", ""]
+    L += [f"Not modelled here (spec goal 8, deferred out of this branch; MuJoCo sim / firmware path, step-gated): the cut is a fixed {B['t_cut']} s ASSUMED budget item; "
+          "the shear servo stall timeout (about 0.15 s in the spec) and the simulated servo torque build-up are not modelled. The real cut time is a bench item.", ""]
     for sname, S in RC["sets"].items():
         sm = S["summary"]; st = sm["stability"]; rows = cycle_rows(S)
         L += [f"### {sname}: {sm['moves']} moves, {sm['cycle_moves']} leaf cycles, {S['n_runs']} runs", "",
@@ -372,10 +377,18 @@ def cycle_summary_lines(RC):
     return L
 
 
+def cycle_ymax(rows, budget=4.0, margin=1.15):
+    """y limit of the cycle-time figure from the data: the largest time of a clean move times a margin, never below the budget line plus room.
+    A not-clean bar can be far longer (raw time of a move after a failed one); it is clipped to this limit and labelled with its raw time."""
+    t = [r["t_cycle"] for r in rows if r["status"] not in BAD and r.get("t_cycle") is not None]
+    return float(max(max(t) if t else 0.0, budget * 1.2) * margin)
+
+
 def fig_cycle_times(RC):
     """Stacked phase times of every move, both sets, with the 4 s line: no leaf is hidden in an average."""
-    B = RC["meta"]["budget"]; names = list(RC["sets"]); ymax = 11.0
+    B = RC["meta"]["budget"]; names = list(RC["sets"])
     sets = [(n, cycle_rows(RC["sets"][n])) for n in names]
+    ymax = cycle_ymax([r for _, rs in sets for r in rs], B["t_budget"])
     fig, axs = plt.subplots(1, len(sets), figsize=(7.2, 3.1), gridspec_kw=dict(width_ratios=[len(r) + 1 for _, r in sets]), sharey=True)
     for ax, (sname, rows) in zip(np.atleast_1d(axs), sets):
         for i, r in enumerate(rows):
@@ -439,6 +452,7 @@ def summary(R, D, figs, cycle=()):
             L.append(f"| {k} | {c['name']} | {fmt(c['max'])} | {fmt(c['tol'])} | {'PASS' if c['passed'] else 'FAIL'} |")
     L += ["", f"All validity checks pass: **{R['all_valid']}**.", "",
           "## Reach time (the 4 s requirement)", "",
+          f"**This section's average-based requirement is {SUPERSEDED}.** It is kept as history; the current verdict is the cut-cycle section below.", "",
           f"- Average reach time HOME → cut over the 30 targets: **{D['T_mean']:.2f} s** (requirement ≤ {C.REACH_T:.1f} s) → "
           f"**{'met' if R['timing']['passed'] else 'NOT met'}**; spread {R['timing']['std']:.2f} s, range {R['timing']['min']:.2f}–{R['timing']['max']:.2f} s.",
           f"- {D['n_ext']} of 30 moves need more than 4 s; every one is limited by the **lift speed** ({D['vlift_now']} m/s, "

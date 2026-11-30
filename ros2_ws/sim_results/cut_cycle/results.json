@@ -216,8 +216,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -241,8 +241,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -369,8 +369,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 6.769999999999951,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -394,8 +394,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -522,8 +522,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -547,8 +547,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -675,8 +675,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 6.859999999999946,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -700,8 +700,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -838,8 +838,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -863,8 +863,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -991,8 +991,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 7.099999999999944,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1016,8 +1016,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1144,8 +1144,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1169,8 +1169,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1297,8 +1297,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 7.12999999999994,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1322,8 +1322,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1460,8 +1460,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1485,8 +1485,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1613,8 +1613,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 7.659999999999932,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1638,8 +1638,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1766,8 +1766,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1791,8 +1791,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -1919,8 +1919,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 7.559999999999931,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -1944,8 +1944,8 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -2764,8 +2764,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 7.069999999999936,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -2790,9 +2790,9 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -2896,18 +2896,18 @@
        "reach_m": 0.3967486195633051,
        "flag_reach": false,
        "fail_reason": "",
-       "replans": 0,
+       "replans": 1,
        "blend": 0.03,
        "pipeline": "ompl",
-       "t_transit": 29.61000000000183,
+       "t_transit": 31.820000000002175,
        "t_look": 0.5,
        "t_approach": 0.8100000000000005,
        "t_cut": 0.4,
-       "t_cycle": 31.320000000001826,
-       "max_dev_mm": 0.8351504774369936,
-       "max_dev_approach_mm": 0.06647278650316087,
+       "t_cycle": 33.530000000002175,
+       "max_dev_mm": 0.2023259925845323,
+       "max_dev_approach_mm": 0.06648146267220545,
        "collision_free": true,
-       "scale": 0.05959245274082572,
+       "scale": 0.05184218874241697,
        "limit_bound": true,
        "lift_travel_m": 0.00800897767608455,
        "q_cut": [
@@ -2930,64 +2930,64 @@
        "floor_t_transit": 1.3279639044131386,
        "floor_t_approach": 0.5474673835254187,
        "floor_t_cycle": 2.775431287938557,
-       "end_err_mm": 0.001584396164038334,
-       "end_err_approach_mm": 0.04385610892736876,
+       "end_err_mm": 0.0011636478341687695,
+       "end_err_approach_mm": 0.0438618175121886,
        "peak_load_transit": [
-        0.23468814765214496,
-        0.1400736581259075,
-        0.09726540761187566,
-        0.3213909160931727
+        0.2356222712815445,
+        0.0996577773868971,
+        0.09493594774600664,
+        0.3723746895958526
        ],
        "peak_load_approach": [
-        0.22173473622964268,
-        0.6468683164524784,
-        0.4452413447001948,
-        0.5713932723727465
+        0.22173474285546138,
+        0.6468687248884023,
+        0.4452429026791243,
+        0.5713923605837538
        ],
        "peak_load_approach_2N": [
-        0.22938641618598382,
-        1.1540427182709414,
-        0.7991456533159011,
-        0.817622090410691
+        0.22938642281180252,
+        1.1540431545348429,
+        0.7991478949324076,
+        0.817621176392988
        ],
        "sens_bottom_up": {
         "transit": [
-         0.20065803316112144,
-         0.12233217849092248,
-         0.08985599342664008,
-         0.19512866603673767
+         0.20167401395461118,
+         0.0898157678911042,
+         0.08721927692550094,
+         0.20866384679326339
         ],
         "approach": [
-         0.19186475424930535,
-         0.6390060778875019,
-         0.4417279776123457,
-         0.4426165747305662
+         0.19186476065564725,
+         0.639006183220639,
+         0.4417291904990499,
+         0.44261597044076806
         ],
         "approach_2N": [
-         0.19951643420564646,
-         1.1461804797059647,
-         0.7956322862280522,
-         0.6888453927685106
+         0.19951644061198837,
+         1.1461806128670795,
+         0.7956341827523332,
+         0.6888447862500022
         ]
        },
        "sens_slope": {
         "transit": [
-         0.23409630716147328,
-         0.40120724188878815,
-         0.25273414531256094,
-         0.3355551179675161
+         0.23503043079087288,
+         0.38914972030515604,
+         0.26499150198173893,
+         0.3726705979602214
         ],
         "approach": [
-         0.221142895738971,
-         0.8778779209641451,
-         0.6180344224854101,
-         0.5855238649877684
+         0.22114290236478967,
+         0.877878094556857,
+         0.6180359476552894,
+         0.5855230055324985
         ],
         "approach_2N": [
-         0.2287945756953121,
-         1.3902975866469447,
-         0.9719387311011167,
-         0.8317526830257128
+         0.22879458232113078,
+         1.3902975795036203,
+         0.9719409399085727,
+         0.8317518213417326
         ]
        },
        "ok_load": true,
@@ -2995,7 +2995,7 @@
        "ok_load_slope": true,
        "ok_load_2N": false,
        "robust_load": true,
-       "wall_s": 5.304443359375,
+       "wall_s": 8.08910846710205,
        "start_assumed": true,
        "start_assumed_after": "r27",
        "ok_time": false,
@@ -3012,7 +3012,7 @@
         "n_clean": 0,
         "t_transit": null,
         "t_cycle": null,
-        "picked_run": 3,
+        "picked_run": 1,
         "status_strict": [
          "NOT_CLEAN",
          "NOT_CLEAN",
@@ -3148,8 +3148,8 @@
        "ok_time": null,
        "ok_time_strict": true,
        "line_t_cycle": 3.9899999999999953,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OK",
        "status_strict": "OK",
        "reason": "",
@@ -3174,9 +3174,9 @@
          "OK"
         ],
         "status_rule": [
-         "OK",
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -3923,8 +3923,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 4.55999999999999,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -3949,9 +3949,9 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -4853,8 +4853,8 @@
        "ok_time": null,
        "ok_time_strict": true,
        "line_t_cycle": 3.560000000000002,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OK",
        "status_strict": "OK",
        "reason": "",
@@ -4879,9 +4879,9 @@
          "OK"
         ],
         "status_rule": [
-         "OK",
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -5709,13 +5709,13 @@
        "ok_load_slope": true,
        "ok_load_2N": false,
        "robust_load": true,
-       "wall_s": 2.5193188190460205,
+       "wall_s": 2.5063278675079346,
        "start_assumed": true,
        "start_assumed_after": "r18",
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": null,
-       "status_would_be": "OK",
+       "status_would_be": "NOT_TIMED",
        "status": "NOT_CLEAN",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "NOT_CLEAN",
@@ -5726,7 +5726,7 @@
         "n_clean": 0,
         "t_transit": null,
         "t_cycle": null,
-        "picked_run": 2,
+        "picked_run": 1,
         "status_strict": [
          "NOT_CLEAN",
          "NOT_CLEAN",
@@ -6172,8 +6172,8 @@
        "ok_time": null,
        "ok_time_strict": false,
        "line_t_cycle": 4.089999999999994,
-       "status_would_be": "OK",
-       "status": "OK",
+       "status_would_be": "NOT_TIMED",
+       "status": "NOT_TIMED",
        "status_strict_would_be": "OVER_TIME",
        "status_strict": "OVER_TIME",
        "reason": "",
@@ -6198,9 +6198,9 @@
          "OVER_TIME"
         ],
         "status_rule": [
-         "OK",
-         "OK",
-         "OK"
+         "NOT_TIMED",
+         "NOT_TIMED",
+         "NOT_TIMED"
         ],
         "stability_strict": "stable",
         "stability_rule": "n/a (not timed in the rule view)"
@@ -7163,8 +7163,8 @@
      {
       "id": "r21",
       "kind": "cycle",
-      "t_transit": 29.61000000000183,
-      "t_cycle": 31.320000000001826,
+      "t_transit": 31.820000000002175,
+      "t_cycle": 33.530000000002175,
       "status_would_be": "OVER_TIME",
       "status_strict_would_be": "OVER_TIME",
       "after": "r27"
@@ -7174,7 +7174,7 @@
       "kind": "side_change",
       "t_transit": 9.11999999999985,
       "t_cycle": 10.819999999999851,
-      "status_would_be": "OK",
+      "status_would_be": "NOT_TIMED",
       "status_strict_would_be": "OVER_TIME",
       "after": "r18"
      }
@@ -7333,7 +7333,7 @@
     "blends_used": {
      "0.03": 29
     },
-    "replans_total": 3,
+    "replans_total": 4,
     "by_spot": {
      "random30": {
       "moves": 30,
@@ -7359,8 +7359,8 @@
        {
         "id": "r21",
         "kind": "cycle",
-        "t_transit": 29.61000000000183,
-        "t_cycle": 31.320000000001826,
+        "t_transit": 31.820000000002175,
+        "t_cycle": 33.530000000002175,
         "status_would_be": "OVER_TIME",
         "status_strict_would_be": "OVER_TIME",
         "after": "r27"
@@ -7370,7 +7370,7 @@
         "kind": "side_change",
         "t_transit": 9.11999999999985,
         "t_cycle": 10.819999999999851,
-        "status_would_be": "OK",
+        "status_would_be": "NOT_TIMED",
         "status_strict_would_be": "OVER_TIME",
         "after": "r18"
        }
@@ -7529,7 +7529,7 @@
       "blends_used": {
        "0.03": 29
       },
-      "replans_total": 3
+      "replans_total": 4
      }
     },
     "per_run": [

@@ -51,8 +51,8 @@ Per run (rule view / strict view counts, not clean):
 
 Not clean (start assumed after a FAILED move; raw values, not counted):
 
-- cycle r21 (after r27): transit 29.61000000000183, cycle 31.320000000001826, would be OVER_TIME (rule) / OVER_TIME (strict)
-- side_change r02 (after r18): transit 9.11999999999985, cycle 10.819999999999851, would be OK (rule) / OVER_TIME (strict)
+- cycle r21 (after r27): transit 31.820000000002175, cycle 33.530000000002175, would be OVER_TIME (rule) / OVER_TIME (strict)
+- side_change r02 (after r18): transit 9.11999999999985, cycle 10.819999999999851, would be NOT_TIMED (rule) / OVER_TIME (strict)
 
 Repositioning steps (kind, id, transit s, cycle s):
 

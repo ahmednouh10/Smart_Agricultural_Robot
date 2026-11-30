@@ -86,3 +86,38 @@ def test_sampling_note_in_run_output_and_patch_keeps_other_keys(tmp_path):
     CT.patch_sampling_note(str(p))
     new = json.load(open(p))
     assert new["sampling"] == CT.SAMPLING_NOTE and {k: v for k, v in new.items() if k != "sampling"} == old
+
+
+# ---------------------------------------------------------------------------------------------- final fix wave: wait for a cool CPU before a heavy run
+def test_wait_cool_waits_until_cool_before_starting():
+    read, sleep, sleeps = _fake([80.0, 74.0, 69.0])
+    CT.wait_cool(log=lambda m: None, read=read, sleep=sleep)
+    assert len(sleeps) == 2                                   # 80 and 74 C are above the 70 C start limit (below the 85 C pause limit!)
+    read, sleep, sleeps = _fake([60.0])
+    CT.wait_cool(log=lambda m: None, read=read, sleep=sleep)
+    assert sleeps == []
+
+
+def test_wait_cool_fails_closed_without_sensor():
+    read, sleep, sleeps = _fake([None])
+    with pytest.raises(CT.SensorError):
+        CT.wait_cool(log=lambda m: None, read=read, sleep=sleep)
+    read, sleep, sleeps = _fake([None] * 5)
+    with pytest.raises(CT.SensorError):
+        CT.wait_cool(log=lambda m: None, read=read, sleep=sleep, max_missing=3)     # later unreadable: still bounded, then abort
+    read, sleep, sleeps = _fake([80.0, None, None, None, None])
+    with pytest.raises(CT.SensorError):
+        CT.wait_cool(log=lambda m: None, read=read, sleep=sleep, max_missing=2)
+    assert CT.wait_cool(log=lambda m: None, read=_fake([None])[0], sleep=sleep, allow_no_sensor=True) == 0.0
+
+
+def test_run_waits_cool_first_and_uses_two_processes_by_default(monkeypatch):
+    import inspect
+    assert inspect.signature(CT.run).parameters["procs"].default == 2
+    class Stop(Exception):
+        pass
+    def boom(*a, **k):
+        raise Stop()
+    monkeypatch.setattr(CT, "wait_cool", boom)
+    with pytest.raises(Stop):
+        CT.run(dict(eps=[0.09], lmax=[0.05], K=[10.0]), n=2, seed=21, guard=True)     # the wait happens before the pool is started

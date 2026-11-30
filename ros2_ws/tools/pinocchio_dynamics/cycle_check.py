@@ -387,6 +387,8 @@ class Checker:
                 st = "FAILED"
             elif not row.get("ok_load", False):
                 st = "OVER_LOAD"
+            elif view == "rule" and row["kind"] != "cycle":
+                st = "NOT_TIMED"                                                         # RULES A9: repositioning steps are not timed in the rule view
             elif (row["ok_time"] if view == "rule" else row["ok_time_strict"]) is False:
                 st = "OVER_TIME"
             else:
@@ -431,9 +433,9 @@ def _clean(r):
 
 
 def pick_median_run(rows):
-    """Index and row of the median run of one move over its runs (RULES A8): the clean runs (all runs if none is clean) sorted by
-    cycle time, FAILED (no cycle time) last, element n // 2 (the worse of two)."""
-    idx = [i for i, r in enumerate(rows) if _clean(r)] or list(range(len(rows)))
+    """Index and row of the median run of one move over its runs (RULES A8): the clean runs sorted by cycle time, FAILED (no cycle
+    time) last, element n // 2 (the worse of two). No clean run: the first run (A8)."""
+    idx = [i for i, r in enumerate(rows) if _clean(r)] or [0]
     order = sorted(idx, key=lambda i: (rows[i]["t_cycle"] is None, rows[i]["t_cycle"] or 0.0, i))
     i = order[len(order) // 2]
     return i, rows[i]
@@ -602,6 +604,18 @@ def write_outputs(results):
             f.write("\n")
 
 
+def rejudge_run(S):
+    """Re-apply the status rules (judge_next, RULES A8/A9) to the stored rows of one run set and recompute its summary. Used by aggregate_all
+    so that a change of the status labels (A9: NOT_TIMED) reaches the stored runs without re-running MoveIt. Times and loads are not touched."""
+    for sp in S["spots"]:
+        out = []
+        for r in sp["rows"]:
+            judge_next(out, r); out.append(r)
+    rows = [r for sp in S["spots"] for r in sp["rows"]]
+    S["summary"] = summarise(rows); S["summary"]["by_spot"] = {sp["name"]: summarise(sp["rows"]) for sp in S["spots"]}
+    return S
+
+
 def aggregate_all(log=print):
     """Rebuild results.json / cycles.csv / cycle_summary.md from every results_run<k>.json."""
     files = sorted((f for f in os.listdir(OUT) if f.startswith("results_run") and f.endswith(".json")), key=lambda f: int(f[len("results_run"):-5]))
@@ -609,7 +623,7 @@ def aggregate_all(log=print):
     for f in files:
         R = json.load(open(os.path.join(OUT, f))); meta = R["meta"]
         for n, S in R["sets"].items():
-            per_set.setdefault(n, []).append(S)
+            per_set.setdefault(n, []).append(rejudge_run(S))
     results = dict(meta=dict(meta, runs={n: len(v) for n, v in per_set.items()}, run_files=files), sets={n: aggregate_set(v) for n, v in per_set.items()})
     write_outputs(results)
     log(f"aggregated {files}: " + ", ".join(f"{n} {len(v)} runs" for n, v in per_set.items()))
@@ -618,11 +632,9 @@ def aggregate_all(log=print):
 
 # ================================================================================================ CLI
 def wait_cool(limit=70.0, log=print, poll=10.0):
+    """Block until the CPU is <= limit before a heavy run; fails closed when the sensor cannot be read (calibrate_transit_dls.wait_cool)."""
     import calibrate_transit_dls as CAL
-    CAL.thermal_guard(log=log, first=True)
-    t = CAL.cpu_temp()
-    while t is not None and t > limit:
-        log(f"waiting for CPU <= {limit:.0f} C (now {t:.1f} C)"); time.sleep(poll); t = CAL.cpu_temp()
+    CAL.wait_cool(limit=limit, log=log, poll=poll)
 
 
 def main():

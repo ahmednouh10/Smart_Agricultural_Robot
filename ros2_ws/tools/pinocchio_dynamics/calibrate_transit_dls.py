@@ -12,8 +12,9 @@ transit the cut cycle plans. The line itself is not guaranteed to be reachable a
 calibration measures. q0 is the start configuration, so its task pose is the first waypoint.
 
 Grid eps x lmax x K, success = ok AND max_dev_mm <= 10 AND end_err_mm < 0.05, then the smallest median duration among
-settings within 1 percentage point of the best, then the smallest eps. The thermal guard (k10temp: pause at >= 85 C, resume
-at <= 70 C) runs before the first and between settings. Run it as:  nice -n 10 python3 calibrate_transit_dls.py
+settings within 1 percentage point of the best, then the smallest eps. Laptop safety: the run starts only when the CPU is <= 70 C
+(wait_cool, fails closed without the k10temp sensor), uses 2 processes, and the thermal guard (pause at >= 85 C, resume at <= 70 C) checks
+between settings. Run it as:  nice -n 10 python3 calibrate_transit_dls.py
 Output: sim_results/cut_cycle/transit_dls_calibration.json
 """
 import itertools
@@ -196,14 +197,38 @@ def select(rows):
     return sorted(cand, key=lambda r: (r["dur_med"], r["prm"]["eps"]))[0]
 
 
-def run(grid=GRID, n=300, seed=21, v=0.4, a=1.0, guard=True, procs=None, log=print, allow_no_sensor=False):
+def wait_cool(limit=TEMP_RESUME, log=print, poll=5.0, read=cpu_temp, sleep=time.sleep, allow_no_sensor=False, max_missing=60):
+    """Block until the CPU is <= limit (default 70 C) BEFORE a heavy run starts (the in-run guard only pauses at 85 C; the re-run reached
+    86.1 C). Returns the seconds waited. Fails closed like thermal_guard: an unreadable sensor at the start raises SensorError (unless
+    allow_no_sensor, then it warns); later unreadable reads are retried at most max_missing times in a row, then SensorError."""
+    t = read(); t0 = time.time(); missing = 0
+    if t is None:
+        if not allow_no_sensor:
+            raise SensorError("k10temp CPU temperature cannot be read: refusing to start a heavy run without the thermal guard (pass allow_no_sensor=True to override)")
+        log("WARNING: k10temp CPU temperature cannot be read; running WITHOUT thermal guard (allow_no_sensor)")
+        return 0.0
+    while t is None or t > limit:
+        if t is None:
+            missing += 1
+            if missing > max_missing:
+                raise SensorError(f"k10temp CPU temperature unreadable for {max_missing} consecutive polls")
+            log("WARNING: k10temp read failed while waiting for the CPU to cool, still waiting")
+        else:
+            missing = 0; log(f"waiting for CPU <= {limit:.0f} C (now {t:.1f} C)")
+        sleep(poll); t = read()
+    return time.time() - t0
+
+
+def run(grid=GRID, n=300, seed=21, v=0.4, a=1.0, guard=True, procs=2, log=print, allow_no_sensor=False):
     trs = calibration_set(n, seed)
+    if guard:
+        wait_cool(log=log, allow_no_sensor=allow_no_sensor)
     settings = [dict(eps=e, lmax=l, K=k) for e, l, k in itertools.product(grid["eps"], grid["lmax"], grid["K"])]
     t0 = time.time(); rows, runs = [], {}
-    with TempMonitor() as mon, Pool(procs or min(4, os.cpu_count() or 1), initializer=_init) as pool:
+    with TempMonitor() as mon, Pool(procs or 2, initializer=_init) as pool:
         for i, s in enumerate(settings):
             if guard:
-                thermal_guard(log, first=(i == 0), allow_no_sensor=allow_no_sensor)
+                thermal_guard(log, first=False, allow_no_sensor=allow_no_sensor)
             res = pool.map(_one, [(D.DLSParams(**s), tr, v, a) for tr in trs], chunksize=4)
             row = _summarise(s, res); rows.append(row); runs[json.dumps(s)] = res
             log(f"[{i + 1}/{len(settings)}] eps {s['eps']:.2f} lmax {s['lmax']:.2f} K {s['K']:>4.0f}: success {100 * row['success']:.1f} %, "

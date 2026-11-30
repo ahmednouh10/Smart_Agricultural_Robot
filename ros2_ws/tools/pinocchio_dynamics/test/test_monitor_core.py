@@ -127,3 +127,16 @@ def test_session_summary_counts_by_motor(model):             # final review I6: 
     core.on_plan([rest_plan(C.HOME, [0.2, 1.0, 1.4, 0.0])]); core.on_plan([rest_plan(C.HOME, [0.2, 0.9, 1.2, 0.0])])
     txt = core.summary()
     assert "2 motions" in txt and "2 over" in txt and "shoulder 2" in txt
+
+
+# ---------------------------------------------------------------------------------------------- final fix wave: the node shows the cut-cycle design model
+def test_node_model_is_the_cut_cycle_design_model_and_default_force_is_1N():
+    import os
+    import re
+    import moveit_torque_monitor as M
+    m = M.make_model()
+    assert m.masses == "spreadsheet+motors" and m.use_guide_friction is True        # datasheet motors + ASSUMED guide friction, as in cycle_check
+    assert M.TOOL_FORCE_DEFAULT == 1.0
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "moveit_torque_monitor.py")).read()
+    assert 'declare_parameter("tool_force", TOOL_FORCE_DEFAULT)' in src and "model = make_model()" in src
+    assert re.search(r"model = ArmTorqueModel\(\)", src) is None
