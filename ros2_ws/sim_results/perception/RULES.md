@@ -58,3 +58,9 @@ Configuration tuning for a P2 re-run (camera timer 3 Hz, physics 3 cores); rule 
   to cut. The earlier B4 FAILs (single stop, A3 multi-stop) stay visible.
 - **B8 (new, safety, gated):** 0 cut points closer to the main stem than the jaw–stem clearance computed from the MJCF before the
   runs (written below as a dated note by the implementer, committed alone before any A4 run).
+
+### B8 clearance (2026-12-04, before any A4 run)
+B8 clearance = 26 mm, computed by `tools/perception_eval/jaw_stem_clearance.py` (output `sim_results/perception/jaw_stem_clearance.json`) from the generated MJCF:
+with the arm at the analytic-IK solution that puts the TCP on the petiole axis at distance d from the stem axis and the jaws fully open, the smallest horizontal
+distance between the blade meshes and the stem axis, minus the conservative stem radius 8.8 mm (node bulge), is >= 1 mm only when the cut point is at least
+26 mm (horizontal) from the stem axis (per target 24-26 mm on the left, 21 mm on the right; the maximum is taken). A cut point closer than 26 mm to the main-stem axis violates B8.
