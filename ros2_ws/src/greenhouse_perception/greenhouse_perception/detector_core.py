@@ -26,10 +26,12 @@ class Detection:
 class LeafletDetector:
     """Ultralytics wrapper: CPU, torch threads, conf threshold. rgb: HxWx3 uint8 RGB image."""
 
-    def __init__(self, model_path, conf=0.25, imgsz=640, threads=2, device="cpu"):
+    def __init__(self, model_path, conf=0.25, imgsz=640, threads=2, device=0):
+        """device: CUDA index (default 0, amendment A2) or "cpu"; falls back to the CPU when CUDA is not available."""
         import torch
         from ultralytics import YOLO
         torch.set_num_threads(int(threads))
+        if device != "cpu" and not torch.cuda.is_available(): device = "cpu"
         self.model = YOLO(model_path); self.conf, self.imgsz, self.device = float(conf), int(imgsz), device
         self.names = dict(self.model.names)
 

@@ -6,7 +6,7 @@ Only the newest frame is processed (inference ~0.4 s on 4 threads): older frames
 Output topics and message layout: msgs.py. Timing (wall clock): ~/timing = [inference_s, total_s_from_receipt, image_age_s]
 (image_age_s = wall time since the image was received, i.e. the image-to-detection latency seen by this node).
 
-Parameters: model_path, conf (0.25), imgsz (640), threads (2), target_frame (base_footprint), thermal_guard (true).
+Parameters: model_path, device ('0' = CUDA, default; 'cpu'; falls back to cpu without CUDA), conf (0.25), imgsz (640), threads (2), target_frame (base_footprint), thermal_guard (true).
 """
 import os
 import time
@@ -35,13 +35,18 @@ def tf_to_matrix(ts):
 
 
 class LeafDetectorNode(Node):
+    @staticmethod
+    def _device(v):
+        return "cpu" if str(v) == "cpu" else int(v)
+
     def __init__(self):
         super().__init__("leaf_detector")
         p = self.declare_parameter
         model = os.path.expanduser(p("model_path", "~/Assem6_urdf/models/best.pt").value)
         self.target = p("target_frame", "base_footprint").value
         self.guard = ThermalGuard() if p("thermal_guard", True).value else None
-        self.det = LeafletDetector(model, float(p("conf", 0.25).value), int(p("imgsz", 640).value), int(p("threads", 2).value))
+        self.det = LeafletDetector(model, float(p("conf", 0.25).value), int(p("imgsz", 640).value), int(p("threads", 2).value),
+                                  self._device(p("device", "0").value))
         self.tf = Buffer(); self.tf_listener = TransformListener(self.tf, self)
         subs = [Subscriber(self, Image, "/camera/color/image_raw", qos_profile=qos_profile_sensor_data),
                 Subscriber(self, Image, "/camera/aligned_depth_to_color/image_raw", qos_profile=qos_profile_sensor_data),
@@ -53,7 +58,7 @@ class LeafDetectorNode(Node):
         self.pub_t = self.create_publisher(Float32MultiArray, "~/timing", 5)
         self.pub_req = self.create_publisher(Int32, "/camera/depth_request", 10); self.t_req = 0.0     # depth is rendered only on request
         self.timer = self.create_timer(0.02, self.work)
-        self.get_logger().info(f"leaf_detector: {model} ({self.det.names}), CPU, conf {self.det.conf}")
+        self.get_logger().info(f"leaf_detector: {model} ({self.det.names}), device {self.det.device}, conf {self.det.conf}")
 
     def on_frame(self, color, depth, info):
         self.latest = (color, depth, info, time.perf_counter())

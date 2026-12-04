@@ -7,19 +7,25 @@ Not mirrored (not published): the compliant petiole slides and the rachis hinges
 values (the leaf is drawn undeflected). Ground truth for the evaluation is therefore computed from THIS model's state, which
 is exactly what the camera sees.
 
-GL: Mesa EGL, software rasteriser llvmpipe on the CPU (set before mujoco is imported; the NVIDIA driver is never used).
+GL: NVIDIA EGL (default) or Mesa llvmpipe, see PERCEPTION_RENDERER below; never the AMD iGPU.
 """
 import os
 import re
 
-os.environ.setdefault("MUJOCO_GL", "egl")
-os.environ.setdefault("__GLX_VENDOR_LIBRARY_NAME", "mesa")
-os.environ.setdefault("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
-# Mesa SOFTWARE rasteriser (llvmpipe, CPU): no GPU memory is allocated. (The AMD iGPU path, radeonsi, was fast but the kernel's amdgpu driver
-# soft-locked the laptop under memory pressure on 2026-12-04; the design also calls for CPU rendering.) Override with LIBGL_ALWAYS_SOFTWARE=0.
-os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "1")
-os.environ.setdefault("GALLIUM_DRIVER", "llvmpipe")
-os.environ.setdefault("LP_NUM_THREADS", "4")
+# Renderer switch (amendment A2): PERCEPTION_RENDERER = nvidia (default: NVIDIA EGL, the RTX GPU) | llvmpipe (Mesa software rasteriser on the CPU,
+# used by the unit tests for determinism and as the fallback). The AMD iGPU (radeonsi) is never selected: it soft-locked the laptop on 2026-12-04.
+# Set BEFORE mujoco is imported.
+RENDERER = os.environ.get("PERCEPTION_RENDERER", "nvidia")
+os.environ["MUJOCO_GL"] = "egl"
+if RENDERER == "nvidia":
+    os.environ.update({"__GLX_VENDOR_LIBRARY_NAME": "nvidia", "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/10_nvidia.json",
+                       "LIBGL_ALWAYS_SOFTWARE": "0", "MUJOCO_EGL_DEVICE_ID": "0"})
+    os.environ.pop("GALLIUM_DRIVER", None)
+elif RENDERER == "llvmpipe":
+    os.environ.update({"__GLX_VENDOR_LIBRARY_NAME": "mesa", "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+                       "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"}); os.environ.setdefault("LP_NUM_THREADS", "4")
+else:
+    raise ValueError(f"PERCEPTION_RENDERER must be nvidia or llvmpipe, not {RENDERER}")
 
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
