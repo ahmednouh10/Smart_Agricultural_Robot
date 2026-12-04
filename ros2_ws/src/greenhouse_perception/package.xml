@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_perception</name>
+  <version>0.1.0</version>
+  <description>Wrist-camera perception of the greenhouse robot: simulated Intel RealSense D405 (MuJoCo mirror renderer), leaflet detector (best.pt) and petiole cut-point estimator.</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>vision_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>mujoco_ros2_control_msgs</exec_depend>
+  <!-- not ROS packages: mujoco (python), ultralytics + torch (CPU) and scipy come from ~/venvs/yolo (system site packages) -->
+  <export><build_type>ament_python</build_type></export>
+</package>

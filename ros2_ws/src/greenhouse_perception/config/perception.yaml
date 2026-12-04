@@ -1,0 +1,22 @@
+# Parameters of the perception nodes (all use use_sim_time: true in simulation). Values are the design's (PERCEPTION_DESIGN.md).
+d405_sim_camera:
+  ros__parameters:
+    rate_hz: 2.0              # colour + depth stream (rule P2: >= 2 Hz)
+    camera: d405_color
+    frame_id: camera_color_optical_frame
+    thermal_guard: true       # pause at >= 85 C (k10temp), resume <= 70 C, fail closed
+leaf_detector:
+  ros__parameters:
+    conf: 0.25                # YOLO confidence threshold (rules P3, P5)
+    imgsz: 640
+    threads: 4                # torch CPU threads (decision D4: the model runs on the laptop CPU)
+    target_frame: base_footprint
+    thermal_guard: true
+petiole_estimator:
+  ros__parameters:
+    conf: 0.25
+    link_dist: 0.06           # m, leaflets closer than this belong to one leaf
+    cut_dist: 0.06            # m from the stem axis (manifest convention)
+    pitch_deg: 60.0           # wrist pitch used for the reachability check (tomato_aisle.yaml target.pitch_deg)
+    cloud_radius: 0.35        # m around the leaflet bases where the stem is searched in the depth cloud
+    stride: 3                 # depth pixels used for the cloud
