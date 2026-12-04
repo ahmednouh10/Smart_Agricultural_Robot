@@ -50,3 +50,11 @@ pre-cut re-look). The robot never uses ground truth; ground truth only scores. P
 
 ### Configuration tuning for a P2 re-run (2026-12-04, before the run)
 Configuration tuning for a P2 re-run (camera timer 3 Hz, physics 3 cores); rule P2 unchanged; the earlier FAIL (8f646e9) stays visible.
+
+### A-B4 (2026-12-04, BEFORE any A4 run) — B4 reference point and stem safety (student-approved with design amendment A4)
+- B4 threshold unchanged (≥ 10 of 12 targets within the jaw capture region 2.39 mm). The **reference** changes with the cut-point
+  rule (A4.3): the error is measured from the final cut point to the **physical petiole axis (capsule) at the distance from the
+  stem the robot chose** (3–5 cm), instead of the fixed 6 cm manifest point. Reason: the robot now chooses where on the petiole
+  to cut. The earlier B4 FAILs (single stop, A3 multi-stop) stay visible.
+- **B8 (new, safety, gated):** 0 cut points closer to the main stem than the jaw–stem clearance computed from the MJCF before the
+  runs (written below as a dated note by the implementer, committed alone before any A4 run).

@@ -246,3 +246,27 @@ sees most leaves end-on from one stop pose (B1 8/12, B2 5/12, B4 0/12).
    the best feasible close-up for each leaf.
 3. Rules B1–B7 unchanged; the single-stop option-B verdicts stay visible as history. Time per area (extra drives + scans)
    is reported (B6).
+
+## 17. Amendment A4 (2026-12-04, after the A3 results and the controller's height/tilt feasibility study, BEFORE any new run) — approved by the student ("include all of them and go ahead")
+Evidence: from the ORIGINAL single stop, letting the camera look straight down from ≈ 0.12 m above the cut point gives near
+side-on petiole views (79–90°) with 1,278–1,491 petiole pixels near the cut for 5 of the 6 right-side targets (0–494 px before,
+incl. 2 that were completely hidden); left-side targets: no valid pose in that quick search (to be searched properly).
+The base-stays-still rule still applies at each stop; the A3 multi-stop scheme stays available.
+1. **View search over height and tilt:** candidate views over lift height × wrist pitch (full range −90…+90°, looking up,
+   level and straight down) × standoff (0.10–0.25 m) × azimuth, both aisle sides, with a FULL collision check of the arm
+   against all plant geometry (not only the target stem) and the stem clearance; candidates planned from the robot's own
+   coarse estimate (no ground truth).
+2. **Next-best view (active perception):** look → estimate stem/petiole → choose the next candidate view that maximises the
+   expected visible petiole near the coarse cut point → repeat until confident (petiole-fit inliers, length visible, two
+   consistent views) or a view budget is spent (default 4 views per leaf); time per leaf reported.
+3. **Cut point:** the clearest visible point of the petiole **3–5 cm from the main-stem axis**, subject to a **jaw–stem
+   clearance check** (minimum distance between the open jaws and the main stem, computed from the shear geometry in the MJCF
+   and written into the rules before the runs).
+4. **Visual servoing on the final approach:** during the last 30 mm the camera watches the petiole and the jaws; the cut
+   pose is corrected with the analytic IK at every new depth frame until the petiole is between the jaws, then the shear closes.
+5. **Simulator fix:** the drawn petiole (visual rachis mesh) from the stem to the first leaflet pair follows the physical
+   petiole capsule axis, so what the camera sees there is what the shear cuts (measured gap today: 3.6–4.8 mm at 6 cm).
+   Physics, manifest and target design unchanged; the old visual stays reproducible with a flag.
+6. **Orchestration:** a perception mission node (scan → next-best view → close-up → visual-servo approach → cut) driving the
+   arm through the existing controllers, so the end-to-end rule B7 can be run.
+Rules B1–B7 unchanged except the B4 scoring reference (RULES amendment A-B4); all earlier verdicts stay visible as history.
