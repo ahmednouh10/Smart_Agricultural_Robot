@@ -1,0 +1,29 @@
+%% Base driving between stations and how one Ackermann controller maps onto one drive motor and one steering nut.
+flowchart LR
+  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
+  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+
+  bt["bt_executor"]:::new
+  rd["row_drive<br/>stop on odometry"]:::pending
+  tele["operator teleop"]:::new
+  mux["twist_mux<br/>priority: hold lock, then teleop, then row_drive"]:::new
+  ack["ackermann_steering_controller<br/>reference_unstamped"]:::exist
+  subgraph GRS["GreenhouseRobotSystem hardware plugin"]
+    c1["2 rear-wheel velocity commands<br/>mean, then one carrier stream<br/>open differential 2:1"]:::exist
+    c2["2 kingpin angle commands<br/>single-track angle, then one nut position<br/>CAD linkage table, clamped to the soft limits"]:::exist
+  end
+  fw1["ESP32 DriveLoop speed PID<br/>BTS7960, SG775"]:::hw
+  fw2["ESP32 nut trapezoid + PD<br/>TB6600, NEMA 17 steering nut"]:::hw
+
+  bt -->|"DriveSegment action after WaitForOperatorAck"| rd
+  bt -->|"/hold_chassis lock"| mux
+  rd -->|"/cmd_vel_row"| mux
+  tele -->|"/cmd_vel_teleop"| mux
+  mux -->|"/cmd_vel"| ack
+  ack -->|"rear_left, rear_right velocity"| c1
+  ack -->|"front_left, front_right kingpin"| c2
+  c1 -->|"serial, drive axis"| fw1
+  c2 -->|"serial, nut axis"| fw2
+  bt -.->|"HandBackToOperator at row end or on fault"| tele

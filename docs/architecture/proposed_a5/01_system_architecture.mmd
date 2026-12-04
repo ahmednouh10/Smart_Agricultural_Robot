@@ -1,0 +1,105 @@
+%% Proposed system architecture (A5 + BT migration), 2026-12-05. Solid green = exists today; dashed amber = new (stock package or new code); dotted red = waits for a student decision.
+flowchart LR
+  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
+  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+
+  subgraph OPS["Operator station"]
+    groot["Groot2<br/>live BT monitor"]:::new
+    rviz["RViz2 + MoveIt panel"]:::exist
+    tele["teleop<br/>joystick or keyboard"]:::new
+  end
+
+  subgraph PCL["Perception laptop: NVIDIA RTX 3050 (decision D4)"]
+    cam["realsense2_camera on the robot<br/>d405_sim_camera mirror in sim, NVIDIA EGL"]:::exist
+    det["leaf_detector<br/>YOLO26-L best.pt on CUDA, 57 ms"]:::exist
+    pet["petiole_estimator<br/>Option B: RANSAC stem + petiole cylinders"]:::exist
+  end
+
+  subgraph PI4["Raspberry Pi 4: ROS 2 Humble, CycloneDDS"]
+    bt["bt_executor<br/>BehaviorTree.CPP v4<br/>greenhouse_bt_nodes plugins"]:::new
+    safety["safety_supervisor<br/>heartbeats, position_valid, fault table"]:::new
+    m3d["M3d-cal motion client<br/>IK goal, plan only, calibrated DLS retime"]:::exist
+    subgraph MGP["move_group: MoveIt 2.5.10"]
+      ikp["AnalyticArmIK plugin<br/>closed-form 4-DOF, 36 to 41 us"]:::exist
+      plan["OMPL RRTConnect<br/>+ CHOMP OptimizerAdapter"]:::exist
+      pilz["Pilz CommandPlanner<br/>LIN 30 mm"]:::exist
+      upd["DepthImageOctomapUpdater<br/>stock moveit_ros_perception"]:::new
+      psm["PlanningSceneMonitor<br/>octomap, ACM, clear_octomap,<br/>apply_planning_scene"]:::exist
+    end
+    servo["servo_node: moveit_servo<br/>TCP frame, drift rx and rz"]:::new
+    rowd["row_drive<br/>stop on odometry"]:::pending
+    mux["twist_mux<br/>lock HoldChassis above teleop above row_drive"]:::new
+    rsp["robot_state_publisher"]:::exist
+    ekf["robot_localization EKF<br/>roadmap step 6"]:::new
+    subgraph CMG["controller_manager at 100 Hz"]
+      jtc["arm_controller<br/>JointTrajectoryController, PID"]:::exist
+      blade["blade_controller<br/>GripperActionController"]:::exist
+      ack["ackermann_steering_controller"]:::exist
+      jsb["joint_state_broadcaster"]:::exist
+      imub["imu_sensor_broadcaster"]:::new
+      hwi["GreenhouseRobotSystem hardware plugin<br/>COBS + CRC-16, clock sync, t_exec = now + 30 ms"]:::exist
+    end
+  end
+
+  subgraph ESP["ESP32 firmware, 1 kHz"]
+    core["firmware_core.hpp<br/>set-point queues + Hermite, v/a limiter,<br/>step-loss re-base, watchdog 200 ms"]:::exist
+    shell["hardware shell<br/>step pulses, PWM, encoders, IMU, E-stop ISR"]:::new
+  end
+
+  subgraph HWB["Actuators and sensors"]
+    steppers["4x TB6600 + NEMA 17<br/>lift, shoulder, elbow, steering nut"]:::hw
+    servos["MG995 wrist pitch<br/>FT5835M shear"]:::hw
+    drive["BTS7960 + SG775<br/>open differential 2:1"]:::hw
+    sens["wheel + arm encoders, IMU,<br/>hard-wired E-stop"]:::hw
+    spray["pump + 4 valves, future"]:::pending
+  end
+
+  cam -->|"/camera/color/image_raw"| det
+  cam -->|"aligned depth + camera_info"| pet
+  det -->|"/detections"| pet
+  pet -->|"/cut_targets Detection3DArray"| bt
+  cam -->|"aligned depth"| upd
+  rsp -->|"/tf at image stamp"| pet
+
+  bt -->|"in-process call"| m3d
+  m3d -->|"MoveGroup action, plan only"| plan
+  plan --- ikp
+  m3d -->|"FollowJointTrajectory"| jtc
+  bt -->|"MoveGroup action, Pilz LIN"| pilz
+  pilz -->|"FollowJointTrajectory via MoveIt controller manager"| jtc
+  upd --> psm
+  psm -->|"collision checks"| plan
+  bt -->|"clear_octomap, apply_planning_scene"| psm
+  bt -->|"start_servo, stop_servo, delta_twist_cmds"| servo
+  servo -->|"/arm_controller/joint_trajectory, 1 point"| jtc
+  bt -->|"GripperCommand action"| blade
+  bt -->|"DriveSegment action"| rowd
+  rowd -->|"/cmd_vel_row"| mux
+  tele -->|"/cmd_vel_teleop"| mux
+  bt -->|"/hold_chassis lock"| mux
+  mux -->|"/cmd_vel"| ack
+  ack -->|"/odom"| ekf
+  imub -->|"/imu/data"| ekf
+  ekf -->|"/odometry/filtered"| rowd
+  safety -->|"/safety/status"| bt
+  hwi -->|"esp32 GPIO states"| safety
+  bt -.->|"Groot2Publisher ZMQ"| groot
+  rsp -->|"/tf"| rviz
+
+  jtc -->|"position + velocity cmd"| hwi
+  blade -->|"blade position cmd"| hwi
+  ack -->|"2 wheel velocities, 2 kingpin angles"| hwi
+  hwi -->|"state"| jsb
+  jsb -->|"/joint_states 50 Hz"| rsp
+  jsb -->|"/joint_states"| servo
+  jsb -->|"/joint_states"| psm
+
+  hwi <-->|"USB serial 921.6 kbaud, 100 Hz each way"| core
+  core <-->|"1 kHz tick"| shell
+  shell --> steppers
+  shell --> servos
+  shell --> drive
+  sens --> shell
+  shell -.-> spray

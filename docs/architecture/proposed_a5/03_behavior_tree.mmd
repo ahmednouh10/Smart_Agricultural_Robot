@@ -1,0 +1,85 @@
+%% BehaviorTree.CPP v4 tree, matching the Groot2 design; amber dashed = proposed additions or changes. Children run in the numbered order.
+flowchart TD
+  classDef ctl fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef fb fill:#e3edff,stroke:#2f5fb3,color:#0e2552
+  classDef act fill:#ffffff,stroke:#555555,color:#1a1a1a
+  classDef cond fill:#e3f3e8,stroke:#2e7d4f,color:#0d2e1a
+  classDef deco fill:#fff0dc,stroke:#b26a00,color:#3d2400
+  classDef sub fill:#f2f2f2,stroke:#777777,color:#222222
+  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
+  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+
+  brain["KeepRunningUntilFailure"]:::deco --> top{"Fallback TopLevel"}:::fb
+  top --> gm{{"1 ReactiveSequence GuardedMission"}}:::ctl
+  top --> ssub[["2 SubTree SafeStop"]]:::sub
+  gm --> sh("1 Condition SystemHealthy<br/>E-stop, battery, heartbeats, faults"):::cond
+  gm --> msub[["2 SubTree Mission"]]:::sub
+
+  msub --> mseq{{"Sequence Mission"}}:::ctl
+  mseq --> m1["1 WaitForOperatorAck"]:::act
+  mseq --> m2["2 HomeArmIfNeeded<br/>needs_homing"]:::new
+  mseq --> m3["3 ForceSuccess"]:::deco
+  m3 --> m3b["KeepRunningUntilFailure"]:::deco
+  m3b --> sl{{"Sequence StationLoop"}}:::ctl
+  sl --> sl1[["1 SubTree Station"]]:::sub
+  sl --> sl2["2 Inverter"]:::deco
+  sl2 --> sl2c("RowEndReached"):::cond
+  sl --> sl3["3 DriveSegment station_spacing"]:::pending
+  mseq --> m4["4 HandBackToOperator"]:::act
+
+  sl1 --> st{{"Sequence Station"}}:::ctl
+  st --> st1["1 HoldChassis"]:::act
+  st --> st2["2 ClearOctomap"]:::new
+  st --> st3[["3 ProcessRow side LEFT"]]:::sub
+  st --> st4[["4 ProcessRow side RIGHT"]]:::sub
+  st --> st5["5 RetryBlacklistedOnce"]:::new
+  st --> st6["6 StowArm"]:::act
+
+  st3 --> pr{{"Sequence ProcessRow"}}:::ctl
+  pr --> pr1["1 OrientArmToRow side"]:::act
+  pr --> pr2["2 MoveToLevel z_start"]:::act
+  pr --> pr3["3 Repeat n_levels"]:::deco
+  pr3 --> pl{{"Sequence ProcessLevel"}}:::ctl
+  pl --> pl1["1 SettlePose"]:::act
+  pl --> pl2[["2 SubTree Vantage"]]:::sub
+  pl --> pl3["3 StepUp z_step, clamped at z_max"]:::act
+
+  pl2 --> va{{"Sequence Vantage"}}:::ctl
+  va --> va1["1 InspectWindow<br/>K frames, consensus"]:::act
+  va --> va2["2 ForceSuccess"]:::deco
+  va2 --> va2b["KeepRunningUntilFailure"]:::deco
+  va2b --> tl{{"Sequence TrimLoopBody"}}:::ctl
+  tl --> tl1("1 HasInfectedLeaf, out leaf"):::cond
+  tl --> ceb{"2 Fallback CutElseBlacklist"}:::fb
+  ceb --> car{{"1 Sequence CutAndReinspect"}}:::ctl
+  car --> to["1 Timeout 30 s"]:::deco
+  to --> cl[["SubTree CutLeaf leaf"]]:::sub
+  car --> car2["2 InspectWindow"]:::act
+  ceb --> rb{{"2 Sequence RecoverThenBlacklist"}}:::new
+  rb --> rb1["1 RecoverRetract<br/>stop_servo, RetractToSafe,<br/>skipped when SystemHealthy failed"]:::new
+  rb --> rb2["2 BlacklistTarget"]:::act
+  va --> va3["3 ForceSuccess"]:::deco
+  va3 --> tsp{{"Sequence TargetedSpray<br/>stub, spray_enabled false"}}:::pending
+  va --> va4["4 LogWindowResult"]:::act
+
+  cl --> cs{{"Sequence CutLeaf"}}:::ctl
+  cs --> c1["1 MoveToLookPose<br/>tilted low pose, M3d-cal"]:::new
+  cs --> c2{"2 Fallback ConfirmTarget"}:::fb
+  c2 --> c2a["CloseUpConfirm<br/>YOLO + re-fit, confident?"]:::new
+  c2 --> c2b["BackupViewConfirm<br/>one preset tilted pose"]:::new
+  cs --> c3["3 MoveToPreCut<br/>StopServo first, M3d-cal"]:::act
+  cs --> c4["4 RefineTargetAtStandoff<br/>MoveIt Servo, exit at 1.5 mm, then StopServo"]:::act
+  cs --> c5["5 ScopedAllowOctomap<br/>ACM octomap to shear links, restored on exit or halt"]:::new
+  c5 --> c5s{{"Sequence Stroke"}}:::ctl
+  c5s --> c51["1 CartesianApproach<br/>Pilz LIN 30 mm, fallback M3d-cal near 0.559 m"]:::act
+  c5s --> c52["2 ActuateShear"]:::act
+  c5s --> c53["3 LinearRetract 30 mm"]:::new
+  cs --> c6["6 VerifyDetached"]:::new
+  cs --> c7["7 RetractToSafe<br/>drops leaf in tray"]:::act
+
+  ssub --> ss{{"Sequence SafeStop<br/>first steps need no motor power"}}:::ctl
+  ss --> ss1["1 ForceSuccess HaltArmTrajectory<br/>cancel JTC + MoveGroup goals, stop_servo"]:::new
+  ss --> ss2["2 ForceSuccess HoldChassis"]:::act
+  ss --> ss3["3 CloseAllValves, stub"]:::pending
+  ss --> ss4["4 NotifyFault reason"]:::act
+  ss --> ss5["5 WaitForOperatorReset<br/>sets needs_homing"]:::act

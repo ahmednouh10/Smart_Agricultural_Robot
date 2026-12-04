@@ -1,0 +1,27 @@
+%% Collision world from the wrist D405, stock MoveIt OctoMap (moveit_ros_perception): no custom mapping code.
+flowchart LR
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+
+  depth["D405 aligned depth<br/>/camera/aligned_depth_to_color/image_raw"]:::perc
+  tfs["/tf at the image stamp"]:::perc
+  subgraph MGO["move_group"]
+    upd["DepthImageOctomapUpdater<br/>near_clipping_plane_distance 0.07 m<br/>far_clipping_plane_distance 0.5 m"]:::moveit
+    selff["Self filter from the robot model<br/>padding_offset, padding_scale<br/>blades, wrist and forearm are not stamped"]:::moveit
+    mapmon["OccupancyMapMonitor<br/>octomap_frame, octomap_resolution"]:::moveit
+    scene["PlanningScene<br/>octomap collision object"]:::moveit
+    acm["AllowedCollisionMatrix"]:::moveit
+    check["Collision checks<br/>OMPL + CHOMP, Pilz LIN"]:::moveit
+  end
+  bt["bt_executor"]:::bt
+
+  depth --> upd
+  tfs --> upd
+  upd --> selff
+  selff --> mapmon
+  mapmon --> scene
+  scene --> check
+  acm --> check
+  bt -->|"clear_octomap at each Station"| mapmon
+  bt -->|"apply_planning_scene: octomap vs shear links allowed for the 30 mm stroke, restored after"| acm

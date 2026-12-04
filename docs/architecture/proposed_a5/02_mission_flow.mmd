@@ -1,0 +1,38 @@
+%% System flow: one aisle, as the BehaviorTree runs it. Red dotted = waits for a student decision (Q1 sprayer, Q2 driving).
+flowchart TD
+  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
+  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+
+  start(["Power on, E-stop released"]) --> pre["Preflight<br/>safety_supervisor: link_ok, position_valid, heartbeats"]
+  pre --> opack{"WaitForOperatorAck"}
+  opack -- "not yet" --> pre
+  opack -- "ack" --> home["HomeArmIfNeeded<br/>reads blackboard needs_homing"]:::new
+  home --> drv["Drive to next station<br/>DriveSegment by row_drive, or operator teleop"]:::pending
+  drv --> hold["HoldChassis<br/>twist_mux lock, base parked for the whole station"]
+  hold --> clr["ClearOctomap<br/>move_group /clear_octomap, fresh map per station"]:::new
+  clr --> side["OrientArmToRow: side LEFT, then RIGHT"]
+  side --> lvl["MoveToLevel or StepUp<br/>height bands bottom to top, 5 cm"]
+  lvl --> insp["InspectWindow<br/>scan frames, YOLO, depth fits, /cut_targets"]
+  insp --> has{"HasInfectedLeaf in this band?"}
+  has -- "yes" --> cut["CutLeaf pipeline, Timeout 30 s<br/>see the leaf pipeline chart"]
+  cut --> ok{"leaf cut?"}
+  ok -- "yes" --> reinsp["InspectWindow again"]
+  reinsp --> has
+  ok -- "no or timeout" --> rec["RecoverRetract: stop_servo, RetractToSafe"]:::new
+  rec --> bl["BlacklistTarget"]
+  bl --> has
+  has -- "no" --> spr["TargetedSpray<br/>disabled stub until the sprayer exists"]:::pending
+  spr --> logw["LogWindowResult"]
+  logw --> moreb{"next band?"}
+  moreb -- "yes" --> lvl
+  moreb -- "no" --> mores{"other side?"}
+  mores -- "yes" --> side
+  mores -- "no" --> retry["Retry blacklisted leaves once<br/>leaves above are gone now"]:::new
+  retry --> stow["StowArm"]
+  stow --> rowend{"RowEndReached?"}
+  rowend -- "no" --> drv
+  rowend -- "yes" --> hand(["HandBackToOperator"])
+
+  guard["SystemHealthy is checked on every tick<br/>ReactiveSequence GuardedMission"]:::safe
+  guard -. "fails at any point" .-> ss(["SafeStop subtree"]):::safe
