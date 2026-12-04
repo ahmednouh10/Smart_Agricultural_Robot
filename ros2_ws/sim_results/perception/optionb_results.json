@@ -1,0 +1,280 @@
+{
+ "rows": [
+  {
+   "target": "a1_L1",
+   "photo_class": "Early_blight",
+   "selected": false,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.750184092001291,
+    "scan_render_s": 0.05797414400149137,
+    "scan_yolo_s": 0.12458753200189676,
+    "scan_estimate_s": 16.223114579999674,
+    "target_total_s": 17.156506105999142
+   },
+   "note": [
+    "petiole not found",
+    "",
+    "petiole not found",
+    "petiole not found"
+   ]
+  },
+  {
+   "target": "a1_L2",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.120220529818373,
+   "axis_angle_deg": 5.653160277125522,
+   "reachable": true,
+   "closeup": null,
+   "relook": null,
+   "steps_s": {
+    "scan_plan_s": 0.6645074969983398,
+    "scan_render_s": 0.029477174000930972,
+    "scan_yolo_s": 0.13564510099968174,
+    "scan_estimate_s": 2.028114270000515,
+    "target_total_s": 4.154359633999775
+   }
+  },
+  {
+   "target": "a1_R1",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.5793076280006062,
+    "scan_render_s": 0.027529082999535603,
+    "scan_yolo_s": 0.12642026700086717,
+    "scan_estimate_s": 2.354776464000679,
+    "target_total_s": 31.114333728999554
+   },
+   "note": [
+    "",
+    ""
+   ]
+  },
+  {
+   "target": "a1_R2",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 9.73172019037251,
+   "axis_angle_deg": 17.128222399414728,
+   "reachable": true,
+   "closeup": "no feasible close-up pose",
+   "relook": null,
+   "steps_s": {
+    "scan_plan_s": 0.5647356270001183,
+    "scan_render_s": 0.02772191300027771,
+    "scan_yolo_s": 0.13406440600010683,
+    "scan_estimate_s": 2.099617700998351,
+    "target_total_s": 4.449148474999674,
+    "closeup_plan_s": 1.6226069959993765
+   }
+  },
+  {
+   "target": "a2_L1",
+   "photo_class": "Late_blight",
+   "selected": false,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.7718527460001496,
+    "scan_render_s": 0.029481751998901018,
+    "scan_yolo_s": 0.14195379999910074,
+    "scan_estimate_s": 1.6259016029998747,
+    "target_total_s": 2.569778226999915
+   },
+   "note": [
+    "stem cylinder fit failed"
+   ]
+  },
+  {
+   "target": "a2_L2",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 8.210885764247443,
+   "axis_angle_deg": 8.6834958969235,
+   "reachable": true,
+   "closeup": "no feasible close-up pose",
+   "relook": null,
+   "steps_s": {
+    "scan_plan_s": 0.6712743210009648,
+    "scan_render_s": 0.016953059999650577,
+    "scan_yolo_s": 0.12617576200136682,
+    "scan_estimate_s": 1.2751188139991427,
+    "target_total_s": 3.8407768190008937,
+    "closeup_plan_s": 1.7506504160010081
+   }
+  },
+  {
+   "target": "a2_R1",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.5854911100013851,
+    "scan_render_s": 0.01659814899903722,
+    "scan_yolo_s": 0.11856398300005822,
+    "scan_estimate_s": 23.971494902001723,
+    "target_total_s": 39.08877496400055
+   },
+   "note": [
+    "",
+    "",
+    "petiole not found",
+    "stem cylinder fit failed"
+   ]
+  },
+  {
+   "target": "a2_R2",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 26.905252209932275,
+   "axis_angle_deg": 62.15552609499743,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "ok",
+   "refined_cut_err_mm": 6.13675275884109,
+   "final_cut_err_mm": 2.726189349969938,
+   "steps_s": {
+    "scan_plan_s": 0.5542671519997384,
+    "scan_render_s": 0.03157350900073652,
+    "scan_yolo_s": 0.14533712599950377,
+    "scan_estimate_s": 2.384626995997678,
+    "target_total_s": 6.266610141001365,
+    "closeup_plan_s": 0.510984713999278,
+    "closeup_render_s": 0.013312154000232113,
+    "closeup_estimate_s": 0.7452143579994299,
+    "relook_render_s": 0.015089684999111341,
+    "relook_estimate_s": 0.3543380659994
+   }
+  },
+  {
+   "target": "a3_L1",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.6966964949988323,
+    "scan_render_s": 0.01771693600130675,
+    "scan_yolo_s": 0.11955262900119124,
+    "scan_estimate_s": 10.952868540000054,
+    "target_total_s": 12.84561928200128
+   },
+   "note": [
+    "",
+    "stem cylinder fit failed"
+   ]
+  },
+  {
+   "target": "a3_L2",
+   "photo_class": "Early_blight",
+   "selected": false,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.6917159580007137,
+    "scan_render_s": 0.019463861999611254,
+    "scan_yolo_s": 0.1324171740016027,
+    "scan_estimate_s": 0.8457255659996008,
+    "target_total_s": 1.689905863999229
+   },
+   "note": [
+    "",
+    "petiole not found"
+   ]
+  },
+  {
+   "target": "a3_R1",
+   "photo_class": "Late_blight",
+   "selected": false,
+   "coarse_found": false,
+   "steps_s": {
+    "scan_plan_s": 0.6110934219996125,
+    "scan_render_s": 0.016005836998374434,
+    "scan_yolo_s": 0.11812707700119063,
+    "scan_estimate_s": 1.4255777710004622,
+    "target_total_s": 2.171396731000641
+   },
+   "note": [
+    "stem cylinder fit failed"
+   ]
+  },
+  {
+   "target": "a3_R2",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.5529523083242,
+   "axis_angle_deg": 3.594900485328088,
+   "reachable": true,
+   "closeup": "no feasible close-up pose",
+   "relook": null,
+   "steps_s": {
+    "scan_plan_s": 0.5654993879998074,
+    "scan_render_s": 0.02022759199826396,
+    "scan_yolo_s": 0.11740953200023796,
+    "scan_estimate_s": 2.4504473819997656,
+    "target_total_s": 4.789806213000702,
+    "closeup_plan_s": 1.635558611000306
+   }
+  }
+ ],
+ "B1": {
+  "selected": 8,
+  "of": 12
+ },
+ "B2": {
+  "petiole_found": 5,
+  "axis_ok_le_10deg": 3,
+  "median_axis_deg": 8.6834958969235
+ },
+ "B3": {
+  "n": 5,
+  "median_mm_found": 8.210885764247443,
+  "median_mm_all12": Infinity
+ },
+ "B4": {
+  "jaw_mm": 2.3946772782941093,
+  "final_within_jaw": 0,
+  "refined_within_jaw": 0,
+  "n_final": 1,
+  "n_refined": 1,
+  "median_final_mm_with_estimate": 2.726189349969938,
+  "median_refined_mm_with_estimate": 6.13675275884109,
+  "final_errors_mm": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   2.726189349969938,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ "B5": {
+  "healthy_leaves_selected": 16,
+  "distractor_cut_targets": 0,
+  "distractor_violations": [],
+  "cut_targets_issued_total": 11,
+  "false_cut_targets": 5
+ },
+ "B6": {
+  "median_scan_compute_s": 2.357439419000002,
+  "median_target_total_s": 4.619477344000188,
+  "median_closeup_estimate_s": 0.7452143579994299,
+  "median_relook_estimate_s": 0.3543380659994
+ },
+ "mission": {
+  "status": "NOT RUN",
+  "reason": "the camera-mode mission runner exists and is unit-tested (targets only from /cut_targets, manifest cut points guarded), but the perception-side orchestration that drives the arm to the close-up and pre-cut poses over ROS is not implemented (the close-up and re-look run offline in the mirror model), and B1-B4 already fail offline, so an end-to-end run would not be meaningful; the physics + camera + detector chain itself runs (P2 runs)"
+ },
+ "cpu_temp_c": 65.625
+}

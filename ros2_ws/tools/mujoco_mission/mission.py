@@ -29,6 +29,60 @@ STOW = np.array([0.0, 1.4, -2.4, 0.0]); HOME = np.zeros(4)                      
 BLADE_OPEN, BLADE_CLOSED, BLADE_EFF = 0.1745, 0.0, 1.566                         # SRDF open/closed; max_effort (yaml)
 CUT_PATH = {j: float(mjarm.CUT["path"][j]) for j in ARM}; CUT_GOAL = {j: float(mjarm.CUT["goal"][j]) for j in ARM}
 
+# ---------------------------------------------------------------- option B (design note section 15, Q6): camera mode
+# In camera mode the cut targets come ONLY from /cut_targets (vision_msgs/Detection3DArray in base_footprint: refined cut point, petiole direction,
+# confidence, classes; message layout in greenhouse_perception/msgs.py). The manifest keeps only what the robot's map has: area indices and stop poses.
+# Every other per-target manifest field is FORBIDDEN in this mode: reading it raises (GuardedManifest), the unit test relies on that.
+FORBIDDEN_MANIFEST_KEYS = {"cut_point_world", "precut_point_world", "petiole_base_world", "petiole_dir_world", "approach_dir_world", "jaw_plane_normal_world",
+                           "ik_at_stop", "stem_xy_world", "leaflets", "photo_class", "leaf_body", "leaf_free_joint", "weld_eq", "petiole_geom", "petiole_body",
+                           "petiole_rise_deg", "petiole_azimuth_deg", "leaf_length", "suggested_order", "stop_error_check", "healthy_leaves", "distractors", "perception"}
+
+
+class GuardedDict(dict):
+    def __getitem__(self, k):
+        if k in FORBIDDEN_MANIFEST_KEYS: raise KeyError(f"camera mode: manifest field '{k}' must not be read (targets come from /cut_targets only)")
+        return super().__getitem__(k)
+
+    def get(self, k, default=None):
+        if k in FORBIDDEN_MANIFEST_KEYS: raise KeyError(f"camera mode: manifest field '{k}' must not be read (targets come from /cut_targets only)")
+        return super().get(k, default)
+
+
+def camera_manifest(man):
+    """The map the robot has in camera mode: areas with index and stop pose (sides empty: the targets are found by the camera)."""
+    return GuardedDict(world=man.get("world"), areas=[GuardedDict(index=a["index"], stop_pose=a["stop_pose"], sides=GuardedDict(left=[], right=[])) for a in man["areas"]])
+
+
+class CameraTargets:
+    """Subscriber of /cut_targets (base_footprint). targets(window): the newest message received within `window` s of wall time."""
+    def __init__(self, node):
+        from vision_msgs.msg import Detection3DArray
+        self.msg = None; self.t = 0.0; self.lock = threading.Lock()
+        node.create_subscription(Detection3DArray, "/cut_targets", self._cb, 10)
+
+    def _cb(self, m):
+        with self.lock: self.msg = m; self.t = time.time()
+
+    @staticmethod
+    def parse(m):
+        """Detection3DArray -> [dict(cut=xyz base_footprint, direction=unit xyz, confidence, classes)] (see greenhouse_perception/msgs.py cut_targets_msg)."""
+        out = []
+        for d in m.detections:
+            q = d.bbox.center.orientation; x, y, z, w = q.x, q.y, q.z, q.w
+            direction = np.array([1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)])        # first column of the rotation: petiole direction
+            out.append(dict(id=d.id, cut=np.array([d.bbox.center.position.x, d.bbox.center.position.y, d.bbox.center.position.z]), direction=direction,
+                            confidence=float(d.results[0].hypothesis.score) if d.results else 0.0, classes=[r.hypothesis.class_id for r in d.results[1:]]))
+        return out
+
+    def targets(self, window=3.0, wait=0.0):
+        t_end = time.time() + wait
+        while True:
+            with self.lock: m, t = self.msg, self.t
+            if m is not None and time.time() - t <= window: return self.parse(m)
+            if time.time() >= t_end: return []
+            time.sleep(0.05)
+
+
 # ---------------------------------------------------------------- chart vocabulary and edges (C1 conformance check)
 ALLOWED = {
     None: {"OperatorAlign"},
@@ -248,8 +302,12 @@ class Robot:
 
 # ---------------------------------------------------------------- the mission executive
 class Mission:
-    def __init__(self, R, man):
-        self.R, self.man = R, man; self.ik = ArmIK(); self.log = []; self.state = None
+    def __init__(self, R, man, mode="manifest", source=None):
+        """mode 'manifest' (default, unchanged): targets from the manifest. mode 'camera': targets ONLY from `source` (CameraTargets-like, /cut_targets);
+        the manifest is replaced by camera_manifest(man) (guarded)."""
+        assert mode in ("manifest", "camera"); self.mode, self.source = mode, source
+        if mode == "camera": assert source is not None, "camera mode needs a /cut_targets source"; man = camera_manifest(man)
+        self.R, self.man = R, man; self.ik = ArmIK(); self.log = []; self.state = None; self.done_cuts = []
         self.areas = []; self.targets = []; self.goals = []; self.windows = []; self.events = []
         self.cmd_hold_violations = 0; self.hold = None
         lv = CFG["levels"]; self.levels = [round(lv["z_start"] + k * lv["z_step"], 6)
@@ -341,20 +399,31 @@ class Mission:
         if sp is None: return None, "no IK solution for the pre-cut point (same branch)"
         return dict(cut=cut, pre=pre, pitch=pitch, branch=sol["branch"], q_cut=sol["q"], q_pre=sp["q"], approach=a), None
 
+    def base_pt_fp(self, plan):
+        """plan['cut'] (base_link frame) -> base_footprint frame (for the comparison with /cut_targets)."""
+        return np.asarray(plan["cut"], float) + np.array([0.0, 0.0, 0.2231])
+
     def leaf_z(self, body):
         with self.R.lock: tr = self.R.leaf.get(body, [])
         return tr[-1][3] if tr else None
 
     def cut_leaf(self, tg, plan, side, lift_level):
         R = self.R; rec = dict(id=tg["id"], leaf_body=tg["leaf_body"], side=side, area=tg["area"], t_start=R.now())
-        z_before = self.leaf_z(tg["leaf_body"])
+        z_before = self.leaf_z(tg["leaf_body"]) if tg.get("leaf_body") else None
         # MoveToPreCut (+ OpenShear in parallel, BT XML CutLeaf)
         self.enter("MoveToPreCut", target=tg["id"])
         hb = R.blade_async(BLADE_OPEN); r = self.move(plan["q_pre"]); rb = R.blade_wait(hb)
         rec["precut"] = r
         if r["code"] != 0 or not rb["ok"]: return self.fail(rec, f"pre-cut move failed: {r.get('error')} / {rb}", side, lift_level)
         # RefineTargetAtStandoff (stand-in: ground truth; recompute the cut from the measured base pose)
-        self.enter("RefineTargetAtStandoff", target=tg["id"], source="ground truth (manifest), stand-in for D405 re-detection")
+        if self.mode == "camera":
+            self.enter("RefineTargetAtStandoff", target=tg["id"], source="/cut_targets (pre-cut re-look)")
+            R.wait(CFG["cut"]["refine_dwell"]); near = [t for t in self.source.targets(wait=1.0) if np.linalg.norm(self.fp_to_world(t["cut"]) - self.fp_to_world(self.base_pt_fp(plan))) < 0.015]
+            if near:
+                tg2 = self.target_from_camera(max(near, key=lambda t: t["confidence"]), 0); pl2, _ = self.plan_target(tg2, None)
+                if pl2 is not None: rec["refined_from_camera_mm"] = 1e3 * float(np.linalg.norm(pl2["cut"] - plan["cut"])); plan = pl2
+        else:
+            self.enter("RefineTargetAtStandoff", target=tg["id"], source="ground truth (manifest), stand-in for D405 re-detection")
         b = R.base(); drift = float(np.linalg.norm(b["p"][:2] - self.hold["p"][:2]))
         R.wait(CFG["cut"]["refine_dwell"]); rec["base_drift_at_refine_m"] = drift
         # CartesianApproach: 30 mm straight line, cut path + goal tolerances (cut_tolerances.yaml)
@@ -379,7 +448,7 @@ class Mission:
         r = self.line(plan["cut"], plan["pre"], plan["pitch"], plan["branch"], plan["q_cut"]); rec["retract_line"] = r
         hb = R.blade_async(BLADE_OPEN)
         r2 = self.move(self.side_safe(side, plan["q_cut"][0])); rec["retract_safe"] = r2; R.blade_wait(hb)
-        z_after = self.leaf_z(tg["leaf_body"])
+        z_after = self.leaf_z(tg["leaf_body"]) if tg.get("leaf_body") else None
         rec.update(t_end=R.now(), z_leaf_before=z_before, z_leaf_after=z_after, cycle_s=R.now() - rec["t_start"],
                    result="cut" if (z_before is not None and z_after is not None and z_before - z_after >= 0.10) else "cut_unconfirmed")
         rec["goals_ok"] = bool(all(g is not None and g.get("code") == 0 for g in (rec["precut"], rec["approach"], r, r2)))
@@ -394,7 +463,42 @@ class Mission:
         self.targets.append(rec); return rec
 
     # -- one side (ProcessRow)
+    def fp_to_world(self, p_fp):
+        """base_footprint -> world with the measured hold pose (base_link is 0.2231 m above the footprint, URDF base_footprint_joint)."""
+        b = self.hold; return b["p"] + quat_R(*b["quat"]) @ (np.asarray(p_fp, float) - np.array([0.0, 0.0, 0.2231]))
+
+    def target_from_camera(self, t, k):
+        """A cut target of camera mode (dict of /cut_targets) -> the dict plan_target() needs. No manifest field is used."""
+        cw = self.fp_to_world(t["cut"]); q, _ = self.R.q()
+        return dict(id=f"cam_{k}", cut_point_world=cw, wrist_pitch_rad=math.radians(CFG["cut"].get("pitch_deg", 60.0)), ik_at_stop=dict(cut=q.tolist()),
+                    leaf_body=None, area=None, camera=dict(confidence=t["confidence"], classes=t["classes"]))
+
+    def process_row_camera(self, area, side):
+        """Camera mode of ProcessRow: at every window the stack scans (the perception side runs scan -> close-up -> pre-cut re-look and publishes the
+        refined cut points on /cut_targets); targets are cut top-down; at the pre-cut standoff the newest message nearest to the plan (<= 15 mm) corrects it."""
+        R = self.R; skipped = []; self.enter("OrientArmToRow", side=side.upper()); q, _ = R.q(); self.move(self.side_safe(side, q[0]))
+        for k, L in enumerate(self.levels):
+            self.enter("MoveToLevel" if k == 0 else "StepUp", level_index=k, lift=L)
+            q, _ = R.q(); self.move(self.side_safe(side, L)); self.enter("SettlePose"); R.wait(0.3)
+            win = dict(area=area["index"], side=side, level=k, lift=L, t=R.now(), cut=[], blacklisted=[])
+            while True:
+                self.enter("InspectWindow", level_index=k, source="/cut_targets (camera)"); R.wait(CFG["inspect_dwell"])
+                new = [t for t in self.source.targets(wait=2.0) if not any(np.linalg.norm(self.fp_to_world(t["cut"]) - c) < 0.02 for c in self.done_cuts)]
+                def lift_of(t):
+                    sols = self.ik.solve(self.to_base(self.fp_to_world(t["cut"])), math.radians(CFG["cut"].get("pitch_deg", 60.0)))
+                    return min((abs(s_["q"][0] - L) for s_ in sols), default=9.9)
+                new = [t for t in new if lift_of(t) <= CFG["window_half"] + 1e-9]
+                if not new: break
+                t = max(new, key=lambda t: t["cut"][2]); tg = self.target_from_camera(t, len(self.done_cuts)); self.done_cuts.append(self.fp_to_world(t["cut"]))
+                pl, why = self.plan_target(tg, None)
+                if pl is None:
+                    rec = dict(id=tg["id"], side=side, area=area["index"], t_start=R.now()); self.fail(rec, why, side, L); win["blacklisted"].append(tg["id"]); continue
+                rec = self.cut_leaf(tg, pl, side, L); (win["cut"] if rec["result"] != "blacklisted" else win["blacklisted"]).append(tg["id"])
+            self.enter("LogWindowResult", level_index=k, cut=win["cut"], blacklisted=win["blacklisted"]); self.windows.append(win)
+        self.enter("SideDone", side=side.upper()); return skipped
+
     def process_row(self, area, side):
+        if self.mode == "camera": return self.process_row_camera(area, side)
         R = self.R; targets = list(area["sides"][side]); done = set(); skipped = []
         plans = {}
         for tg in targets:
@@ -501,11 +605,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--run", required=True); ap.add_argument("--no-launch", action="store_true")
     ap.add_argument("--gui", action="store_true")
     ap.add_argument("--world", default="tomato_aisle", help="flat = dry run of the flow without plants (with --manifest)")
-    ap.add_argument("--manifest", default=MANIFEST, help="default: the sidecar of the generated model"); a = ap.parse_args()
+    ap.add_argument("--manifest", default=MANIFEST, help="default: the sidecar of the generated model")
+    ap.add_argument("--targets", choices=["manifest", "camera"], default="manifest", help="manifest (default, unchanged) | camera = cut targets ONLY from /cut_targets (option B, Q6)"); a = ap.parse_args()
     sim = None if a.no_launch else Sim(a.run, headless=not a.gui, world=a.world)
     R = M = None; res = {}; out = {}
     try:
-        man = json.load(open(a.manifest)); R = Robot(); M = Mission(R, man)
+        man = json.load(open(a.manifest)); R = Robot(); M = Mission(R, man, a.targets, CameraTargets(R.n) if a.targets == "camera" else None)
         out = M.run(); out["status"] = "complete"
     except Exception as e:
         import traceback; traceback.print_exc(); out = dict(status="error", error=repr(e))
