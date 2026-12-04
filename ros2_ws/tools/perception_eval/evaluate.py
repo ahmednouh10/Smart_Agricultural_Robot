@@ -193,7 +193,10 @@ def main(mjcf, fdir, out, stream=None):
     # ---------------- P9 / environment
     res["P9"] = dict(max_cpu_temp_recorded_c=max(f["meta"]["cpu_temp_c"] for f in F.values() if f["meta"].get("cpu_temp_c")), max_cpu_temp_detect_c=max(f["det"]["cpu_temp_c"] for f in F.values() if f["det"].get("cpu_temp_c")),
                      gl_driver=os.environ.get("GALLIUM_DRIVER"), software_rasteriser=os.environ.get("LIBGL_ALWAYS_SOFTWARE"), yolo_seconds_median=float(np.median([f["det"]["infer_s"] for f in F.values()])))
-    if stream: res["P2"] = json.load(open(stream)); res["P2_log"] = open(os.path.join(out, "stream_attempt.log")).read() if os.path.exists(os.path.join(out, "stream_attempt.log")) else ""
+    if stream:
+        res["P2"] = json.load(open(stream)); res["P2_log"] = open(os.path.join(out, "stream_nvidia.log")).read() if os.path.exists(os.path.join(out, "stream_nvidia.log")) else ""
+        res["P2_history"] = dict(llvmpipe_attempt_log=open(os.path.join(out, "stream_attempt.log")).read() if os.path.exists(os.path.join(out, "stream_attempt.log")) else "",
+                                 llvmpipe_attempt_result=json.load(open(os.path.join(out, "stream_attempt_results.json"))) if os.path.exists(os.path.join(out, "stream_attempt_results.json")) else None)
     json.dump(res, open(f"{out}/results.json", "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     figures(res, A, F, targets, out, plt)
     write_summary(res, out)
@@ -226,9 +229,16 @@ def write_summary(r, out):
                f"{P1['probes_fully_visible']} unoccluded probes: max {f(P1['probe_px_error_max_fully_visible'], 2)} px (median {f(P1['probe_px_error_median'], 2)}); mulch plane interior depth error max {f(P1['plane_depth_error_max_mm_interior'], 2)} mm "
                f"({f(100 * P1['plane_fraction_within_1mm_interior'], 1)} % within 1 mm; silhouette pixels up to {f(P1['plane_depth_error_max_mm_all'], 1)} mm); at 640x360 against camera_info + camera pose (TF cross-check only in a streaming run: not run)")
     p2 = r.get("P2", {}); ran2 = "/camera/color/image_raw" in p2 and "/detections" in p2
-    V["P2"] = (None, "NOT RUN: the streaming attempt (physics + camera + detector) was aborted by the 78 C thermal watchdog during start-up, no topic data (stream_attempt.log). "
-                     f"Component facts only: YOLO median {f(r['P9']['yolo_seconds_median'], 2)} s per frame (2 threads, 640x360 input)" if not ran2 else
-               f"colour {f(p2['/camera/color/image_raw']['rate_hz'], 2)} Hz, detections {f(p2['/detections']['rate_hz'], 2)} Hz, RTF {f(p2.get('rtf_physics'), 2)}")
+    hist = ("History: the first attempt (Phase 3, llvmpipe CPU rendering + CPU YOLO) was NOT RUN: aborted by the 78 C watchdog during start-up, no topic data (stream_attempt.log). "
+            "Amendment A2 then moved rendering to NVIDIA EGL and YOLO to CUDA.")
+    if ran2:
+        c, d, dt = p2["/camera/color/image_raw"]["rate_hz"], p2.get("/camera/aligned_depth_to_color/image_raw", {}).get("rate_hz", 0.0), p2["/detections"]["rate_hz"]
+        lat, rtf = p2["detection_latency_s"]["median"], p2["rtf_physics"]
+        V["P2"] = (c >= 2.0 and d >= 2.0 and dt >= 1.0 and lat <= 1.5 and rtf >= 0.95,
+                   f"A2 run, 60 s, physics + camera (NVIDIA EGL) + detector (CUDA): colour {f(c, 2)} Hz, depth {f(d, 2)} Hz (rendered on request, one per processed frame), detections {f(dt, 2)} Hz, "
+                   f"image-to-detection latency median {f(lat, 3)} s (p90 {f(p2['detection_latency_s']['p90'], 3)}, max {f(p2['detection_latency_s']['max'], 3)}), physics RTF {f(rtf, 3)}; detector wall {f(1e3 * p2['detector_wall_s']['inference_median'], 0)} ms inference. Rule limits: colour and depth >= 2 Hz, detections >= 1 Hz, latency <= 1.5 s, RTF >= 0.95. " + hist)
+    else:
+        V["P2"] = (None, "NOT RUN: no topic data. " + hist)
     V["P3"] = (b["P3"]["recall"] is not None and b["P3"]["recall"] >= 0.80, f"recall {f(b['P3']['recall'], 3)} ({b['P3']['matched']}/{b['P3']['visible']} visible diseased target leaflets matched; fixed-pattern views {fx['P3']['matched']}/{fx['P3']['visible']}); "
                f"information: true base inside some detection box for {b['P3']['info_base_inside_any_box']}/{b['P3']['visible']} (lenient recall {f(b['P3']['info_lenient_recall'], 2)})")
     q = b["P4"]; V["P4"] = (q["n"] > 0 and q["median_mm"] <= 10 and q["p90_mm"] <= 25, f"n = {q['n']} matched leaflets only: median {f(q['median_mm'])} mm, p90 {f(q['p90_mm'])} mm (small sample: weak evidence); per class " + ", ".join(f"{k} n={v['n']} median {f(v['median_mm'])}" for k, v in q["per_class"].items()))
@@ -237,16 +247,17 @@ def write_summary(r, out):
     pl, rl = b["P7_look"], r["P7_relook"]
     V["P7"] = (pl["median_mm_all12"] <= 15 and rl["median_mm_all12"] <= jaw, f"look pose: estimates for {pl['n_with_estimate']}/12 targets, median (with estimate) {f(pl['median_mm_with_estimate'])} mm, median over all 12 counting missing as inf = {f(pl['median_mm_all12'])} (limit 15); "
                f"pre-cut re-look: estimates for {rl['n_with_estimate']}/12, {rl['n_le_5mm']} within 5 mm, {rl['n_le_jaw']} within the jaw capture region {f(jaw, 2)} mm (amendment A-P7), median over 12 = {f(rl['median_mm_all12'])}")
-    V["P8"] = (None, "NOT RUN: needs the mission runner to take /cut_targets as its only target source (not implemented) and the physics + perception chain, which the thermal watchdog aborted at 78 C in the P2 attempt")
+    V["P8"] = (None, "NOT RUN: needs the mission runner to take /cut_targets as its only target source (not implemented); the physics + perception chain itself now runs (P2 run)")
     P9 = r["P9"]; peak = max([P9["max_cpu_temp_recorded_c"], P9["max_cpu_temp_detect_c"]] + [float(x) for x in __import__("re").findall(r"peak CPU during the run: (\d+)", r.get("P2_log", ""))] + [float(x) for x in __import__("re").findall(r"WATCHDOG (\d+) C", r.get("P2_log", ""))])
-    V["P9"] = (peak <= 85 and P9["software_rasteriser"] == "1", f"CPU peak seen in the frame records and the streaming attempt: {f(peak, 0)} C (limit 85; the watchdog stopped the run at 78 C); renderer llvmpipe (LIBGL_ALWAYS_SOFTWARE={P9['software_rasteriser']}), NVIDIA GPU not used, one heavy job at a time")
+    gpk = max([float(x) for x in __import__("re").findall(r"peak GPU: (\d+)", r.get("P2_log", ""))] or [float("nan")])
+    V["P9"] = (peak <= 85, f"CPU peak seen in the frame records and the streaming runs: {f(peak, 0)} C (limit 85; the run watchdog pauses at 78 C); look-pose frames of P1/P3-P7/P10 rendered with llvmpipe (CPU), the P2 stream with NVIDIA EGL + CUDA (amendment A2: the student approved the NVIDIA GPU; the AMD iGPU is never used); GPU peak in the stream: {gpk} C; one heavy job at a time")
     P10 = r["P10"]; V["P10"] = (P10["issued_on_distractors"] == 0, f"{P10['issued_on_distractors']} cut targets on distractor leaves over {P10['frames']} frames ({P10['cut_targets_issued_total']} cut targets issued in total); distractor leaves actually seen by a grouped detection: {P10['distractor_leaves_with_a_grouped_detection']} "
                                 f"(the arm could look at only some of the nearest distractors, the rest are out of reach as designed: see frames summary)")
     L = ["# Perception: results of the graded runs (generated by tools/perception_eval/evaluate.py, do not edit)", "",
          "Rules: `RULES.md` (P1-P10, amendment A-P7). Design amendment A1: llvmpipe, 640x360 colour, close side-view look poses, 44 photos. Model: best.pt, conf 0.25, CPU, 2 threads.", "",
          "| Rule | Verdict | Evidence |", "|---|---|---|"]
     for k in ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"):
-        ok, ev = V[k]; L.append(f"| {k} | {'NOT RUN' if (ok is None and k in ('P2', 'P8')) else ('REPORTED' if ok is None else ('PASS' if ok else 'FAIL'))} | {ev} |")
+        ok, ev = V[k]; L.append(f"| {k} | {'NOT RUN' if (ok is None and ev.startswith('NOT RUN')) else ('REPORTED' if ok is None else ('PASS' if ok else 'FAIL'))} | {ev} |")
     L += ["", "## Per target (best views = largest visible true-leaflet area; fixed = first feasible view of a fixed list, no ground truth)", "",
           "| target | class | best view (standoff, offset) | visible | matched | detections | marked not healthy | group evidence | cut error [mm] | fixed: visible/matched | fixed marked |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     fr = {x["target"]: x for x in fx["rows"]}
@@ -263,6 +274,15 @@ def write_summary(r, out):
     open(os.path.join(out, "SUMMARY.md"), "w").write("\n".join(L))
 
 
+def summary_only(out, stream):
+    """Light path (no frames, no model): reload results.json, attach the P2 streaming result and regenerate SUMMARY.md."""
+    r = json.load(open(os.path.join(out, "results.json")))
+    r["P2"] = json.load(open(stream)); r["P2_log"] = open(os.path.join(out, "stream_nvidia.log")).read()
+    r["P2_history"] = dict(llvmpipe_attempt_log=open(os.path.join(out, "stream_attempt.log")).read(), llvmpipe_attempt_result=json.load(open(os.path.join(out, "stream_attempt_results.json"))))
+    json.dump(r, open(os.path.join(out, "results.json"), "w"), indent=1); write_summary(r, out)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]; stream = a[a.index("--stream") + 1] if "--stream" in a else None
-    main(a[0], a[1], a[2], stream)
+    if "--summary-only" in a: summary_only(a[a.index("--summary-only") + 1], stream)
+    else: main(a[0], a[1], a[2], stream)

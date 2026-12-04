@@ -25,7 +25,7 @@ from std_msgs.msg import Int32, String
 
 from . import msgs
 from .camera_model import DEPTH_RANGE_M, Intrinsics, depth_to_mm16
-from .mirror import MirrorModel
+from .mirror import RENDERER, MirrorModel
 from .thermal import ThermalGuard
 
 BEST_EFFORT = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
@@ -53,7 +53,7 @@ class D405SimCamera(Node):
         self.create_subscription(Int32, "/camera/depth_request", lambda m: setattr(self, "depth_frames", self.depth_frames + max(0, int(m.data))), 10)
         self.timer = self.create_timer(1.0 / self.rate, self.tick)
         self.get_logger().info(f"d405_sim_camera: {mjcf}, {self.rate} Hz, {self.mirror.size[0]}x{self.mirror.size[1]}, fovy "
-                               f"{float(self.mirror.model.cam_fovy[self.mirror.cam_id]):.1f}, Mesa EGL")
+                               f"{float(self.mirror.model.cam_fovy[self.mirror.cam_id]):.1f}, renderer {RENDERER}")
 
     def on_leaves(self, msg):
         for fj in msg.free_joints:

@@ -731,8 +731,47 @@
   "yolo_seconds_median": 0.2693165759999374
  },
  "P2": {
-  "window_wall_s": 60.017112731933594,
-  "detections_per_frame_median": null
+  "window_wall_s": 60.000842809677124,
+  "/camera/aligned_depth_to_color/image_raw": {
+   "count": 73,
+   "rate_hz": 1.2166495765993863
+  },
+  "/camera/color/camera_info": {
+   "count": 113,
+   "rate_hz": 1.8833068788456253
+  },
+  "/detections": {
+   "count": 65,
+   "rate_hz": 1.0833181161501384
+  },
+  "/leaf_assessments": {
+   "count": 65,
+   "rate_hz": 1.0833181161501384
+  },
+  "/camera/color/image_raw": {
+   "count": 112,
+   "rate_hz": 1.8666404462894692
+  },
+  "rtf_physics": 0.9420755028282495,
+  "detection_latency_s": {
+   "median": 0.22299999999999898,
+   "p90": 0.2531999999999968,
+   "max": 0.3509999999999991,
+   "n": 65
+  },
+  "detector_wall_s": {
+   "inference_median": 0.10342013090848923,
+   "receipt_to_publish_median": 0.11854061484336853,
+   "receipt_to_publish_max": 0.15879066288471222
+  },
+  "detections_per_frame_median": 0.0
  },
- "P2_log": "WATCHDOG 78 C: killing the run\ntools/perception_eval/run_stream.sh: line 23: 23698 Killed                  nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1\n{\n \"window_wall_s\": 60.017112731933594,\n \"detections_per_frame_median\": null\n}\npeak CPU during the run: 78 C; logs in /tmp/tmp.7ijewHkuU3\n"
+ "P2_log": "WATCHDOG 80 C: pausing the run\nWATCHDOG: resumed at 65 C\n{\n \"window_wall_s\": 60.000842809677124,\n \"/camera/aligned_depth_to_color/image_raw\": {\n  \"count\": 73,\n  \"rate_hz\": 1.2166495765993863\n },\n \"/camera/color/camera_info\": {\n  \"count\": 113,\n  \"rate_hz\": 1.8833068788456253\n },\n \"/detections\": {\n  \"count\": 65,\n  \"rate_hz\": 1.0833181161501384\n },\n \"/leaf_assessments\": {\n  \"count\": 65,\n  \"rate_hz\": 1.0833181161501384\n },\n \"/camera/color/image_raw\": {\n  \"count\": 112,\n  \"rate_hz\": 1.8666404462894692\n },\n \"rtf_physics\": 0.9420755028282495,\n \"detection_latency_s\": {\n  \"median\": 0.22299999999999898,\n  \"p90\": 0.2531999999999968,\n  \"max\": 0.3509999999999991,\n  \"n\": 65\n },\n \"detector_wall_s\": {\n  \"inference_median\": 0.10342013090848923,\n  \"receipt_to_publish_median\": 0.11854061484336853,\n  \"receipt_to_publish_max\": 0.15879066288471222\n },\n \"detections_per_frame_median\": 0.0\n}\nthermal pauses: 0; peak CPU during the run: 80 C; peak GPU: 55 C; logs in /tmp/tmp.OGrlNBlwiN\ntools/perception_eval/run_stream.sh: line 13: 80118 Killed                  taskset -c 0-1 nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1\n",
+ "P2_history": {
+  "llvmpipe_attempt_log": "WATCHDOG 78 C: killing the run\ntools/perception_eval/run_stream.sh: line 23: 23698 Killed                  nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1\n{\n \"window_wall_s\": 60.017112731933594,\n \"detections_per_frame_median\": null\n}\npeak CPU during the run: 78 C; logs in /tmp/tmp.7ijewHkuU3\n",
+  "llvmpipe_attempt_result": {
+   "window_wall_s": 60.017112731933594,
+   "detections_per_frame_median": null
+  }
+ }
 }

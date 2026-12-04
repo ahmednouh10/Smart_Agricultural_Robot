@@ -5,14 +5,14 @@ Rules: `RULES.md` (P1-P10, amendment A-P7). Design amendment A1: llvmpipe, 640x3
 | Rule | Verdict | Evidence |
 |---|---|---|
 | P1 | PASS | 26 unoccluded probes: max 0.69 px (median 0.27); mulch plane interior depth error max 0.50 mm (100.0 % within 1 mm; silhouette pixels up to 6.5 mm); at 640x360 against camera_info + camera pose (TF cross-check only in a streaming run: not run) |
-| P2 | NOT RUN | NOT RUN: the streaming attempt (physics + camera + detector) was aborted by the 78 C thermal watchdog during start-up, no topic data (stream_attempt.log). Component facts only: YOLO median 0.27 s per frame (2 threads, 640x360 input) |
+| P2 | FAIL | A2 run, 60 s, physics + camera (NVIDIA EGL) + detector (CUDA): colour 1.87 Hz, depth 1.22 Hz (rendered on request, one per processed frame), detections 1.08 Hz, image-to-detection latency median 0.223 s (p90 0.253, max 0.351), physics RTF 0.942; detector wall 103 ms inference. Rule limits: colour and depth >= 2 Hz, detections >= 1 Hz, latency <= 1.5 s, RTF >= 0.95. History: the first attempt (Phase 3, llvmpipe CPU rendering + CPU YOLO) was NOT RUN: aborted by the 78 C watchdog during start-up, no topic data (stream_attempt.log). Amendment A2 then moved rendering to NVIDIA EGL and YOLO to CUDA. |
 | P3 | FAIL | recall 0.096 (8/83 visible diseased target leaflets matched; fixed-pattern views 4/83); information: true base inside some detection box for 57/83 (lenient recall 0.69) |
 | P4 | PASS | n = 8 matched leaflets only: median 7.0 mm, p90 18.8 mm (small sample: weak evidence); per class Late_blight n=3 median 6.8, Early_blight n=2 median 8.2, Septoria_leaf_spot n=3 median 7.1 |
 | P5 | FAIL | 3/12 target leaves marked not healthy (fixed-pattern views: 2/12) |
 | P6 | REPORTED | reported, not gated: 1/1 healthy-leaf groups (>= 2 detections) marked not healthy; 1 distinct healthy leaves seen (very small sample) |
 | P7 | FAIL | look pose: estimates for 2/12 targets, median (with estimate) 48.8 mm, median over all 12 counting missing as inf = inf (limit 15); pre-cut re-look: estimates for 0/12, 0 within 5 mm, 0 within the jaw capture region 2.39 mm (amendment A-P7), median over 12 = inf |
-| P8 | NOT RUN | NOT RUN: needs the mission runner to take /cut_targets as its only target source (not implemented) and the physics + perception chain, which the thermal watchdog aborted at 78 C in the P2 attempt |
-| P9 | PASS | CPU peak seen in the frame records and the streaming attempt: 78 C (limit 85; the watchdog stopped the run at 78 C); renderer llvmpipe (LIBGL_ALWAYS_SOFTWARE=1), NVIDIA GPU not used, one heavy job at a time |
+| P8 | NOT RUN | NOT RUN: needs the mission runner to take /cut_targets as its only target source (not implemented); the physics + perception chain itself now runs (P2 run) |
+| P9 | PASS | CPU peak seen in the frame records and the streaming runs: 80 C (limit 85; the run watchdog pauses at 78 C); look-pose frames of P1/P3-P7/P10 rendered with llvmpipe (CPU), the P2 stream with NVIDIA EGL + CUDA (amendment A2: the student approved the NVIDIA GPU; the AMD iGPU is never used); GPU peak in the stream: 55.0 C; one heavy job at a time |
 | P10 | PASS | 0 cut targets on distractor leaves over 38 frames (3 cut targets issued in total); distractor leaves actually seen by a grouped detection: 4 (the arm could look at only some of the nearest distractors, the rest are out of reach as designed: see frames summary) |
 
 ## Per target (best views = largest visible true-leaflet area; fixed = first feasible view of a fixed list, no ground truth)
