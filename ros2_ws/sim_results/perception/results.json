@@ -729,5 +729,10 @@
   "gl_driver": "llvmpipe",
   "software_rasteriser": "1",
   "yolo_seconds_median": 0.2693165759999374
- }
+ },
+ "P2": {
+  "window_wall_s": 60.017112731933594,
+  "detections_per_frame_median": null
+ },
+ "P2_log": "WATCHDOG 78 C: killing the run\ntools/perception_eval/run_stream.sh: line 23: 23698 Killed                  nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1\n{\n \"window_wall_s\": 60.017112731933594,\n \"detections_per_frame_median\": null\n}\npeak CPU during the run: 78 C; logs in /tmp/tmp.7ijewHkuU3\n"
 }

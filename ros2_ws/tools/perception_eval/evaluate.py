@@ -193,9 +193,10 @@ def main(mjcf, fdir, out, stream=None):
     # ---------------- P9 / environment
     res["P9"] = dict(max_cpu_temp_recorded_c=max(f["meta"]["cpu_temp_c"] for f in F.values() if f["meta"].get("cpu_temp_c")), max_cpu_temp_detect_c=max(f["det"]["cpu_temp_c"] for f in F.values() if f["det"].get("cpu_temp_c")),
                      gl_driver=os.environ.get("GALLIUM_DRIVER"), software_rasteriser=os.environ.get("LIBGL_ALWAYS_SOFTWARE"), yolo_seconds_median=float(np.median([f["det"]["infer_s"] for f in F.values()])))
-    if stream: res["P2"] = json.load(open(stream))
+    if stream: res["P2"] = json.load(open(stream)); res["P2_log"] = open(os.path.join(out, "stream_attempt.log")).read() if os.path.exists(os.path.join(out, "stream_attempt.log")) else ""
     json.dump(res, open(f"{out}/results.json", "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
     figures(res, A, F, targets, out, plt)
+    write_summary(res, out)
     return res
 
 
@@ -213,6 +214,53 @@ def figures(res, A, F, targets, out, plt):
     f = lambda v: [np.nan if q is None else min(q, 200) for q in v]
     ax.bar(x - 0.2, f(r), 0.4, label="look pose (best view)"); ax.bar(x + 0.2, f(rr), 0.4, label="pre-cut re-look"); ax.axhline(15, color="g", ls="--"); ax.axhline(2.39, color="r", ls="--")
     ax.set_xticks(x); ax.set_xticklabels(ids, rotation=60, fontsize=8); ax.set_ylabel("cut point error [mm] (missing = no estimate; clipped at 200)"); ax.legend(fontsize=7); fig.tight_layout(); fig.savefig(f"{out}/fig_cut_error.png", dpi=130); plt.close(fig)
+
+
+
+
+def write_summary(r, out):
+    """SUMMARY.md generated from results.json (no hand-typed numbers; the verdict logic is the code below)."""
+    f = lambda v, n=1: "n/a" if v is None else (f"{v:.{n}f}" if np.isfinite(v) else "inf")
+    b, fx, jaw = r["best"], r["fixed"], r["jaw_threshold_mm"]; P1 = r["P1"]; V = {}
+    V["P1"] = (P1["probes_fully_visible"] >= 10 and P1["probe_px_error_max_fully_visible"] <= 2.0 and P1["plane_depth_error_max_mm_interior"] <= 1.0,
+               f"{P1['probes_fully_visible']} unoccluded probes: max {f(P1['probe_px_error_max_fully_visible'], 2)} px (median {f(P1['probe_px_error_median'], 2)}); mulch plane interior depth error max {f(P1['plane_depth_error_max_mm_interior'], 2)} mm "
+               f"({f(100 * P1['plane_fraction_within_1mm_interior'], 1)} % within 1 mm; silhouette pixels up to {f(P1['plane_depth_error_max_mm_all'], 1)} mm); at 640x360 against camera_info + camera pose (TF cross-check only in a streaming run: not run)")
+    p2 = r.get("P2", {}); ran2 = "/camera/color/image_raw" in p2 and "/detections" in p2
+    V["P2"] = (None, "NOT RUN: the streaming attempt (physics + camera + detector) was aborted by the 78 C thermal watchdog during start-up, no topic data (stream_attempt.log). "
+                     f"Component facts only: YOLO median {f(r['P9']['yolo_seconds_median'], 2)} s per frame (2 threads, 640x360 input)" if not ran2 else
+               f"colour {f(p2['/camera/color/image_raw']['rate_hz'], 2)} Hz, detections {f(p2['/detections']['rate_hz'], 2)} Hz, RTF {f(p2.get('rtf_physics'), 2)}")
+    V["P3"] = (b["P3"]["recall"] is not None and b["P3"]["recall"] >= 0.80, f"recall {f(b['P3']['recall'], 3)} ({b['P3']['matched']}/{b['P3']['visible']} visible diseased target leaflets matched; fixed-pattern views {fx['P3']['matched']}/{fx['P3']['visible']}); "
+               f"information: true base inside some detection box for {b['P3']['info_base_inside_any_box']}/{b['P3']['visible']} (lenient recall {f(b['P3']['info_lenient_recall'], 2)})")
+    q = b["P4"]; V["P4"] = (q["n"] > 0 and q["median_mm"] <= 10 and q["p90_mm"] <= 25, f"n = {q['n']} matched leaflets only: median {f(q['median_mm'])} mm, p90 {f(q['p90_mm'])} mm (small sample: weak evidence); per class " + ", ".join(f"{k} n={v['n']} median {f(v['median_mm'])}" for k, v in q["per_class"].items()))
+    V["P5"] = (b["P5"]["marked"] >= 10, f"{b['P5']['marked']}/{b['P5']['of']} target leaves marked not healthy (fixed-pattern views: {fx['P5']['marked']}/12)")
+    V["P6"] = (None, f"reported, not gated: {r['P6']['marked_not_healthy']}/{r['P6']['groups_seen']} healthy-leaf groups (>= 2 detections) marked not healthy; {r['P6']['healthy_leaves_with_a_detection']} distinct healthy leaves seen (very small sample)")
+    pl, rl = b["P7_look"], r["P7_relook"]
+    V["P7"] = (pl["median_mm_all12"] <= 15 and rl["median_mm_all12"] <= jaw, f"look pose: estimates for {pl['n_with_estimate']}/12 targets, median (with estimate) {f(pl['median_mm_with_estimate'])} mm, median over all 12 counting missing as inf = {f(pl['median_mm_all12'])} (limit 15); "
+               f"pre-cut re-look: estimates for {rl['n_with_estimate']}/12, {rl['n_le_5mm']} within 5 mm, {rl['n_le_jaw']} within the jaw capture region {f(jaw, 2)} mm (amendment A-P7), median over 12 = {f(rl['median_mm_all12'])}")
+    V["P8"] = (None, "NOT RUN: needs the mission runner to take /cut_targets as its only target source (not implemented) and the physics + perception chain, which the thermal watchdog aborted at 78 C in the P2 attempt")
+    P9 = r["P9"]; peak = max([P9["max_cpu_temp_recorded_c"], P9["max_cpu_temp_detect_c"]] + [float(x) for x in __import__("re").findall(r"peak CPU during the run: (\d+)", r.get("P2_log", ""))] + [float(x) for x in __import__("re").findall(r"WATCHDOG (\d+) C", r.get("P2_log", ""))])
+    V["P9"] = (peak <= 85 and P9["software_rasteriser"] == "1", f"CPU peak seen in the frame records and the streaming attempt: {f(peak, 0)} C (limit 85; the watchdog stopped the run at 78 C); renderer llvmpipe (LIBGL_ALWAYS_SOFTWARE={P9['software_rasteriser']}), NVIDIA GPU not used, one heavy job at a time")
+    P10 = r["P10"]; V["P10"] = (P10["issued_on_distractors"] == 0, f"{P10['issued_on_distractors']} cut targets on distractor leaves over {P10['frames']} frames ({P10['cut_targets_issued_total']} cut targets issued in total); distractor leaves actually seen by a grouped detection: {P10['distractor_leaves_with_a_grouped_detection']} "
+                                f"(the arm could look at only some of the nearest distractors, the rest are out of reach as designed: see frames summary)")
+    L = ["# Perception: results of the graded runs (generated by tools/perception_eval/evaluate.py, do not edit)", "",
+         "Rules: `RULES.md` (P1-P10, amendment A-P7). Design amendment A1: llvmpipe, 640x360 colour, close side-view look poses, 44 photos. Model: best.pt, conf 0.25, CPU, 2 threads.", "",
+         "| Rule | Verdict | Evidence |", "|---|---|---|"]
+    for k in ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"):
+        ok, ev = V[k]; L.append(f"| {k} | {'NOT RUN' if (ok is None and k in ('P2', 'P8')) else ('REPORTED' if ok is None else ('PASS' if ok else 'FAIL'))} | {ev} |")
+    L += ["", "## Per target (best views = largest visible true-leaflet area; fixed = first feasible view of a fixed list, no ground truth)", "",
+          "| target | class | best view (standoff, offset) | visible | matched | detections | marked not healthy | group evidence | cut error [mm] | fixed: visible/matched | fixed marked |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    fr = {x["target"]: x for x in fx["rows"]}
+    for x in b["rows"]:
+        y = fr.get(x["target"], {}); L.append(f"| {x['target']} | {x.get('photo_class', '')} | {x.get('view', {}).get('standoff', '')} m, {x.get('view', {}).get('offset_deg', '')} deg | {x.get('n_visible', '')} | {x.get('n_matched', '')} | {x.get('n_detections', '')} | {x.get('marked_not_healthy')} | {x.get('group_reason') or ('n=' + str(x.get('group_n')))} | {f(x.get('cut_error_mm'))} | {y.get('n_visible', '')}/{y.get('n_matched', '')} | {y.get('marked_not_healthy')} |")
+    L += ["", "## Definitions fixed for the evaluation", "",
+          "- visible leaflet: >= 50 % of its projected area visible in the segmentation render, base pixel in the image, 0.10-0.50 m from the camera.",
+          "- detected (P3): one-to-one greedy match of a true visible leaflet to a detection whose box contains the true base pixel and whose keypoint is within max(10 px, 0.5 sqrt(projected leaflet area)) of the projected true base.",
+          "- P4: 3-D distance between the lifted keypoint and the true base of the matched leaflet. P7: estimator output (group assigned to the target by its detections' nearest true bases) vs manifest cut point.",
+          "- P1: magenta probe spheres drawn at known points (not part of the model) vs the projection with camera_info + the camera pose; depth of the mulch plane vs the analytic plane; only isolated, fully visible probes count.",
+          "- Ground truth is used ONLY to choose / score the look views and to score the outputs; the estimator and detector see only the images.",
+          "- A real robot has: stop pose, approximate leaf position and azimuth, the arm kinematics, the colour + depth images. It does NOT have: which pixels belong to which true leaflet (used to rank the candidate views). `fixed` shows the result without that knowledge.",
+          "", "Figures: fig_detections_per_target.png, fig_keypoint_error_hist.png, fig_cut_error.png. Raw numbers: results.json.", ""]
+    open(os.path.join(out, "SUMMARY.md"), "w").write("\n".join(L))
 
 
 if __name__ == "__main__":

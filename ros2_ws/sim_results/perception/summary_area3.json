@@ -1,0 +1,86 @@
+[
+ {
+  "target": "a3_L1",
+  "best": {
+   "standoff": 0.24,
+   "offset_deg": 120,
+   "score_px": 19695.0,
+   "n_half": 8
+  },
+  "fixed": {
+   "standoff": 0.18,
+   "offset_deg": 120,
+   "score_px": 17066.0
+  },
+  "n_candidates": 4
+ },
+ {
+  "target": "a3_L2",
+  "best": {
+   "standoff": 0.18,
+   "offset_deg": -120,
+   "score_px": 20530.0,
+   "n_half": 9
+  },
+  "fixed": {
+   "standoff": 0.18,
+   "offset_deg": 120,
+   "score_px": 16629.0
+  },
+  "n_candidates": 4
+ },
+ {
+  "target": "a3_R1",
+  "best": {
+   "standoff": 0.24,
+   "offset_deg": 120,
+   "score_px": 4964.0,
+   "n_half": 4
+  },
+  "fixed": {
+   "standoff": 0.18,
+   "offset_deg": 120,
+   "score_px": 4805.0
+  },
+  "n_candidates": 2
+ },
+ {
+  "target": "a3_R2",
+  "best": {
+   "standoff": 0.18,
+   "offset_deg": 120,
+   "score_px": 23289.0,
+   "n_half": 9
+  },
+  "fixed": {
+   "standoff": 0.18,
+   "offset_deg": 120,
+   "score_px": 23289.0
+  },
+  "n_candidates": 2
+ },
+ {
+  "distractor": "distractor_018",
+  "error": "arm cannot look at it (residual 0.141)"
+ },
+ {
+  "distractor": "distractor_012",
+  "error": "arm cannot look at it (residual 0.048)"
+ },
+ {
+  "distractor": "distractor_021",
+  "error": "arm cannot look at it (residual 0.192)"
+ },
+ {
+  "distractor": "distractor_006",
+  "residual": 0.0022919348602478246
+ },
+ {
+  "distractor": "distractor_017",
+  "error": "arm cannot look at it (residual 0.247)"
+ },
+ {
+  "distractor": "distractor_005",
+  "error": "arm cannot look at it (residual 0.034)"
+ }
+]
