@@ -181,3 +181,55 @@ both together for 60 s at 25.6 + 14.5 FPS with CPU ≤ 67 °C, GPU ≤ 55 °C, 7
 3. Physics (mujoco_ros2_control) is unchanged (CPU). Camera stream 640 × 360; depth on request stays.
 4. Safety: the controller's watchdog pauses heavy processes at CPU ≥ 80 °C or GPU ≥ 85 °C and kills them on any GPU driver fault (Xid) in the kernel log; ≥ 2.5 GB free RAM before starting the chain.
 Pass rules P1–P10 unchanged.
+
+## 15. Option B — "model decides WHICH leaf, depth geometry decides WHERE" (PROPOSED 2026-12-04 — waiting for the student's OK; nothing built yet)
+Reason: Phase 3 showed the fixed model gives mostly whole-leaf boxes in the plant view (P3 8/83, P5 3/12, P7 2/12): the
+leaflet keypoints are too few to trace the rachis, and the shear's capture region is only 2.39 mm (A-P7). The student chose
+option B (2026-12-04). The model is kept as it is (D1); only the way its output is used changes.
+
+### 15.1 Pipeline (per parked area, per aisle side)
+1. **Scan (which leaf):** at each look pose (close side views, A1), run `best.pt` (CUDA). Every detection whose class is a
+   disease (not Healthy, conf ≥ 0.25) is lifted to 3-D with the depth inside its box (robust median of the leaf pixels).
+   Detections are grouped into **leaf candidates** by 3-D proximity (boxes of one compound leaf overlap / lie within 6 cm).
+2. **Leaf decision (replaces Q1 for option B):** a leaf candidate is *not healthy* if **at least one detection** covers it
+   and the **score-weighted majority** of the detections covering it are disease classes *(proposed — decision Q4)*.
+   Rationale: with whole-leaf boxes there is usually only 1 detection per leaf, so "≥ 2 leaflets" (Q1) cannot be met.
+3. **Main stem:** in the depth point cloud around the candidate, RANSAC for a near-vertical cylinder (ø 8–13 mm, the stem
+   runs along the support string); the nearest stem to the leaf candidate's centre is its plant.
+4. **Petiole:** the points between the stem surface and the leaf candidate; RANSAC for a thin cylinder (ø 3–7 mm) whose
+   axis starts on the stem and points toward the leaf candidate → petiole axis. Coarse cut point = 6 cm from the stem
+   axis along it (the manifest convention); reachability check with the analytic IK (P10 unchanged).
+5. **Close-up (where, precisely):** move the camera to a **petiole close-up** (camera ≈ 0.10–0.15 m from the coarse cut
+   point, looking roughly perpendicular to the petiole axis, base parked), render/capture colour + depth, re-fit stem and
+   petiole with the dense close-range depth → **refined cut point** and petiole direction.
+6. **Pre-cut re-look (final correction):** at the pre-cut standoff, one more depth look at the petiole; correct the cut pose
+   with the analytic IK (look-then-move), then the 30 mm straight approach and the cut (existing cycle).
+The model's keypoints are no longer needed for the cut point; they are still logged.
+
+### 15.2 What the robot uses / does not use
+Uses: stop pose, arm kinematics, colour + depth images, the model's boxes/classes. Does NOT use: manifest cut points,
+true leaflet bases or any ground truth (used only to score). Look and close-up views are planned from the coarse estimates,
+not from ground truth (the ground-truth-ranked "best views" of Phase 3 are not used in option B).
+
+### 15.3 Pass rules for option B (PROPOSED; become RULES.md amendment A-B only after the student's OK, before any run)
+| ID | Check | Rule |
+|---|---|---|
+| B1 | Leaf selection | ≥ 10 of 12 target leaves selected as *not healthy* (rule 15.1-2) |
+| B2 | Petiole found | petiole axis found for ≥ 10 of the selected targets; axis angle error ≤ 10° vs manifest `petiole_dir_world` |
+| B3 | Coarse cut point (scan) | median error ≤ 15 mm vs `cut_point_world` (same limit as P7 look pose) |
+| B4 | Refined cut point (close-up + pre-cut re-look) | ≥ 10 of 12 targets within the jaw capture region 2.39 mm (A-P7); median reported |
+| B5 | Healthy / distractors | healthy leaves selected: reported (as P6); distractors: 0 cut targets (P10) |
+| B6 | Time | scan + close-up + re-look per leaf reported against the cut-cycle budget (look 0.5 s); not gated |
+| B7 | End to end | P8 with option B: ≥ 10 of 12 target leaves cut using only camera-based cut points (needs the mission runner to read `/cut_targets`) |
+P1, P2, P9, P10 stay as they are. P3–P5 and P7 (leaflet-keypoint method) keep their Phase-3 FAIL verdicts as history.
+
+### 15.4 Risks
+- In simulation the petiole is a clean cylinder and depth is ideal: B4 is an upper bound; a real D405 has depth noise
+  (≈ 0.1–0.5 mm at 10–15 cm) and real petioles bend and hide behind leaflets → bench check later.
+- Leaves of neighbouring plants overlapping: grouping by 3-D proximity may merge leaves; the stem/petiole fit decides.
+- The whole-leaf box may include healthy leaflets / neighbours: Q4 decides how strict the selection is.
+
+### 15.5 Decisions for the student
+- **Q4** leaf decision for option B: "≥ 1 detection and score-weighted majority disease" — OK?
+- **Q5** pass rules B1–B7 as proposed — OK?
+- **Q6** P8/B7 needs the mission runner to take the camera's `/cut_targets` (a change to `tools/mujoco_mission/mission.py`) — OK to implement it in this step?
