@@ -1,0 +1,421 @@
+{
+ "rows": [
+  {
+   "target": "a1_L1",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.324554840278444,
+   "axis_angle_deg": 6.284856869547882,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "petiole not found at the pre-cut pose (kept the close-up estimate)",
+   "refined_cut_err_mm": 5.237323680226686,
+   "final_cut_err_mm": 5.237323680226686,
+   "err_components_mm": {
+    "along": 0.5938220794118474,
+    "lateral": -0.241169078047997,
+    "vertical": -5.207271715971462
+   },
+   "steps_s": {
+    "scan_render_s": 0.13699369199821376,
+    "scan_yolo_s": 0.34736381099901337,
+    "scan_estimate_s": 13.073127392997776,
+    "fuse_s": 0.000339623999025207,
+    "target_total_s": 29.162827059999472,
+    "closeup_plan_s": 8.209990483010188e-07,
+    "closeup_render_s": 0.033950883998841164,
+    "closeup_estimate_s": 2.772619317000135,
+    "relook_render_s": 0.025976835000619758,
+    "relook_estimate_s": 0.01980270300009579,
+    "closeup_select_s": 10.001680736999333
+   }
+  },
+  {
+   "target": "a1_L2",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 4.478265946192928,
+   "axis_angle_deg": 6.051776725885817,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "ok",
+   "refined_cut_err_mm": 25.99639967487803,
+   "final_cut_err_mm": 20.43270785854088,
+   "err_components_mm": {
+    "along": 19.557123704400478,
+    "lateral": -0.1055543382458132,
+    "vertical": -6.022412318347103
+   },
+   "steps_s": {
+    "scan_render_s": 0.08086881500094023,
+    "scan_yolo_s": 0.3392949219996808,
+    "scan_estimate_s": 25.549602864004555,
+    "fuse_s": 0.0007817490004526917,
+    "target_total_s": 33.05087120999997,
+    "closeup_plan_s": 3.4000004234258085e-07,
+    "closeup_render_s": 0.012213740999868605,
+    "closeup_estimate_s": 0.7225865669988707,
+    "relook_render_s": 0.01170544299930043,
+    "relook_estimate_s": 0.52550005699959,
+    "closeup_select_s": 3.2432995950002805
+   }
+  },
+  {
+   "target": "a1_R1",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.279666405082283,
+   "axis_angle_deg": 6.78036504850901,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "ok",
+   "refined_cut_err_mm": 5.368651192867512,
+   "final_cut_err_mm": 5.233624826128182,
+   "err_components_mm": {
+    "along": -2.184992450760227,
+    "lateral": 0.17963031593613046,
+    "vertical": -5.053222635301669
+   },
+   "steps_s": {
+    "scan_render_s": 0.07315624000148091,
+    "scan_yolo_s": 0.34521493499960343,
+    "scan_estimate_s": 9.513681817999895,
+    "fuse_s": 0.0002532420003262814,
+    "target_total_s": 36.01719531999879,
+    "closeup_plan_s": 3.7999961932655424e-07,
+    "closeup_render_s": 0.02134853600000497,
+    "closeup_estimate_s": 1.058722662000946,
+    "relook_render_s": 0.0215078840010392,
+    "relook_estimate_s": 0.4628783040006965,
+    "closeup_select_s": 0.34672249000141164
+   }
+  },
+  {
+   "target": "a1_R2",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 4.141593906472785,
+   "axis_angle_deg": 19.385958739622605,
+   "reachable": true,
+   "closeup": "no feasible close-up pose from any stop",
+   "relook": null,
+   "steps_s": {
+    "scan_render_s": 0.08553502499853494,
+    "scan_yolo_s": 0.34387508100007835,
+    "scan_estimate_s": 27.846914376999848,
+    "fuse_s": 0.00044336700011626817,
+    "target_total_s": 32.39243934099977,
+    "closeup_select_s": 1.7365902559995448
+   }
+  },
+  {
+   "target": "a2_L1",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 4.030566798759709,
+   "axis_angle_deg": 5.945131777979087,
+   "reachable": false,
+   "closeup": null,
+   "relook": null,
+   "steps_s": {
+    "scan_render_s": 0.07729140200171969,
+    "scan_yolo_s": 0.3628864039983455,
+    "scan_estimate_s": 20.42861411300146,
+    "fuse_s": 0.00017310299881501123,
+    "target_total_s": 24.03031218799879
+   }
+  },
+  {
+   "target": "a2_L2",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.403580833369161,
+   "axis_angle_deg": 9.87238947391169,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "petiole not found at the pre-cut pose (kept the close-up estimate)",
+   "refined_cut_err_mm": 30.09466734187675,
+   "final_cut_err_mm": 30.09466734187675,
+   "err_components_mm": {
+    "along": 26.61559774001876,
+    "lateral": -9.420905989420541,
+    "vertical": -10.878440907190257
+   },
+   "steps_s": {
+    "scan_render_s": 0.05875167499834788,
+    "scan_yolo_s": 0.15236316600021382,
+    "scan_estimate_s": 4.904220275999251,
+    "fuse_s": 0.0001867280006990768,
+    "target_total_s": 29.355050784000923,
+    "closeup_plan_s": 3.710010787472129e-07,
+    "closeup_render_s": 0.012498700998548884,
+    "closeup_estimate_s": 1.8484187319991179,
+    "relook_render_s": 0.012076462999175419,
+    "relook_estimate_s": 0.4448420120006631,
+    "closeup_select_s": 11.343250551000892
+   }
+  },
+  {
+   "target": "a2_R1",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 19.77048943193712,
+   "axis_angle_deg": 34.058189927672686,
+   "reachable": false,
+   "closeup": null,
+   "relook": null,
+   "steps_s": {
+    "scan_render_s": 0.055853016003311495,
+    "scan_yolo_s": 0.1715111919984338,
+    "scan_estimate_s": 16.17463693100035,
+    "fuse_s": 0.0003077239998674486,
+    "target_total_s": 48.50197449100051
+   }
+  },
+  {
+   "target": "a2_R2",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 14.508929527647178,
+   "axis_angle_deg": 35.36349510313734,
+   "reachable": true,
+   "closeup": "no feasible close-up pose from any stop",
+   "relook": null,
+   "steps_s": {
+    "scan_render_s": 0.059238059000563226,
+    "scan_yolo_s": 0.15144689999942784,
+    "scan_estimate_s": 5.622132631000568,
+    "fuse_s": 0.0005684110001311637,
+    "target_total_s": 10.4858261699992,
+    "closeup_select_s": 2.184436468000058
+   }
+  },
+  {
+   "target": "a3_L1",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 4.623010698527951,
+   "axis_angle_deg": 10.328008528111061,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "ok",
+   "refined_cut_err_mm": 4.4919294708991595,
+   "final_cut_err_mm": 2.7613198173053726,
+   "err_components_mm": {
+    "along": 0.4040879861420598,
+    "lateral": -0.05677173089258024,
+    "vertical": -2.6386293484259027
+   },
+   "steps_s": {
+    "scan_render_s": 0.04596283900355047,
+    "scan_yolo_s": 0.1390956350005581,
+    "scan_estimate_s": 14.37399387300502,
+    "fuse_s": 0.00015139199967961758,
+    "target_total_s": 18.54092943699834,
+    "closeup_plan_s": 3.4099866752512753e-07,
+    "closeup_render_s": 0.012292876999708824,
+    "closeup_estimate_s": 0.8844687730015721,
+    "relook_render_s": 0.014008678001118824,
+    "relook_estimate_s": 0.38321717899998475,
+    "closeup_select_s": 0.3103924080005527
+   }
+  },
+  {
+   "target": "a3_L2",
+   "photo_class": "Early_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.013079186747298,
+   "axis_angle_deg": 9.452157112784013,
+   "reachable": false,
+   "closeup": null,
+   "relook": null,
+   "steps_s": {
+    "scan_render_s": 0.04673890799676883,
+    "scan_yolo_s": 0.13987604999965697,
+    "scan_estimate_s": 3.018433955998262,
+    "fuse_s": 0.0002196000004914822,
+    "target_total_s": 4.451963681000052
+   }
+  },
+  {
+   "target": "a3_R1",
+   "photo_class": "Late_blight",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 40.752293612165154,
+   "axis_angle_deg": 59.354464730933614,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "no IK solution for the refined cut",
+   "refined_cut_err_mm": 5.292526432926905,
+   "err_components_mm": {
+    "along": 0.2169699899293759,
+    "lateral": -0.18362887084277063,
+    "vertical": -5.143613207163666
+   },
+   "steps_s": {
+    "scan_render_s": 0.046052988998781075,
+    "scan_yolo_s": 0.13949684900035209,
+    "scan_estimate_s": 10.47722970399991,
+    "fuse_s": 0.00011597599950619042,
+    "target_total_s": 13.098075143998358,
+    "closeup_plan_s": 2.710003172978759e-07,
+    "closeup_render_s": 0.015304115000617458,
+    "closeup_estimate_s": 0.8968546029991558,
+    "closeup_select_s": 0.40938146299959044
+   }
+  },
+  {
+   "target": "a3_R2",
+   "photo_class": "Septoria_leaf_spot",
+   "selected": true,
+   "coarse_found": true,
+   "coarse_err_mm": 5.113893980766972,
+   "axis_angle_deg": 4.570966096080062,
+   "reachable": true,
+   "closeup": "ok",
+   "relook": "ok",
+   "refined_cut_err_mm": 5.3857887483893,
+   "final_cut_err_mm": 5.053746033392058,
+   "err_components_mm": {
+    "along": -2.9772295293145588,
+    "lateral": 0.8342727087320022,
+    "vertical": -4.133562417401371
+   },
+   "steps_s": {
+    "scan_render_s": 0.0484690369994496,
+    "scan_yolo_s": 0.13894537200030754,
+    "scan_estimate_s": 4.457534173001477,
+    "fuse_s": 0.0003069119993597269,
+    "target_total_s": 9.879486641999392,
+    "closeup_plan_s": 3.7099925975780934e-07,
+    "closeup_render_s": 0.012155490001532598,
+    "closeup_estimate_s": 0.9240912790010043,
+    "relook_render_s": 0.011636381999778678,
+    "relook_estimate_s": 0.4408165339991683,
+    "closeup_select_s": 1.994440411001051
+   }
+  }
+ ],
+ "B1": {
+  "selected": 12,
+  "of": 12
+ },
+ "B2": {
+  "petiole_found": 12,
+  "axis_ok_le_10deg": 7,
+  "median_axis_deg": 9.662273293347852
+ },
+ "B3": {
+  "n": 12,
+  "median_mm_found": 5.196780192924628,
+  "median_mm_all12": 5.196780192924628
+ },
+ "B4": {
+  "jaw_mm": 2.3946772782941093,
+  "final_within_jaw": 0,
+  "refined_within_jaw": 0,
+  "n_final": 7,
+  "n_refined": 7,
+  "median_final_mm_with_estimate": 5.237323680226686,
+  "median_refined_mm_with_estimate": 5.368651192867512,
+  "final_errors_mm": [
+   5.237323680226686,
+   20.43270785854088,
+   5.233624826128182,
+   null,
+   null,
+   30.09466734187675,
+   null,
+   null,
+   2.7613198173053726,
+   null,
+   5.292526432926905,
+   5.053746033392058
+  ]
+ },
+ "B5": {
+  "healthy_leaves_selected": 22,
+  "distractor_cut_targets": 0,
+  "distractor_violations": [],
+  "cut_targets_issued_total": 14,
+  "false_cut_targets": 4
+ },
+ "B6": {
+  "median_scan_compute_s": 12.018608878498526,
+  "median_target_total_s": 26.59656962399913,
+  "median_closeup_estimate_s": 0.9240912790010043,
+  "median_relook_estimate_s": 0.4428292729999157
+ },
+ "mission": {
+  "status": "NOT RUN",
+  "reason": "the camera-mode mission runner exists and is unit-tested (targets only from /cut_targets, manifest cut points guarded), but the perception-side orchestration that drives the arm to the close-up and pre-cut poses over ROS is not implemented (the close-up and re-look run offline in the mirror model), and B1-B4 already fail offline, so an end-to-end run would not be meaningful; the physics + camera + detector chain itself runs (P2 runs)"
+ },
+ "cpu_temp_c": 64.125,
+ "areas": [
+  {
+   "area": 1,
+   "n_stops": 3,
+   "dx": [
+    0.0,
+    -0.2,
+    0.2
+   ],
+   "nominal_points_reachable": [
+    4,
+    2,
+    2
+   ],
+   "compute_s": 154.73341905599955,
+   "extra_drive_s_estimate": 3.999999999999999,
+   "extra_hold_s_estimate": 1.2,
+   "scan_compute_s": 77.73562897299962
+  },
+  {
+   "area": 2,
+   "n_stops": 3,
+   "dx": [
+    0.0,
+    -0.2,
+    0.2
+   ],
+   "nominal_points_reachable": [
+    4,
+    2,
+    2
+   ],
+   "compute_s": 160.80844629499916,
+   "extra_drive_s_estimate": 4.0000000000000036,
+   "extra_hold_s_estimate": 1.2,
+   "scan_compute_s": 48.21894576500199
+  },
+  {
+   "area": 3,
+   "n_stops": 3,
+   "dx": [
+    0.0,
+    -0.2,
+    0.2
+   ],
+   "nominal_points_reachable": [
+    4,
+    2,
+    2
+   ],
+   "compute_s": 73.08994963799887,
+   "extra_drive_s_estimate": 4.0000000000000036,
+   "extra_hold_s_estimate": 1.2,
+   "scan_compute_s": 33.071829385004094
+  }
+ ]
+}

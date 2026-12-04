@@ -96,6 +96,47 @@ class Run:
                 res.append(dict(frame=dd["id"] + "_view", area=area["index"], n_detections=len(dets), candidates=cands))
         return res
 
+    def plan_closeup(self, C1, d1, stop):
+        """First feasible close-up pose (camera 0.10-0.15 m from the coarse cut point C1, roughly perpendicular to the petiole direction d1, analytic
+        look-pose solution, arm clear of the stems) at `stop`: (candidate, q, residual, distance) or None. Uses only the coarse estimate."""
+        for cu in closeup_candidates(C1, d1):
+            if not (0.10 <= cu["standoff"] <= 0.15): continue
+            az_v = np.degrees(np.arctan2(cu["view_dir"][1], cu["view_dir"][0]))
+            q2, err = solve_look_pose(self.mir, (stop["x"], stop["y"], stop["yaw"]), C1, standoff=cu["standoff"], pitch_pref=0.8, az_pref=np.radians(az_v), w_az=0.05)
+            Rv, tv = self.mir.camera_pose(); dist = float(np.linalg.norm(C1 - tv))
+            if err <= 0.01 and 0.09 <= dist <= 0.17 and self.vp.arm_clear(): return cu, q2, err, dist
+        return None
+
+    def refine(self, ce, stop, chosen=None):
+        """Close-up from `stop`, refined cut point, pre-cut re-look, corrected cut point (fills ce). chosen = a plan_closeup() result to reuse."""
+        C1 = np.array(ce["coarse_cut"]); d1 = np.array(ce["petiole_dir"]); t = time.perf_counter()
+        if chosen is None: chosen = self.plan_closeup(C1, d1, stop)
+        ce["steps"] = dict(closeup_plan_s=time.perf_counter() - t)
+        if chosen is None: ce["closeup"] = "no feasible close-up pose"; return
+        cu, q2, err, dist = chosen; ce["closeup_view"] = dict(standoff=cu["standoff"], offset_deg=cu["offset_deg"], dist=dist, residual=err, q=[float(v) for v in q2])
+        t = time.perf_counter(); rgb2, depth2 = self.frame(q2, stop); cl2, _ = self.cloud(depth2, 1); ce["steps"]["closeup_render_s"] = time.perf_counter() - t
+        t = time.perf_counter(); stem2, pet2, note2 = self.stem_and_petiole(cl2, C1 + 0.0, (0.06, 0.06), z_hint=ce["junction"][2], stem=None)
+        if stem2 is None or pet2 is None:
+            # stem seeded from the coarse estimate (the close-up may show only a part of the stem strip)
+            stem2 = fit_stem(cl2, np.array(ce["stem_xy"]), (ce["junction"][2] - 0.06, ce["junction"][2] + 0.06))
+            pet2 = fit_petiole(cl2, stem2, C1, z_hint=ce["junction"][2], region=0.03) if stem2 is not None else None
+        ce["steps"]["closeup_estimate_s"] = time.perf_counter() - t
+        if stem2 is None or pet2 is None: ce["closeup"] = "close-up fit failed: " + note2; return
+        C2, J2, d2 = cut_from_axes(stem2, pet2); ce.update(refined_cut=C2.tolist(), refined_dir=d2.tolist(), closeup="ok", refined_petiole_r=pet2["r"], refined_stem_r=stem2["r"])
+        # ---- pre-cut re-look: the camera at the pre-cut pose of the refined cut (analytic IK, 30 mm before the cut along the approach), depth look at the
+        #      petiole, lateral correction of the cut point
+        t = time.perf_counter(); cb = self.base_pt(C2, stop); sols = [s for s in self.reach.solutions(cb)]
+        if not sols: ce["relook"] = "no IK solution for the refined cut"; return
+        ref = np.array(q2); sol = min(sols, key=lambda s: float(np.abs(s["q"] - ref).sum())); p_, Rt = self.reach.ik.fk(sol["q"]); a = Rt[:, 2]
+        sp = self.reach.ik.best(cb - 0.03 * a, self.reach.pitch, branch=sol["branch"], seed=sol["q"], min_sin_phi=0.1)
+        if sp is None: ce["relook"] = "no IK solution for the pre-cut pose"; return
+        ce["precut_q"] = [float(v) for v in sp["q"]]; rgb3, depth3 = self.frame(sp["q"], stop); cl3, _ = self.cloud(depth3, 1); ce["steps"]["relook_render_s"] = time.perf_counter() - t
+        t = time.perf_counter(); pet3 = fit_petiole(cl3, stem2, C2 + 0.02 * d2, z_hint=C2[2], region=0.03, max_len=0.12)
+        if pet3 is None: ce["relook"] = "petiole not found at the pre-cut pose (kept the close-up estimate)"; ce["final_cut"] = C2.tolist(); ce["final_dir"] = d2.tolist()
+        else:                                                                                  # lateral correction: nearest point of the new axis to C2
+            tt = float((C2 - pet3["p0"]) @ pet3["d"]); C3 = pet3["p0"] + tt * pet3["d"]; ce.update(relook="ok", final_cut=C3.tolist(), final_dir=pet3["d"].tolist(), relook_shift_mm=1e3 * float(np.linalg.norm(C3 - C2)))
+        ce["steps"]["relook_estimate_s"] = time.perf_counter() - t
+
     def process_target(self, area, side, tid):
         stop = area["stop_pose"]; sg = 1 if side == "left" else -1; E = dict(id=tid, side=side, area=area["index"], steps={}); T0 = time.perf_counter()
         # ---- nominal band point (the robot's map: plant row position, nominal cut height): NOT the true leaf
@@ -123,38 +164,7 @@ class Run:
         #      that carry a coarse cut: they are the issued targets). Planned from the coarse estimate only.
         for ce in E["candidates"]:
             if "coarse_cut" not in ce or not ce["reachable"] or ce.get("duplicate"): continue
-            C1 = np.array(ce["coarse_cut"]); d1 = np.array(ce["petiole_dir"]); t = time.perf_counter(); chosen = None
-            for cu in closeup_candidates(C1, d1):
-                if not (0.10 <= cu["standoff"] <= 0.15): continue
-                az_v = np.degrees(np.arctan2(cu["view_dir"][1], cu["view_dir"][0]))
-                q2, err = solve_look_pose(self.mir, (stop["x"], stop["y"], stop["yaw"]), C1, standoff=cu["standoff"], pitch_pref=np.radians(cu["elev_deg"]) * 0.0 + 0.8, az_pref=np.radians(az_v), w_az=0.05)
-                Rv, tv = self.mir.camera_pose(); dist = float(np.linalg.norm(C1 - tv))
-                if err <= 0.01 and 0.09 <= dist <= 0.17 and self.vp.arm_clear(): chosen = (cu, q2, err, dist); break
-            ce["steps"] = dict(closeup_plan_s=time.perf_counter() - t)
-            if chosen is None: ce["closeup"] = "no feasible close-up pose"; continue
-            cu, q2, err, dist = chosen; ce["closeup_view"] = dict(standoff=cu["standoff"], offset_deg=cu["offset_deg"], dist=dist, residual=err, q=[float(v) for v in q2])
-            t = time.perf_counter(); rgb2, depth2 = self.frame(q2, stop); cl2, _ = self.cloud(depth2, 1); ce["steps"]["closeup_render_s"] = time.perf_counter() - t
-            t = time.perf_counter(); stem2, pet2, note2 = self.stem_and_petiole(cl2, C1 + 0.0, (0.06, 0.06), z_hint=ce["junction"][2], stem=None)
-            if stem2 is None or pet2 is None:
-                # stem seeded from the coarse estimate (the close-up may show only a part of the stem strip)
-                stem2 = fit_stem(cl2, np.array(ce["stem_xy"]), (ce["junction"][2] - 0.06, ce["junction"][2] + 0.06))
-                pet2 = fit_petiole(cl2, stem2, C1, z_hint=ce["junction"][2], region=0.03) if stem2 is not None else None
-            ce["steps"]["closeup_estimate_s"] = time.perf_counter() - t
-            if stem2 is None or pet2 is None: ce["closeup"] = "close-up fit failed: " + note2; continue
-            C2, J2, d2 = cut_from_axes(stem2, pet2); ce.update(refined_cut=C2.tolist(), refined_dir=d2.tolist(), closeup="ok", refined_petiole_r=pet2["r"], refined_stem_r=stem2["r"])
-            # ---- pre-cut re-look: the camera at the pre-cut pose of the refined cut (analytic IK, 30 mm before the cut along the approach), depth look at the
-            #      petiole, lateral correction of the cut point
-            t = time.perf_counter(); cb = self.base_pt(C2, stop); sols = [s for s in self.reach.solutions(cb)]
-            if not sols: ce["relook"] = "no IK solution for the refined cut"; continue
-            ref = np.array(q2); sol = min(sols, key=lambda s: float(np.abs(s["q"] - ref).sum())); p_, Rt = self.reach.ik.fk(sol["q"]); a = Rt[:, 2]
-            sp = self.reach.ik.best(cb - 0.03 * a, self.reach.pitch, branch=sol["branch"], seed=sol["q"], min_sin_phi=0.1)
-            if sp is None: ce["relook"] = "no IK solution for the pre-cut pose"; continue
-            ce["precut_q"] = [float(v) for v in sp["q"]]; rgb3, depth3 = self.frame(sp["q"], stop); cl3, _ = self.cloud(depth3, 1); ce["steps"]["relook_render_s"] = time.perf_counter() - t
-            t = time.perf_counter(); pet3 = fit_petiole(cl3, stem2, C2 + 0.02 * d2, z_hint=C2[2], region=0.03, max_len=0.12)
-            if pet3 is None: ce["relook"] = "petiole not found at the pre-cut pose (kept the close-up estimate)"; ce["final_cut"] = C2.tolist(); ce["final_dir"] = d2.tolist()
-            else:                                                                                  # lateral correction: nearest point of the new axis to C2
-                tt = float((C2 - pet3["p0"]) @ pet3["d"]); C3 = pet3["p0"] + tt * pet3["d"]; ce.update(relook="ok", final_cut=C3.tolist(), final_dir=pet3["d"].tolist(), relook_shift_mm=1e3 * float(np.linalg.norm(C3 - C2)))
-            ce["steps"]["relook_estimate_s"] = time.perf_counter() - t
+            self.refine(ce, stop)
         E["steps"]["target_total_s"] = time.perf_counter() - T0
         return E
 
