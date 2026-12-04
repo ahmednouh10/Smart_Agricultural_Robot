@@ -242,9 +242,8 @@ def write_summary(r, out):
     p2b = r.get("P2_run2")
     if p2b and "/camera/color/image_raw" in p2b:
         c2, d2, dt2 = p2b["/camera/color/image_raw"]["rate_hz"], p2b.get("/camera/aligned_depth_to_color/image_raw", {}).get("rate_hz", 0.0), p2b["/detections"]["rate_hz"]
-        lat2, rtf2 = p2b["detection_latency_s"]["median"], p2b["rtf_physics"]; ok2 = c2 >= 2.0 and d2 >= 2.0 and dt2 >= 1.0 and lat2 <= 1.5 and rtf2 >= 0.95
-        V["P2"] = (ok2, f"SECOND attempt (configuration tuning only: camera timer 3 Hz, physics on 3 cores; see the dated note in RULES.md): colour {f(c2, 2)} Hz, depth {f(d2, 2)} Hz, detections {f(dt2, 2)} Hz, latency median {f(lat2, 3)} s (p90 {f(p2b['detection_latency_s']['p90'], 3)}), physics RTF {f(rtf2, 3)}"
-                    f" (the run watchdog paused the run once for the CPU temperature during start-up: {'see stream_nvidia_run2.log'}). FIRST attempt (kept): " + V["P2"][1])
+        V["P2"] = (V["P2"][0], "VALID RESULT = FIRST attempt: " + V["P2"][1] + f" | SECOND attempt (configuration tuning: camera timer 3 Hz, physics on 3 cores; dated note in RULES.md): INVALID: physics paused by the thermal watchdog during the measurement window "
+                   f"(measured anyway: colour {f(c2, 2)} Hz, depth {f(d2, 2)} Hz, detections {f(dt2, 2)} Hz, latency median {f(p2b['detection_latency_s']['median'], 3)} s, RTF {f(p2b['rtf_physics'], 3)}; not a valid P2 measurement, kept visible; stream_nvidia_run2.log).")
     V["P3"] = (b["P3"]["recall"] is not None and b["P3"]["recall"] >= 0.80, f"recall {f(b['P3']['recall'], 3)} ({b['P3']['matched']}/{b['P3']['visible']} visible diseased target leaflets matched; fixed-pattern views {fx['P3']['matched']}/{fx['P3']['visible']}); "
                f"information: true base inside some detection box for {b['P3']['info_base_inside_any_box']}/{b['P3']['visible']} (lenient recall {f(b['P3']['info_lenient_recall'], 2)})")
     q = b["P4"]; V["P4"] = (q["n"] > 0 and q["median_mm"] <= 10 and q["p90_mm"] <= 25, f"n = {q['n']} matched leaflets only: median {f(q['median_mm'])} mm, p90 {f(q['p90_mm'])} mm (small sample: weak evidence); per class " + ", ".join(f"{k} n={v['n']} median {f(v['median_mm'])}" for k, v in q["per_class"].items()))
