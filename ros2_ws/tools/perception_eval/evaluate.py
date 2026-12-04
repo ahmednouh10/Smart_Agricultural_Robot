@@ -239,6 +239,12 @@ def write_summary(r, out):
                    f"image-to-detection latency median {f(lat, 3)} s (p90 {f(p2['detection_latency_s']['p90'], 3)}, max {f(p2['detection_latency_s']['max'], 3)}), physics RTF {f(rtf, 3)}; detector wall {f(1e3 * p2['detector_wall_s']['inference_median'], 0)} ms inference. Rule limits: colour and depth >= 2 Hz, detections >= 1 Hz, latency <= 1.5 s, RTF >= 0.95. " + hist)
     else:
         V["P2"] = (None, "NOT RUN: no topic data. " + hist)
+    p2b = r.get("P2_run2")
+    if p2b and "/camera/color/image_raw" in p2b:
+        c2, d2, dt2 = p2b["/camera/color/image_raw"]["rate_hz"], p2b.get("/camera/aligned_depth_to_color/image_raw", {}).get("rate_hz", 0.0), p2b["/detections"]["rate_hz"]
+        lat2, rtf2 = p2b["detection_latency_s"]["median"], p2b["rtf_physics"]; ok2 = c2 >= 2.0 and d2 >= 2.0 and dt2 >= 1.0 and lat2 <= 1.5 and rtf2 >= 0.95
+        V["P2"] = (ok2, f"SECOND attempt (configuration tuning only: camera timer 3 Hz, physics on 3 cores; see the dated note in RULES.md): colour {f(c2, 2)} Hz, depth {f(d2, 2)} Hz, detections {f(dt2, 2)} Hz, latency median {f(lat2, 3)} s (p90 {f(p2b['detection_latency_s']['p90'], 3)}), physics RTF {f(rtf2, 3)}"
+                    f" (the run watchdog paused the run once for the CPU temperature during start-up: {'see stream_nvidia_run2.log'}). FIRST attempt (kept): " + V["P2"][1])
     V["P3"] = (b["P3"]["recall"] is not None and b["P3"]["recall"] >= 0.80, f"recall {f(b['P3']['recall'], 3)} ({b['P3']['matched']}/{b['P3']['visible']} visible diseased target leaflets matched; fixed-pattern views {fx['P3']['matched']}/{fx['P3']['visible']}); "
                f"information: true base inside some detection box for {b['P3']['info_base_inside_any_box']}/{b['P3']['visible']} (lenient recall {f(b['P3']['info_lenient_recall'], 2)})")
     q = b["P4"]; V["P4"] = (q["n"] > 0 and q["median_mm"] <= 10 and q["p90_mm"] <= 25, f"n = {q['n']} matched leaflets only: median {f(q['median_mm'])} mm, p90 {f(q['p90_mm'])} mm (small sample: weak evidence); per class " + ", ".join(f"{k} n={v['n']} median {f(v['median_mm'])}" for k, v in q["per_class"].items()))
@@ -274,15 +280,16 @@ def write_summary(r, out):
     open(os.path.join(out, "SUMMARY.md"), "w").write("\n".join(L))
 
 
-def summary_only(out, stream):
+def summary_only(out, stream, stream2=None):
     """Light path (no frames, no model): reload results.json, attach the P2 streaming result and regenerate SUMMARY.md."""
     r = json.load(open(os.path.join(out, "results.json")))
     r["P2"] = json.load(open(stream)); r["P2_log"] = open(os.path.join(out, "stream_nvidia.log")).read()
     r["P2_history"] = dict(llvmpipe_attempt_log=open(os.path.join(out, "stream_attempt.log")).read(), llvmpipe_attempt_result=json.load(open(os.path.join(out, "stream_attempt_results.json"))))
+    if stream2: r["P2_run2"] = json.load(open(stream2)); r["P2_run2_log"] = open(os.path.join(out, "stream_nvidia_run2.log")).read()
     json.dump(r, open(os.path.join(out, "results.json"), "w"), indent=1); write_summary(r, out)
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]; stream = a[a.index("--stream") + 1] if "--stream" in a else None
-    if "--summary-only" in a: summary_only(a[a.index("--summary-only") + 1], stream)
+    if "--summary-only" in a: summary_only(a[a.index("--summary-only") + 1], stream, a[a.index("--stream2") + 1] if "--stream2" in a else None)
     else: main(a[0], a[1], a[2], stream)

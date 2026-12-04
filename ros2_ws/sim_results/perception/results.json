@@ -773,5 +773,42 @@
    "window_wall_s": 60.017112731933594,
    "detections_per_frame_median": null
   }
- }
+ },
+ "P2_run2": {
+  "window_wall_s": 60.00152373313904,
+  "/camera/aligned_depth_to_color/image_raw": {
+   "count": 72,
+   "rate_hz": 1.1999695261111205
+  },
+  "/camera/color/camera_info": {
+   "count": 126,
+   "rate_hz": 2.099946670694461
+  },
+  "/detections": {
+   "count": 70,
+   "rate_hz": 1.1666370392747005
+  },
+  "/camera/color/image_raw": {
+   "count": 124,
+   "rate_hz": 2.0666141838580407
+  },
+  "/leaf_assessments": {
+   "count": 16,
+   "rate_hz": 0.2666598946913601
+  },
+  "rtf_physics": 0.6954200462615924,
+  "detection_latency_s": {
+   "median": 0.34399999999999764,
+   "p90": 0.4969999999999999,
+   "max": 0.5839999999999961,
+   "n": 70
+  },
+  "detector_wall_s": {
+   "inference_median": 0.12084318697452545,
+   "receipt_to_publish_median": 0.15141721069812775,
+   "receipt_to_publish_max": 0.2077757716178894
+  },
+  "detections_per_frame_median": 1.0
+ },
+ "P2_run2_log": "WATCHDOG 80 C: pausing the run\nWATCHDOG: resumed at 65 C\n{\n \"window_wall_s\": 60.00152373313904,\n \"/camera/aligned_depth_to_color/image_raw\": {\n  \"count\": 72,\n  \"rate_hz\": 1.1999695261111205\n },\n \"/camera/color/camera_info\": {\n  \"count\": 126,\n  \"rate_hz\": 2.099946670694461\n },\n \"/detections\": {\n  \"count\": 70,\n  \"rate_hz\": 1.1666370392747005\n },\n \"/camera/color/image_raw\": {\n  \"count\": 124,\n  \"rate_hz\": 2.0666141838580407\n },\n \"/leaf_assessments\": {\n  \"count\": 16,\n  \"rate_hz\": 0.2666598946913601\n },\n \"rtf_physics\": 0.6954200462615924,\n \"detection_latency_s\": {\n  \"median\": 0.34399999999999764,\n  \"p90\": 0.4969999999999999,\n  \"max\": 0.5839999999999961,\n  \"n\": 70\n },\n \"detector_wall_s\": {\n  \"inference_median\": 0.12084318697452545,\n  \"receipt_to_publish_median\": 0.15141721069812775,\n  \"receipt_to_publish_max\": 0.2077757716178894\n },\n \"detections_per_frame_median\": 1.0\n}\nthermal pauses: 0; peak CPU during the run: 80 C; peak GPU: 56 C; logs in /tmp/tmp.rP5r1bgjeq\ntools/perception_eval/run_stream.sh: line 13: 102038 Killed                  taskset -c 0-2 nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1\n"
 }
