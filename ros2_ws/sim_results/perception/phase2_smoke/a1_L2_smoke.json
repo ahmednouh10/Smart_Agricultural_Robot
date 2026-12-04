@@ -1,0 +1,55 @@
+{
+ "target": "a1_L2",
+ "photo_class": "Late_blight",
+ "n_leaflets": 11,
+ "n_visible_truth": 11,
+ "n_detections": 4,
+ "n_truth_visible_in_a_box": 11,
+ "n_truth_visible_with_keypoint_25px": 2,
+ "classes": [
+  "Septoria Leaf Spot",
+  "Septoria Leaf Spot",
+  "Septoria Leaf Spot",
+  "Septoria Leaf Spot"
+ ],
+ "scores": [
+  0.77,
+  0.69,
+  0.59,
+  0.44
+ ],
+ "depth_source": [
+  "keypoint",
+  "keypoint",
+  "keypoint"
+ ],
+ "leaves": [
+  {
+   "n": 1,
+   "diseased": 1,
+   "not_healthy": false,
+   "reason": "not enough evidence (1 leaflet)",
+   "stem_points": 0,
+   "cut": null
+  },
+  {
+   "n": 1,
+   "diseased": 1,
+   "not_healthy": false,
+   "reason": "not enough evidence (1 leaflet)",
+   "stem_points": 0,
+   "cut": null
+  },
+  {
+   "n": 1,
+   "diseased": 1,
+   "not_healthy": false,
+   "reason": "not enough evidence (1 leaflet)",
+   "stem_points": 0,
+   "cut": null
+  }
+ ],
+ "cut_error_m_nearest_estimate": null,
+ "detect_s": 1.688,
+ "cpu_temp_c": 72.25
+}
