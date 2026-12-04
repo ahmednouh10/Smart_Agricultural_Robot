@@ -1,6 +1,6 @@
 # Perception step: D405 camera, realistic leaves, leaf detection and petiole cut point (design note)
 
-Date 2026-12-04 · Branch `perception-d405` (from `main` 89ce269) · Status: **DRAFT — Phase 1, waiting for the student's review**
+Date 2026-12-04 · Branch `perception-d405` (from `main` 89ce269) · Status: **APPROVED by the student 2026-12-04 (Q1 yes, Q2 thresholds OK, Q3 distractors yes) — Phase 2 started**
 Phase 1 = this note + the pass rules (section 9). Nothing is built or run until the student approves.
 
 ## 1. Goal
@@ -116,7 +116,7 @@ petiole_estimator  (NEW, Python)
 - The 4 s per-leaf budget keeps 0.5 s for the look; the band-level scan is reported as repositioning time
   (cut-cycle design, 2026-11-30).
 
-## 9. Pass rules (PROPOSED — become `sim_results/perception/RULES.md` only after the student approves them; written before any run)
+## 9. Pass rules (APPROVED 2026-12-04 → `ros2_ws/sim_results/perception/RULES.md`, committed before any run)
 
 Ground truth comes from the generator (true leaflet bases, true cut points, photo classes).
 
@@ -154,7 +154,7 @@ Implementer: background agent (Sonnet, high effort) on this branch; the main ses
 - **Python environments:** the nodes need rclpy (system Python 3.10) + mujoco + ultralytics → `~/venvs/yolo`
   (system site packages) gets `mujoco==4.0.1`; the system Python stays untouched.
 
-## 12. Questions for the student
+## 12. Questions for the student (answered 2026-12-04: Q1 yes · Q2 OK as proposed · Q3 yes, include distractors)
 - **Q1** Leaf decision rule (section 7.5): "more than half of its detected leaflets diseased, at least 2 leaflets" — OK?
 - **Q2** Pass-rule thresholds of section 9 — OK as proposed, or stricter / looser?
 - **Q3** Distractors: diseased-looking leaves **out of reach** in the background — include them (tests that the robot
