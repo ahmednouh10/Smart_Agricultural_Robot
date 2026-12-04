@@ -10,6 +10,7 @@ arm's analytic IK from the CURRENT base pose (perception rule P10), otherwise no
 Parameters: tools_path (''), urdf (''), pitch_deg (60), conf (0.25), link_dist (0.06), cut_dist (0.06), cloud_radius (0.35), stride (3).
 """
 import json
+import time
 
 import numpy as np
 import rclpy
@@ -42,17 +43,25 @@ class PetioleEstimator(Node):
                 Subscriber(self, Image, "/camera/aligned_depth_to_color/image_raw", qos_profile=qos_profile_sensor_data),
                 Subscriber(self, CameraInfo, "/camera/color/camera_info", qos_profile=qos_profile_sensor_data)]
         self.sync = ApproximateTimeSynchronizer(subs, queue_size=6, slop=0.05); self.sync.registerCallback(self.on_frame)
+        self.pending = None; self.create_timer(0.02, self.work)
         self.pub = self.create_publisher(Detection3DArray, "/cut_targets", 5)
         self.pub_assess = self.create_publisher(String, "/leaf_assessments", 5)
         self.get_logger().info("petiole_estimator ready (arm IK from tools/arm_ik.py)")
 
-    def on_frame(self, b3d, d2d, depth, info):
+    def on_frame(self, *args):
+        self.pending = (args, time.perf_counter())
+
+    def work(self):
+        if self.pending is None: return
+        (b3d, d2d, depth, info), t_rx = self.pending; self.pending = None
         stamp = b3d.header.stamp; target = b3d.header.frame_id
         try:
             T = tf_to_matrix(self.tf.lookup_transform(target, depth.header.frame_id, Time.from_msg(stamp), Duration(seconds=0.2)))
             Tbl = tf_to_matrix(self.tf.lookup_transform("base_link", target, Time.from_msg(stamp), Duration(seconds=0.2)))
-        except Exception as e:
-            self.get_logger().warn(f"TF: {e}", throttle_duration_sec=5.0); return
+        except Exception as e:                                        # TF not there (yet) at the image stamp: retry for 1 s
+            if time.perf_counter() - t_rx < 1.0 and self.pending is None: self.pending = ((b3d, d2d, depth, info), t_rx)
+            else: self.get_logger().warn(f"TF: {e}", throttle_duration_sec=5.0)
+            return
         L = [(d.results[0].hypothesis.class_id, d.results[0].hypothesis.score,
               np.array([d.bbox.center.position.x, d.bbox.center.position.y, d.bbox.center.position.z])) for d in b3d.detections]
         header = Header(stamp=stamp, frame_id=target); leaves, assess = [], []

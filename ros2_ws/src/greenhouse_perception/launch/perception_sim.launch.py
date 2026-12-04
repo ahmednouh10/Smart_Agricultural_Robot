@@ -5,7 +5,7 @@
 
 The nodes need rclpy (system Python 3.10) AND mujoco / ultralytics / torch: they run with the interpreter of ~/venvs/yolo
 (Python 3.10, --system-site-packages; mujoco 3.17, because mujoco 4.0.1 needs Python >= 3.11). Nothing is installed into the
-system Python. Heavy work runs under `nice -n 10`, rendering is Mesa EGL only (never the NVIDIA GPU), ROS_DOMAIN_ID is inherited.
+system Python. Heavy work runs under `nice -n 10`, rendering is Mesa EGL with the llvmpipe CPU rasteriser (never the NVIDIA GPU, no GPU memory), ROS_DOMAIN_ID is inherited.
 mjcf / manifest default to the files mission_sim.launch.py writes to ~/.ros/greenhouse_mujoco_mission/."""
 import os
 
@@ -14,7 +14,8 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 
-MESA = {"MUJOCO_GL": "egl", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json"}
+MESA = {"MUJOCO_GL": "egl", "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+        "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe", "LP_NUM_THREADS": "4"}
 
 
 def setup(context):

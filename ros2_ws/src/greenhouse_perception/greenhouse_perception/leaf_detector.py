@@ -6,7 +6,7 @@ Only the newest frame is processed (inference ~0.4 s on 4 threads): older frames
 Output topics and message layout: msgs.py. Timing (wall clock): ~/timing = [inference_s, total_s_from_receipt, image_age_s]
 (image_age_s = wall time since the image was received, i.e. the image-to-detection latency seen by this node).
 
-Parameters: model_path, conf (0.25), imgsz (640), threads (4), target_frame (base_footprint), thermal_guard (true).
+Parameters: model_path, conf (0.25), imgsz (640), threads (2), target_frame (base_footprint), thermal_guard (true).
 """
 import os
 import time
@@ -41,7 +41,7 @@ class LeafDetectorNode(Node):
         model = os.path.expanduser(p("model_path", "~/Assem6_urdf/models/best.pt").value)
         self.target = p("target_frame", "base_footprint").value
         self.guard = ThermalGuard() if p("thermal_guard", True).value else None
-        self.det = LeafletDetector(model, float(p("conf", 0.25).value), int(p("imgsz", 640).value), int(p("threads", 4).value))
+        self.det = LeafletDetector(model, float(p("conf", 0.25).value), int(p("imgsz", 640).value), int(p("threads", 2).value))
         self.tf = Buffer(); self.tf_listener = TransformListener(self.tf, self)
         subs = [Subscriber(self, Image, "/camera/color/image_raw", qos_profile=qos_profile_sensor_data),
                 Subscriber(self, Image, "/camera/aligned_depth_to_color/image_raw", qos_profile=qos_profile_sensor_data),
@@ -65,8 +65,10 @@ class LeafDetectorNode(Node):
         stamp = color.header.stamp
         try:
             T = tf_to_matrix(self.tf.lookup_transform(self.target, color.header.frame_id, Time.from_msg(stamp), Duration(seconds=0.2)))
-        except Exception as e:                                                # TF not there (yet) at the image stamp
-            self.get_logger().warn(f"TF {self.target} <- {color.header.frame_id} at the image stamp: {e}", throttle_duration_sec=5.0); return
+        except Exception as e:                                                # TF not there (yet) at the image stamp: retry for 1 s
+            if time.perf_counter() - t_rx < 1.0 and self.latest is None: self.latest = (color, depth, info, t_rx)
+            else: self.get_logger().warn(f"TF {self.target} <- {color.header.frame_id} at the image stamp: {e}", throttle_duration_sec=5.0)
+            return
         t0 = time.perf_counter(); rgb = msgs.image_to_array(color); dets = self.det.detect(rgb); t1 = time.perf_counter()
         dep = depth_from_mm16(msgs.image_to_array(depth)); intr = Intrinsics.from_camera_info(info)
         lifted = lift_detections(dets, dep, intr, T)

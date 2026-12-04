@@ -9,7 +9,7 @@ leaf_detector:
   ros__parameters:
     conf: 0.25                # YOLO confidence threshold (rules P3, P5)
     imgsz: 640
-    threads: 4                # torch CPU threads (decision D4: the model runs on the laptop CPU)
+    threads: 2                # torch CPU threads (decision D4: the model runs on the laptop CPU; 2 after the 2026-12-04 overheating crash)
     target_frame: base_footprint
     thermal_guard: true
 petiole_estimator:

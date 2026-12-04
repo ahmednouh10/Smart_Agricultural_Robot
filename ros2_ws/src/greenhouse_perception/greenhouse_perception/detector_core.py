@@ -26,7 +26,7 @@ class Detection:
 class LeafletDetector:
     """Ultralytics wrapper: CPU, torch threads, conf threshold. rgb: HxWx3 uint8 RGB image."""
 
-    def __init__(self, model_path, conf=0.25, imgsz=640, threads=4, device="cpu"):
+    def __init__(self, model_path, conf=0.25, imgsz=640, threads=2, device="cpu"):
         import torch
         from ultralytics import YOLO
         torch.set_num_threads(int(threads))
