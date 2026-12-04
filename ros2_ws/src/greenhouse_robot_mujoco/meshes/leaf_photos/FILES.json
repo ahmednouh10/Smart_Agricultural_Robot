@@ -1,0 +1,359 @@
+{
+ "repo": "spMohanty/PlantVillage-Dataset",
+ "commit": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+ "source_dir": "raw/segmented",
+ "classes": {
+  "Early_blight": "Tomato___Early_blight",
+  "Late_blight": "Tomato___Late_blight",
+  "Septoria_leaf_spot": "Tomato___Septoria_leaf_spot",
+  "healthy": "Tomato___healthy"
+ },
+ "candidates_per_class": 60,
+ "rule": "N_CAND evenly spaced files of the sorted listing; the N_KEEP highest 'quality' (leaf_photo_lib.quality) kept",
+ "files": {
+  "Early_blight": [
+   {
+    "name": "10e7dcfd-2cbc-4623-ba9f-94f0e2e4fe13___RS_Erly.B 7648_final_masked.jpg",
+    "git_blob_sha": "025919ea6430a469fcbdbadd5ca353f2fc81050a",
+    "size": 8054,
+    "method": "stalk",
+    "quality": 16.218
+   },
+   {
+    "name": "1b4a2ad5-057d-4fac-9188-648edbe49751___RS_Erly.B 7767_final_masked.jpg",
+    "git_blob_sha": "dc64908edee084f296180c26cf89faf657068cd5",
+    "size": 10501,
+    "method": "stalk",
+    "quality": 16.156
+   },
+   {
+    "name": "2245fdf5-3ff5-4624-9797-0b65bcc6cf73___RS_Erly.B 6358_final_masked.jpg",
+    "git_blob_sha": "7d171cbe846134c60b9714dde4ffce9e949ba158",
+    "size": 8801,
+    "method": "stalk",
+    "quality": 16.079
+   },
+   {
+    "name": "3387fbf2-ee72-4601-b8de-c863eb96d181___RS_Erly.B 7452_final_masked.jpg",
+    "git_blob_sha": "bf76c1d19692037a3c6aad8c9fcd5b40ede35be7",
+    "size": 8067,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "6f8046e5-2fc8-4243-a887-b4e99d16397d___RS_Erly.B 6471_final_masked.jpg",
+    "git_blob_sha": "1ca5fddc4df04c0187e711dcd83e9b89005e9990",
+    "size": 9490,
+    "method": "stalk",
+    "quality": 16.595
+   },
+   {
+    "name": "7984dac1-acc8-466a-bbee-7377ea702462___RS_Erly.B 8386_final_masked.jpg",
+    "git_blob_sha": "11d6ad80514c657cb52fa841ef251dcc548767a0",
+    "size": 12522,
+    "method": "stalk",
+    "quality": 16.065
+   },
+   {
+    "name": "81c427f2-5e52-43e2-a000-0a2a973e18f6___RS_Erly.B 7769_final_masked.jpg",
+    "git_blob_sha": "b422deb335592f12a34c516977653f7a16d2adf3",
+    "size": 8854,
+    "method": "stalk",
+    "quality": 16.937
+   },
+   {
+    "name": "8c9b351b-520c-46f9-960f-8850386e54ab___RS_Erly.B 7677_final_masked.jpg",
+    "git_blob_sha": "dfde2918f2a028ddd03add7c4180444ccc6a183a",
+    "size": 8896,
+    "method": "stalk",
+    "quality": 16.429
+   },
+   {
+    "name": "b58d7a66-097f-4167-abae-92f865407d90___RS_Erly.B 7845_final_masked.jpg",
+    "git_blob_sha": "0dfbfa81e60888248c36bcf4f8d650d293299bb6",
+    "size": 8411,
+    "method": "stalk",
+    "quality": 16.257
+   },
+   {
+    "name": "bcae6e76-f374-446e-b5c3-a7d18f1444f6___RS_Erly.B 7643_final_masked.jpg",
+    "git_blob_sha": "d19a87f50660257103857a2635453cab1fda780c",
+    "size": 8833,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "caf4e799-6574-4eb6-81df-edd5d256fd45___RS_Erly.B 7536_final_masked.jpg",
+    "git_blob_sha": "3d6c042f9847947d74158cb8d3b1002c9f80f950",
+    "size": 8895,
+    "method": "stalk",
+    "quality": 16.741
+   },
+   {
+    "name": "ef7a2893-ca76-4f77-beb4-5bfcc729e324___RS_Erly.B 7454_final_masked.jpg",
+    "git_blob_sha": "42c3fc3b328fd0e9625f5efad6c1a74e06126d67",
+    "size": 9126,
+    "method": "stalk",
+    "quality": 17.0
+   }
+  ],
+  "Late_blight": [
+   {
+    "name": "07672c2f-860a-455f-9fa4-f761f4bc090e___RS_Late.B 5017_final_masked.jpg",
+    "git_blob_sha": "2954cb943e239f05b4fd3c8842c59bcc1fee2d4e",
+    "size": 9443,
+    "method": "stalk",
+    "quality": 15.757
+   },
+   {
+    "name": "0a39aa48-3f94-4696-9e43-ff4a93529dc3___RS_Late.B 5103_final_masked.jpg",
+    "git_blob_sha": "7571dbd1a4125449da89d5f47a80dfe409ffe913",
+    "size": 9604,
+    "method": "stalk",
+    "quality": 16.253
+   },
+   {
+    "name": "5688ea99-c949-41d0-bbab-9cbf0ffb8bcd___GHLB2 Leaf 8677_final_masked.jpg",
+    "git_blob_sha": "b1db1536ebb6bf8ae4947652a892dc8e198ba589",
+    "size": 6270,
+    "method": "stalk",
+    "quality": 16.004
+   },
+   {
+    "name": "5b4ca8b4-ed80-43c7-90ca-f9912d9fb7b6___RS_Late.B 5226_final_masked.jpg",
+    "git_blob_sha": "a572832ef466e2b73d25b3e77e06739a6cf492d4",
+    "size": 8571,
+    "method": "stalk",
+    "quality": 15.609
+   },
+   {
+    "name": "8342c931-3c80-48ce-9757-f497c36cf44e___RS_Late.B 6125_final_masked.jpg",
+    "git_blob_sha": "4693ef51a567208ce236cbdd68ca5817d6740f73",
+    "size": 10491,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "8da9d06c-bc6c-45d1-abd5-e864a8293aae___RS_Late.B 4934_final_masked.jpg",
+    "git_blob_sha": "1edf106e0a7e41c962ba8c1eeaa31e59c77c0479",
+    "size": 8837,
+    "method": "stalk",
+    "quality": 14.902
+   },
+   {
+    "name": "948465b0-be59-406c-a547-94647d4aaae8___RS_Late.B 6167_final_masked.jpg",
+    "git_blob_sha": "d4d7fd9e175fa28820cd815ebf97d7122431bd66",
+    "size": 11713,
+    "method": "stalk",
+    "quality": 14.902
+   },
+   {
+    "name": "cc822a81-2140-421a-957c-e4ccfa2c0ba5___RS_Late.B 5357_final_masked.jpg",
+    "git_blob_sha": "21b9fe055bb86a806101fe63d94f0437a5e7a20c",
+    "size": 10528,
+    "method": "stalk",
+    "quality": 15.497
+   },
+   {
+    "name": "dce856b2-1c63-4305-97ab-5ab443f462bf___RS_Late.B 6099_final_masked.jpg",
+    "git_blob_sha": "8eb5c5c1bade25e387369af0c8edc39e4c8627eb",
+    "size": 11421,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "e4d14fec-dc38-4e88-ac83-1f1b75be5de7___RS_Late.B 6450_final_masked.jpg",
+    "git_blob_sha": "9de0443304724eaea3f5056fbe901b32fd16e1fa",
+    "size": 8504,
+    "method": "stalk",
+    "quality": 14.712
+   },
+   {
+    "name": "f5538cfb-7556-4f4d-a680-6a15cc6283ab___RS_Late.B 4962_final_masked.jpg",
+    "git_blob_sha": "25ff0a82ae8806bb09cb1e8e3be71c77b9cf743a",
+    "size": 9959,
+    "method": "stalk",
+    "quality": 15.069
+   },
+   {
+    "name": "ffe3f6a8-75bb-4584-8c7b-d92c814b5342___GHLB2 Leaf 81.1_final_masked.jpg",
+    "git_blob_sha": "16c01ac15b97d2290f5fa03a88025d7a2241ef76",
+    "size": 9701,
+    "method": "stalk",
+    "quality": 16.0
+   }
+  ],
+  "Septoria_leaf_spot": [
+   {
+    "name": "2e679a03-6f3e-45f9-a567-7ecc4a631d76___Keller.St_CG 1907_final_masked.jpg",
+    "git_blob_sha": "365a6baa36b62e6ba97f57bfbbc82d681b52f4ec",
+    "size": 7124,
+    "method": "stalk",
+    "quality": 16.342
+   },
+   {
+    "name": "50cb3118-d96b-4805-b975-99a443575a64___Matt.S_CG 7409_final_masked.jpg",
+    "git_blob_sha": "710fcf2c3a74b0ddac62dcd07e89c23b66e90040",
+    "size": 11385,
+    "method": "stalk",
+    "quality": 16.924
+   },
+   {
+    "name": "547f63fd-7d0e-4815-b750-65e66cb523aa___Matt.S_CG 7741_final_masked.jpg",
+    "git_blob_sha": "40fbc840f1f51095c800f140b3c1638c1ef5ae6a",
+    "size": 10968,
+    "method": "stalk",
+    "quality": 16.435
+   },
+   {
+    "name": "62188b89-e853-4547-9fe7-9354a6d3d449___Keller.St_CG 2004_final_masked.jpg",
+    "git_blob_sha": "8b31282ac6169fbfde462c9f9ef7131f459aadb5",
+    "size": 6197,
+    "method": "stalk",
+    "quality": 16.215
+   },
+   {
+    "name": "84d1824a-dff7-4bd9-b623-1f5d6a5f014e___Matt.S_CG 7687_final_masked.jpg",
+    "git_blob_sha": "076d3730b6e5cda96980ea1f2c2167ecc835972f",
+    "size": 10276,
+    "method": "stalk",
+    "quality": 16.524
+   },
+   {
+    "name": "88dc556d-2f31-41ad-9383-ec54aee9fb57___JR_Sept.L.S 2610_final_masked.jpg",
+    "git_blob_sha": "8083a567b9b37c73ca147123f55d45853c5cd849",
+    "size": 6818,
+    "method": "stalk",
+    "quality": 16.471
+   },
+   {
+    "name": "b3ba9f53-aad8-4e4b-a86c-333d16556713___Matt.S_CG 6374_final_masked.jpg",
+    "git_blob_sha": "5d0f032e81f23094e8872b760e19b87283092604",
+    "size": 9554,
+    "method": "stalk",
+    "quality": 16.47
+   },
+   {
+    "name": "bf59d55b-5231-42ee-9880-adae9625c00d___Keller.St_CG 1976_final_masked.jpg",
+    "git_blob_sha": "ce34b1139fd22b9b337c6fd7620e07ed4f7da30e",
+    "size": 8552,
+    "method": "stalk",
+    "quality": 16.54
+   },
+   {
+    "name": "c6c3b881-6770-4bcc-8262-cc0f0b85b121___Keller.St_CG 2037_final_masked.jpg",
+    "git_blob_sha": "9ff5cfef50b6ff99319f73f7d64e599b8512267c",
+    "size": 6182,
+    "method": "stalk",
+    "quality": 16.396
+   },
+   {
+    "name": "d2f97435-6763-41b9-9c83-44fb45fa4d24___Matt.S_CG 1051_final_masked.jpg",
+    "git_blob_sha": "afaf9c7f8ae123b1ec2c1f16f3d2c72cd9bf4364",
+    "size": 9671,
+    "method": "stalk",
+    "quality": 16.296
+   },
+   {
+    "name": "dc2dc933-0e6f-46ea-a490-55919ec329e6___Matt.S_CG 1304_final_masked.jpg",
+    "git_blob_sha": "f99572dfdacced15b52a0366645f9046c1687c7a",
+    "size": 10266,
+    "method": "stalk",
+    "quality": 16.407
+   },
+   {
+    "name": "f1e6fb1c-fcd6-4164-963b-0cc10f1bc218___Matt.S_CG 7506_final_masked.jpg",
+    "git_blob_sha": "95699c9d60fabd4e7a60f416f78696f0273b4e89",
+    "size": 12090,
+    "method": "stalk",
+    "quality": 16.585
+   }
+  ],
+  "healthy": [
+   {
+    "name": "2e4b9ef4-4ee8-4a50-aac0-de7c001f36d4___GH_HL Leaf 288.1_final_masked.jpg",
+    "git_blob_sha": "924d0bae75d9b03d7fe7fef3f4b5c3fb77ac4af1",
+    "size": 8420,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "57b5d4cd-150b-4441-a535-8176fc1f97d7___GH_HL Leaf 197.1_final_masked.jpg",
+    "git_blob_sha": "a47cffca9f46c1ef0d116ca1615b1d783c4cbdbb",
+    "size": 7683,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "65b9d788-d9e2-47d7-a5ca-2ca5a9f47cae___RS_HL 9710_final_masked.jpg",
+    "git_blob_sha": "be90620ec0a6380af52dfcae0945743c2f39bf9a",
+    "size": 11644,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "709ca1e9-9c0f-4ebb-a3c1-529675210010___GH_HL Leaf 310_final_masked.jpg",
+    "git_blob_sha": "c49d05a51ab29a6f0797f9b9aa06082a3e375b8d",
+    "size": 6385,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "879b48e5-11f8-4989-8226-08af79bd6eb1___RS_HL 0453_final_masked.jpg",
+    "git_blob_sha": "6b5dad7f9985614156da057b7eccdbca14a95b62",
+    "size": 10419,
+    "method": "stalk",
+    "quality": 16.947
+   },
+   {
+    "name": "8accf0ce-a43d-449c-86fb-e327fb6ab2c9___GH_HL Leaf 241_final_masked.jpg",
+    "git_blob_sha": "e0778c9a9cebdfc64500f59bf89d6a4bb3b507fa",
+    "size": 8342,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "ba09e9e0-fafc-4303-b1e3-136fa924d339___RS_HL 0403_final_masked.jpg",
+    "git_blob_sha": "ec7b47646da15cf3065f922d26236cf30315adff",
+    "size": 12490,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "bcae8241-335d-48f4-ae20-e57b17b29db4___RS_HL 0521_final_masked.jpg",
+    "git_blob_sha": "3f9480d6638cf1010949584f2dabbc0a9550830e",
+    "size": 10251,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "c586e5df-8410-4690-aee8-25e9ef9df9a5___GH_HL Leaf 178.1_final_masked.jpg",
+    "git_blob_sha": "936eb643936262c9fa0af107f99d46a9dc75a9e3",
+    "size": 5993,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "d688345e-4491-4f31-b2f4-d9111a12c2dd___GH_HL Leaf 288_final_masked.jpg",
+    "git_blob_sha": "153281a631183a40812ddd899fb49ab8e5499b63",
+    "size": 8499,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "da36e4f1-58c4-456d-8ee3-b450e6619b2d___RS_HL 0475_final_masked.jpg",
+    "git_blob_sha": "de5a399b732ef7a8dd9ec8a873fc75cea35051b6",
+    "size": 11600,
+    "method": "stalk",
+    "quality": 17.0
+   },
+   {
+    "name": "fc1e8e1c-5939-4ad9-b87e-2cbb77cef418___RS_HL 0536_final_masked.jpg",
+    "git_blob_sha": "e48455cb9c27fbc4d33575d880fcaab055520230",
+    "size": 10222,
+    "method": "stalk",
+    "quality": 17.0
+   }
+  ]
+ }
+}
