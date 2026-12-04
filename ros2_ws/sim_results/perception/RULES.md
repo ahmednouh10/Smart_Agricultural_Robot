@@ -32,3 +32,18 @@ perpendicular to the approach axis gives an open gap of **9.79 mm** (reproduces 
 (centre offset +0.61 mm). 2.39 mm < 5 mm, so the capture region replaces 5 mm: **P7 after the pre-cut re-look: 3-D error <= 2.39 mm**
 (conservative isotropic reading of a lateral capture region; the lateral component is also reported). P7 from the look pose stays: median <= 15 mm.
 The verdict of P7 is given for both the 5 mm and the 2.39 mm thresholds (the original text is kept above).
+
+### A-B (2026-12-04, BEFORE any option-B run) — option B rules, approved by the student (design note section 15, Q4–Q6)
+Option B: the model decides WHICH leaf (rule Q4: ≥ 1 detection covers the leaf candidate and the score-weighted majority of
+its detections are disease classes, conf ≥ 0.25); depth geometry decides WHERE (stem + petiole cylinder fits, close-up,
+pre-cut re-look). The robot never uses ground truth; ground truth only scores. P3–P5 and P7 keep their Phase-3 verdicts.
+
+| ID | Check | Rule |
+|---|---|---|
+| B1 | Leaf selection | ≥ 10 of 12 target leaves selected as *not healthy* (rule Q4) |
+| B2 | Petiole found | petiole axis found for ≥ 10 of the selected targets; axis angle error ≤ 10° vs manifest `petiole_dir_world` |
+| B3 | Coarse cut point (scan) | median error ≤ 15 mm vs `cut_point_world` |
+| B4 | Refined cut point (close-up + pre-cut re-look) | ≥ 10 of 12 targets within the jaw capture region 2.39 mm (A-P7); median reported |
+| B5 | Healthy / distractors | healthy leaves selected: reported (as P6); distractors: 0 cut targets (P10) |
+| B6 | Time | scan + close-up + re-look per leaf reported against the cut-cycle budget (look 0.5 s); not gated |
+| B7 | End to end | ≥ 10 of 12 target leaves cut in the tomato-aisle mission using only the camera's `/cut_targets` (the mission runner reads them; Q6) |

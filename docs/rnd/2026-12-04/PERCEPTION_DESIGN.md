@@ -182,7 +182,7 @@ both together for 60 s at 25.6 + 14.5 FPS with CPU ≤ 67 °C, GPU ≤ 55 °C, 7
 4. Safety: the controller's watchdog pauses heavy processes at CPU ≥ 80 °C or GPU ≥ 85 °C and kills them on any GPU driver fault (Xid) in the kernel log; ≥ 2.5 GB free RAM before starting the chain.
 Pass rules P1–P10 unchanged.
 
-## 15. Option B — "model decides WHICH leaf, depth geometry decides WHERE" (PROPOSED 2026-12-04 — waiting for the student's OK; nothing built yet)
+## 15. Option B — "model decides WHICH leaf, depth geometry decides WHERE" (APPROVED by the student 2026-12-04: Q4 yes, Q5 yes, Q6 yes)
 Reason: Phase 3 showed the fixed model gives mostly whole-leaf boxes in the plant view (P3 8/83, P5 3/12, P7 2/12): the
 leaflet keypoints are too few to trace the rachis, and the shear's capture region is only 2.39 mm (A-P7). The student chose
 option B (2026-12-04). The model is kept as it is (D1); only the way its output is used changes.
@@ -211,7 +211,7 @@ Uses: stop pose, arm kinematics, colour + depth images, the model's boxes/classe
 true leaflet bases or any ground truth (used only to score). Look and close-up views are planned from the coarse estimates,
 not from ground truth (the ground-truth-ranked "best views" of Phase 3 are not used in option B).
 
-### 15.3 Pass rules for option B (PROPOSED; become RULES.md amendment A-B only after the student's OK, before any run)
+### 15.3 Pass rules for option B (APPROVED 2026-12-04 → RULES.md amendment A-B, committed before any option-B run)
 | ID | Check | Rule |
 |---|---|---|
 | B1 | Leaf selection | ≥ 10 of 12 target leaves selected as *not healthy* (rule 15.1-2) |
