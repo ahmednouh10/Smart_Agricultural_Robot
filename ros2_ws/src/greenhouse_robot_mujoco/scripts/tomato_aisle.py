@@ -166,11 +166,14 @@ def leaflet(p, phi, side, length, beta, droop, cup, curl, twist, rows=11):
     return P, T
 
 
-def compound_leaf(rng, L, rise, droop, tube=True, specs=None):
+def compound_leaf(rng, L, rise, droop, tube=True, specs=None, straight=0.0):
     """A tomato compound leaf in its own frame (origin = petiole base on the stem axis, x = horizontal direction, z up).
     Returns rachis curve sampler and leaflets [(s_attach, grid P, texcoords T)]. specs (list, optional) receives one dict per
     leaflet (attachment point, rachis pitch, side, length, angles, kind): the photo leaflets are built from it."""
-    ns = 41; s = np.linspace(0, L, ns); phi = rise - droop * (s / L) ** 1.4
+    ns = 41; s = np.linspace(0, L, ns)
+    if straight > 0:                       # A4.5: the drawn petiole follows the physical capsule axis (straight, pitch = rise) up to straight * L, then droops as before
+        phi = rise - droop * (np.clip(s - straight * L, 0, None) / (L * (1 - straight))) ** 1.4
+    else: phi = rise - droop * (s / L) ** 1.4
     ds = np.diff(s); x = np.concatenate([[0], np.cumsum(ds * np.cos(0.5 * (phi[1:] + phi[:-1])))])
     z = np.concatenate([[0], np.cumsum(ds * np.sin(0.5 * (phi[1:] + phi[:-1])))])
     curve = np.stack([x, np.zeros_like(x), z], -1)
@@ -647,7 +650,7 @@ class TomatoAisle:
                           group="3", rgba="0.9 0.2 0.2 0.5")
             # the leaf: 3 rachis segments
             specs = []
-            s_all, curve, at, lf = compound_leaf(rng, L, rise, math.radians(rng.uniform(45, 60)), specs=specs)
+            s_all, curve, at, lf = compound_leaf(rng, L, rise, math.radians(rng.uniform(45, 60)), specs=specs, straight=(self.pc or {}).get("petiole_follows_capsule", 0.0))
             if self.pc is not None:                                  # photo leaflets: the leaf's disease class, one photo per leaflet
                 ti = [x["id"] for x in self.targets].index(tid); cls = self.pc["target_classes"][ti % len(self.pc["target_classes"])]
                 rp = np.random.default_rng([self.cfg["seed"] + 3, 1000 + ti]); names = self.photo.by_class[cls]

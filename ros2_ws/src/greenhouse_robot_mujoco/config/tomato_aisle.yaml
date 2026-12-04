@@ -68,6 +68,8 @@ photo_leaves:                 # perception step: leaflets from PlantVillage phot
   grid_small: 12              # the small interstitial leaflets
   zone_dx: 0.50               # m: near-line plants within this x distance of a target plant (same side) carry healthy photo leaves;
                               #   all other plants keep the procedural leaves (they are out of the camera's 0.5 m range)
+  petiole_follows_capsule: 0.36   # A4.5: target leaves: the drawn rachis is straight along the physical petiole capsule axis up to this fraction of the leaf length
+                              #   (first leaflet pair at >= 0.365 L), then droops as before; 0 = the old visual (droop from the stem). Physics, manifest, design unchanged.
   bg_variants: 2              # healthy photo variants per background leaf type
   target_classes: [Early_blight, Late_blight, Septoria_leaf_spot]   # disease class of the target leaves (cycled in manifest order)
   distractors:                # diseased-looking photo leaves the arm cannot reach (rule P10): never cut
