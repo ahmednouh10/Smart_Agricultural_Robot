@@ -169,3 +169,15 @@ Reason: Phase-2 review (crash root cause, smoke frame, render speed). Pass rules
 3. **Look poses:** one **close side view per target leaf** (camera ≈ 0.15–0.25 m from the leaf, viewing the leaflets from the side, not end-on along the petiole), chosen by a search over arm poses with the base parked at the area's stop pose (base-stays-still rule); several candidate views per leaf, best by visible leaflet area. Replaces the single look per band at ≈ 0.3 m (section 8).
 4. **Photo library:** the 4 photos with a doubtful leaflet base are removed (Early_blight_06, Early_blight_09, Late_blight_06, healthy_05) → 44 photos.
 5. **Thermal / memory rules** (laptop crash 2026-12-04): start heavy steps at CPU ≤ 65 °C, poll every 2–3 s, stop ≥ 78 °C; ≥ 2.5 GB free RAM before starting the simulation + perception chain; torch 2 threads; one heavy job at a time.
+
+## 14. Amendment A2 (2026-12-04, after Phase 3, BEFORE any new run) — approved by the student ("Use the NVIDIA GPU")
+Reason: Phase 3 showed the CPU-only laptop cannot run physics + camera + detector (P2 not run, 78 °C). A step-by-step test
+(controller, 2026-12-04 10:55) showed the RTX 3050 is stable: YOLO 57 ms/frame, MuJoCo colour+depth 8.8 ms at 640 × 360,
+both together for 60 s at 25.6 + 14.5 FPS with CPU ≤ 67 °C, GPU ≤ 55 °C, 746 MB VRAM, no driver (Xid) errors.
+1. **Perception rendering** (mirror camera, evaluation renders) uses **NVIDIA EGL** (`MUJOCO_GL=egl`,
+   `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json`, `__GLX_VENDOR_LIBRARY_NAME=nvidia`,
+   `LIBGL_ALWAYS_SOFTWARE=0`); llvmpipe stays available as a fallback option. The AMD iGPU is never used.
+2. **YOLO** runs on **CUDA** (`device=0`), torch 2.14.1+cu130 in `~/venvs/yolo`.
+3. Physics (mujoco_ros2_control) is unchanged (CPU). Camera stream 640 × 360; depth on request stays.
+4. Safety: the controller's watchdog pauses heavy processes at CPU ≥ 80 °C or GPU ≥ 85 °C and kills them on any GPU driver fault (Xid) in the kernel log; ≥ 2.5 GB free RAM before starting the chain.
+Pass rules P1–P10 unchanged.
