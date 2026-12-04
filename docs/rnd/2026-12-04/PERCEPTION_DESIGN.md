@@ -161,3 +161,11 @@ Implementer: background agent (Sonnet, high effort) on this branch; the main ses
   ignores what it cannot reach) or not?
 
 Spike evidence: `spike/spike_v2_detections.png` (4 / 4 detected), script `spike/build_render.py` (Phase-0 only, not production code).
+
+## 13. Amendment A1 (2026-12-04, after Phase 2, BEFORE any Phase-3 run) — approved by the student
+Reason: Phase-2 review (crash root cause, smoke frame, render speed). Pass rules P1–P10 are unchanged.
+1. **Licence:** photos used under **CC BY-SA 3.0** (attribution, share-alike), as declared by the dataset mirror; recorded in `SOURCES.md`.
+2. **Rendering:** CPU rasteriser **llvmpipe only** (the AMD iGPU locked up under memory pressure and crashed the laptop; the NVIDIA GPU stays unused). The simulated D405 streams colour at **640 × 360** (same 87° × 58° field of view; the model resizes to 640 anyway); **depth is rendered only when the detector asks for it** (at a look pose). P1 is checked at 640 × 360.
+3. **Look poses:** one **close side view per target leaf** (camera ≈ 0.15–0.25 m from the leaf, viewing the leaflets from the side, not end-on along the petiole), chosen by a search over arm poses with the base parked at the area's stop pose (base-stays-still rule); several candidate views per leaf, best by visible leaflet area. Replaces the single look per band at ≈ 0.3 m (section 8).
+4. **Photo library:** the 4 photos with a doubtful leaflet base are removed (Early_blight_06, Early_blight_09, Late_blight_06, healthy_05) → 44 photos.
+5. **Thermal / memory rules** (laptop crash 2026-12-04): start heavy steps at CPU ≤ 65 °C, poll every 2–3 s, stop ≥ 78 °C; ≥ 2.5 GB free RAM before starting the simulation + perception chain; torch 2 threads; one heavy job at a time.
