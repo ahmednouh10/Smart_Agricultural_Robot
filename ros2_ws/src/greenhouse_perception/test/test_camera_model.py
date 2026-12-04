@@ -89,11 +89,11 @@ def test_depth_valid_range_and_units():
 
 
 def test_probe_marker_and_segmentation_and_split_render(mirror):
-    """P1 evidence method: a red probe sphere drawn at a known point appears at the predicted pixel (< 1 px); depth and segmentation are separate passes."""
+    """P1 evidence method: a magenta probe sphere drawn at a known point appears at the predicted pixel (< 1 px); depth and segmentation are separate passes."""
     intr = Intrinsics.from_fovy(*mirror.size); R, t = mirror.camera_pose(); p = np.array([0.30, -0.06, 0.02])
     rgb = mirror.render_color(markers=[(p, 0.004)])
     u, v, _ = intr.project((p - t) @ R)
-    m = (rgb[..., 0].astype(int) - rgb[..., 1].astype(int)) > 100; vv, uu = np.nonzero(m)
+    m = ((rgb[..., 0].astype(int) - rgb[..., 1]) > 100) & ((rgb[..., 2].astype(int) - rgb[..., 1]) > 100); vv, uu = np.nonzero(m)
     k = np.hypot(uu - u, vv - v) < 12; vv, uu = vv[k], uu[k]                     # the red ball of the scene is elsewhere
     assert k.sum() >= 3 and math.hypot(uu.mean() - u, vv.mean() - v) < 1.0
     seg = mirror.render_seg(); assert seg.shape == (360, 640) and set(np.unique(seg)) <= {-1, 0, 1}

@@ -101,7 +101,7 @@ class MirrorModel:
 
     # ------------------------------------------------------------------------------------------ rendering
     def render_color(self, markers=()):
-        """uint8 HxWx3. markers: [(xyz_world, radius_m)] red probe spheres drawn into the scene (rule P1 evidence), not part of the model."""
+        """uint8 HxWx3. markers: [(xyz_world, radius_m)] magenta probe spheres drawn into the scene (rule P1 evidence), not part of the model."""
         r = self.renderer; r.update_scene(self.data, camera=self.cam_id)
         for xyz, rad in markers: self._marker(r.scene, xyz, rad)
         return r.render().copy()
@@ -124,7 +124,7 @@ class MirrorModel:
     def _marker(scene, xyz, rad):
         if scene.ngeom >= scene.maxgeom: return
         g = scene.geoms[scene.ngeom]
-        mujoco.mjv_initGeom(g, int(mujoco.mjtGeom.mjGEOM_SPHERE), np.array([rad, 0, 0]), np.asarray(xyz, float), np.eye(3).flatten(), np.array([1.0, 0.0, 0.0, 1.0], np.float32))
+        mujoco.mjv_initGeom(g, int(mujoco.mjtGeom.mjGEOM_SPHERE), np.array([rad, 0, 0]), np.asarray(xyz, float), np.eye(3).flatten(), np.array([1.0, 0.0, 1.0, 1.0], np.float32))
         g.emission = 1.0; g.specular = 0.0; scene.ngeom += 1
 
     def geom_name_of_mesh(self, gid):

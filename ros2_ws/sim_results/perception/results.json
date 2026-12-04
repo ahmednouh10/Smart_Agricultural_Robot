@@ -1,0 +1,733 @@
+{
+ "sanity": {
+  "manifest_cuts_reachable": 12,
+  "of": 12
+ },
+ "jaw_threshold_mm": 2.3946772782941093,
+ "n_frames": 38,
+ "best": {
+  "rows": [
+   {
+    "target": "a1_L1",
+    "frame": "a1_L1_best",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 4,
+    "n_matched": 0,
+    "n_base_in_any_box": 4,
+    "n_detections": 3,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.24,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a1_L2",
+    "frame": "a1_L2_best",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 10,
+    "n_matched": 2,
+    "n_base_in_any_box": 10,
+    "n_detections": 8,
+    "marked_not_healthy": true,
+    "group_n": 2,
+    "group_n_diseased": 2,
+    "group_reason": "",
+    "cut_error_mm": 13.32802413990604,
+    "cut_issued": true,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": -120
+    }
+   },
+   {
+    "target": "a1_R1",
+    "frame": "a1_R1_best",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 2,
+    "n_matched": 0,
+    "n_base_in_any_box": 2,
+    "n_detections": 3,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a1_R2",
+    "frame": "a1_R2_best",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 9,
+    "n_detections": 6,
+    "marked_not_healthy": true,
+    "group_n": 2,
+    "group_n_diseased": 2,
+    "group_reason": "main stem not found",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_L1",
+    "frame": "a2_L1_best",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 4,
+    "n_matched": 0,
+    "n_base_in_any_box": 2,
+    "n_detections": 1,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.24,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_L2",
+    "frame": "a2_L2_best",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 5,
+    "n_detections": 2,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": -120
+    }
+   },
+   {
+    "target": "a2_R1",
+    "frame": "a2_R1_best",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 5,
+    "n_matched": 0,
+    "n_base_in_any_box": 4,
+    "n_detections": 3,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 0,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_R2",
+    "frame": "a2_R2_best",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 10,
+    "n_matched": 1,
+    "n_base_in_any_box": 2,
+    "n_detections": 3,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_L1",
+    "frame": "a3_L1_best",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 8,
+    "n_matched": 1,
+    "n_base_in_any_box": 8,
+    "n_detections": 4,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.24,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_L2",
+    "frame": "a3_L2_best",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 2,
+    "n_detections": 2,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 0,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": -120
+    }
+   },
+   {
+    "target": "a3_R1",
+    "frame": "a3_R1_best",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 4,
+    "n_matched": 0,
+    "n_base_in_any_box": 0,
+    "n_detections": 2,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.24,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_R2",
+    "frame": "a3_R2_best",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 9,
+    "n_detections": 5,
+    "marked_not_healthy": true,
+    "group_n": 2,
+    "group_n_diseased": 2,
+    "group_reason": "",
+    "cut_error_mm": 84.34115469087968,
+    "cut_issued": true,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   }
+  ],
+  "P3": {
+   "visible": 83,
+   "matched": 8,
+   "recall": 0.0963855421686747,
+   "info_base_inside_any_box": 57,
+   "info_lenient_recall": 0.6867469879518072
+  },
+  "P4": {
+   "n": 8,
+   "median_mm": 6.968619280455453,
+   "p90_mm": 18.785428396949605,
+   "per_class": {
+    "Late_blight": {
+     "n": 3,
+     "median_mm": 6.813390637097507,
+     "p90_mm": 10.925471606002592
+    },
+    "Early_blight": {
+     "n": 2,
+     "median_mm": 8.237347321173448,
+     "p90_mm": 13.153644818598785
+    },
+    "Septoria_leaf_spot": {
+     "n": 3,
+     "median_mm": 7.1238479238134,
+     "p90_mm": 24.671502816445415
+    }
+   },
+   "all_mm": [
+    6.813390637097507,
+    11.953491848228863,
+    14.38271919295512,
+    7.1238479238134,
+    3.3484175337151894,
+    29.058416539603417,
+    2.0919754493917773,
+    5.942144926935876
+   ]
+  },
+  "P5": {
+   "marked": 3,
+   "of": 12
+  },
+  "P7_look": {
+   "n_with_estimate": 2,
+   "median_mm_all12": Infinity,
+   "median_mm_with_estimate": 48.834589415392855,
+   "errors_mm": [
+    null,
+    13.32802413990604,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    84.34115469087968
+   ]
+  }
+ },
+ "fixed": {
+  "rows": [
+   {
+    "target": "a1_L1",
+    "frame": "a1_L1_fixed",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 3,
+    "n_matched": 0,
+    "n_base_in_any_box": 3,
+    "n_detections": 2,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a1_L2",
+    "frame": "a1_L2_fixed",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 11,
+    "n_matched": 1,
+    "n_base_in_any_box": 11,
+    "n_detections": 4,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a1_R1",
+    "frame": "a1_R1_fixed",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 2,
+    "n_matched": 0,
+    "n_base_in_any_box": 2,
+    "n_detections": 3,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a1_R2",
+    "frame": "a1_R2_fixed",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 9,
+    "n_detections": 6,
+    "marked_not_healthy": true,
+    "group_n": 2,
+    "group_n_diseased": 2,
+    "group_reason": "main stem not found",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_L1",
+    "frame": "a2_L1_fixed",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 6,
+    "n_matched": 0,
+    "n_base_in_any_box": 0,
+    "n_detections": 0,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_L2",
+    "frame": "a2_L2_fixed",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 8,
+    "n_matched": 0,
+    "n_base_in_any_box": 0,
+    "n_detections": 0,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_R1",
+    "frame": "a2_R1_fixed",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 5,
+    "n_matched": 0,
+    "n_base_in_any_box": 4,
+    "n_detections": 3,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 0,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a2_R2",
+    "frame": "a2_R2_fixed",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 10,
+    "n_matched": 1,
+    "n_base_in_any_box": 2,
+    "n_detections": 3,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_L1",
+    "frame": "a3_L1_fixed",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 7,
+    "n_matched": 0,
+    "n_base_in_any_box": 7,
+    "n_detections": 3,
+    "marked_not_healthy": false,
+    "group_n": 1,
+    "group_n_diseased": 1,
+    "group_reason": "not enough evidence (1 leaflet)",
+    "cut_error_mm": null,
+    "cut_issued": false,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_L2",
+    "frame": "a3_L2_fixed",
+    "photo_class": "Early_blight",
+    "n_leaflets": 11,
+    "n_visible": 10,
+    "n_matched": 0,
+    "n_base_in_any_box": 0,
+    "n_detections": 0,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_R1",
+    "frame": "a3_R1_fixed",
+    "photo_class": "Late_blight",
+    "n_leaflets": 11,
+    "n_visible": 3,
+    "n_matched": 0,
+    "n_base_in_any_box": 3,
+    "n_detections": 1,
+    "marked_not_healthy": null,
+    "group_n": null,
+    "group_n_diseased": null,
+    "group_reason": null,
+    "cut_error_mm": null,
+    "cut_issued": null,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   },
+   {
+    "target": "a3_R2",
+    "frame": "a3_R2_fixed",
+    "photo_class": "Septoria_leaf_spot",
+    "n_leaflets": 11,
+    "n_visible": 9,
+    "n_matched": 1,
+    "n_base_in_any_box": 9,
+    "n_detections": 5,
+    "marked_not_healthy": true,
+    "group_n": 2,
+    "group_n_diseased": 2,
+    "group_reason": "",
+    "cut_error_mm": 84.34115469087968,
+    "cut_issued": true,
+    "view": {
+     "standoff": 0.18,
+     "offset_deg": 120
+    }
+   }
+  ],
+  "P3": {
+   "visible": 83,
+   "matched": 4,
+   "recall": 0.04819277108433735,
+   "info_base_inside_any_box": 50,
+   "info_lenient_recall": 0.6024096385542169
+  },
+  "P4": {
+   "n": 4,
+   "median_mm": 10.162432059945498,
+   "p90_mm": 17.05504837638962,
+   "per_class": {
+    "Late_blight": {
+     "n": 2,
+     "median_mm": 10.774374922931226,
+     "p90_mm": 16.71514083430406
+    },
+    "Early_blight": {
+     "n": 1,
+     "median_mm": 14.38271919295512,
+     "p90_mm": 14.38271919295512
+    },
+    "Septoria_leaf_spot": {
+     "n": 1,
+     "median_mm": 5.942144926935876,
+     "p90_mm": 5.942144926935876
+    }
+   },
+   "all_mm": [
+    18.200332312147264,
+    14.38271919295512,
+    3.3484175337151894,
+    5.942144926935876
+   ]
+  },
+  "P5": {
+   "marked": 2,
+   "of": 12
+  },
+  "P7_look": {
+   "n_with_estimate": 1,
+   "median_mm_all12": Infinity,
+   "median_mm_with_estimate": 84.34115469087968,
+   "errors_mm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    84.34115469087968
+   ]
+  }
+ },
+ "P7_relook": {
+  "rows": [
+   {
+    "target": "a1_L1",
+    "cut_error_mm": null,
+    "n_dets": 5,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a1_L2",
+    "cut_error_mm": null,
+    "n_dets": 2,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a1_R1",
+    "cut_error_mm": null,
+    "n_dets": 4,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a1_R2",
+    "cut_error_mm": null,
+    "n_dets": 0,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a2_L1",
+    "cut_error_mm": null,
+    "n_dets": 2,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a2_L2",
+    "cut_error_mm": null,
+    "n_dets": 4,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a2_R1",
+    "cut_error_mm": null,
+    "n_dets": 0,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a2_R2",
+    "cut_error_mm": null,
+    "n_dets": 1,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a3_L1",
+    "cut_error_mm": null,
+    "n_dets": 1,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a3_L2",
+    "cut_error_mm": null,
+    "n_dets": 1,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a3_R1",
+    "cut_error_mm": null,
+    "n_dets": 1,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   },
+   {
+    "target": "a3_R2",
+    "cut_error_mm": null,
+    "n_dets": 8,
+    "n_visible_note": "relook frames have no leaflet visibility record"
+   }
+  ],
+  "n_with_estimate": 0,
+  "median_mm_all12": Infinity,
+  "n_le_5mm": 0,
+  "n_le_jaw": 0,
+  "median_mm_with_estimate": null
+ },
+ "P6": {
+  "groups_seen": 1,
+  "marked_not_healthy": 1,
+  "rate": 1.0,
+  "healthy_leaves_with_a_detection": 1
+ },
+ "P10": {
+  "frames": 38,
+  "cut_targets_issued_total": 3,
+  "issued_on_distractors": 0,
+  "violations": [],
+  "distractor_leaves_with_a_grouped_detection": 4,
+  "not_healthy_groups_rejected_unreachable": 0
+ },
+ "P1": {
+  "probes_total": 408,
+  "probes_found": 42,
+  "probes_fully_visible": 26,
+  "probe_px_error_max_all_found": 5.881644350322283,
+  "probe_px_error_max_fully_visible": 0.6874135461778271,
+  "probe_px_error_median": 0.27155119978380127,
+  "probe_fraction_within_2px_all_found": 0.8333333333333334,
+  "plane_pixels": 918814,
+  "plane_depth_error_max_mm_all": 6.488217270271656,
+  "plane_depth_error_max_mm_interior": 0.5001825773510715,
+  "plane_depth_error_median_mm": 0.26209970368384905,
+  "plane_fraction_within_1mm": 0.9978091322073891,
+  "plane_fraction_within_1mm_interior": 1.0
+ },
+ "P9": {
+  "max_cpu_temp_recorded_c": 66.25,
+  "max_cpu_temp_detect_c": 66.125,
+  "gl_driver": "llvmpipe",
+  "software_rasteriser": "1",
+  "yolo_seconds_median": 0.2693165759999374
+ }
+}
