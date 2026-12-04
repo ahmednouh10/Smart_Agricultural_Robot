@@ -4,7 +4,7 @@ camera (mirror model, no simulation), then best.pt on that frame, 3-D lift of th
 Two separate processes so that rendering and YOLO never run at the same time (laptop thermal rules):
 
   source install/setup.bash
-  nice -n 19 ~/venvs/yolo/bin/python tools/perception_smoke/smoke_render.py render MJCF OUT_DIR TARGET     # one 848x480 render
+  nice -n 19 ~/venvs/yolo/bin/python tools/perception_smoke/smoke_render.py render MJCF OUT_DIR TARGET     # one 640x360 render
   (wait for the CPU to cool down)
   nice -n 19 ~/venvs/yolo/bin/python tools/perception_smoke/smoke_render.py detect MJCF OUT_DIR TARGET     # YOLO, 2 threads
 

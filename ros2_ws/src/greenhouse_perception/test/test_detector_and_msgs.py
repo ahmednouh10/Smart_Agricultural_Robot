@@ -10,7 +10,7 @@ from greenhouse_perception.detector_core import Detection, keypoint_depth, lift_
 from greenhouse_perception.thermal import ThermalGuard
 
 
-def flat_depth(z=0.30, shape=(480, 848)): return np.full(shape, z)
+def flat_depth(z=0.30, shape=(360, 640)): return np.full(shape, z)
 
 
 def test_keypoint_depth_median_of_5x5_window():
@@ -31,7 +31,7 @@ def test_keypoint_depth_falls_back_to_nearest_leaf_pixel():
 
 def test_lift_detections_transforms_to_target_frame():
     intr = Intrinsics.from_fovy(); d = flat_depth(0.30)
-    det = Detection(2, "Late Blight", 0.6, (400, 200, 450, 260), (423.5 + 40, 239.5 - 20))
+    det = Detection(2, "Late Blight", 0.6, (400, 200, 450, 260), (319.5 + 40, 179.5 - 20))
     T = homogeneous(np.array([[0, 0, 1.0], [-1, 0, 0], [0, -1, 0]]), [1.0, 2.0, 0.5])          # optical -> base_footprint
     out = lift_detections([det], d, intr, T); assert len(out) == 1
     p_cam = det.base_cam; assert p_cam[2] == pytest.approx(0.30) and p_cam[0] == pytest.approx(40 * 0.30 / intr.fx)
@@ -40,9 +40,9 @@ def test_lift_detections_transforms_to_target_frame():
 
 def test_image_and_camera_info_messages():
     intr = Intrinsics.from_fovy(); stamp = msgs.stamp_msg(12.345)
-    rgb = (np.arange(480 * 848 * 3) % 251).astype(np.uint8).reshape(480, 848, 3); dep = (np.arange(480 * 848) % 500).astype(np.uint16).reshape(480, 848)
-    im = msgs.image_msg(rgb, "rgb8", stamp, "camera_color_optical_frame"); assert im.step == 848 * 3 and np.array_equal(msgs.image_to_array(im), rgb)
-    dm = msgs.image_msg(dep, "16UC1", stamp, "camera_color_optical_frame"); assert dm.step == 848 * 2 and np.array_equal(msgs.image_to_array(dm), dep)
+    rgb = (np.arange(360 * 640 * 3) % 251).astype(np.uint8).reshape(360, 640, 3); dep = (np.arange(360 * 640) % 500).astype(np.uint16).reshape(360, 640)
+    im = msgs.image_msg(rgb, "rgb8", stamp, "camera_color_optical_frame"); assert im.step == 640 * 3 and np.array_equal(msgs.image_to_array(im), rgb)
+    dm = msgs.image_msg(dep, "16UC1", stamp, "camera_color_optical_frame"); assert dm.step == 640 * 2 and np.array_equal(msgs.image_to_array(dm), dep)
     assert msgs.stamp_to_sec(im.header.stamp) == pytest.approx(12.345, abs=1e-6)
     ci = msgs.camera_info_msg(intr, stamp, "camera_color_optical_frame"); back = Intrinsics.from_camera_info(ci)
     assert back == intr and ci.p[0] == intr.fx and ci.p[2] == intr.cx and ci.p[6] == intr.cy

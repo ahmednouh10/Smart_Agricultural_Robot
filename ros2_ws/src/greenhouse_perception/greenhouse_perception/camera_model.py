@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-D405_SIZE = (848, 480)            # width, height of the colour stream (RealSense D405 848 x 480)
+D405_SIZE = (640, 360)            # width, height of the simulated colour stream (amendment A1: 640 x 360, the model resizes to 640 anyway; same 87 x 58 deg FOV)
 D405_FOVY_DEG = 58.0              # vertical field of view (87 x 58 deg)
 DEPTH_RANGE_M = (0.07, 0.50)      # valid depth of the D405 (outside -> 0 in the 16UC1 image)
 

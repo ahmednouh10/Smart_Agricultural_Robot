@@ -23,7 +23,7 @@ def mj_quat(R_opt):
     x, y, z, w = R_to_quat(R_opt @ np.diag([1.0, -1.0, -1.0])); return f"{w} {x} {y} {z}"      # MuJoCo camera = optical turned 180 deg about x
 
 
-XML = f"""<mujoco><visual><global offwidth="848" offheight="480"/><headlight ambient="1 1 1" diffuse="0 0 0" specular="0 0 0"/></visual>
+XML = f"""<mujoco><visual><global offwidth="640" offheight="360"/><headlight ambient="1 1 1" diffuse="0 0 0" specular="0 0 0"/></visual>
 <worldbody>
   <geom name="plane" type="box" pos="0.401 0 0" size="0.001 2 2" rgba="0.2 0.8 0.2 1"/>
   <geom name="ball" type="sphere" size="0.006" pos="0.30 0.07 0.02" rgba="1 0 0 1"/>
@@ -39,8 +39,8 @@ def mirror():
 def test_intrinsics_from_fovy():
     i = Intrinsics.from_fovy()
     assert (i.width, i.height) == D405_SIZE
-    assert i.fy == pytest.approx(240 / math.tan(math.radians(29)))
-    assert (i.cx, i.cy) == (423.5, 239.5)
+    assert i.fy == pytest.approx(180 / math.tan(math.radians(29)))
+    assert (i.cx, i.cy) == (319.5, 179.5)
     # the top / bottom image rows are exactly +- fovy/2 off the axis
     assert math.degrees(math.atan2(i.cy + 0.5, i.fy)) == pytest.approx(29.0, abs=1e-9)
 
@@ -72,8 +72,8 @@ def test_depth_of_known_plane_within_1mm(mirror):
     """P1 logic: the rendered depth (metres along the optical axis) of the plane x = 0.40 (front face of the box) equals the analytic value within 1 mm."""
     mirror.update(); _, depth = mirror.render(); intr = Intrinsics.from_fovy(*mirror.size); R, t = mirror.camera_pose()
     errs = []
-    for u in range(60, 800, 53):
-        for v in range(40, 440, 47):
+    for u in range(40, 600, 40):
+        for v in range(30, 330, 35):
             ray = R @ np.array([(u - intr.cx) / intr.fx, (v - intr.cy) / intr.fy, 1.0])
             if ray[0] <= 1e-6: continue
             z = (0.40 - t[0]) / ray[0]                                          # plane x = const, ray parameter = depth along the optical axis
@@ -86,3 +86,15 @@ def test_depth_valid_range_and_units():
     m = depth_to_mm16(d)
     assert m.dtype == np.uint16 and m.tolist() == [[0, 70, 250, 500, 0, 0, 0]]
     f = depth_from_mm16(m); assert np.isnan(f[0, 0]) and f[0, 2] == pytest.approx(0.25)
+
+
+def test_probe_marker_and_segmentation_and_split_render(mirror):
+    """P1 evidence method: a red probe sphere drawn at a known point appears at the predicted pixel (< 1 px); depth and segmentation are separate passes."""
+    intr = Intrinsics.from_fovy(*mirror.size); R, t = mirror.camera_pose(); p = np.array([0.30, -0.06, 0.02])
+    rgb = mirror.render_color(markers=[(p, 0.004)])
+    u, v, _ = intr.project((p - t) @ R)
+    m = (rgb[..., 0].astype(int) - rgb[..., 1].astype(int)) > 100; vv, uu = np.nonzero(m)
+    k = np.hypot(uu - u, vv - v) < 12; vv, uu = vv[k], uu[k]                     # the red ball of the scene is elsewhere
+    assert k.sum() >= 3 and math.hypot(uu.mean() - u, vv.mean() - v) < 1.0
+    seg = mirror.render_seg(); assert seg.shape == (360, 640) and set(np.unique(seg)) <= {-1, 0, 1}
+    d = mirror.render_depth(); assert d.shape == (360, 640) and np.isfinite(d).all()

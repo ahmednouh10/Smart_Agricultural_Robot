@@ -6,6 +6,9 @@ only, no stepping), renders colour + depth with Mesa EGL and publishes like real
 The image stamp is the simulation time of the mirrored /joint_states message. Run it with ~/venvs/yolo/bin/python (mujoco, numpy 2);
 use_sim_time must be true. Heavy: start under `nice -n 10`; the thermal guard (k10temp) pauses rendering at >= 85 C until <= 70 C.
 
+Depth is rendered ONLY ON REQUEST (amendment A1): colour + camera_info stream at rate_hz; the depth image (same stamp as a colour frame) is
+rendered and published for the next N frames after an std_msgs/Int32 N on /camera/depth_request (the detector asks at each look pose).
+
 Parameters: mjcf (path of the generated MJCF), manifest (optional aisle manifest json: enables /perception/truth), rate_hz (2.0),
 camera ('d405_color'), frame_id, thermal_guard (true).
 """
@@ -18,7 +21,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image, JointState
-from std_msgs.msg import String
+from std_msgs.msg import Int32, String
 
 from . import msgs
 from .camera_model import DEPTH_RANGE_M, Intrinsics, depth_to_mm16
@@ -46,6 +49,8 @@ class D405SimCamera(Node):
         self.pub_depth = self.create_publisher(Image, "/camera/aligned_depth_to_color/image_raw", qos_profile_sensor_data)
         self.pub_info = self.create_publisher(CameraInfo, "/camera/color/camera_info", qos_profile_sensor_data)
         self.pub_truth = self.create_publisher(String, "/perception/truth", 5)
+        self.depth_frames = 0                                        # frames that still get a depth image (set by /camera/depth_request)
+        self.create_subscription(Int32, "/camera/depth_request", lambda m: setattr(self, "depth_frames", self.depth_frames + max(0, int(m.data))), 10)
         self.timer = self.create_timer(1.0 / self.rate, self.tick)
         self.get_logger().info(f"d405_sim_camera: {mjcf}, {self.rate} Hz, {self.mirror.size[0]}x{self.mirror.size[1]}, fovy "
                                f"{float(self.mirror.model.cam_fovy[self.mirror.cam_id]):.1f}, Mesa EGL")
@@ -66,10 +71,11 @@ class D405SimCamera(Node):
         if self.odom_msg is not None:
             o = self.odom_msg.pose.pose; a = self.mirror._free["base_link"]
             self.mirror.data.qpos[a:a + 7] = [o.position.x, o.position.y, o.position.z, o.orientation.w, o.orientation.x, o.orientation.y, o.orientation.z]
-        self.mirror.update(); rgb, depth = self.mirror.render(); t1 = time.perf_counter()
+        self.mirror.update(); rgb = self.mirror.render_color(); want_depth = self.depth_frames > 0
+        depth = self.mirror.render_depth() if want_depth else None; self.depth_frames = max(0, self.depth_frames - 1); t1 = time.perf_counter()
         stamp = j.header.stamp
         self.pub_color.publish(msgs.image_msg(rgb, "rgb8", stamp, self.frame))
-        self.pub_depth.publish(msgs.image_msg(depth_to_mm16(depth, DEPTH_RANGE_M), "16UC1", stamp, self.frame))
+        if want_depth: self.pub_depth.publish(msgs.image_msg(depth_to_mm16(depth, DEPTH_RANGE_M), "16UC1", stamp, self.frame))
         self.pub_info.publish(msgs.camera_info_msg(self.intr, stamp, self.frame))
         if self.manifest is not None: self.publish_truth(stamp)
         self.get_logger().info(f"frame: render {1000 * (t1 - t0):.0f} ms, publish {1000 * (time.perf_counter() - t1):.0f} ms, "

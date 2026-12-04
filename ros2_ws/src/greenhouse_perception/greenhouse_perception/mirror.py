@@ -100,12 +100,36 @@ class MirrorModel:
         return self.data.site_xpos[s].copy(), self.data.site_xmat[s].reshape(3, 3).copy()
 
     # ------------------------------------------------------------------------------------------ rendering
+    def render_color(self, markers=()):
+        """uint8 HxWx3. markers: [(xyz_world, radius_m)] red probe spheres drawn into the scene (rule P1 evidence), not part of the model."""
+        r = self.renderer; r.update_scene(self.data, camera=self.cam_id)
+        for xyz, rad in markers: self._marker(r.scene, xyz, rad)
+        return r.render().copy()
+
+    def render_depth(self):
+        """float32 HxW, metres along the optical axis (>= zfar where nothing is hit). Costs one more render pass: call it on request."""
+        r = self.renderer; r.enable_depth_rendering(); r.update_scene(self.data, camera=self.cam_id); d = r.render().copy(); r.disable_depth_rendering()
+        return d
+
+    def render_seg(self):
+        """int32 HxW: geom id per pixel (-1 = none)."""
+        r = self.renderer; r.enable_segmentation_rendering(); r.update_scene(self.data, camera=self.cam_id); sg = r.render().copy(); r.disable_segmentation_rendering()
+        return np.where(sg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM), sg[..., 0], -1).astype(np.int32)
+
     def render(self):
-        """(rgb uint8 HxWx3, depth float32 HxW [m along the optical axis]); depth beyond zfar is >= zfar."""
-        r = self.renderer
-        r.update_scene(self.data, camera=self.cam_id); rgb = r.render().copy()
-        r.enable_depth_rendering(); r.update_scene(self.data, camera=self.cam_id); depth = r.render().copy(); r.disable_depth_rendering()
-        return rgb, depth
+        """(rgb, depth): colour and depth (two passes)."""
+        return self.render_color(), self.render_depth()
+
+    @staticmethod
+    def _marker(scene, xyz, rad):
+        if scene.ngeom >= scene.maxgeom: return
+        g = scene.geoms[scene.ngeom]
+        mujoco.mjv_initGeom(g, int(mujoco.mjtGeom.mjGEOM_SPHERE), np.array([rad, 0, 0]), np.asarray(xyz, float), np.eye(3).flatten(), np.array([1.0, 0.0, 0.0, 1.0], np.float32))
+        g.emission = 1.0; g.specular = 0.0; scene.ngeom += 1
+
+    def geom_name_of_mesh(self, gid):
+        m = self.model; d = int(m.geom_dataid[gid])
+        return mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_MESH, d) if d >= 0 else None
 
     def close(self):
         try: self.renderer.close()

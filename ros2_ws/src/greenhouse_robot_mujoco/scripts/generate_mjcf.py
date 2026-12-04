@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from steering_linkage import Linkage, ang, bicycle, kingpin_limit, nut_transmission   # noqa: E402  (CAD steering linkage kinematics)
 
 
-D405_RES, D405_FOVY_DEG = (848, 480), 58          # RealSense D405 colour stream (87 x 58 deg field of view), perception step
+D405_RES, D405_FOVY_DEG = (640, 360), 58          # RealSense D405 colour stream (87 x 58 deg field of view), perception step
 
 
 def share(pkg):
@@ -530,7 +530,7 @@ def main():
                         "one aisle of young tomato plants with cuttable target leaves (config/tomato_aisle.yaml, needs the "
                         "greenhouse.leaf_cut plugin of greenhouse_mujoco_plugins), manifest <out>.aisle.json")
     p.add_argument("--d405", choices=["auto", "on", "off"], default="auto",
-                   help="camera d405_color on the wrist's camera_color_optical_frame site (848x480, fovy 58; perception step). auto = "
+                   help="camera d405_color on the wrist's camera_color_optical_frame site (640x360, fovy 58; perception step). auto = "
                         "only in the tomato_aisle world (the launch files do not auto-register the MJCF cameras there)")
     p.add_argument("--record", default="", help="tomato_aisle: path prefix for the leaf_cut state recording (env LEAF_CUT_RECORD overrides)")
     p.add_argument("--platform-length", type=float, default=3.0, help="level platform at the top of the ramp [m]")

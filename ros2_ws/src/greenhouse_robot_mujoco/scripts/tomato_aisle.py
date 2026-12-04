@@ -787,7 +787,7 @@ class TomatoAisle:
                      "(base_design_world: design pose of the undeformed leaf in the world frame; base_local + segment_body: position in the "
                      "leaf body, for the run-time truth from qpos). healthy_leaves / distractors: background photo leaves with their leaflet "
                      "bases (world) and cut points; distractors are diseased-looking and unreachable from every stop pose (analytic IK).",
-                camera=dict(name="d405_color", resolution=[848, 480], fovy_deg=58, site="camera_color_optical_frame"),
+                camera=dict(name="d405_color", resolution=[640, 360], fovy_deg=58, site="camera_color_optical_frame"),
                 photo_leaves=dict(width_scale=self.pc["width_scale"], length_scale=self.pc["length_scale"], grid_target=self.pc["grid_target"],
                                   grid_background=self.pc["grid_background"], grid_small=self.pc["grid_small"], zone_dx=self.pc["zone_dx"]),
                 healthy_leaves=[l for l in self.photo_leaves if l["role"] == "healthy"],

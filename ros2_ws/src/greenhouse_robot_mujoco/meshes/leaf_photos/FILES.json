@@ -9,7 +9,7 @@
   "healthy": "Tomato___healthy"
  },
  "candidates_per_class": 60,
- "rule": "N_CAND evenly spaced files of the sorted listing; the N_KEEP highest 'quality' (leaf_photo_lib.quality) kept",
+ "rule": "N_CAND evenly spaced files of the sorted listing; the N_KEEP highest 'quality' (leaf_photo_lib.quality) kept; then 4 photos with a doubtful leaflet base removed (amendment A1), ids are renumbered per class",
  "files": {
   "Early_blight": [
    {
@@ -55,13 +55,6 @@
     "quality": 16.065
    },
    {
-    "name": "81c427f2-5e52-43e2-a000-0a2a973e18f6___RS_Erly.B 7769_final_masked.jpg",
-    "git_blob_sha": "b422deb335592f12a34c516977653f7a16d2adf3",
-    "size": 8854,
-    "method": "stalk",
-    "quality": 16.937
-   },
-   {
     "name": "8c9b351b-520c-46f9-960f-8850386e54ab___RS_Erly.B 7677_final_masked.jpg",
     "git_blob_sha": "dfde2918f2a028ddd03add7c4180444ccc6a183a",
     "size": 8896,
@@ -74,13 +67,6 @@
     "size": 8411,
     "method": "stalk",
     "quality": 16.257
-   },
-   {
-    "name": "bcae6e76-f374-446e-b5c3-a7d18f1444f6___RS_Erly.B 7643_final_masked.jpg",
-    "git_blob_sha": "d19a87f50660257103857a2635453cab1fda780c",
-    "size": 8833,
-    "method": "stalk",
-    "quality": 17.0
    },
    {
     "name": "caf4e799-6574-4eb6-81df-edd5d256fd45___RS_Erly.B 7536_final_masked.jpg",
@@ -137,13 +123,6 @@
     "name": "8da9d06c-bc6c-45d1-abd5-e864a8293aae___RS_Late.B 4934_final_masked.jpg",
     "git_blob_sha": "1edf106e0a7e41c962ba8c1eeaa31e59c77c0479",
     "size": 8837,
-    "method": "stalk",
-    "quality": 14.902
-   },
-   {
-    "name": "948465b0-be59-406c-a547-94647d4aaae8___RS_Late.B 6167_final_masked.jpg",
-    "git_blob_sha": "d4d7fd9e175fa28820cd815ebf97d7122431bd66",
-    "size": 11713,
     "method": "stalk",
     "quality": 14.902
    },
@@ -306,13 +285,6 @@
     "quality": 16.947
    },
    {
-    "name": "8accf0ce-a43d-449c-86fb-e327fb6ab2c9___GH_HL Leaf 241_final_masked.jpg",
-    "git_blob_sha": "e0778c9a9cebdfc64500f59bf89d6a4bb3b507fa",
-    "size": 8342,
-    "method": "stalk",
-    "quality": 17.0
-   },
-   {
     "name": "ba09e9e0-fafc-4303-b1e3-136fa924d339___RS_HL 0403_final_masked.jpg",
     "git_blob_sha": "ec7b47646da15cf3065f922d26236cf30315adff",
     "size": 12490,
@@ -355,5 +327,31 @@
     "quality": 17.0
    }
   ]
- }
+ },
+ "excluded": [
+  {
+   "cls": "Early_blight",
+   "name": "bcae6e76-f374-446e-b5c3-a7d18f1444f6___RS_Erly.B 7643_final_masked.jpg",
+   "git_blob_sha": "d19a87f50660257103857a2635453cab1fda780c",
+   "reason": "doubtful leaflet base on the contact sheet (design amendment A1, 2026-12-04)"
+  },
+  {
+   "cls": "Early_blight",
+   "name": "81c427f2-5e52-43e2-a000-0a2a973e18f6___RS_Erly.B 7769_final_masked.jpg",
+   "git_blob_sha": "b422deb335592f12a34c516977653f7a16d2adf3",
+   "reason": "doubtful leaflet base on the contact sheet (design amendment A1, 2026-12-04)"
+  },
+  {
+   "cls": "Late_blight",
+   "name": "948465b0-be59-406c-a547-94647d4aaae8___RS_Late.B 6167_final_masked.jpg",
+   "git_blob_sha": "d4d7fd9e175fa28820cd815ebf97d7122431bd66",
+   "reason": "doubtful leaflet base on the contact sheet (design amendment A1, 2026-12-04)"
+  },
+  {
+   "cls": "healthy",
+   "name": "8accf0ce-a43d-449c-86fb-e327fb6ab2c9___GH_HL Leaf 241_final_masked.jpg",
+   "git_blob_sha": "e0778c9a9cebdfc64500f59bf89d6a4bb3b507fa",
+   "reason": "doubtful leaflet base on the contact sheet (design amendment A1, 2026-12-04)"
+  }
+ ]
 }

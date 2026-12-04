@@ -19,7 +19,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, Image
-from std_msgs.msg import Float32MultiArray, Header
+from std_msgs.msg import Float32MultiArray, Header, Int32
 from tf2_ros import Buffer, TransformListener
 from vision_msgs.msg import Detection2DArray, Detection3DArray
 
@@ -51,14 +51,20 @@ class LeafDetectorNode(Node):
         self.pub2d = self.create_publisher(Detection2DArray, "/detections", 5)
         self.pub3d = self.create_publisher(Detection3DArray, "/leaflet_bases", 5)
         self.pub_t = self.create_publisher(Float32MultiArray, "~/timing", 5)
+        self.pub_req = self.create_publisher(Int32, "/camera/depth_request", 10); self.t_req = 0.0     # depth is rendered only on request
         self.timer = self.create_timer(0.02, self.work)
         self.get_logger().info(f"leaf_detector: {model} ({self.det.names}), CPU, conf {self.det.conf}")
 
     def on_frame(self, color, depth, info):
         self.latest = (color, depth, info, time.perf_counter())
 
+    def request_depth(self):
+        m = Int32(); m.data = 1; self.pub_req.publish(m); self.t_req = time.perf_counter()
+
     def work(self):
-        if self.latest is None: return
+        if self.latest is None:
+            if time.perf_counter() - self.t_req > 3.0 and (self.guard is None or not self.guard.paused()): self.request_depth()    # ask again if nothing arrives
+            return
         color, depth, info, t_rx = self.latest; self.latest = None
         if self.guard is not None and self.guard.paused():
             self.get_logger().warn(f"thermal guard: paused (CPU {self.guard.last_temp} C)", throttle_duration_sec=10.0); return
@@ -75,6 +81,7 @@ class LeafDetectorNode(Node):
         h = color.header
         self.pub2d.publish(msgs.detections2d_msg(dets, h))
         self.pub3d.publish(msgs.detections3d_msg([(dets.index(d), d.cls_name, d.score, d.extra["base"]) for d in lifted], Header(stamp=stamp, frame_id=self.target)))
+        self.request_depth()                                                   # ready for the next frame: ask for its depth
         t2 = time.perf_counter(); m = Float32MultiArray(); m.data = [t1 - t0, t2 - t_rx, t2 - t_rx]; self.pub_t.publish(m)
         self.get_logger().info(f"{len(dets)} leaflets ({len(lifted)} with depth), inference {1000 * (t1 - t0):.0f} ms, "
                                f"total {1000 * (t2 - t_rx):.0f} ms", throttle_duration_sec=5.0)

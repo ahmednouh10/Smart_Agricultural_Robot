@@ -35,7 +35,7 @@ def test_base_finder_on_three_synthetic_photos(base, tip):
 
 
 def test_library_files_bases_lie_on_the_outline_and_tips_are_far():
-    j = json.load(open(os.path.join(LIB, "leaf_lib.json"))); assert len(j["photos"]) == 48
+    j = json.load(open(os.path.join(LIB, "leaf_lib.json"))); assert len(j["photos"]) == 44
     assert {p["cls"] for p in j["photos"]} == {"Early_blight", "Late_blight", "Septoria_leaf_spot", "healthy"}
     for p in j["photos"][::5]:                                                     # 10 photos
         m = lpl.unpack_mask(p["mask"]); ys, xs = np.nonzero(m); b = np.array(p["base"]) * 128; t = np.array(p["tip"]) * 128
