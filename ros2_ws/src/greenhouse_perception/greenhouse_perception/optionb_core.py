@@ -164,6 +164,21 @@ def fit_petiole(cloud, stem, centre, z_hint=None, region=0.025, max_len=0.10, in
     return dict(p0=p0, d=d, r=r, n=int(inl.sum()), rms=rms, diameter_ok=bool(PETIOLE_D[0] <= 2 * r <= PETIOLE_D[1]))
 
 
+def refit_local(cloud, p0, d0, r_prior=0.0025, lo=0.012, hi=0.075, tube=0.006, min_pts=60):
+    """Local re-fit of a petiole whose axis (point p0 on the axis near the junction, direction d0 away from the stem) is already known: only the
+    points inside a `tube` around that axis between `lo` and `hi` metres along it are used (no neighbouring leaflets or stems can be picked up).
+    Returns dict(p0, d, r, n, rms) or None."""
+    P = np.asarray(cloud, float); d0 = np.asarray(d0, float) / np.linalg.norm(d0); rel = P - np.asarray(p0, float); t = rel @ d0; rad = np.linalg.norm(rel - np.outer(t, d0), axis=1)
+    Q = P[(t >= lo) & (t <= hi) & (rad <= tube)]
+    if len(Q) < min_pts: return None
+    p, d, r, rms = fit_cylinder(Q, d0, r_prior)
+    rel = P - p; tt = rel @ d; rad = np.linalg.norm(rel - np.outer(tt, d), axis=1); t = (P - np.asarray(p0, float)) @ d                 # t along the new axis from the junction point
+    inl = (t >= lo) & (t <= hi) & (np.abs(rad - r) <= max(0.0015, 0.5 * r))
+    if inl.sum() < min_pts: return None
+    if np.ptp(t[inl]) < 0.025: return None
+    return dict(p0=p, d=d, r=r, n=int(inl.sum()), rms=rms)
+
+
 def cut_from_axes(stem, pet, dist=CUT_DIST):
     """Junction = point of the petiole axis whose horizontal distance to the stem axis is smallest; cut = junction + dist * d (d away from the stem).
     Returns (cut, junction, d)."""
@@ -183,3 +198,29 @@ def closeup_candidates(cut, d_pet, standoffs=(0.12, 0.10, 0.15), azimuth_offsets
                 a = az0 + np.radians(off); e = np.radians(el)
                 v = np.array([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), -np.sin(e)])
                 yield dict(pos=np.asarray(cut) - so * v, view_dir=v, standoff=so, offset_deg=off, elev_deg=el, perp_deg=float(np.degrees(np.arccos(abs(v @ d_pet)))))
+
+
+# ------------------------------------------------------------------------------------------------ cut point rule (A4.3)
+CLEARANCE_B8 = 0.026       # m, horizontal cut-to-stem-axis distance the jaws need (RULES.md B8 note, tools/perception_eval/jaw_stem_clearance.py)
+CUT_WINDOW = (0.04, 0.05)  # m along the petiole from the junction. Design A4.3 says 3-5 cm; the lower bound is 4 cm because the physical petiole capsule
+                           # (the only part the shear touches) starts 3.8 cm from the stem axis (physics unchanged)
+
+
+def choose_cut_distance(cloud, stem, pet, cam_pos, window=CUT_WINDOW, clearance=CLEARANCE_B8, half=0.005, occ=0.002):
+    """Clearest visible point of the petiole in `window` (m from the junction along the axis), horizontal distance to the stem axis >= clearance:
+    most petiole-fit inlier depth points in a +-`half` window, and no occluder (cloud point off the cylinder lying within `occ` of the sight line and
+    nearer to the camera). Returns dict(d, cut, junction, inliers, candidates) or None."""
+    P = np.asarray(cloud, float); p0, d = pet["p0"], pet["d"]; cut0, J, _ = cut_from_axes(stem, pet, 0.0)
+    rel = P - J; t = rel @ d; rad = np.linalg.norm(rel - np.outer(t, d), axis=1); on = rad <= pet["r"] + 0.0015
+    horiz = max(np.hypot(*d[:2]), 1e-6); dmin = max(window[0], clearance / horiz)
+    cam = np.asarray(cam_pos, float); best = None; cands = []
+    for dd in np.arange(dmin, window[1] + 1e-9, 0.001):
+        n = int(np.sum(on & (np.abs(t - dd) <= half))); c = J + dd * d
+        v = c - cam; L = np.linalg.norm(v); u = v / L
+        r2 = P - cam; s = r2 @ u; perp = np.linalg.norm(r2 - np.outer(s, u), axis=1)
+        occluded = bool(np.any(~on & (perp <= occ) & (s < L - 0.003) & (s > 0.03)))
+        cands.append((round(dd, 4), n, occluded))
+        if occluded: continue
+        if best is None or n > best[1] or (n == best[1] and abs(dd - 0.045) < abs(best[0] - 0.045)): best = (dd, n)
+    if best is None: return None
+    return dict(d=float(best[0]), cut=(J + best[0] * d), junction=J, inliers=int(best[1]), candidates=cands)

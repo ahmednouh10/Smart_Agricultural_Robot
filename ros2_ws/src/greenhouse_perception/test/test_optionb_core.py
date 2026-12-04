@@ -105,3 +105,33 @@ def test_closeup_candidates_perpendicular_and_distance():
         assert abs(np.linalg.norm(c["pos"] - cut) - c["standoff"]) < 1e-9 and 0.10 <= c["standoff"] <= 0.15
         assert abs(np.linalg.norm(c["view_dir"]) - 1) < 1e-9 and c["view_dir"][2] < 0                          # looks down onto the petiole
         assert c["perp_deg"] >= 25 and (c["offset_deg"] not in (90, -90) or c["perp_deg"] >= 45)                # roughly perpendicular for the 90 deg offsets
+
+
+# ---------------------------------------------------------------------------------------------------------- cut point rule (A4.3)
+def test_cut_distance_picks_densest_unoccluded_window_and_respects_clearance():
+    from greenhouse_perception.optionb_core import choose_cut_distance
+    rng = np.random.default_rng(2); cam = np.array([*(STEM + 0.12 * H + 0.12 * np.array([-H[1], H[0]])), Z_NODE + 0.06])
+    stem_p = cylinder_points(np.array([*STEM, 0.3]), np.array([0, 0, 1.0]), R_STEM, 0.1, 0.3, cam, 6000, rng, 0.0001)
+    pet_p = cylinder_points(np.array([*STEM, Z_NODE]), D_PET, R_PET, 0.0, 0.09, cam, 6000, rng, 0.0001)
+    st = fit_stem(np.vstack([stem_p, pet_p]), STEM, (Z_NODE - 0.06, Z_NODE + 0.06)); pet = fit_petiole(np.vstack([stem_p, pet_p]), st, np.array([*(STEM + 0.1 * H), Z_NODE]), z_hint=Z_NODE)
+    r = choose_cut_distance(np.vstack([stem_p, pet_p]), st, pet, cam)
+    assert r is not None and 0.04 <= r["d"] <= 0.05 and abs(np.hypot(*(r["cut"][:2] - STEM)) - r["d"] * math.cos(RISE)) < 2e-3
+    assert np.linalg.norm(r["cut"] - (np.array([*STEM, Z_NODE]) + r["d"] * D_PET)) < 1.5e-3
+    # an occluder (a leaflet blob in front of the petiole at 4.4-4.7 cm) moves the choice away from it
+    ctr = np.array([*STEM, Z_NODE]) + 0.045 * D_PET; to_cam = (cam - ctr) / np.linalg.norm(cam - ctr)
+    blob = ctr + 0.03 * to_cam + rng.normal(0, 0.0003, (100, 3)); r2 = choose_cut_distance(np.vstack([stem_p, pet_p, blob]), st, pet, cam)
+    assert r2 is not None and abs(r2["d"] - 0.045) > 0.003
+    # the horizontal clearance (B8) bounds d from below: with a 45 mm clearance only d >= ~45 mm is allowed
+    r3 = choose_cut_distance(np.vstack([stem_p, pet_p]), st, pet, cam, clearance=0.0455); assert r3 is None or r3["d"] >= 0.0455 / math.cos(RISE) - 1e-9
+
+
+def test_local_refit_ignores_a_neighbouring_petiole_and_corrects_a_tilted_prior():
+    from greenhouse_perception.optionb_core import refit_local
+    rng = np.random.default_rng(4); cam = np.array([*(STEM + 0.10 * H + 0.10 * np.array([-H[1], H[0]])), Z_NODE + 0.08])
+    mine = cylinder_points(np.array([*STEM, Z_NODE]), D_PET, R_PET, 0.0, 0.09, cam, 4000, rng, 0.0002)
+    other = cylinder_points(np.array([*STEM, Z_NODE + 0.012]), D_PET, R_PET, 0.0, 0.09, cam, 4000, rng, 0.0002)         # a second petiole 12 mm above and parallel
+    tilt = np.array([-H[1], H[0], 0.0]) * math.tan(math.radians(3)); d_prior = D_PET + tilt; d_prior /= np.linalg.norm(d_prior)
+    r = refit_local(np.vstack([mine, other]), np.array([*STEM, Z_NODE]), d_prior, R_PET)
+    assert r is not None and math.degrees(math.acos(min(1.0, float(r["d"] @ D_PET)))) < 1.0 and abs(r["r"] - R_PET) < 5e-4
+    v = r["p0"] - np.array([*STEM, Z_NODE]); assert np.linalg.norm(v - (v @ D_PET) * D_PET) < 1.5e-3                       # on my axis, not on the neighbour (12 mm away)
+    assert refit_local(other[:20], np.array([*STEM, Z_NODE]), D_PET, R_PET) is None

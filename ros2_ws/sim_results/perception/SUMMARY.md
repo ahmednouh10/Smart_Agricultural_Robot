@@ -121,3 +121,51 @@ The leaflet-keypoint verdicts P3, P4, P5, P7 above stay as history. Option B: th
 Diagnostic (generated): for the 1 close-up estimates with an in-plane error < 15 mm, the error in the petiole frame has median along -2.7 mm, lateral 0.4 mm, vertical -0.6 mm: the visible rachis droops below the straight capsule line of the manifest cut point (compound_leaf: phi = rise - droop (s/L)^1.4), an offset of the simulated leaf, not of the fit.
 
 Scoring definitions: selected = a not-healthy candidate within 12 cm of the true leaf centre; found = a coarse cut point within 5 cm of the true cut point; errors are 3-D distances to the manifest `cut_point_world`; axis angle vs `petiole_dir_world`; ground truth only here, after the estimates were written; scan, close-up and re-look views are planned from the row map (plant positions, nominal cut heights) and the coarse estimate only. The pre-cut re-look uses the pre-cut pose of the refined cut (analytic IK) and corrects the cut point laterally. Simulation depth is ideal (no sensor noise): B4 is an upper bound.
+
+## Option B A4 stage 1 (design amendment A4: height/tilt view search, next-best view, cut at 4-5 cm with stem clearance; rules B1-B6 unchanged, B4 reference A-B4, B8 new): tools/perception_eval/optionb_a4.py + optionb_eval.py --tag a4
+
+The leaflet-keypoint verdicts P3, P4, P5, P7 above stay as history. Option B: the model decides WHICH leaf (Q4), depth geometry decides WHERE.
+
+| Rule | Verdict | Evidence |
+|---|---|---|
+| B1 | PASS | 12/12 target leaves selected not healthy (rule Q4, scan view planned from the row map only) |
+| B2 | PASS | petiole + stem found for 12/12 (coarse cut within 5 cm of the true one); axis within 10 deg for 10; median angle 2.1 deg |
+| B3 | PASS | median 6.1 mm over the 12 found, 6.1 counting missing as inf (limit 15) |
+| B4 | PASS | 10/12 final cut points within 2.39 mm of the physical capsule axis at the chosen distance (A-B4 reference; refined only: 9); estimates exist for 12/12; median with estimate 1.33 mm; against the old fixed 6 cm point: 0/12 within, median 16.40 mm |
+| B5 | PASS | healthy leaves selected not healthy (reported): 23; cut targets on distractors: 0 (0 required); 17 cut targets issued in total, 3 not on a target leaf |
+| B6 | REPORTED | views per leaf [4, 4, 2, 3, 3, 4, 4, 4, 3, 4, 3, 4] (median 4.0), next-best-view loop median 9.9 s per leaf, reported, not gated: compute per target (YOLO + estimates; arm moves not simulated here) median 27.75 s; scan YOLO+estimate 5.48 s vs the 0.5 s look budget |
+| B7 | NOT RUN | NOT RUN: stage 1 is offline by design (A4): the visual servoing on the final 30 mm approach, the ROS orchestration node and the end-to-end camera-mode mission wait for stage 2 (controller go) |
+| B8 | PASS | 0 cut points closer than 26 mm (horizontal) to the true stem axis among 12 final cut points (0 required); min 38.3 mm, median chosen distance along the petiole 44.5 mm |
+
+A4 next to the A3 multi-stop and the single-stop values (history; the B4 columns of single-stop and A3 use the old fixed 6 cm reference, A4 the A-B4 reference):
+
+| quantity | single stop | A3 multi-stop | A4 stage 1 |
+|---|---|---|---|
+| B1 leaves selected | 8/12 | 12/12 | 12/12 |
+| B2 petiole found / axis <= 10 deg | 5 / 3 | 12 / 7 | 12 / 10 |
+| B3 median coarse error [mm] (found) | 8.2 (n=5) | 5.2 (n=12) | 6.1 (n=12) |
+| B4 within 2.39 mm (final) / estimates | 0 / 1 | 0 / 7 | 10 / 12 |
+| B5 healthy selected / distractor targets | 16 / 0 | 22 / 0 | 23 / 0 |
+| B8 cut points closer than 26 mm to the stem | not measured | not measured | 0 of 12 |
+| area 1: stops 3, compute (scan + fusion + view search + next-best views + re-look) 168.2 s, extra drive+hold estimate 5.2 s | | | |
+| area 2: stops 3, compute (scan + fusion + view search + next-best views + re-look) 183.0 s, extra drive+hold estimate 5.2 s | | | |
+| area 3: stops 3, compute (scan + fusion + view search + next-best views + re-look) 132.8 s, extra drive+hold estimate 5.2 s | | | |
+
+| target | selected | coarse found | coarse err [mm] | axis [deg] | views | NBV [s] | chosen d [mm] | final err vs capsule [mm] | stem dist [mm] | close-up | re-look |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| a1_L1 | True | True | 10.2 | 2.0 | 4 | 6.6 | 42.0 | 3.68 | 38.3 | ok | ok |
+| a1_L2 | True | True | 7.2 | 26.7 | 4 | 16.5 | 43.0 | 0.74 | 43.7 | ok | ok |
+| a1_R1 | True | True | 7.9 | 2.2 | 2 | 3.3 | 46.0 | 1.11 | 44.3 | ok | ok |
+| a1_R2 | True | True | 12.5 | 2.2 | 3 | 15.9 | 40.0 | 1.75 | 41.7 | ok | ok |
+| a2_L1 | True | True | 0.3 | 0.7 | 3 | 3.4 | 46.0 | 0.38 | 46.2 | ok | ok |
+| a2_L2 | True | True | 2.0 | 1.4 | 4 | 10.7 | 42.0 | 1.53 | 43.5 | ok | ok |
+| a2_R1 | True | True | 19.0 | 23.7 | 4 | 20.6 | 50.0 | 1.13 | 50.3 | ok | ok |
+| a2_R2 | True | True | 8.3 | 0.8 | 4 | 9.0 | 45.0 | 5.40 | 39.3 | ok | ok |
+| a3_L1 | True | True | 1.2 | 1.6 | 3 | 8.4 | 43.0 | 1.82 | 40.7 | ok | ok |
+| a3_L2 | True | True | 4.9 | 6.1 | 4 | 15.6 | 44.0 | 0.80 | 43.2 | ok | ok |
+| a3_R1 | True | True | 2.4 | 6.1 | 3 | 4.6 | 50.0 | 1.74 | 50.7 | ok | ok |
+| a3_R2 | True | True | 1.2 | 2.0 | 4 | 12.4 | 45.0 | 0.62 | 44.4 | ok | ok |
+
+Diagnostic (generated): left side: 5/6 final cut points within 2.39 mm, 6 with a final cut; right side: 5/6 final cut points within 2.39 mm, 6 with a final cut; pre-cut re-look accepted for 14 leaf candidates (lateral/along correction median 0.68 mm, rejected if the local re-fit differs by > 8 deg or > 8 mm). Targets over the jaw limit: a1_L1 (3.68 mm), a2_R2 (5.40 mm). The B4 verdict passes with the minimum count; depth is ideal (no noise), so it is an upper bound.
+
+Scoring definitions: selected = a not-healthy candidate within 12 cm of the true leaf centre; found = a coarse cut point within 5 cm of the true cut point; errors are 3-D distances to the manifest `cut_point_world`; axis angle vs `petiole_dir_world`; ground truth only here, after the estimates were written; scan, close-up and re-look views are planned from the row map (plant positions, nominal cut heights) and the coarse estimate only. The pre-cut re-look uses the pre-cut pose of the refined cut (analytic IK) and corrects the cut point laterally. Simulation depth is ideal (no sensor noise): B4 is an upper bound.
