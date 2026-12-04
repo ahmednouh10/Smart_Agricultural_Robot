@@ -59,5 +59,20 @@ cut:                          # greenhouse.leaf_cut plugin (greenhouse_mujoco_pl
                               #   4 mm pedicel, Agronomy 14:2274, 2024). Measure on real petioles.
   hold_steps: 20              # consecutive 1 ms steps with both jaws >= cut_force (Gazebo: 20)
   record_rate: 100            # Hz of simulation time (replay, video)
+photo_leaves:                 # perception step: leaflets from PlantVillage photos (meshes/leaf_photos, scripts/leaf_photo_lib.py)
+  enabled: true               # false = the procedural leaflets of before (same positions, same physics)
+  width_scale: 0.8            # photo leaflets are broader than the procedural ones: lateral scale so neighbours do not overlap (ASSUMED)
+  length_scale: 1.0           # leaflet length factor (1 = the compound_leaf sizes)
+  grid_target: 48             # outline cells per side, target leaves (the model detects these; 128 = full photo resolution)
+  grid_background: 24         # healthy background leaves (render cost on the CPU renderer)
+  grid_small: 12              # the small interstitial leaflets
+  zone_dx: 0.50               # m: near-line plants within this x distance of a target plant (same side) carry healthy photo leaves;
+                              #   all other plants keep the procedural leaves (they are out of the camera's 0.5 m range)
+  bg_variants: 2              # healthy photo variants per background leaf type
+  target_classes: [Early_blight, Late_blight, Septoria_leaf_spot]   # disease class of the target leaves (cycled in manifest order)
+  distractors:                # diseased-looking photo leaves the arm cannot reach (rule P10): never cut
+    per_plant: 1              # at most this many per neighbour / far-line plant
+    far_line_dx: 0.25         # m: far-line plants (|y| = 1.10 m) within this x distance of a target plant carry distractors
+    z_range: [0.12, 0.72]     # m above the floor: visible height band
 areas: 3                      # work areas (stop points); target plants = plant index target_plants[i] of each line
 target_plants: [2, 6, 10]     # left-line plant index of each area (right line: the plant nearest in x)

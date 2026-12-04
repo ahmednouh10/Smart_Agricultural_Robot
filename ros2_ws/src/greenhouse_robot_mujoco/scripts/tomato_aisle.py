@@ -166,9 +166,10 @@ def leaflet(p, phi, side, length, beta, droop, cup, curl, twist, rows=11):
     return P, T
 
 
-def compound_leaf(rng, L, rise, droop, tube=True):
+def compound_leaf(rng, L, rise, droop, tube=True, specs=None):
     """A tomato compound leaf in its own frame (origin = petiole base on the stem axis, x = horizontal direction, z up).
-    Returns rachis curve sampler and leaflets [(s_attach, grid P, texcoords T)]."""
+    Returns rachis curve sampler and leaflets [(s_attach, grid P, texcoords T)]. specs (list, optional) receives one dict per
+    leaflet (attachment point, rachis pitch, side, length, angles, kind): the photo leaflets are built from it."""
     ns = 41; s = np.linspace(0, L, ns); phi = rise - droop * (s / L) ** 1.4
     ds = np.diff(s); x = np.concatenate([[0], np.cumsum(ds * np.cos(0.5 * (phi[1:] + phi[:-1])))])
     z = np.concatenate([[0], np.cumsum(ds * np.sin(0.5 * (phi[1:] + phi[:-1])))])
@@ -176,19 +177,26 @@ def compound_leaf(rng, L, rise, droop, tube=True):
     at = lambda sv: (np.array([np.interp(sv, s, curve[:, k]) for k in range(3)]), float(np.interp(sv, s, phi)))
     lf = []
     jit = lambda a, b: rng.uniform(a, b)
+
+    def mk(p, phi, side, length, beta, droop, cup, curl, twist, rows=11, sa=0.0):       # records the spec, then as before
+        if specs is not None:
+            specs.append(dict(p=np.array(p, float), phi=float(phi), side=int(side), length=float(length), beta=float(beta), droop=float(droop),
+                              cup=float(cup), curl=float(curl), twist=float(twist), rows=rows, sa=float(sa),
+                              kind="tip" if beta == 0.0 else ("small" if rows < 11 else "main")))
+        return leaflet(p, phi, side, length, beta, droop, cup, curl, twist, rows)
     for frac, size, beta in ((0.38, 0.26, 68), (0.57, 0.32, 58), (0.76, 0.33, 48)):          # 3 leaflet pairs
         for side in (1, -1):
             sa = (frac + jit(-0.015, 0.015)) * L; p, ph = at(sa)
-            lf.append((sa, *leaflet(p, ph, side, size * L * jit(0.88, 1.1), math.radians(beta + jit(-8, 8)), math.radians(jit(12, 30)),
-                                    jit(0.05, 0.25), jit(0.05, 0.18), jit(-0.4, 0.4))))
+            lf.append((sa, *mk(p, ph, side, size * L * jit(0.88, 1.1), math.radians(beta + jit(-8, 8)), math.radians(jit(12, 30)),
+                                    jit(0.05, 0.25), jit(0.05, 0.18), jit(-0.4, 0.4), sa=sa)))
     for frac in (0.475, 0.665):                                                                # small interstitial leaflets
         for side in (1, -1):
             sa = frac * L; p, ph = at(sa)
-            lf.append((sa, *leaflet(p, ph, side, 0.09 * L * jit(0.7, 1.2), math.radians(jit(60, 85)), math.radians(jit(5, 20)),
-                                    0.1, 0.05, 0.0, rows=7)))
+            lf.append((sa, *mk(p, ph, side, 0.09 * L * jit(0.7, 1.2), math.radians(jit(60, 85)), math.radians(jit(5, 20)),
+                                    0.1, 0.05, 0.0, rows=7, sa=sa)))
     p, ph = at(L * 0.985)
-    lf.append((L, *leaflet(p, ph, 1, 0.36 * L * jit(0.9, 1.1), 0.0, math.radians(jit(5, 20)), jit(0.05, 0.2), jit(0.05, 0.15),
-                           jit(-0.3, 0.3))))
+    lf.append((L, *mk(p, ph, 1, 0.36 * L * jit(0.9, 1.1), 0.0, math.radians(jit(5, 20)), jit(0.05, 0.2), jit(0.05, 0.15),
+                           jit(-0.3, 0.3), sa=L)))
     return s, curve, at, lf
 
 
@@ -220,6 +228,74 @@ def calyx_mesh():
     for j, a in enumerate(np.linspace(0, 2 * math.pi, 7)):
         P[0, j] = [0.0016 * math.cos(a), 0.0016 * math.sin(a), 0.0]; P[1, j] = [0.0013 * math.cos(a), 0.0013 * math.sin(a), 0.008]
     m.grid(P, double=False, flip=True)
+    return m
+
+
+# ====================================================================================================== photo leaflets
+class PhotoLibrary:
+    """PlantVillage leaf photos (meshes/leaf_photos, built by leaf_photo_lib.py): outline grid + texture per photo, in the
+    leaflet frame (origin = leaflet base, a axis = base -> tip, unit = base-tip distance). numpy only."""
+
+    def __init__(self, folder):
+        j = json.load(open(os.path.join(folder, "leaf_lib.json")))
+        self.folder = os.path.abspath(folder); self.n = int(j["grid"]); self.photos = {p["name"]: p for p in j["photos"]}
+        self.by_class = {}
+        for p in j["photos"]: self.by_class.setdefault(p["cls"], []).append(p["name"])
+        self._outline, self._declared = {}, set()
+
+    def declare(self, asset, name):
+        """texture + material of one photo (once)."""
+        if name in self._declared: return
+        p = self.photos[name]; self._declared.add(name)
+        ET.SubElement(asset, "texture", name=f"ph_{name}", type="2d", file=os.path.join(self.folder, p["texture"]))
+        ET.SubElement(asset, "material", name=f"ph_{name}", texture=f"ph_{name}", rgba="1 1 1 1", specular="0.08", shininess="0.15")
+
+    def outline(self, name, grid):
+        """(A, B, UV, F): vertex coordinates in the leaflet frame (units of the base-tip distance), texcoords, front faces (CCW seen
+        from the +normal side) of the outline mask reduced to grid x grid cells."""
+        key = (name, grid)
+        if key in self._outline: return self._outline[key]
+        p = self.photos[name]; n = self.n
+        m = np.unpackbits(np.frombuffer(__import__("base64").b64decode(p["mask"]), np.uint8))[: n * n].reshape(n, n).astype(bool)
+        e = np.linspace(0, n, grid + 1).round().astype(int)                            # any grid size: block mean over [e_i, e_i+1)
+        I = np.pad(np.cumsum(np.cumsum(m.astype(float), 0), 1), ((1, 0), (1, 0)))
+        blk = I[np.ix_(e[1:], e[1:])] - I[np.ix_(e[:-1], e[1:])] - I[np.ix_(e[1:], e[:-1])] + I[np.ix_(e[:-1], e[:-1])]
+        cell = blk / np.outer(np.diff(e), np.diff(e)) >= 0.5
+        vid, V, F = {}, [], []
+
+        def v(i, j):
+            if (i, j) not in vid: vid[(i, j)] = len(V); V.append((j / grid, i / grid))                # image coords (x right, y down), 0..1
+            return vid[(i, j)]
+        for i in range(grid):
+            for j in range(grid):
+                if cell[i, j]:
+                    a, b, c, d = v(i, j), v(i, j + 1), v(i + 1, j + 1), v(i + 1, j)
+                    F += [(a, d, c), (a, c, b)]                                                       # y down in the image -> CCW in the frame
+        V = np.array(V); bs, tp = np.array(p["base"]), np.array(p["tip"])
+        d = np.stack([V[:, 0] - bs[0], -(V[:, 1] - bs[1])], 1); ut = np.array([tp[0] - bs[0], -(tp[1] - bs[1])]); Lp = float(np.linalg.norm(ut)); ut /= Lp
+        A = (d @ ut) / Lp; B = (d @ np.array([-ut[1], ut[0]])) / Lp
+        UV = np.stack([V[:, 0], V[:, 1]], 1)
+        self._outline[key] = (A, B, UV, np.array(F, int)); return self._outline[key]
+
+
+def photo_leaflet(lib, name, grid, spec, width_scale=0.8, length_scale=1.0):
+    """Mesh (both sides) of one photo leaflet, bent like leaflet(): same attachment point p, droop / cup / curl / twist.
+    The photo's leaflet base sits exactly on spec['p'] (the rachis attachment point)."""
+    A, B, UV, F = lib.outline(name, grid)
+    p, phi, side, beta, droop = spec["p"], spec["phi"], spec["side"], spec["beta"], spec["droop"]
+    t3 = np.array([math.cos(phi), 0, math.sin(phi)]); y = np.array([0, 1.0, 0]); n = np.array([-math.sin(phi), 0, math.cos(phi)])
+    u = unit(math.cos(beta) * t3 + math.sin(beta) * side * y - math.tan(droop) * n); w = unit(np.cross(n, u)); nn = unit(np.cross(u, w))
+    ln = spec["length"] * length_scale; a = A * ln; lat = B * ln * width_scale
+    tw = spec["twist"] * A
+    wv = np.cos(tw)[:, None] * w[None, :] + np.sin(tw)[:, None] * nn[None, :]
+    P = (p[None, :] + a[:, None] * u[None, :] + lat[:, None] * wv
+         + nn[None, :] * (spec["cup"] * lat ** 2 / (0.25 * ln) - spec["curl"] * A ** 2 * ln)[:, None])
+    N = np.zeros_like(P); tri = P[F]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    for c in range(3): np.add.at(N, F[:, c], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    m = Mesh(); nv = len(P)
+    m.v = list(P) + list(P - 0.0002 * N); m.n = list(N) + list(-N); m.t = list(UV) + list(UV)
+    m.f = [tuple(f) for f in F] + [(f[0] + nv, f[2] + nv, f[1] + nv) for f in F]
     return m
 
 
@@ -295,6 +371,10 @@ class TomatoAisle:
         self.rng = np.random.default_rng(self.cfg["seed"]); self.out = os.path.abspath(out_path); self.record = record
         self.des = Designer(urdf_path, footprint_to_base, self.cfg["target"])
         self.targets, self.areas, self.qpos_extra = [], [], []
+        pc = self.cfg.get("photo_leaves") or {}                                  # perception step: photo leaflets (leaf_photo_lib.py)
+        self.pc = pc if pc.get("enabled") else None
+        self.photo = PhotoLibrary(os.path.join(PKG, "..", "meshes", "leaf_photos")) if self.pc else None
+        self.photo_leaves, self.target_photo, self._photo_types = [], {}, {}      # manifest: healthy + distractor leaves, target leaflets
         lay = self.cfg["layout"]
         self.y_line = lay["aisle_width"] / 2 + lay["line_from_edge"]
         self.y_far = lay["aisle_width"] / 2 + lay["bed_width"] - lay["line_from_edge"]
@@ -358,15 +438,32 @@ class TomatoAisle:
             rise = math.radians([12, 25, 40, 55][shape]); droop = math.radians([75, 70, 60, 50][shape])
             for size, L in (("s", 0.12), ("m", 0.19), ("l", 0.25)):
                 rng = np.random.default_rng(100 + 10 * shape + len(self.leaf_meshes))
-                s, curve, at, lf = compound_leaf(rng, L, rise, droop)
+                specs = []
+                s, curve, at, lf = compound_leaf(rng, L, rise, droop, specs=specs)
                 blade, rach = Mesh(), Mesh()
                 for _, P, Tc in lf: blade.grid(P, Tc)
                 rach.grid(tube_grid(curve, 0.0026 * L / 0.25 + 0.0008, 0.0008, s, 0, L), double=False, flip=True)
                 name = f"tleaf_{shape}{size}"
                 blade.asset(asset, name + "_blade"); rach.asset(asset, name + "_rachis")
                 pts = np.array(blade.v)
-                self.leaf_meshes.append(dict(name=name, shape=shape, L=L, rise=rise, pts=pts[:: 4]))
+                self.leaf_meshes.append(dict(name=name, shape=shape, size=size, L=L, rise=rise, pts=pts[:: 4], specs=specs, at=at))
         self.asset = asset
+
+    def photo_type(self, entry, kind):
+        """Photo leaflets of one background leaf type (shape x size) for kind = 'h0' / 'h1' (two healthy variants) or a disease
+        class: [(mesh, material, spec)], created once. Photos are drawn with a generator seeded by (seed, shape, size, kind)."""
+        key = (entry["name"], kind)
+        if key in self._photo_types: return self._photo_types[key]
+        import zlib
+        pc = self.pc; cls = "healthy" if kind[0] == "h" and kind[1:].isdigit() else kind
+        rng = np.random.default_rng([self.cfg["seed"] + 3, entry["shape"], "sml".index(entry["size"]), zlib.crc32(kind.encode())])
+        out = []
+        for i, sp in enumerate(entry["specs"]):
+            names = self.photo.by_class[cls]; ph = names[int(rng.integers(len(names)))]
+            grid = pc["grid_small"] if sp["kind"] == "small" else pc["grid_background"]
+            mesh = photo_leaflet(self.photo, ph, grid, sp, pc["width_scale"], pc["length_scale"]).asset(self.asset, f"pl_{entry['name']}_{kind}_{i}")
+            self.photo.declare(self.asset, ph); out.append((mesh, f"ph_{ph}", sp, ph, cls))
+        self._photo_types[key] = out; return out
 
     # -------------------------------------------------------------- static scene
     def add_static(self, root, world, light=None):
@@ -402,7 +499,7 @@ class TomatoAisle:
             for i, x in enumerate(xs):
                 tg = tg_by_plant.get((tag, i), [])
                 xy = np.array(tg[0]["spec"]["stem"]) if tg else np.array([x, sgn * yabs])
-                self._plant(world, f"plant_{tag}{i:02d}", xy, sgn, tg, far=len(tag) > 1)
+                self._plant(world, f"plant_{tag}{i:02d}", xy, sgn, tg, far=len(tag) > 1, photo=self._photo_mode(tag, x, bool(tg)))
         # crop wires along each line, hoops
         for sgn in (1, -1):
             for yabs in ((self.y_line, self.y_far) if lay.get("far_lines", True) else (self.y_line,)):
@@ -417,7 +514,44 @@ class TomatoAisle:
         ET.SubElement(world, "geom", type="capsule", fromto=f4([-1.0, 0, b, x_end + 1.0, 0, b]), size="0.02", contype="0", conaffinity="0", material="steel", group="1")
         self._cameras(world)
 
-    def _plant(self, world, name, xy, sgn, targets, far=False):
+    def _photo_mode(self, tag, x, is_target_plant):
+        """Photo-leaf zone of a plant: healthy photo leaves on the near-line plants within zone_dx (x) of a target plant of the same
+        side; a distractor quota (diseased photo leaves the arm cannot reach, perception rule P10) on the neighbours and on the far
+        line behind the work areas."""
+        if self.pc is None: return None
+        side = "left" if tag[0] == "L" else "right"; xt = [t["spec"]["stem"][0] for t in self.targets if t["side"] == side]
+        dx = min(abs(x - v) for v in xt); far = len(tag) > 1; d = self.pc["distractors"]
+        zone = (not far) and dx <= self.pc["zone_dx"]
+        quota = d["per_plant"] if ((zone and not is_target_plant) or (far and dx <= d["far_line_dx"])) else 0
+        return dict(zone=zone, quota=quota, far=far) if (zone or quota) else None
+
+    def _reachable(self, C):
+        """True if the cut point C (world) can be reached by the arm from ANY work-area stop pose (analytic IK, joint limits)."""
+        th = math.radians(self.cfg["target"]["pitch_deg"])
+        return any(self.des.solve(C, th, (a["stop_pose"]["x"], 0.0, 0.0)) is not None for a in self.areas)
+
+    def _photo_kind(self, photo, name, xy, off, z0, hh, a_, roll, size, k_node):
+        """Photo kind of one background leaf ('h0' / 'h1' healthy, a disease class for a distractor, None = procedural mesh) and its
+        manifest record (ground truth: leaflet bases in the world frame, photo classes, cut point 6 cm along the petiole)."""
+        R = Rz(a_) @ Rx(roll); o = np.array([xy[0] + off[0], xy[1] + off[1], z0 + hh])
+        C = o + R @ size["at"](self.cfg["target"]["cut_distance"])[0]; dz = self.pc["distractors"]["z_range"]
+        kind, role = None, None
+        if photo["quota"] > 0 and dz[0] <= o[2] <= dz[1] and not self._reachable(C):
+            photo["quota"] -= 1; role = "distractor"; cl = self.pc["target_classes"]
+            kind = cl[len([l for l in self.photo_leaves if l["role"] == "distractor"]) % len(cl)]
+        elif photo["zone"]:
+            role = "healthy"; kind = f"h{(k_node + len(self.photo_leaves)) % self.pc['bg_variants']}"
+        if kind is None: return None
+        lv = self.photo_type(size, kind); n = len([l for l in self.photo_leaves if l["role"] == role])
+        self.photo_leaves.append(dict(
+            id=f"{role}_{n + 1:03d}", role=role, plant=name, leaf_type=size["name"], photo_kind=kind, stem_xy_world=[round(float(v), 5) for v in o[:2]],
+            node_z_world=round(float(o[2]), 5), azimuth_deg=round(math.degrees(a_) % 360, 2), cut_point_world=[round(float(v), 5) for v in C],
+            reachable_from_a_stop=bool(self._reachable(C)),
+            leaflets=[dict(photo=ph, photo_class=cls, kind=sp["kind"], base_world=[round(float(v), 5) for v in (o + R @ sp["p"])])
+                      for _, _, sp, ph, cls in lv]))
+        return kind
+
+    def _plant(self, world, name, xy, sgn, targets, far=False, photo=None):
         """Stem with nodes, background leaves (visual), fruit trusses, twine. targets: target leaves of this plant."""
         P = self.cfg["plant"]; lay = self.cfg["layout"]; rng = self.rng; z0 = self.bed_top
         body = ET.SubElement(world, "body", name=name, pos=f4([xy[0], xy[1], z0]))
@@ -440,7 +574,7 @@ class TomatoAisle:
         ET.SubElement(body, "geom", type="capsule", fromto=f4([0.007, 0.0, 0.0, 0.007, 0.0, lay["wire_height"] - z0]), size="0.0012", material="twine", **V)
         # background leaves
         az = rng.uniform(0, 2 * math.pi); tgt_az = [t["r"]["psi"] for t in targets]
-        for hh in nodes:
+        for k_node, hh in enumerate(nodes):
             az += math.radians(self.cfg["plant"]["phyllotaxis_deg"] + rng.uniform(-15, 15))
             f = hh / H
             L = (rng.uniform(*P["leaf_length_low"]) * (1 - f) + rng.uniform(*P["leaf_length_top"]) * f) if f > 0.35 else rng.uniform(*P["leaf_length_low"])
@@ -459,7 +593,13 @@ class TomatoAisle:
                 continue                                              # cannot be placed: leaf removed (pruned)
             mat = "leaf_young" if f > 0.75 else ("leaf_mid" if f > 0.35 else "leaf_dark")
             q = quat(Rz(a_) @ Rx(roll)); pos = f4([*off[hh], hh])
-            ET.SubElement(body, "geom", type="mesh", mesh=size["name"] + "_blade", pos=pos, quat=f4(q), material=mat, **V)
+            kind = None
+            if photo is not None: kind = self._photo_kind(photo, name, xy, off[hh], z0, hh, a_, roll, size, k_node)
+            if kind is None:
+                ET.SubElement(body, "geom", type="mesh", mesh=size["name"] + "_blade", pos=pos, quat=f4(q), material=mat, **V)
+            else:
+                for mesh, pmat, *_ in self.photo_type(size, kind):
+                    ET.SubElement(body, "geom", type="mesh", mesh=mesh, pos=pos, quat=f4(q), material=pmat, **V)
             ET.SubElement(body, "geom", type="mesh", mesh=size["name"] + "_rachis", pos=pos, quat=f4(q), material="stem", **V)
         # trusses: between leaves, lower trusses riper
         n_tr = int(rng.integers(P["trusses"][0], P["trusses"][1] + 1))
@@ -506,20 +646,31 @@ class TomatoAisle:
                           solref=f4(T["petiole_contact_solref"]), solimp=f4(T["petiole_contact_solimp"]), priority="1",
                           group="3", rgba="0.9 0.2 0.2 0.5")
             # the leaf: 3 rachis segments
-            s_all, curve, at, lf = compound_leaf(rng, L, rise, math.radians(rng.uniform(45, 60)))
+            specs = []
+            s_all, curve, at, lf = compound_leaf(rng, L, rise, math.radians(rng.uniform(45, 60)), specs=specs)
+            if self.pc is not None:                                  # photo leaflets: the leaf's disease class, one photo per leaflet
+                ti = [x["id"] for x in self.targets].index(tid); cls = self.pc["target_classes"][ti % len(self.pc["target_classes"])]
+                rp = np.random.default_rng([self.cfg["seed"] + 3, 1000 + ti]); names = self.photo.by_class[cls]
+                photo_names = [names[int(rp.integers(len(names)))] for _ in specs]
+                for ph in set(photo_names): self.photo.declare(self.asset, ph)
+                self.target_photo[tid] = dict(photo_class=cls, leaflets=[])
             bounds = [0.0, 0.43 * L, 0.69 * L, L + 1e-9]
             seg_parent = world; prev_o = np.zeros(3); m_tot = T["mass"]
             parts = []
             for k in range(3):
                 lo, hi = bounds[k], bounds[k + 1]; o = at(lo)[0] if k else np.zeros(3)
-                blade = Mesh()
-                for sa, P, Tc in lf:
-                    if lo <= sa < hi: blade.grid(P, Tc)
+                blade, pm = Mesh(), []
+                for i_, (sa, P, Tc) in enumerate(lf):
+                    if lo <= sa < hi:
+                        if self.pc is None: blade.grid(P, Tc)
+                        else:
+                            m_ = photo_leaflet(self.photo, photo_names[i_], self.pc["grid_target"], specs[i_], self.pc["width_scale"], self.pc["length_scale"])
+                            pm.append((m_, photo_names[i_], i_)); blade.v.extend(m_.v)                  # blade.v only feeds mass / inertia below
                 tg = tube_grid(curve, 0.0028, 0.0009, s_all, lo, min(hi, L)); rach = Mesh()
                 if tg is not None: rach.grid(tg, double=False, flip=True)
-                parts.append((o, blade, rach, lo, hi))
+                parts.append((o, blade, rach, lo, hi, pm))
             nv = [max(1, len(p_[1].v)) + len(p_[2].v) for p_ in parts]; tot = sum(nv)
-            for k, (o, blade, rach, lo, hi) in enumerate(parts):
+            for k, (o, blade, rach, lo, hi, pm) in enumerate(parts):
                 name = f"leaf_{tid}" if k == 0 else f"leaf_{tid}_s{k + 1}"
                 if k == 0: b = ET.SubElement(world, "body", name=name, pos=f4(S, 7), quat=f4(ql, 9))
                 else: b = ET.SubElement(seg_parent, "body", name=name, pos=f4(o - prev_o, 7))
@@ -532,9 +683,16 @@ class TomatoAisle:
                     for ax, nm in (("0 1 0", "pitch"), ("0 0 1", "yaw")):
                         ET.SubElement(b, "joint", name=f"leaf_{tid}_{nm}{k + 1}", type="hinge", axis=ax, stiffness=f4(kh[k - 1]),
                                       damping=f4(dh[k - 1]), armature="1e-6", limited="false")
-                if blade.v:
+                if blade.v and self.pc is None:
                     ET.SubElement(b, "geom", type="mesh", mesh=blade.shift(o).asset(self.asset, f"{name}_blade"), material="leaf_old",
                                   contype="0", conaffinity="0", group="1", mass="0")
+                for m_, ph, i_ in pm:                                                         # photo leaflets (visual only)
+                    ET.SubElement(b, "geom", type="mesh", mesh=m_.shift(o).asset(self.asset, f"{name}_lf{i_}"), material=f"ph_{ph}",
+                                  contype="0", conaffinity="0", group="1", mass="0")
+                    self.target_photo[tid]["leaflets"].append(dict(
+                        index=i_, photo=ph, photo_class=self.target_photo[tid]["photo_class"], kind=specs[i_]["kind"], segment_body=name,
+                        base_local=[round(float(v), 5) for v in specs[i_]["p"] - o],
+                        base_design_world=[round(float(v), 5) for v in S + Rl @ specs[i_]["p"]]))
                 if rach.v:
                     ET.SubElement(b, "geom", type="mesh", mesh=rach.shift(o).asset(self.asset, f"{name}_rachis"), material="stem_old",
                                   contype="0", conaffinity="0", group="1", mass="0")
@@ -605,7 +763,9 @@ class TomatoAisle:
                 ik_at_stop=dict(joints=ARM, cut=rnd(r["sol"]["q"]), precut=rnd(r["sol_pre"]["q"]), branch=int(r["sol"]["branch"]),
                                 sin_phi=round(float(r["sol"]["sin_phi"]), 3), sin_phi_precut=round(float(r["sol_pre"]["sin_phi"]), 3)),
                 stop_error_check=dict(T["stop_error_check"], **{k: round(float(v), 4) for k, v in r["worst"].items()}, passed=bool(r["ok_robust"])),
-                leaf_length=round(s["L"], 3), leaf_mass_kg=T["mass"]))
+                leaf_length=round(s["L"], 3), leaf_mass_kg=T["mass"],
+                **({"photo_class": self.target_photo[t["id"]]["photo_class"],
+                    "leaflets": sorted(self.target_photo[t["id"]]["leaflets"], key=lambda d: d["index"])} if self.pc is not None else {})))
         areas = []
         for a in self.areas:
             a2 = dict(a); a2["sides"] = {k: [x for x in tg if x["id"] in v] for k, v in a["sides"].items()}
@@ -622,5 +782,15 @@ class TomatoAisle:
             detach_signal="leaf_<id> free body drops (FreeJointStatePublisherPlugin) and greenhouse.leaf_cut prints/records the event",
             suggested_order_rule="top-down within an area (the jaws come from above; a cut stalk has no collision left)",
             areas=areas, cameras=self.cameras,
+            **({"perception": dict(
+                note="photo leaflets (PlantVillage, meshes/leaf_photos). Per target: photo_class and leaflets[] = true leaflet bases "
+                     "(base_design_world: design pose of the undeformed leaf in the world frame; base_local + segment_body: position in the "
+                     "leaf body, for the run-time truth from qpos). healthy_leaves / distractors: background photo leaves with their leaflet "
+                     "bases (world) and cut points; distractors are diseased-looking and unreachable from every stop pose (analytic IK).",
+                camera=dict(name="d405_color", resolution=[848, 480], fovy_deg=58, site="camera_color_optical_frame"),
+                photo_leaves=dict(width_scale=self.pc["width_scale"], length_scale=self.pc["length_scale"], grid_target=self.pc["grid_target"],
+                                  grid_background=self.pc["grid_background"], grid_small=self.pc["grid_small"], zone_dx=self.pc["zone_dx"]),
+                healthy_leaves=[l for l in self.photo_leaves if l["role"] == "healthy"],
+                distractors=[l for l in self.photo_leaves if l["role"] == "distractor"])} if self.pc is not None else {}),
             layout=dict(aisle_width=self.cfg["layout"]["aisle_width"], stem_line_y=self.y_line, bed_height=self.bed_top,
                         plants_left_x=[round(x, 3) for x in self.lines["left"]], plants_right_x=[round(x, 3) for x in self.lines["right"]]))
