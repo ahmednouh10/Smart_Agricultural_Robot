@@ -23,3 +23,12 @@ Notes
 
 ## Amendments
 (none)
+
+### A-P7 (2026-12-04, after Phase 2b, BEFORE any Phase-3 run): jaw capture region
+Computed from the generated MJCF (CAD blade meshes, `tools/perception_eval/jaw_capture.py`, output `sim_results/perception/jaw_capture.json`).
+With both blades at their upper joint limit (0.1745 rad, jaws fully open), the cross-section of the blades in the plane through the TCP
+perpendicular to the approach axis gives an open gap of **9.79 mm** (reproduces the 9.8 mm of `tomato_aisle.yaml`). For the manifest petiole
+(diameter 5 mm) the petiole centre must lie within **[-1.79, +3.00] mm** of the TCP across the jaw plane: capture **half-width 2.39 mm**
+(centre offset +0.61 mm). 2.39 mm < 5 mm, so the capture region replaces 5 mm: **P7 after the pre-cut re-look: 3-D error <= 2.39 mm**
+(conservative isotropic reading of a lateral capture region; the lateral component is also reported). P7 from the look pose stays: median <= 15 mm.
+The verdict of P7 is given for both the 5 mm and the 2.39 mm thresholds (the original text is kept above).
