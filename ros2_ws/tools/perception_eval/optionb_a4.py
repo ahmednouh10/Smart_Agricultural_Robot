@@ -28,6 +28,9 @@ class A4Run(MultiRun):
         self.dverts = {g: m.mesh_vert[m.mesh_vertadr[m.geom_dataid[g]]:m.mesh_vertadr[m.geom_dataid[g]] + m.mesh_vertnum[m.geom_dataid[g]]][::6] for g in self.arm_g}
         print(f"obstacles: rigid {len(self.obst.rp)}, soft {len(self.obst.sp)}", flush=True)
 
+    def ev(self, kind, **kw):
+        """Event hook (no-op here): the one-leaf demo (tools/perception_demo) overrides it to log pipeline steps with the simulation time."""
+
     # --------------------------------------------------------------------------------------------- scan (A3) keeping the clouds
     def scan_stop(self, stop, nom, az, E):
         views = []; self.mir.set_base_pose(stop["x"], stop["y"], stop["yaw"]); self.mir.update()
@@ -40,9 +43,9 @@ class A4Run(MultiRun):
         out = []
         for so, off, q in views:
             t = time.perf_counter(); rgb, depth = self.frame(q, stop); E["steps"]["scan_render_s"] = E["steps"].get("scan_render_s", 0) + time.perf_counter() - t
-            t = time.perf_counter(); dets = self.det.detect(rgb); E["steps"]["scan_yolo_s"] = E["steps"].get("scan_yolo_s", 0) + time.perf_counter() - t; E["n_detections"] += len(dets)
+            t = time.perf_counter(); dets = self.det.detect(rgb); E["steps"]["scan_yolo_s"] = E["steps"].get("scan_yolo_s", 0) + time.perf_counter() - t; E["n_detections"] += len(dets); self.ev("detect", dets=dets, stop=stop)
             t = time.perf_counter(); cs, cl = self.analyse_scan(dets, depth, stop); E["steps"]["scan_estimate_s"] = E["steps"].get("scan_estimate_s", 0) + time.perf_counter() - t
-            self._clouds.append(cl[::3])
+            self._clouds.append(cl[::3]); self.ev("scan_candidates", cands=cs)
             for ce in cs: ce["scan_view"] = dict(standoff=so, offset_deg=off)
             out += cs
         return out
@@ -108,9 +111,10 @@ class A4Run(MultiRun):
                 if cands and (best is None or cands[0]["score"] > best[1]["score"]): best = (k, cands[0])
             if best is None: log.append(dict(view=it, error="no collision-free view", search=info)); break
             k, v = best; stop = stops[k]["stop"]; used.append(dict(pos=v["pos"], z=v["z"]))
-            rgb, depth = self.frame(v["q"], stop); cl, _ = self.cloud(depth, 1); e = self.estimate_view(cl, v["pos"], prior, coarse)
+            self.ev("nbv_view", it=it, stop_idx=k, view=v); rgb, depth = self.frame(v["q"], stop); cl, _ = self.cloud(depth, 1); e = self.estimate_view(cl, v["pos"], prior, coarse)
             rec = dict(view=it, stop=k, q=v["q"], pitch_deg=v["pitch_deg"], standoff=v["standoff"], score=v["score"], visible=v["visible"], sin_view=v["sin_view"], rigid_gap_mm=v["rigid_gap_mm"], search=info)
             if e is None: rec["fit"] = False; occ_pts.append(cl[::6]); log.append(rec); continue
+            self.ev("nbv_fit", it=it, est=e)
             rec.update(fit=True, n=e["n"], length=e["length"], ok=e["ok"], good=bool(e["n"] >= N_GOOD and e["length"] >= LEN_GOOD and e["ok"])); est.append(e); e["stop_idx"] = k; e["q"] = v["q"]
             prior = dict(prior, junction=e["J"].tolist(), petiole_dir=e["d"].tolist(), stem_xy=e["stem_xy"].tolist()); J, d = e["J"], e["d"]; C = J + 0.045 * d; log.append(rec)
             good = [x for x in est if x["n"] >= N_GOOD and x["length"] >= LEN_GOOD and x["ok"]]
@@ -129,7 +133,7 @@ class A4Run(MultiRun):
             ce["stem_refit_shift_mm"] = 1e3 * float(np.linalg.norm(st2["xy_at"](zc) - stem["xy_at"](zc))); stem = st2; _, J_avg, d_avg = cut_from_axes(stem, pet, 0.0); pet = dict(pet, p0=J_avg, d=d_avg)
         rule = choose_cut_distance(bestv["cloud"], stem, pet, bestv["cam"])
         if rule is None: ce["closeup"] = "no unoccluded petiole point in the 4-5 cm window"; return
-        stop = stops[bestv["stop_idx"]]["stop"]; C2 = J_avg + rule["d"] * d_avg
+        stop = stops[bestv["stop_idx"]]["stop"]; C2 = J_avg + rule["d"] * d_avg; self.ev("cut_choice", rule=rule, stem=stem, pet=pet, d_avg=d_avg, J_avg=J_avg, C2=C2)
         ce.update(closeup="ok", refined_cut=C2.tolist(), refined_dir=d_avg.tolist(), cut_distance=rule["d"], cut_inliers=rule["inliers"], closeup_stop=bestv["stop_idx"], refined_petiole_r=pet["r"], refined_stem_r=stem["r"])
         # pre-cut re-look (analytic IK, 30 mm before the cut along the approach), lateral correction of the cut point
         t = time.perf_counter(); order = [bestv["stop_idx"]] + [k for k in range(len(stops)) if k != bestv["stop_idx"]]; sols = []
@@ -138,9 +142,9 @@ class A4Run(MultiRun):
             if sols: ce["cut_stop"] = k; break
         if not sols: ce["relook"] = "no IK solution for the refined cut from any stop"; return
         sol = min(sols, key=lambda s: float(np.abs(s["q"] - np.array(bestv["q"])).sum())); p_, Rt = self.reach.ik.fk(sol["q"]); a = Rt[:, 2]
-        sp = self.reach.ik.best(cb - 0.03 * a, self.reach.pitch, branch=sol["branch"], seed=sol["q"], min_sin_phi=0.1)
+        sp = self.reach.ik.best(cb - 0.03 * a, self.reach.pitch, branch=sol["branch"], seed=sol["q"], min_sin_phi=0.1); ce["cut_plan"] = dict(q_cut=sol["q"].tolist(), branch=sol["branch"], stop_idx=k)
         if sp is None: ce["relook"] = "no IK solution for the pre-cut pose"; return
-        rgb3, depth3 = self.frame(sp["q"], stop); cl3, _ = self.cloud(depth3, 1)
+        self.ev("relook_view", C2=C2, stop_idx=k); rgb3, depth3 = self.frame(sp["q"], stop); cl3, _ = self.cloud(depth3, 1)
         relp = cl3 - J_avg; tt_ = relp @ d_avg; rr_ = np.linalg.norm(relp - np.outer(tt_, d_avg), axis=1)
         ce["relook_diag"] = dict(n_cloud=int(len(cl3)), n_tube=int(((tt_ >= 0.012) & (tt_ <= 0.075) & (rr_ <= 0.006)).sum()), n_tube_wide=int(((tt_ >= 0.0) & (tt_ <= 0.1) & (rr_ <= 0.02)).sum()))
         pet3 = refit_local(cl3, J_avg, d_avg, pet["r"])
