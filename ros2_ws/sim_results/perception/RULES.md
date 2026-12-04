@@ -47,3 +47,6 @@ pre-cut re-look). The robot never uses ground truth; ground truth only scores. P
 | B5 | Healthy / distractors | healthy leaves selected: reported (as P6); distractors: 0 cut targets (P10) |
 | B6 | Time | scan + close-up + re-look per leaf reported against the cut-cycle budget (look 0.5 s); not gated |
 | B7 | End to end | ≥ 10 of 12 target leaves cut in the tomato-aisle mission using only the camera's `/cut_targets` (the mission runner reads them; Q6) |
+
+### Configuration tuning for a P2 re-run (2026-12-04, before the run)
+Configuration tuning for a P2 re-run (camera timer 3 Hz, physics 3 cores); rule P2 unchanged; the earlier FAIL (8f646e9) stays visible.

@@ -12,7 +12,7 @@ pgrep -x ros2_control_no >/dev/null && { echo "a simulation is already running";
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONUNBUFFERED=1; PEAK=0; ABORT=0; LOG=$(mktemp -d); echo 0 > $LOG/peak; echo 0 > $LOG/gpeak
 killall_run() { kill -INT "${PIDS[0]}" 2>/dev/null; for p in "${PIDS[@]:1}"; do kill -TERM "$p" 2>/dev/null; done; sleep 4; for p in "${PIDS[@]}"; do kill -KILL "$p" 2>/dev/null; done; pkill -x ros2_control_no; pkill -x robot_state_pub; }
 trap killall_run EXIT
-taskset -c 0-1 nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1 & PIDS+=($!)
+taskset -c 0-2 nice -n 19 ros2 launch greenhouse_robot_mujoco mission_sim.launch.py world:=tomato_aisle headless:=true visual:=false > $LOG/sim.log 2>&1 & PIDS+=($!)
 gtemp() { nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits | head -1; }
 desc() { for c in $(pgrep -P "$1"); do echo $c; desc $c; done; }
 allp() { for p in "${PIDS[@]}"; do echo $p; desc $p; done; }
@@ -28,9 +28,9 @@ watch & WPID=$!
 for i in $(seq 1 40); do sleep 2; grep -q "Configured and activated blade_controller\|blade_controller" $LOG/sim.log 2>/dev/null && break; done; sleep 8
 CFG=$WS/src/greenhouse_perception/config/perception.yaml; MJ=$HOME/.ros/greenhouse_mujoco_mission/robot_mission.xml
 PY=$HOME/venvs/yolo/bin/python; COMMON="--ros-args --params-file $CFG -p use_sim_time:=true"
-taskset -c 2-5 nice -n 19 $PY -m greenhouse_perception.d405_sim_camera $COMMON -p mjcf:=$MJ -p manifest:=${MJ%.xml}.aisle.json > $LOG/cam.log 2>&1 & PIDS+=($!)
-sleep 15; taskset -c 2-5 nice -n 19 $PY -m greenhouse_perception.leaf_detector $COMMON -p model_path:=$HOME/Assem6_urdf/models/best.pt -p device:=\'0\' > $LOG/det.log 2>&1 & PIDS+=($!)
-taskset -c 2-5 nice -n 19 $PY -m greenhouse_perception.petiole_estimator $COMMON > $LOG/est.log 2>&1 & PIDS+=($!)
+taskset -c 3-6 nice -n 19 $PY -m greenhouse_perception.d405_sim_camera $COMMON -p mjcf:=$MJ -p manifest:=${MJ%.xml}.aisle.json > $LOG/cam.log 2>&1 & PIDS+=($!)
+sleep 15; taskset -c 3-6 nice -n 19 $PY -m greenhouse_perception.leaf_detector $COMMON -p model_path:=$HOME/Assem6_urdf/models/best.pt -p device:=\'0\' > $LOG/det.log 2>&1 & PIDS+=($!)
+taskset -c 3-6 nice -n 19 $PY -m greenhouse_perception.petiole_estimator $COMMON > $LOG/est.log 2>&1 & PIDS+=($!)
 sleep 20
 nice -n 19 python3 $WS/tools/perception_eval/stream_listener.py "$T" "$OUT"
 kill $WPID 2>/dev/null; echo "thermal pauses: $(cat $LOG/pauses 2>/dev/null || echo 0); peak CPU during the run: $(cat $LOG/peak) C; peak GPU: $(cat $LOG/gpeak) C; logs in $LOG"

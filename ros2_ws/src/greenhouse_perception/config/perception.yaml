@@ -1,7 +1,7 @@
 # Parameters of the perception nodes (all use use_sim_time: true in simulation). Values are the design's (PERCEPTION_DESIGN.md).
 d405_sim_camera:
   ros__parameters:
-    rate_hz: 2.0              # colour + depth stream (rule P2: >= 2 Hz)
+    rate_hz: 3.0              # colour stream timer (P2 re-run tuning: 3 Hz; depth on request; rule P2: >= 2 Hz)
     camera: d405_color
     frame_id: camera_color_optical_frame
     thermal_guard: true       # pause at >= 85 C (k10temp), resume <= 70 C, fail closed
