@@ -233,3 +233,16 @@ P1, P2, P9, P10 stay as they are. P3–P5 and P7 (leaflet-keypoint method) keep 
 - **Q4** leaf decision for option B: "≥ 1 detection and score-weighted majority disease" — OK?
 - **Q5** pass rules B1–B7 as proposed — OK?
 - **Q6** P8/B7 needs the mission runner to take the camera's `/cut_targets` (a change to `tools/mujoco_mission/mission.py`) — OK to implement it in this step?
+
+## 16. Amendment A3 (2026-12-04, after option-B results, BEFORE any new run) — approved by the student
+Decision: **more parking positions per area** (no second camera; the CAD-only rule stays). Option B showed the wrist camera
+sees most leaves end-on from one stop pose (B1 8/12, B2 5/12, B4 0/12).
+1. Each work area gets **2–3 stop poses along the aisle** (e.g. the current stop pose and ± 0.15–0.25 m along x, same y and
+   yaw), chosen before the runs from the arm's reach and the aisle clearance only (no ground truth). The base stays still
+   while the arm scans/cuts at a stop (base-stays-still rule: choosing parking positions per area is allowed).
+2. At each stop pose the scan (section 15.1) runs; leaf candidates, stem and petiole estimates from all stops of an area are
+   **fused in the odom/world frame** using the stop poses the robot knows (in simulation from its odometry/stop pose; the
+   evaluation never feeds ground truth to the estimator). The close-up and the cut are done from the stop pose that gives
+   the best feasible close-up for each leaf.
+3. Rules B1–B7 unchanged; the single-stop option-B verdicts stay visible as history. Time per area (extra drives + scans)
+   is reported (B6).
