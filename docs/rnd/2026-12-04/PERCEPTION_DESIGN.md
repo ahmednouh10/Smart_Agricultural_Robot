@@ -270,3 +270,5 @@ The base-stays-still rule still applies at each stop; the A3 multi-stop scheme s
 6. **Orchestration:** a perception mission node (scan → next-best view → close-up → visual-servo approach → cut) driving the
    arm through the existing controllers, so the end-to-end rule B7 can be run.
 Rules B1–B7 unchanged except the B4 scoring reference (RULES amendment A-B4); all earlier verdicts stay visible as history.
+
+**Note (2026-12-04, student decision):** cut window 4-5 cm from the stem axis (not 3-5 cm), because the physical capsule starts 3.8 cm from the stem; approved by the student 2026-12-04.
