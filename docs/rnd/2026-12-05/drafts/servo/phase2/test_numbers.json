@@ -1,0 +1,60 @@
+{
+ "E6_noise_sigma_0p3mm": {
+  "exit_fraction_true_0mm": 0.998,
+  "exit_fraction_true_0p5mm": 0.962,
+  "exit_fraction_true_1p0mm": 0.5915,
+  "exit_fraction_true_1p2mm": 0.1565,
+  "false_accept_fraction_true_2p39mm": 0.0,
+  "frames_available": 10,
+  "seeds": 2000
+ },
+ "E6_sigma_sensitivity_true_0mm": {
+  "sigma_0p1mm": 1.0,
+  "sigma_0p3mm": 0.998,
+  "sigma_0p5mm": 0.8795
+ },
+ "P2_max_K2": {
+  "K_per_s": 2.0,
+  "delay_s": 0.467,
+  "err_at_exit_max_mm": 0.45269344474693474,
+  "exit_count_any_time": 20,
+  "exit_count_within_2s": 3,
+  "overshoot_max_mm": 0.0,
+  "seeds": 20,
+  "t_exit_max_s": 2.596,
+  "t_exit_median_s": 2.154
+ },
+ "P2_max_K3": {
+  "K_per_s": 3.0,
+  "delay_s": 0.467,
+  "err_at_exit_max_mm": 0.4203635153966186,
+  "exit_count_any_time": 20,
+  "exit_count_within_2s": 16,
+  "overshoot_max_mm": 0.388726415350364,
+  "seeds": 20,
+  "t_exit_max_s": 2.368,
+  "t_exit_median_s": 1.8760000000000001
+ },
+ "P2_typ_K2": {
+  "K_per_s": 2.0,
+  "delay_s": 0.304,
+  "err_at_exit_max_mm": 0.5707266259839118,
+  "exit_count_any_time": 20,
+  "exit_count_within_2s": 12,
+  "overshoot_max_mm": 0.0,
+  "seeds": 20,
+  "t_exit_max_s": 2.472,
+  "t_exit_median_s": 1.944
+ },
+ "P2_typ_K3": {
+  "K_per_s": 3.0,
+  "delay_s": 0.304,
+  "err_at_exit_max_mm": 0.4607602966420555,
+  "exit_count_any_time": 20,
+  "exit_count_within_2s": 18,
+  "overshoot_max_mm": 0.04265153553141922,
+  "seeds": 20,
+  "t_exit_max_s": 2.472,
+  "t_exit_median_s": 1.622
+ }
+}
