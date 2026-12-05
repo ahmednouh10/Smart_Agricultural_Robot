@@ -278,6 +278,10 @@ TEST(Homing, InvalidPositionForcesHomingEvenWithoutFlag)
   std::this_thread::sleep_for(std::chrono::milliseconds(100));
   auto t = mk(fx, "<HomeArmIfNeeded needs_homing=\"{needs_homing}\"/>");
   EXPECT_EQ(t.tickOnce(), BT::NodeStatus::RUNNING);
+  // the mode command travels over a topic to the mock: wait for delivery (reviewer fix 2026-12-05: the check raced the
+  // subscription), then make sure it was sent exactly once (criterion A7 unchanged)
+  ASSERT_TRUE(waitFor([&]() {return fx.world->nModes() >= 1;}, 1.0));
+  for (int i = 0; i < 10; ++i) {EXPECT_EQ(t.tickOnce(), BT::NodeStatus::RUNNING); std::this_thread::sleep_for(std::chrono::milliseconds(10));}
   EXPECT_EQ(fx.world->modesCopy(), std::vector<int>({3}));
 }
 

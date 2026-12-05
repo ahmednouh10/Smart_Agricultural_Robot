@@ -21,6 +21,24 @@ namespace greenhouse_bt
 
 using CtxPtr = std::shared_ptr<BtContext>;
 
+// Cancel a goal without ever throwing. rclcpp_action throws UnknownGoalHandleError when the client has already dropped the
+// handle (the result arrived first); a halt/timeout must treat that as "already finished" (reviewer fix 2026-12-05, test
+// Tree.UnhealthyDuringTheCutEndsInSafeStop). Any other exception is logged, never propagated into the tick/halt thread.
+template<class ClientPtr, class HandlePtr>
+inline void safeCancelGoal(const ClientPtr & client, const HandlePtr & handle, const rclcpp::Logger & log)
+{
+  if (!client || !handle) {return;}
+  try {
+    client->async_cancel_goal(handle);
+  } catch (const rclcpp_action::exceptions::UnknownGoalHandleError &) {
+    // goal already finished and forgotten by the client: nothing to cancel
+    RCLCPP_WARN(log, "cancel skipped: goal %s is no longer known to the action client (already finished)",
+      rclcpp_action::to_string(handle->get_goal_id()).c_str());
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR(log, "cancel of an action goal failed: %s", e.what());
+  }
+}
+
 template<class A>
 class RosActionNode : public BT::StatefulActionNode
 {
@@ -54,8 +72,10 @@ public:
       std::lock_guard<std::mutex> lk(sh->m);
       sh->halted = true;
       if (sent_.load()) {
-        if (sh->handle) {
-          client_->async_cancel_goal(sh->handle);
+        if (sh->have_result) {
+          // finished already: nothing to cancel
+        } else if (sh->handle) {
+          safeCancelGoal(client_, sh->handle, ctx_->node->get_logger());
         } else {
           sh->cancel_on_accept = true;   // the goal is in flight: cancel the moment it is accepted
         }
@@ -145,7 +165,7 @@ private:
               hook = sh->hook;
             } else {
               sh->handle = h;
-              if (sh->cancel_on_accept) {client->async_cancel_goal(h);}
+              if (sh->cancel_on_accept) {safeCancelGoal(client, h, rclcpp::get_logger("greenhouse_bt"));}
             }
           }
           if (hook) {hook();}
@@ -177,7 +197,7 @@ private:
     }
     const double to = goalTimeoutS();
     if (to > 0.0 && std::chrono::duration<double>(SteadyClock::now() - t_phase_).count() > to) {
-      if (sh->handle) {client_->async_cancel_goal(sh->handle);} else {sh->cancel_on_accept = true;}
+      if (sh->handle) {safeCancelGoal(client_, sh->handle, ctx_->node->get_logger());} else {sh->cancel_on_accept = true;}
       RCLCPP_WARN(ctx_->node->get_logger(), "%s: no result after %.1f s, goal cancelled", name().c_str(), to);
       ctx_->emit("node_failure", name() + ": timeout");
       onFinished(BT::NodeStatus::FAILURE);

@@ -74,6 +74,25 @@ TEST(SafeStop, HaltArmCancelsAllGoalsOfAllClientsAndPausesServo)
   EXPECT_FALSE(fx.ctx->latch.isSet());
 }
 
+// Reviewer addition 2026-12-05 (S1 extension): a shear open/close goal is fire-and-forget, so SafeStop must cancel it too.
+TEST(SafeStop, HaltArmAlsoCancelsShearGoals)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  fx.world->gripper->mode = Mode::HOLD;
+  auto c = fx.ctx->actionClient<control_msgs::action::GripperCommand>(fx.ctx->p.blade_action);
+  ASSERT_TRUE(c->wait_for_action_server(std::chrono::seconds(3)));
+  control_msgs::action::GripperCommand::Goal g;
+  g.command.position = 0.0;
+  c->async_send_goal(g);
+  ASSERT_TRUE(waitFor([&]() {return fx.world->gripper->n_goals.load() == 1;}, 3.0));
+  auto t = fx.make("<HaltArmTrajectory needs_homing=\"{needs_homing}\"/>");
+  EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
+  EXPECT_TRUE(waitFor([&]() {return fx.world->gripper->n_cancels.load() >= 1;}, 2.0));
+  EXPECT_TRUE(waitFor([&]() {return fx.world->gripper->n_done.load() == 1;}, 2.0));   // the held goal ended (canceled)
+  EXPECT_EQ(fx.world->gripper->n_goals.load(), 1);                                    // the halt sent no new shear goal
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- S2 (+PC3)
 TEST(SafeStop, ConfirmationIsByStateNotByTheCallReturning)
 {

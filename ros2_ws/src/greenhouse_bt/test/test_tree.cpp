@@ -218,7 +218,8 @@ TEST(Tree, UnhealthyDuringTheCutEndsInSafeStop)
   bool acked = false;
   ASSERT_TRUE(fx.tickUntil(t, [&]() {
       if (!acked) {for (const auto & x : fx.world->statusTexts()) {if (x.find("START ROW") != std::string::npos) {fx.world->say("ack"); acked = true; break;}}}
-      return fx.world->gripper->n_goals.load() == 1;
+      // wait for the CUT itself: the first gripper goal is the shear-open command before the approach (reviewer fix 2026-12-05)
+      return idx(fx.ctx->events(), "shear_close_cmd") >= 0 && fx.world->gripper->n_goals.load() >= 2;
     }, 60.0));
   const int goals_before = fx.world->move_arm->n_goals.load();
   auto s = fx.world->safetyOk();

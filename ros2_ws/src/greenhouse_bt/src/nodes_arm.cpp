@@ -310,7 +310,8 @@ class HaltArmTrajectory : public BT::StatefulActionNode
 public:
   HaltArmTrajectory(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx)
   : BT::StatefulActionNode(n, c), ctx_(ctx), pause_(ctx->makeCall<Trigger>(ctx->p.servo_pause_service)),
-    fjt_(ctx->actionClient<Fjt>(ctx->p.fjt_action)), move_(ctx->actionClient<MoveArm>(ctx->p.move_arm_action)) {}
+    fjt_(ctx->actionClient<Fjt>(ctx->p.fjt_action)), move_(ctx->actionClient<MoveArm>(ctx->p.move_arm_action)),
+    shear_(ctx->actionClient<Gripper>(ctx->p.blade_action)) {}
   static BT::PortsList providedPorts()
   {
     return {BT::InputPort<int>("confirm_timeout_ms", 1000, "ASSUMED"),
@@ -324,6 +325,7 @@ public:
     try {
       fjt_->async_cancel_all_goals();
       move_->async_cancel_all_goals();
+      shear_->async_cancel_all_goals();   // reviewer fix 2026-12-05: SafeStop stops the shear too (open/close goals are fire-and-forget)
     } catch (const std::exception & e) {
       RCLCPP_ERROR(ctx_->node->get_logger(), "HaltArmTrajectory: cancel request failed: %s", e.what());
     }
@@ -390,6 +392,7 @@ private:
   AsyncCall<Trigger> pause_;
   rclcpp_action::Client<Fjt>::SharedPtr fjt_;
   rclcpp_action::Client<MoveArm>::SharedPtr move_;
+  rclcpp_action::Client<Gripper>::SharedPtr shear_;
   bool pause_sent_ = false, pause_ok_ = false;
   SteadyClock::time_point t0_, t_pause_;
 };
