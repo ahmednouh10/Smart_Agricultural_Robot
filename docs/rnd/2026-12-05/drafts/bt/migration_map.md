@@ -86,6 +86,7 @@ Today (analyze.py lines 48-73): C1 passes when (1) every state name is in `ALLOW
 The executor writes one JSON line per node status change (a `BT::StatusChangeLogger` subclass; transitions to IDLE enabled so halts are visible, verified API: `abstract_logger.h`, `enableTransitionToIdle`):
 `{t_ros, t_wall, tick, uid, path, id, name, prev, status, chart_state}`.
 `chart_state` is filled from a small table `chart_map.yaml` (node id to the 25 legacy names) that is part of the draft in section 2. Conditions that tick every cycle (`SystemHealthy`) are logged only when their value changes (the dry run shows two lines per tick for it otherwise).
+Milestone events for the time budgets (agent S, board S1) are written as extra lines: `StationReady`, `look_arrived`, `look_done`, `align_start`, `align_end`, `verify_start`, `verify_end`, `jaws_through(n)` (BT_DESIGN rule B14).
 
 ### 5.2 What I ran (dry run, verified)
 

@@ -29,7 +29,7 @@ Jargon, defined once: *tick* = one pass of the tree from the root. *Halt* = the 
 | F13 | MoveIt's executor sends JTC goals **without** the 5 mm path tolerance of the cut approach (`controllers.yaml` has `trajectory: 0.0`); `mission.py` sends its own goal with `cut_tolerances.yaml`. | `controllers.yaml`, `cut_tolerances.yaml`, `mission.py send_arm` | verified |
 | F14 | The IK plugin accepts any tip link that is fixed to the wrist pitch link (`tcp->getParentLinkModel()` must be the pitch child) and reads only position and pitch. The group `arm` has chain `base_link` to `tcp`. | `analytic_arm_ik.cpp:47-51`, `greenhouse_robot.srdf:13` | verified |
 | F15 | twist_mux (D2): lock `/hold_chassis` priority 255, timeout 0.5 s; a never-published lock counts as locked; masked messages are dropped (no zero Twist). So a halted `DriveSegment` is stopped only by the 0.5 s `reference_timeout` unless something publishes an explicit zero at priority 255. | board D2, `twist_mux_locks.yaml` comment | verified by D (header); the "no zero Twist" part inferred |
-| F16 | JTC has `preempt_active_goal` and a `topic_callback` (symbols in `libjoint_trajectory_controller.so`): a trajectory message on `/arm_controller/joint_trajectory` can take over from an action goal. Servo publishes exactly there, and publishes "halt" messages when it stops. So a Servo that is not stopped can disturb a planned move. | `strings` on the library, `moveit_servo` parameter names | inferred (behaviour not run) |
+| F16 | **Retracted (my first inference).** I read the symbols `preempt_active_goal` and `topic_callback` in the JTC library and inferred that a Servo message could take over an active goal. Agent S checked the upstream Humble source and reports that Humble JTC does **not** preempt an active action goal on a topic message. The owner rule (pause Servo before every planned goal) stays, because two commanders on one controller is still wrong, but the reason is the rule, not a verified takeover. | board S2 | S: verified in source; mine: withdrawn |
 | F17 | A cancelled JTC goal makes the controller hold position (symbol `goal_cancelled_callback`). I did not verify the hold behaviour; it is the basis of "cancel = stop". | symbols only | inferred |
 
 ---
@@ -112,7 +112,7 @@ SafeStop: ForceSuccess(HaltArmTrajectory), ForceSuccess(HoldChassis wait_settled
 | `SystemHealthy` | C | in `max_age_ms` (200); out `reason` | subscribes `/safety/status`; fault latch | SUCCESS: newest message younger than `max_age_ms`, `healthy`, latch clear. FAILURE: otherwise (fail closed; writes `reason` to `{@fault_reason}`) | n/a |
 | `IsArmStowed` | C | in `tol_m` 0.002, `tol_deg` 1.0 | `/joint_states` vs SRDF state `stow` (0, 1.4, -2.4, 0) | SUCCESS within tolerance (the goal gates 2 mm / 1 deg) | n/a |
 | `RowEndReached` | C | in `station_index`, `n_stations`; out `row_end` | none | SUCCESS: `station_index + 1 >= n_stations` | n/a |
-| `HasInfectedLeaf` | C | in `side`, `z_level`; out `leaf` | service `/perception/next_target` (PROPOSED) | SUCCESS: an unblacklisted leaf in this band. FAILURE: none left or the service did not answer within 1 s (ASSUMED) | n/a |
+| `HasInfectedLeaf` | C | in `side`, `z_level`; out `leaf` | service `/perception/next_target` (PROPOSED). The response also carries the coarse cut pose; the executor keeps it in an in-process cache keyed by leaf id, so `CloseUpConfirm` can fill `coarse_cut` of S's request | SUCCESS: an unblacklisted leaf in this band. FAILURE: none left or the service did not answer within 1 s (ASSUMED) | n/a |
 | `HasRetryLeaf` | C | out `leaf`, `leaf_side` | same service, mode retry | SUCCESS: a blacklisted leaf with no retry yet | n/a |
 | `NotifyFault` | S | in `reason` | publishes `/bt/status` (String) and logs | always SUCCESS | n/a |
 | `RaiseFault` | S | in `reason` | none (latch) | always SUCCESS | n/a |
@@ -160,20 +160,20 @@ All of them derive from one base class `ArmMotionNode`. Its `onStart` does, in t
 | Node | Interface and behaviour | SUCCESS / FAILURE | onHalted |
 |---|---|---|---|
 | `InspectWindow` | action `/perception/inspect_window` (PROPOSED): K frames, N-of-M consensus; ports `k_frames` 5, `min_hits` 3, `timeout_s` 3 (ASSUMED) | SUCCESS: window answered, `n_confirmed` written (zero is a normal answer). FAILURE: no answer in time | cancel the goal |
-| `CloseUpConfirm` | action `/perception/confirm_target` (PROPOSED): one close-up frame, YOLO, re-fit; writes `cut_plan` | SUCCESS: confident (inliers, visible length, 4-5 cm from the stem, 26 mm clearance: the perception rules). FAILURE: not confident | cancel |
-| `RefineTargetAtStandoff` | Servo alignment at the pre-cut pose (Q3), see section 4.3 | SUCCESS: error under `tol_mm` 1.5 for N frames (S owns the numbers). FAILURE: timeout 3 s (ASSUMED), lost target, Servo status fault | `stop_servo` and cancel S's request |
+| `CloseUpConfirm` | service `/perception/refine_cut_point`, mode CLOSEUP (S, adopted; request has `leaf_id`, `coarse_cut`, `mode`, `timeout_s` 1.5); writes `cut_plan` | SUCCESS: `success` true (petiole found, confident, window and B8 26 mm clearance OK). FAILURE: any `reason` other than OK (logged) | drop the pending call (a service call cannot be cancelled; the answer is ignored) |
+| `RefineTargetAtStandoff` | action `/standoff_aligner/align`, type `greenhouse_interfaces/action/AlignAtStandoff` (S, adopted). Goal: `cut_point` from the plan, `exit_tolerance_m` 0.0015, `n_frames` 3, `timeout_s` 2.0, `max_total_correction_m` 0.006. The node first takes the Servo token; the server unpauses Servo. | SUCCESS: `aligned` (lateral error at most 1.5 mm for 3 consecutive fresh frames, spread at most 0.6 mm; S's definition); writes `final_cut_point` into `cut_plan`. FAILURE: TIMEOUT, TARGET_LOST, CORRECTION_LIMIT, SERVO_HALT, ARM_BUSY, NO_SERVO | cancel the goal; the server pauses Servo; no motion started |
 | `ScopedAllowOctomap` | decorator, section 3.5 | the child's status | idempotent restore, non-blocking |
 | `ActuateShear` | action `/blade_controller/gripper_cmd` (GripperCommand), close to 0 | SUCCESS: result is stalled or reached **and** the jaws closed through the petiole within `cut_timeout_s` 3 (`mission.yaml cut.cut_timeout`). FAILURE otherwise (`allow_stalling: true` means the action itself succeeds on a stall; reading the result is required) | cancel, open the shear is NOT started here |
-| `VerifyDetached` | service `/perception/verify_detached` (PROPOSED): one frame | SUCCESS: leaf gone. FAILURE: still attached or unknown (leaf is blacklisted and retried once) | drop request |
+| `VerifyDetached` | same service, mode VERIFY_DETACHED | SUCCESS: `detached` true. FAILURE: STILL_ATTACHED or no answer (leaf is blacklisted and retried once) | drop the pending call |
 
 ### 3.5 `ScopedAllowOctomap` (decorator)
 
 State machine: IDLE, APPLYING, CHILD, RESTORING.
-1. First tick: call `/get_planning_scene` for the ACM, store the entries for the pairs (`<octomap>`, each link of `links`), then `/apply_planning_scene` with a diff that allows those pairs. Return RUNNING until the answer arrives (`timeout_s`, FAILURE and no relaxation if it does not).
-2. Tick the child. When the child returns SUCCESS or FAILURE, send the restore diff (the stored values) and return RUNNING until it is confirmed; then return the child's status.
-3. `halt()` (called from the tick thread by a `ReactiveSequence`, or from a timer thread by a `Timeout`): if a relaxation is active, send the restore **without waiting** and record it as pending; halt the child; the next `SystemHealthy` / next use checks the pending restore. A failed or unanswered restore raises the fault latch (the ACM would stay open).
+1. First tick: call `/get_planning_scene` with components `ALLOWED_COLLISION_MATRIX` (128) and **store the whole original ACM message**. Build a modified copy with MoveIt's `collision_detection::AllowedCollisionMatrix` (`setEntry("<octomap>", {links}, true)`) and send it with `/apply_planning_scene` as `scene.is_diff = true`. O's caution (board O1, verified in `setPlanningSceneDiffMsg`): a diff ACM **replaces** the whole matrix when `entry_names` is not empty; it is never a partial update. Return RUNNING until the answer arrives (`timeout_s`; FAILURE and nothing relaxed if it does not).
+2. Tick the child. When the child returns SUCCESS or FAILURE, apply the saved original ACM the same way and return RUNNING until it is confirmed; then return the child's status. Order (O1): relax after the Servo pause and before the Pilz LIN; restore after the 30 mm `LinearRetract`. This node is the single writer of the ACM.
+3. `halt()` (called from the tick thread by a `ReactiveSequence`, or from a timer thread by a `Timeout`): if a relaxation is active, send the restore **without waiting** and record it as pending; halt the child; the pending restore is checked on the next tick. O says a blocking call with a 1 s limit would also be acceptable here. I chose non-blocking because `halt()` can run on the timer thread under the `Timeout` mutex and a 1 s wait there would delay the tick. A failed or unanswered restore raises the fault latch (the ACM would stay open).
 4. `halt()` when nothing is applied does nothing (F4).
-The entries (object name, link names) come from agent O (board B1 item 4). **ASSUMED** until O answers: `<octomap>` against `right_blade_link` and `left_blade_link`.
+Entries (verified by O, board O1): object `<octomap>` against `right_blade_link` and `left_blade_link`, nothing else (not `wrist_link`, not arm links).
 
 ---
 
@@ -194,10 +194,10 @@ The hardware E-stop and the ESP32 watchdog (200 ms, `PROTOCOL.md:119`) are the s
 ### 4.2 `HaltArmTrajectory`
 
 Steps, all non-blocking, one per tick:
-1. Call `/servo_node/stop_servo` (Trigger).
+1. Call `/servo_node/pause_servo` and `/servo_node/stop_servo` (both Trigger). S reports that in Humble both only set the paused flag, so the second call is redundant but matches the contract name (board S2, verified by S in the headers and upstream source).
 2. `async_cancel_all_goals()` on `/arm_controller/follow_joint_trajectory` (the request for all goals: it also stops goals sent by other clients, such as a MoveIt executor or RViz; `rclcpp_action/client.hpp:547-555`, verified) and on `/move_action`.
 3. Set the ownership state to **Halted** at once (no node may start a motion; section 4.4).
-4. **Confirm by state**, not by "the call returned": (a) the status topic `/arm_controller/follow_joint_trajectory/_action/status` shows no goal ACCEPTED, EXECUTING or CANCELING; (b) the Trigger answer of `stop_servo` was success and no message arrived on `/arm_controller/joint_trajectory` for 100 ms (about 5 Servo periods at 50 Hz, ASSUMED); (c) all joint speeds in `/joint_states` below 0.01.
+4. **Confirm by state**, not by "the call returned": (a) the status topic `/arm_controller/follow_joint_trajectory/_action/status` shows no goal ACCEPTED, EXECUTING or CANCELING; (b) the Trigger answers were success and no message arrived on `/arm_controller/joint_trajectory` for 100 ms (S's own rule is 2 periods = 68 ms; I use the longer value because this is the SafeStop path); (c) all joint speeds in `/joint_states` below 0.01.
 5. SUCCESS when all hold. After `confirm_timeout_ms` (1000, ASSUMED): raise the latch, log which of (a), (b), (c) failed, return FAILURE (`ForceSuccess` lets `SafeStop` go on).
 
 ### 4.3 `StopServo` placement: decision
@@ -205,9 +205,9 @@ Steps, all non-blocking, one per tick:
 **Decision: inside the base class of every arm motion node (`ArmMotionNode::onStart`), enforced by the arm-ownership object, not an explicit tree node.**
 Reasons:
 - An explicit `StopServo` node in the XML can be forgotten or moved when someone edits the tree in Groot2. A rule that protects the arm must not depend on a drawing.
-- The check is cheap: if the ownership state is already Idle and Servo was never started, `stop_servo` is skipped (the Trigger call is still allowed; MoveIt Servo documents `stop` as heavier than `pause`, `servo_node.h`, so I use it only after a Servo run).
+- The check is cheap and idempotent: S's convention is `start_servo` once at bringup, then `unpause_servo` / `pause_servo` for ownership (in Humble `stop_servo` and `pause_servo` both only pause, board S2). The guard calls `pause_servo`, waits for the Trigger answer, and skips the call when the ownership state shows Servo was never unpaused.
 - The tree still shows the guarantee: the node descriptions in `nodes_model.xml` name it, and the event log records a `servo_stopped` event before each `plan` event.
-Exception: `RefineTargetAtStandoff` owns the Servo phase and always ends it with `stop_servo` + confirmation on every exit (success, failure, halt) before it returns.
+Exception: `RefineTargetAtStandoff` owns the Servo phase. S's `AlignAtStandoff` server pauses Servo and confirms it **before it returns any result** (also on cancel, timeout, failure; field `servo_stopped`). The node still checks `servo_stopped` and, if it is false or the goal was cancelled, calls `pause_servo` itself before it returns.
 
 ### 4.4 Arm ownership enforced in the executor (diagram 06)
 
@@ -323,7 +323,8 @@ The executor writes the global keys into the root blackboard from these paramete
 - `msg/SafetyStatus.msg`: `std_msgs/Header header; bool healthy; bool estop; bool link_ok; bool watchdog; bool fault; bool enabled; bool position_valid_arm; bool position_valid_steer; bool homing; bool controllers_ok; bool clock_ok; uint16 fault_code; float32 battery_v; string reason`. Published at 50 Hz on `/safety/status` by `safety_supervisor`. `clock_ok` = `/joint_states` fresh (not `/clock`, which the robot does not have).
 - `action/DriveSegment.action`: goal `float32 distance_m, float32 max_speed_mps, float32 timeout_s`; feedback `float32 travelled_m, remaining_m, speed_mps`; result `bool success, uint8 error_code, float32 travelled_m`.
 - `srv/OperatorCommand.srv`: request `string command` (ack, reset, abort, aligned), `int32 station_index` (-1 = unchanged); response `bool accepted, string message`.
-- Perception gateway interfaces (PROPOSED, the Python side owns the logic): `next_target`, `blacklist`, `requeue_blacklisted`, `get_look_pose`, `verify_detached` (services), `inspect_window`, `confirm_target` (actions). S's close-range refinement interface will be adopted as soon as it is posted (board B1 item 3); until then `RefineTargetAtStandoff` assumes one action from S that returns "aligned" or "failed".
+- **Adopted from S (board S2), in this package:** `srv/RefineCutPoint.srv` at `/perception/refine_cut_point` (modes CLOSEUP, BACKUP, VERIFY_DETACHED; used by `CloseUpConfirm`, the second `CloseUpConfirm` in `BackupViewConfirm`, and `VerifyDetached`) and `action/AlignAtStandoff.action` at `/standoff_aligner/align` (used by `RefineTargetAtStandoff`). The field lists are S's (S's note, `A5_REFINEMENT_DESIGN.md` section 8); they are not copied here.
+- Still PROPOSED by me; the Python gateway owns the logic: services `next_target`, `blacklist`, `requeue_blacklisted`, `get_look_pose`, action `inspect_window`.
 `greenhouse_bt` (new): library `greenhouse_bt_nodes`, executable `bt_executor`, executable `safety_supervisor`, the arm motion library, `chart_map.yaml`, launch file, installed tree and nodes model.
 
 ### 6.5 Groot2, logging
@@ -364,9 +365,9 @@ See `drafts/bt/migration_map.md`: every `mission.py` state and function, the sim
 | R1 | M3d-cal must be ported to a ROS-callable C++ library (F12). Largest work item; needs a parity test. | main session / student |
 | R2 | The mode forward controller for `esp32/mode_request` is missing (F10). Homing, reset and enable depend on it. | main session |
 | R3 | Firmware homing is not written; abort path of a running homing is ASSUMED. | hardware work |
-| R4 | The perception gateway interfaces are my proposal (section 6.4). The refinement interface from S and the ACM entry from O are assumed. | S, O |
+| R4 | The gateway services `next_target`, `blacklist`, `requeue_blacklisted`, `get_look_pose` and action `inspect_window` are my proposal (section 6.4). S's two interfaces and O's ACM entry are adopted. | perception owner |
 | R5 | A twist_mux lock alone does not stop a moving base; explicit zero topic proposed (board B2). | D |
-| R6 | JTC hold-on-cancel and Servo halt messages preempting a goal are inferred (F16, F17). A mocked-server test cannot show them; a simulation test must. | Phase 3 |
+| R6 | JTC hold-on-cancel is inferred (F17). A mocked-server test cannot show it; a simulation test must. | Phase 3 |
 | R7 | `Timeout` halts on a timer thread; a data race in a node is easy to write. ThreadSanitizer in the unit tests (B11). | B |
 | R8 | The 30 s cut `Timeout` does not enforce the 15 s hard maximum of Q4 (question B-Q7). | student |
 | R9 | Operator takes over with teleop while `DriveSegment` runs: twist_mux gives teleop priority, `row_drive` must detect "no progress" and fail. | D, B |
@@ -392,7 +393,7 @@ Written before any run. Positive control = a deliberately broken variant that mu
 | B11 | **Thread safety.** All unit tests also run under ThreadSanitizer with `Timeout` firing while the tree ticks (1000 stress rounds) | 0 reported races | [P] |
 | B12 | **Same tree for sim and real.** `main_tree.xml` identical (byte) in both runs; executor sources contain no `/ground_truth`, `/leaf_states`, `/perception/truth`; the live node's subscription list has none of them | 0 hits | [P] |
 | B13 | **Fault table.** One injection per row of section 4.7 (10 each) | every injection ends in the reaction of the table; SafeStop reached within 1 s (ASSUMED) for the SafeStop rows | [P] |
-| B14 | **Per-leaf timing bookkeeping.** The event log carries start and end time of each leaf so analysis can compute the motor-only and camera-included times of the Q4 amendment | reported, no gate here (the gates are D's amendment A5-T) | [REC] Q4 |
+| B14 | **Milestone events for the time budgets.** The event log carries, with ROS time, the events S1 needs: `StationReady` (HoldChassis settled and arm at the safe pose), `look_arrived` / `look_done`, `align_start` / `align_end`, `verify_start` / `verify_end`, and `jaws_through(n)` (first joint sample of the right blade below 0.02 rad after the close command, or the GripperCommand result with reached or stalled). Each is emitted by the node named in `chart_map.yaml` | every event present for every leaf, in order; T_leaf, T_cam, T_motor computable by script; the gates (10 s / 15 s, 4 s) belong to the amendment of D and S | [REC] Q4, S1 |
 
 Run validity for every campaign: real-time factor at least 0.95, executor tick period p99 at most 40 ms (twice the nominal), laptop thermal rules of `greenhouse-deployable-sim`.
 

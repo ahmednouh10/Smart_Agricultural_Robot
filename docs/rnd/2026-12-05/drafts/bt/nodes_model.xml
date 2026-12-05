@@ -132,7 +132,7 @@
     <Action ID="MoveToLookPose" editable="true">
       <input_port name="leaf" type="std::string"/>
     </Action>
-    <!-- perception gateway action /perception/confirm_target (PROPOSED): close-up frame, YOLO, re-fit; FAILURE when not confident -->
+    <!-- service /perception/refine_cut_point mode CLOSEUP (greenhouse_interfaces/srv/RefineCutPoint, from S) -->
     <Action ID="CloseUpConfirm" editable="true">
       <input_port name="leaf" type="std::string"/>
       <output_port name="cut_plan" type="CutPlan">refined cut point, direction, pre-cut pose, pitch, IK branch</output_port>
@@ -144,15 +144,17 @@
       <input_port name="cut_plan" type="CutPlan"/>
       <input_port name="tool" type="std::string" default="tcp">tool frame of the cut point (BT_DESIGN section 4)</input_port>
     </Action>
-    <!-- /servo_node/start_servo, /servo_node/stop_servo + S's refinement interface (S owns the final fields) -->
+    <!-- action /standoff_aligner/align (greenhouse_interfaces/action/AlignAtStandoff, from S); Servo pause check -->
     <Action ID="RefineTargetAtStandoff" editable="true">
       <inout_port name="cut_plan" type="CutPlan">refined in place</inout_port>
-      <input_port name="tol_mm" type="double" default="1.5">alignment gate (diagram 05); S owns the final value</input_port>
-      <input_port name="timeout_s" type="double" default="3.0">ASSUMED; S owns the final value</input_port>
+      <input_port name="tol_mm" type="double" default="1.5">exit_tolerance_m of the goal (S)</input_port>
+      <input_port name="timeout_s" type="double" default="2.0">AlignAtStandoff goal timeout (S)</input_port>
+      <input_port name="n_frames" type="int" default="3">consecutive fresh frames inside the tolerance (S)</input_port>
+      <input_port name="max_correction_mm" type="double" default="6.0">max_total_correction_m of the goal (S)</input_port>
     </Action>
     <!-- /get_planning_scene + /apply_planning_scene (ACM entry octomap vs shear links); restores the saved entries on success, failure and halt -->
     <Decorator ID="ScopedAllowOctomap" editable="true">
-      <input_port name="links" type="std::string" default="right_blade_link;left_blade_link">links allowed to touch the octomap while the child runs (O owns the final list)</input_port>
+      <input_port name="links" type="std::string" default="right_blade_link;left_blade_link">links allowed to touch the octomap while the child runs (verified by O: only the two blade links)</input_port>
       <input_port name="timeout_s" type="double" default="1.0">time allowed for each ApplyPlanningScene answer</input_port>
     </Decorator>
     <Action ID="CartesianApproach" editable="true">
@@ -167,7 +169,7 @@
     <Action ID="LinearRetract" editable="true">
       <input_port name="length_mm" type="double" default="30"/>
     </Action>
-    <!-- perception gateway /perception/verify_detached (PROPOSED) -->
+    <!-- service /perception/refine_cut_point mode VERIFY_DETACHED (from S) -->
     <Action ID="VerifyDetached" editable="true">
       <input_port name="leaf" type="std::string"/>
     </Action>
