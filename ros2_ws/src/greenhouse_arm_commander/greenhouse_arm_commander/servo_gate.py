@@ -79,7 +79,7 @@ class SilenceTracker:
             return now - self._last_msg
 
     def silent(self, now: float) -> bool:
-        return self.silent_for(now) >= self.silence_s
+        return self.silent_for(now) >= self.silence_s - 1e-9   # float slack: 68 ms is an inclusive limit
 
     def joints_at_rest(self, now: float):
         """(True, '') or (False, 'joints_moving' | 'no_joint_states')."""

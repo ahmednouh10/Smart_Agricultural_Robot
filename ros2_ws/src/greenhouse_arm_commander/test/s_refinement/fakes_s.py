@@ -89,13 +89,13 @@ class FakeTcp:
 class FakeWorld(Node):
     def __init__(self, tcp: FakeTcp, true_target_bl, *, delay_s=0.15, lag_s=0.03, noise_m=0.0003, frame_hz=10.0, meas_delay_s=0.15,
                  seed=0, with_servo=True, pause_ok=True, unpause_ok=True, drift_ok=True, halt_after_pause=0, move_time_s=0.3,
-                 move_code=MoveArm.Result.OK, frozen=False, stream_frame="base_link", stream_stops_after=None):
+                 move_code=MoveArm.Result.OK, frozen=False, rogue=False, stream_frame="base_link", stream_stops_after=None):
         super().__init__("fake_world")
         self.tcp, self.target = tcp, np.asarray(true_target_bl, float)
         self.delay_s, self.lag_s, self.noise_m, self.meas_delay_s = delay_s, lag_s, noise_m, meas_delay_s
         self.rng = np.random.default_rng(seed)
         self.pause_ok, self.unpause_ok, self.drift_ok, self.halt_after_pause = pause_ok, unpause_ok, drift_ok, halt_after_pause
-        self.move_time_s, self.move_code, self.frozen = move_time_s, move_code, frozen
+        self.move_time_s, self.move_code, self.frozen, self.rogue = move_time_s, move_code, frozen, rogue
         self.stream_frame, self.stream_stops_after = stream_frame, stream_stops_after
         self.stream_on = True
         self.stream_t0 = None
@@ -188,7 +188,7 @@ class FakeWorld(Node):
         t = self.now()
         with self.lock:
             publish = False
-            if not self.paused and self.twists and t - self.twists[-1][0] < 0.1:
+            if self.rogue or (not self.paused and self.twists and t - self.twists[-1][0] < 0.1):
                 publish = True
             elif self._halt_left > 0:
                 publish = True
@@ -264,3 +264,31 @@ class FakeWorld(Node):
         self.log_event("move_end")
         gh.succeed()
         return res
+
+
+class Spinner:
+    """Runs the given nodes in a MultiThreadedExecutor on a background thread; ``stop()`` shuts everything down."""
+
+    def __init__(self, *nodes, threads=6):
+        from rclpy.executors import MultiThreadedExecutor
+        self.nodes = nodes
+        self.ex = MultiThreadedExecutor(num_threads=threads)
+        for n in nodes:
+            self.ex.add_node(n)
+        self.th = threading.Thread(target=self.ex.spin, daemon=True)
+        self.th.start()
+
+    def stop(self):
+        self.ex.shutdown()
+        self.th.join(timeout=3.0)
+        for n in self.nodes:
+            n.destroy_node()
+
+
+def wait_for(cond, timeout=5.0, step=0.02):
+    t_end = time.monotonic() + timeout
+    while time.monotonic() < t_end:
+        if cond():
+            return True
+        time.sleep(step)
+    return False
