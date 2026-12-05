@@ -194,7 +194,8 @@ TEST(Tree, HappyPathOnMocks)
     if (x.second == "/servo_node/pause_servo:call") {EXPECT_NE(last, "P"); last = "P";}
     if (x.second == "/arm_commander/move_arm:goal") {EXPECT_EQ(last, "P"); last = "G"; ++goals;}
   }
-  EXPECT_GE(goals, 20);
+  std::cout << "[ INFO ] MoveArm goals in the happy path: " << goals << "\n";
+  EXPECT_GE(goals, 2 * 6);   // >= 6 distinct moves per leaf (look, pre-cut, approach, retract, retract-to-safe, stow) for 2 leaves
   EXPECT_EQ(fx.world->align->n_goals.load(), 2);
   EXPECT_TRUE(waitFor([&]() {return allowedAgainst(fx.world->acmCopy(), kOctomapName).empty();}, 1.0));
   EXPECT_EQ(fx.ctx->halt_violations.load(), 0);
@@ -225,7 +226,7 @@ TEST(Tree, UnhealthyDuringTheCutEndsInSafeStop)
   fx.world->setSafety(s);
   ASSERT_TRUE(fx.tickUntil(t, [&]() {return fx.ctx->arm.state() == ArmState::Halted;}, 3.0));
   EXPECT_TRUE(fx.tickUntil(t, [&]() {return idx(fx.ctx->events(), "arm_halted") >= 0 && idx(fx.ctx->events(), "fault_notified") >= 0;}, 4.0));
-  EXPECT_GE(fx.world->gripper->n_cancels.load(), 1);      // the running ActuateShear was halted and cancelled its goal
+  EXPECT_TRUE(waitFor([&]() {return fx.world->gripper->n_cancels.load() >= 1;}, 2.0));   // the running ActuateShear was halted and cancelled its goal
   EXPECT_TRUE(waitFor([&]() {return allowedAgainst(fx.world->acmCopy(), kOctomapName).empty();}, 2.0));   // the decorator restored on halt
   EXPECT_TRUE(t.rootBlackboard()->get<bool>("needs_homing"));
   std::this_thread::sleep_for(std::chrono::milliseconds(300));

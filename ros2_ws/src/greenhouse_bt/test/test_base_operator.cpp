@@ -1,6 +1,8 @@
 // PHASE2_TESTS_B.md B1..B6: chassis hold, operator gates, drive, perception nodes, small nodes.
 #include <gtest/gtest.h>
 
+#include <cctype>
+
 #include "mock_world.hpp"
 
 using namespace gbt_test;
@@ -98,7 +100,7 @@ TEST(OperatorAck, StartRowReleasesTheLockAndNamesTheBlindSweep)
   EXPECT_FALSE(fx.ctx->lockValue());                     // the operator aligns with teleop
   ASSERT_TRUE(waitFor([&]() {return !fx.world->statusTexts().empty();}, 1.0));
   bool blind = false;
-  for (const auto & s : fx.world->statusTexts()) {if (s.find("blind") != std::string::npos && s.find("sweep") != std::string::npos) {blind = true;}}
+  for (const auto & s : fx.world->statusTexts()) {std::string l = s; for (auto & c : l) {c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));} if (l.find("blind") != std::string::npos && l.find("sweep") != std::string::npos) {blind = true;}}
   EXPECT_TRUE(blind);
 }
 

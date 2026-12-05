@@ -14,24 +14,25 @@ using Acm = moveit_msgs::msg::AllowedCollisionMatrix;
 
 namespace
 {
+std::atomic<int> g_starts{0}, g_halts{0};
+std::mutex g_m;
+Acm g_seen = Acm();
+
 // the child of the decorator: records what the planning scene looked like while it ran
 class AcmProbe : public BT::StatefulActionNode
 {
 public:
   AcmProbe(const std::string & n, const BT::NodeConfig & c, MockWorld * w) : BT::StatefulActionNode(n, c), w_(w) {}
   static BT::PortsList providedPorts() {return {BT::InputPort<std::string>("mode", "success", "success | failure | run")};}
-  BT::NodeStatus onStart() override {++starts; return step();}
+  BT::NodeStatus onStart() override {++g_starts; return step();}
   BT::NodeStatus onRunning() override {return step();}
-  void onHalted() override {++halts;}
-  static inline std::atomic<int> starts{0}, halts{0};
-  static inline std::mutex m;
-  static inline Acm seen;
+  void onHalted() override {++g_halts;}
 private:
   BT::NodeStatus step()
   {
     {
-      std::lock_guard<std::mutex> lk(m);
-      seen = w_->acmCopy();
+      std::lock_guard<std::mutex> lk(g_m);
+      g_seen = w_->acmCopy();
     }
     std::string mode = "success";
     getInput("mode", mode);
@@ -61,8 +62,8 @@ struct F : Fixture
   explicit F(greenhouse_bt::BtParams p = greenhouse_bt::BtParams()) : Fixture(p)
   {
     factory.registerNodeType<AcmProbe>("AcmProbe", world.get());
-    AcmProbe::starts = 0;
-    AcmProbe::halts = 0;
+    g_starts = 0;
+    g_halts = 0;
     original = originalAcm(*world);
   }
   Acm original;
@@ -76,9 +77,9 @@ TEST(ScopedAllowOctomap, RelaxesOnlyTheBladesAndRestoresOnSuccess)
   auto t = fx.make("<ScopedAllowOctomap timeout_s=\"2.0\"><AcmProbe mode=\"success\"/></ScopedAllowOctomap>");
   EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
   {
-    std::lock_guard<std::mutex> lk(AcmProbe::m);
-    EXPECT_EQ(sorted(allowedAgainst(AcmProbe::seen, kOctomapName)), std::vector<std::string>({"left_blade_link", "right_blade_link"}));
-    EXPECT_TRUE(sameMatrix(strip(AcmProbe::seen), fx.original));   // every other entry equals the original
+    std::lock_guard<std::mutex> lk(g_m);
+    EXPECT_EQ(sorted(allowedAgainst(g_seen, kOctomapName)), std::vector<std::string>({"left_blade_link", "right_blade_link"}));
+    EXPECT_TRUE(sameMatrix(strip(g_seen), fx.original));   // every other entry equals the original
   }
   EXPECT_TRUE(sameMatrix(fx.world->acmCopy(), fx.original) || (allowedAgainst(fx.world->acmCopy(), kOctomapName).empty() &&
     sameMatrix(strip(fx.world->acmCopy()), fx.original)));
@@ -108,7 +109,7 @@ TEST(ScopedAllowOctomap, RestoresWhenHaltedByTheTimeoutTimerThread)
   ASSERT_TRUE(fx.ready);
   auto t = fx.make("<Timeout msec=\"400\"><ScopedAllowOctomap><AcmProbe mode=\"run\"/></ScopedAllowOctomap></Timeout>");
   EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::FAILURE);
-  EXPECT_GE(AcmProbe::halts.load(), 1);
+  EXPECT_GE(g_halts.load(), 1);
   ASSERT_TRUE(waitFor([&]() {return fx.world->n_applies.load() == 2 && allowedAgainst(fx.world->acmCopy(), kOctomapName).empty();}, 1.5));
   EXPECT_TRUE(sameMatrix(fx.world->applied.back(), fx.original));
   EXPECT_FALSE(fx.ctx->latch.isSet());
@@ -136,7 +137,7 @@ TEST(ScopedAllowOctomap, RefusedRelaxMeansNothingRelaxedAndChildNeverRuns)
   fx.world->apply_refuse = true;
   auto t = fx.make("<ScopedAllowOctomap><AcmProbe mode=\"success\"/></ScopedAllowOctomap>");
   EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::FAILURE);
-  EXPECT_EQ(AcmProbe::starts.load(), 0);
+  EXPECT_EQ(g_starts.load(), 0);
   EXPECT_TRUE(sameMatrix(fx.world->acmCopy(), fx.original));
 }
 
@@ -160,7 +161,7 @@ TEST(ScopedAllowOctomap, HaltWhileTheRelaxIsInFlightEndsRestored)
   ASSERT_TRUE(fx.tickUntil(t, [&]() {return fx.world->count("/get_planning_scene:call") == 1;}, 3.0));
   for (int i = 0; i < 5; ++i) {t.tickOnce(); std::this_thread::sleep_for(std::chrono::milliseconds(10));}
   t.haltTree();                                    // the apply is still being processed by the (slow) server
-  EXPECT_EQ(AcmProbe::starts.load(), 0);
+  EXPECT_EQ(g_starts.load(), 0);
   ASSERT_TRUE(waitFor([&]() {return fx.world->n_applies.load() == 2;}, 3.0));
   ASSERT_TRUE(waitFor([&]() {return allowedAgainst(fx.world->acmCopy(), kOctomapName).empty();}, 1.0));
   EXPECT_TRUE(sameMatrix(fx.world->applied.back(), fx.original));   // the restore came AFTER the relax: final state closed
@@ -210,8 +211,8 @@ TEST(ScopedAllowOctomap, LinkListComesFromTheParameter)
   ASSERT_TRUE(fx.ready);
   auto t = fx.make("<ScopedAllowOctomap><AcmProbe mode=\"success\"/></ScopedAllowOctomap>");
   EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
-  std::lock_guard<std::mutex> lk(AcmProbe::m);
-  EXPECT_EQ(sorted(allowedAgainst(AcmProbe::seen, kOctomapName)), std::vector<std::string>({"base_link", "wrist_link"}));
+  std::lock_guard<std::mutex> lk(g_m);
+  EXPECT_EQ(sorted(allowedAgainst(g_seen, kOctomapName)), std::vector<std::string>({"base_link", "wrist_link"}));
 }
 
 int main(int argc, char ** argv)

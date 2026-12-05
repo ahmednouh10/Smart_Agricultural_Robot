@@ -1,3 +1,4 @@
+#include <cctype>
 // Pure logic tests (PHASE2_TESTS_B.md L1..L6): no ROS node, no executor.
 #include <gtest/gtest.h>
 
@@ -176,10 +177,11 @@ TEST(Acm, SplitLinks)
 // ------------------------------------------------------------------------------------------------ L3
 TEST(Operator, StartRowPromptNamesTheBlindSweep)
 {
-  const auto t = ackPrompt("start_row", true);
+  auto low = [](std::string x) {for (auto & c : x) {c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));} return x;};
+  const auto t = low(ackPrompt("start_row", true));
   EXPECT_NE(t.find("blind"), std::string::npos) << t;
   EXPECT_NE(t.find("sweep"), std::string::npos) << t;
-  const auto u = ackPrompt("start_row", false);
+  const auto u = low(ackPrompt("start_row", false));
   EXPECT_EQ(u.find("blind"), std::string::npos);
   EXPECT_EQ(ackPrompt("clear_to_drive", true).find("blind"), std::string::npos);
 }

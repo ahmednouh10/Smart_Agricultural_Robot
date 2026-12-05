@@ -40,13 +40,13 @@ BT::Tree mk(Fixture & fx, const std::string & body)
 class BadHaltNode : public BT::StatefulActionNode
 {
 public:
-  BadHaltNode(const std::string & n, const BT::NodeConfig & c, greenhouse_bt::CtxPtr ctx) : BT::StatefulActionNode(n, c), ctx_(ctx) {}
+  BadHaltNode(const std::string & n, const BT::NodeConfig & c, std::shared_ptr<greenhouse_bt::BtContext> ctx) : BT::StatefulActionNode(n, c), ctx_(ctx) {}
   static BT::PortsList providedPorts() {return {};}
   BT::NodeStatus onStart() override {return BT::NodeStatus::RUNNING;}
   BT::NodeStatus onRunning() override {return BT::NodeStatus::RUNNING;}
   void onHalted() override {greenhouse_bt::HaltScope hs; ctx_->allowMotionSend("BadHaltNode");}
 private:
-  greenhouse_bt::CtxPtr ctx_;
+  std::shared_ptr<greenhouse_bt::BtContext> ctx_;
 };
 }  // namespace
 
