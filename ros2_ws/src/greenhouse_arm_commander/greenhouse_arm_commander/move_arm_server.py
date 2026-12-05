@@ -1,5 +1,430 @@
-"""MoveArm action server (skeleton, filled in during Phase 2)."""
+"""MoveArm action server: the ONLY process that sends goals to /arm_controller/follow_joint_trajectory.
+
+  POSE / JOINTS / NAMED : analytic IK (POSE) -> MoveGroup plan ONLY (OMPL + CHOMP, octomap respected when present)
+                          -> retime to the joint limits (no-op for a plan already inside them) -> FollowJointTrajectory
+  LINE                  : Pilz LIN (MoveGroup plan only) when its acceleration ratio is <= 0.9 and the line is not lift-limited,
+                          otherwise the M3d-cal joint-space line (calibrated DLS, tools/comparison/run_compare.py:dls_line)
+  Before any goal: servo gate (pause_servo + silence confirmation). One goal at a time (ARM_BUSY), cancel, timeout_s.
+Design note: docs/rnd/2026-12-05/ARM_COMMANDER.md
+"""
+import math
+import os
+import threading
+import time
+
+import numpy as np
+import rclpy
+from control_msgs.action import FollowJointTrajectory
+from control_msgs.msg import JointTolerance
+from moveit_msgs.action import MoveGroup
+from moveit_msgs.msg import MoveItErrorCodes
+from moveit_msgs.srv import GetStateValidity
+from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse
+from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.executors import MultiThreadedExecutor
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import JointState
+
+from greenhouse_interfaces.action import MoveArm
+
+from . import m3d_cal
+from . import moveit_requests as MR
+from . import params as P
+from .arm_gate import make_gate
+from .kinematics import ARM, ArmKinematics
+from .tool_transform import ToolTransform, make_T
+
+EC = MoveItErrorCodes
+R = MoveArm.Result
+
+
+class Cancelled(Exception):
+    pass
+
+
+class ArmError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+def _share(pkg, *parts):
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        return os.path.join(get_package_share_directory(pkg), *parts)
+    except Exception:
+        return ""
+
+
+def goal_R(psi, theta):
+    """Tool orientation from heading psi and pitch theta: Rz(psi) Ry(theta + pi/2) (run_compare.goal_R)."""
+    c, s = math.cos(psi), math.sin(psi)
+    a = theta + math.pi / 2
+    ca, sa = math.cos(a), math.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
+
+
+def ik_other_tool(kin, tool_tf, tool, xyz_bl, pitch, q0, branch, min_sin_phi):
+    """Target position given for another tool frame (flange tool0, a future sprayer): fixed-point iteration on the heading psi,
+    converting the FULL pose (position + pitch + heading) to the group tip upstream (BT_DESIGN.md section 5). The IK then only
+    sees `tcp`. Returns the IK solution dict or None."""
+    psi = math.atan2(xyz_bl[1] - kin.shoulder_xy[1], xyz_bl[0] - kin.shoulder_xy[0])
+    sol = None
+    for _ in range(12):
+        X = make_T(xyz_bl, goal_R(psi, pitch))
+        p_tcp = tool_tf.tool_to_tcp(X, tool)[:3, 3]
+        sol = kin.best(p_tcp, pitch, seed=q0, branch=branch, min_sin_phi=min_sin_phi)
+        if sol is None:
+            return None
+        psi_new = kin.tool_yaw(sol["q"])
+        if abs(math.remainder(psi_new - psi, 2 * math.pi)) < 1e-12:
+            break
+        psi = psi_new
+    return sol
+
+
+class MoveArmServer(Node):
+    def __init__(self, gate=None, node_name="move_arm_server", **kwargs):
+        super().__init__(node_name, **kwargs)
+        d = self.declare_parameter
+        d("robot_description", "")
+        d("urdf_file", "")
+        d("joint_limits_file", _share("greenhouse_robot_moveit_config", "config", "joint_limits.yaml"))
+        d("cartesian_limits_file", _share("greenhouse_robot_moveit_config", "config", "pilz_cartesian_limits.yaml"))
+        d("srdf_file", _share("greenhouse_robot_moveit_config", "config", "greenhouse_robot.srdf"))
+        d("cut_tolerances_file", _share("greenhouse_robot_bringup", "config", "cut_tolerances.yaml"))
+        d("dls_params_file", _share("greenhouse_arm_commander", "config", "dls_selected.json"))
+        d("move_group_action", "/move_action")
+        d("jtc_action", "/arm_controller/follow_joint_trajectory")
+        d("validity_service", "/check_state_validity")
+        d("joint_states_topic", "/joint_states")
+        d("transit_pipeline", "ompl_chomp")
+        d("transit_planner", "RRTConnectkConfigDefault")
+        d("pilz_pipeline", "pilz_industrial_motion_planner")
+        d("pilz_planner", "LIN")
+        d("planning_time_s", 5.0)
+        d("pilz_max_accel_ratio", 0.9)
+        d("validity_step", 0.005)
+        d("state_max_age_s", 0.5)
+        d("tool_frame", "tcp")
+        d("ik_min_sin_phi", 0.0)
+        d("servo_gate_enabled", True)
+        d("gate_timeout_s", 1.0)
+        d("server_wait_s", 2.0)
+        gp = lambda n: self.get_parameter(n).value
+
+        urdf = gp("robot_description")
+        if not urdf and gp("urdf_file"):
+            urdf = open(gp("urdf_file")).read()
+        if not urdf:
+            raise RuntimeError("move_arm_server: set parameter robot_description (or urdf_file)")
+        self.kin = ArmKinematics(urdf)
+        self.tool = ToolTransform(self.kin)
+        self.vmax, self.amax = P.load_joint_limits(gp("joint_limits_file"))
+        self.cart = P.load_cartesian_limits(gp("cartesian_limits_file"))
+        self.named = P.load_srdf_group_states(gp("srdf_file"))
+        self.dls_prm = P.load_dls_selected(gp("dls_params_file"))
+        self.cut_path_tol = self.cut_goal_tol = None
+        if gp("cut_tolerances_file"):
+            self.cut_path_tol, self.cut_goal_tol = P.load_cut_tolerances(gp("cut_tolerances_file"))
+
+        self._cb = ReentrantCallbackGroup()
+        self._lock = threading.Lock()
+        self._active = False
+        self._js = {}
+        self._js_time = 0.0
+        self._progress = 0.0
+        self._jtc_handle = None
+        self._mg_handle = None
+        self.create_subscription(JointState, gp("joint_states_topic"), self._on_js, qos_profile_sensor_data, callback_group=self._cb)
+        self._mg = ActionClient(self, MoveGroup, gp("move_group_action"), callback_group=self._cb)
+        self._jtc = ActionClient(self, FollowJointTrajectory, gp("jtc_action"), callback_group=self._cb)
+        self._val = self.create_client(GetStateValidity, gp("validity_service"), callback_group=self._cb)
+        self.gate = gate if gate is not None else make_gate(self, bool(gp("servo_gate_enabled")))
+        self._server = ActionServer(self, MoveArm, "/arm_commander/move_arm", execute_callback=self._execute,
+                                    goal_callback=lambda g: GoalResponse.ACCEPT, cancel_callback=lambda g: CancelResponse.ACCEPT,
+                                    callback_group=self._cb)
+        self.get_logger().info(f"move_arm_server ready (gate: {type(self.gate).__name__}, DLS {self.dls_prm})")
+
+    # ------------------------------------------------------------------ small helpers
+    def _on_js(self, m):
+        with self._lock:
+            for n, p in zip(m.name, m.position):
+                self._js[n] = p
+            self._js_time = time.monotonic()
+
+    def current_q(self):
+        with self._lock:
+            ok = all(j in self._js for j in ARM) and (time.monotonic() - self._js_time) <= self.get_parameter("state_max_age_s").value
+            return np.array([self._js[j] for j in ARM]) if ok else None
+
+    def _fb(self, gh, phase, progress):
+        f = MoveArm.Feedback()
+        f.phase, f.progress = phase, float(progress)
+        gh.publish_feedback(f)
+
+    def _wait(self, fut, gh, deadline, what):
+        """Poll a future; raises Cancelled / ArmError(TIMEOUT)."""
+        while not fut.done():
+            if gh.is_cancel_requested:
+                raise Cancelled()
+            if time.monotonic() > deadline:
+                raise ArmError(R.TIMEOUT, f"timeout while waiting for {what}")
+            time.sleep(0.005)
+        return fut.result()
+
+    # ------------------------------------------------------------------ the action
+    def _execute(self, gh):
+        t0 = time.monotonic()
+        goal = gh.request
+        res = MoveArm.Result()
+        with self._lock:
+            busy = self._active
+            self._active = True
+        if busy:
+            res.success, res.error_code, res.message = False, R.ARM_BUSY, "another MoveArm goal is active"
+            gh.abort()
+            return res
+        deadline = t0 + max(0.1, float(goal.timeout_s))
+        method, tcp_err = "", 0.0
+        try:
+            self._fb(gh, "servo_pause", 0.0)
+            ok, why = self.gate.confirm_silent(min(float(self.get_parameter("gate_timeout_s").value), max(0.1, deadline - time.monotonic())))
+            if not ok:
+                raise ArmError(R.SERVO_NOT_SILENT, f"Servo not confirmed silent: {why}")
+            q0 = self.current_q()
+            if q0 is None:
+                raise ArmError(R.START_STATE_INVALID, "no fresh /joint_states for the four arm joints")
+            plan = self._build(gh, goal, q0, deadline)
+            method = plan["method"]
+            q_end, msg = self._run(gh, plan, deadline)
+            res.success, res.error_code, res.message = True, R.OK, plan.get("note", "") + msg
+            tcp_err = float(np.linalg.norm(self.kin.tcp_bf(q_end)[0] - self.kin.tcp_bf(plan["q_goal"])[0]))
+            res.final_joints = [float(v) for v in q_end]
+            gh.succeed()
+        except Cancelled:
+            self._cancel_subgoals()
+            res.success, res.error_code, res.message = False, R.CANCELED, "canceled"
+            gh.canceled()
+        except ArmError as e:
+            self._cancel_subgoals()
+            res.success, res.error_code, res.message = False, e.code, e.message
+            gh.abort()
+        except Exception as e:                      # never leave the goal hanging
+            self._cancel_subgoals()
+            self.get_logger().error(f"move_arm unexpected error: {e!r}")
+            res.success, res.error_code, res.message = False, R.EXECUTION_FAILED, f"internal error: {e!r}"
+            gh.abort()
+        finally:
+            with self._lock:
+                self._active = False
+        res.method = method
+        res.duration_s = float(time.monotonic() - t0)
+        res.final_tcp_error_m = float(tcp_err)
+        if not res.final_joints:
+            q = self.current_q()
+            res.final_joints = [float(v) for v in q] if q is not None else []
+        return res
+
+    # ------------------------------------------------------------------ planning (mode dispatch)
+    def _build(self, gh, goal, q0, deadline):
+        mode = goal.mode
+        if mode == MoveArm.Goal.LINE:
+            return self._plan_line(gh, goal, q0, deadline)
+        if mode == MoveArm.Goal.POSE:
+            q_goal = self._ik_pose(goal, q0)
+        elif mode == MoveArm.Goal.JOINTS:
+            q_goal = np.array(goal.joint_goal, float)
+            if q_goal.shape != (4,):
+                raise ArmError(R.PLAN_FAILED, f"joint_goal needs 4 values, got {len(goal.joint_goal)}")
+            if np.any(q_goal < self.kin.limits[:, 0] - 1e-9) or np.any(q_goal > self.kin.limits[:, 1] + 1e-9):
+                raise ArmError(R.PLAN_FAILED, "joint_goal outside the URDF joint limits")
+        elif mode == MoveArm.Goal.NAMED:
+            if goal.named_target not in self.named:
+                raise ArmError(R.PLAN_FAILED, f"unknown named target '{goal.named_target}' (SRDF: {sorted(self.named)})")
+            q_goal = self.named[goal.named_target]
+        else:
+            raise ArmError(R.PLAN_FAILED, f"unknown mode {mode}")
+        return self._plan_transit(gh, q0, q_goal, deadline)
+
+    def _ik_pose(self, goal, q0):
+        p = goal.tcp_position
+        frame = p.header.frame_id or "base_footprint"
+        xyz = np.array([p.point.x, p.point.y, p.point.z])
+        if frame == "base_footprint":
+            xyz_bl = xyz - self.kin.bf_bl
+        elif frame == "base_link":
+            xyz_bl = xyz
+        else:
+            raise ArmError(R.IK_FAILED, f"unsupported frame '{frame}' (use base_footprint or base_link)")
+        br = {-1: None, 0: +1, 1: -1}.get(int(goal.ik_branch), "bad")
+        if br == "bad":
+            raise ArmError(R.IK_FAILED, f"ik_branch {goal.ik_branch} not in (-1 choose, 0 = phi>0, 1 = phi<0)")
+        min_s = float(self.get_parameter("ik_min_sin_phi").value)
+        tool = self.get_parameter("tool_frame").value
+        if tool == "tcp":
+            sol = self.kin.best(xyz_bl, goal.pitch, seed=q0, branch=br, min_sin_phi=min_s)
+        else:
+            sol = ik_other_tool(self.kin, self.tool, tool, xyz_bl, goal.pitch, q0, br, min_s)
+        if sol is None:
+            raise ArmError(R.IK_FAILED, "no analytic IK solution inside the joint limits for this target and pitch")
+        return sol["q"]
+
+    def _plan_transit(self, gh, q0, q_goal, deadline):
+        if np.all(np.abs(q_goal - q0) < 1e-4):
+            return dict(method="m3d_cal", q_goal=q_goal, tr=None, note="already at the goal; ")
+        self._fb(gh, "plan", 0.1)
+        g = self.get_parameter
+        req = MR.joint_goal_request(q0, q_goal, g("transit_pipeline").value, g("transit_planner").value, g("planning_time_s").value)
+        traj = self._plan_with_move_group(gh, req, deadline)
+        self._fb(gh, "retime", 0.4)
+        tr, scale = m3d_cal.retime_to_limits(traj, self.vmax, self.amax)
+        if np.abs(tr["Q"][-1] - q_goal).max() > 5e-3:
+            raise ArmError(R.PLAN_FAILED, "planned path does not end at the IK goal")
+        note = f"retimed x{scale:.3f}; " if scale > 1.0 else ""
+        return dict(method="m3d_cal", q_goal=q_goal, tr=tr, note=note)
+
+    def _plan_with_move_group(self, gh, request, deadline):
+        if not self._mg.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
+            raise ArmError(R.PLAN_FAILED, "MoveGroup action server not available")
+        fut = self._mg.send_goal_async(MR.move_group_goal(request))
+        h = self._wait(fut, gh, deadline, "MoveGroup goal acceptance")
+        if not h.accepted:
+            raise ArmError(R.PLAN_FAILED, "MoveGroup rejected the planning goal")
+        self._mg_handle = h
+        try:
+            r = self._wait(h.get_result_async(), gh, deadline, "the MoveGroup plan")
+        finally:
+            self._mg_handle = None
+        code = r.result.error_code.val
+        if code != EC.SUCCESS:
+            raise ArmError(R.START_STATE_INVALID if code in MR.START_STATE_CODES else R.PLAN_FAILED, f"MoveGroup error code {code}")
+        return MR.traj_from_msg(r.result.planned_trajectory.joint_trajectory)
+
+    def _plan_line(self, gh, goal, q0, deadline):
+        L = float(goal.line_length_m)
+        p_bl, Rm = self.kin.fk(q0)
+        a = Rm[:, 2]
+        if abs(L) < 1e-4:
+            return dict(method="m3d_line", q_goal=q0, tr=None, note="zero-length line; ")
+        c_bl = p_bl + L * a
+        theta_ik = float(q0[3])
+        sol = self.kin.best(c_bl, theta_ik, seed=q0)
+        if sol is None:
+            raise ArmError(R.IK_FAILED, f"end of the {L * 1000:.0f} mm line is outside the reachable set / joint limits")
+        q_end = sol["q"]
+        ratio, joint = m3d_cal.pilz_accel_ratio(self.kin, self.cart, self.amax, q0, q_end, a)
+        method, why = m3d_cal.select_line_method(ratio, joint, float(self.get_parameter("pilz_max_accel_ratio").value))
+        self._fb(gh, "plan", 0.1)
+        tr, note = None, ""
+        if method == "pilz_lin":
+            try:
+                g = self.get_parameter
+                req = MR.pilz_lin_request(q0, c_bl, self.kin.fk(q_end)[1], g("pilz_pipeline").value, g("pilz_planner").value, g("planning_time_s").value)
+                traj = self._plan_with_move_group(gh, req, deadline)
+                err = float(np.linalg.norm(self.kin.fk(traj["Q"][-1])[0] - c_bl))
+                if err > 5e-4:
+                    raise ArmError(R.PLAN_FAILED, f"Pilz LIN ends {err * 1000:.2f} mm from the target")
+                self._fb(gh, "retime", 0.4)
+                tr, note = traj, f"Pilz LIN ({why}); "
+            except ArmError as e:
+                if e.code in (R.TIMEOUT, R.START_STATE_INVALID):
+                    raise
+                method, note = "m3d_line", f"Pilz LIN failed ({e.message}), fell back to the M3d-cal line; "
+        else:
+            note = f"M3d-cal line ({why}); "
+        if tr is None:
+            self._fb(gh, "retime", 0.3)
+            p_bf, c_bf = p_bl + self.kin.bf_bl, c_bl + self.kin.bf_bl
+            theta = float(self.kin.task(q0)[3])
+            tr, info = m3d_cal.dls_line(self.kin, self.cart, q0, p_bf, c_bf, theta, self.dls_prm)
+            ok, det, failed = m3d_cal.line_ok(self.kin, tr, p_bf, c_bf, theta, self.vmax, self.amax)
+            if not ok:
+                raise ArmError(R.PLAN_FAILED, "M3d-cal line rejected: " + ", ".join(failed))
+            if goal.collision_check:
+                self._check_path(gh, tr["Q"], deadline)
+            method = "m3d_line"
+        return dict(method=method, q_goal=tr["Q"][-1], tr=tr, note=note, tol="cut")
+
+    def _check_path(self, gh, Q, deadline):
+        if not self._val.wait_for_service(timeout_sec=float(self.get_parameter("server_wait_s").value)):
+            raise ArmError(R.PLAN_FAILED, "collision check requested but /check_state_validity is not available")
+        for q in MR.dense_states(Q, float(self.get_parameter("validity_step").value)):
+            rq = GetStateValidity.Request()
+            rq.robot_state = MR.robot_state(q)
+            rq.group_name = "arm"
+            r = self._wait(self._val.call_async(rq), gh, deadline, "the state validity check")
+            if not r.valid:
+                raise ArmError(R.PLAN_FAILED, "the straight line collides (state validity check)")
+
+    # ------------------------------------------------------------------ execution
+    def _run(self, gh, plan, deadline):
+        tr = plan["tr"]
+        if tr is None:
+            return plan["q_goal"], "no motion needed"
+        self._fb(gh, "execute", 0.5)
+        path_tol = goal_tol = None
+        if plan.get("tol") == "cut":
+            path_tol, goal_tol = self.cut_path_tol, self.cut_goal_tol
+        if not self._jtc.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
+            raise ArmError(R.EXECUTION_FAILED, "arm_controller action server not available")
+        g = FollowJointTrajectory.Goal()
+        g.trajectory = MR.trajectory_msg(tr)
+        if path_tol:
+            g.path_tolerance = [JointTolerance(name=j, position=float(path_tol[j])) for j in ARM]
+        if goal_tol:
+            g.goal_tolerance = [JointTolerance(name=j, position=float(goal_tol[j])) for j in ARM]
+        T_end = float(tr["T"][-1])
+
+        def on_fb(m):
+            t = m.feedback.desired.time_from_start
+            gh_progress = 0.5 + 0.5 * min(1.0, (t.sec + 1e-9 * t.nanosec) / max(T_end, 1e-6))
+            try:
+                self._fb(gh, "execute", gh_progress)
+            except Exception:
+                pass
+
+        fut = self._jtc.send_goal_async(g, feedback_callback=on_fb)
+        h = self._wait(fut, gh, deadline, "the arm_controller goal acceptance")
+        if not h.accepted:
+            raise ArmError(R.EXECUTION_FAILED, "arm_controller rejected the trajectory")
+        self._jtc_handle = h
+        try:
+            r = self._wait(h.get_result_async(), gh, deadline, "the trajectory result")
+        finally:
+            self._jtc_handle = None
+        if r.result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
+            raise ArmError(R.EXECUTION_FAILED, f"arm_controller error {r.result.error_code}: {r.result.error_string}")
+        q = self.current_q()
+        return (q if q is not None else tr["Q"][-1]), "executed"
+
+    def _cancel_subgoals(self):
+        for h in (self._jtc_handle, self._mg_handle):
+            if h is not None:
+                try:
+                    f = h.cancel_goal_async()
+                    t = time.monotonic() + 1.0
+                    while not f.done() and time.monotonic() < t:
+                        time.sleep(0.005)
+                except Exception as e:
+                    self.get_logger().warn(f"cancel of a sub-goal failed: {e!r}")
+        self._jtc_handle = self._mg_handle = None
 
 
 def main(args=None):
-    raise SystemExit("move_arm_server: skeleton")
+    rclpy.init(args=args)
+    node = MoveArmServer()
+    ex = MultiThreadedExecutor(num_threads=6)
+    ex.add_node(node)
+    try:
+        ex.spin()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
