@@ -5,12 +5,12 @@
 # come from above and a cut petiole has no collision left).
 # 2026-12-05 (A5 Phase 2, student decision 7, PHASE2_PLAN.md): height band 0.15 m -> 0.05 m (5 cm bands, cut-cycle design 2026-11-30,
 # SYSTEM_OVERVIEW 3.1). COVERAGE-PRESERVING version (reviewer fix-up, same day): each window is one 5 cm band (window_half = z_step / 2)
-# and the windows start at 0.075 so the old coverage (levels 0.20 / 0.35, half 0.15 = lift 0.05 .. 0.50 m; old values are in git 612d519)
-# is kept as far as the lift allows. The lift limit is 0.42 m (xacro lift_upper), so the top level is 0.375 (window 0.35 .. 0.40): a level at
-# 0.425 would be beyond the limit, hence lift 0.40 .. 0.42 is NOT covered (2 cm). Generated ranges, old and new:
+# and the 8 windows (levels 0.065 .. 0.415, all inside the lift limit 0..0.42 m of xacro lift_upper) cover lift 0.04 .. 0.44 m, so the old
+# coverage (levels 0.20 / 0.35, half 0.15 = 0.05 .. 0.50 m; old values in git 612d519) is kept for every lift the arm can reach (0 .. 0.42 m,
+# no uncovered lift). Generated ranges, old and new:
 #   python3 ros2_ws/tools/mujoco_mission/print_lift_coverage.py
 # BT parameter band_height_m 0.05. Earlier mujoco_integrated results were obtained with the old values and stay valid for those values.
-levels: {z_start: 0.075, z_step: 0.05, z_max: 0.395}
+levels: {z_start: 0.065, z_step: 0.05, z_max: 0.415}
 window_half: 0.025
 hold_v: 0.001                 # m/s, HoldChassis: |v| below this for 300 ms (BT XML 5 mm/s; RULES amendment A1)
 inspect_dwell: 0.2            # s, InspectWindow stand-in (~K = 5 frames at 30 fps)
