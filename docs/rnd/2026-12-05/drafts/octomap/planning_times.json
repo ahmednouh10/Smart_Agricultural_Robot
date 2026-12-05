@@ -1,0 +1,140 @@
+{
+ "scene_objects": 74,
+ "targets": 30,
+ "rows": {
+  "B2 Pilz PTP": {
+   "ok": 29,
+   "n": 30,
+   "plan_time": {
+    "n": 29,
+    "median_ms": 1.1,
+    "p95_ms": 2.1,
+    "max_ms": 2.6
+   },
+   "wall": {
+    "n": 29,
+    "median_ms": 13.8,
+    "p95_ms": 18.3,
+    "max_ms": 20.3
+   }
+  },
+  "B2 OMPL RRTConnect": {
+   "ok": 30,
+   "n": 30,
+   "plan_time": {
+    "n": 30,
+    "median_ms": 14.9,
+    "p95_ms": 17.2,
+    "max_ms": 18.7
+   },
+   "wall": {
+    "n": 30,
+    "median_ms": 23.6,
+    "p95_ms": 30.7,
+    "max_ms": 32.2
+   }
+  },
+  "B2 CHOMP": {
+   "ok": 29,
+   "n": 30,
+   "plan_time": {
+    "n": 29,
+    "median_ms": 140.7,
+    "p95_ms": 186.5,
+    "max_ms": 191.0
+   },
+   "wall": {
+    "n": 29,
+    "median_ms": 650.1,
+    "p95_ms": 732.8,
+    "max_ms": 816.5
+   }
+  },
+  "B2 OMPL + CHOMP": {
+   "ok": 29,
+   "n": 30,
+   "plan_time": {
+    "n": 29,
+    "median_ms": 156.4,
+    "p95_ms": 161.9,
+    "max_ms": 235.8
+   },
+   "wall": {
+    "n": 29,
+    "median_ms": 643.6,
+    "p95_ms": 706.3,
+    "max_ms": 824.1
+   }
+  },
+  "B2 Direct (IK + joint line)": {
+   "ok": 29,
+   "n": 30,
+   "plan_time": {
+    "n": 29,
+    "median_ms": 0.0,
+    "p95_ms": 0.0,
+    "max_ms": 0.0
+   },
+   "wall": {
+    "n": 29,
+    "median_ms": 0.0,
+    "p95_ms": 0.0,
+    "max_ms": 0.0
+   }
+  },
+  "Pilz LIN 30 mm (kinematics_kdl_pitchlock.yaml)": {
+   "ok": 26,
+   "n": 30,
+   "plan_time": {
+    "n": 26,
+    "median_ms": 0.5,
+    "p95_ms": 0.6,
+    "max_ms": 0.8
+   },
+   "wall": {
+    "n": 26,
+    "median_ms": 8.0,
+    "p95_ms": 10.4,
+    "max_ms": 10.8
+   }
+  },
+  "Pilz LIN 30 mm (kinematics_pick_ik_orient.yaml)": {
+   "ok": 18,
+   "n": 30,
+   "plan_time": {
+    "n": 18,
+    "median_ms": 11.1,
+    "p95_ms": 11.8,
+    "max_ms": 12.3
+   },
+   "wall": {
+    "n": 18,
+    "median_ms": 16.5,
+    "p95_ms": 20.0,
+    "max_ms": 21.4
+   }
+  },
+  "M3d-cal S1 move (OMPL+CHOMP)": {
+   "n": 30,
+   "found": 29,
+   "plan_time": {
+    "n": 29,
+    "median_ms": 148.9,
+    "p95_ms": 158.2,
+    "max_ms": 161.3
+   },
+   "wall": {
+    "n": 29,
+    "median_ms": 655.2,
+    "p95_ms": 704.1,
+    "max_ms": 761.0
+   }
+  },
+  "M3d-cal S2 move (OMPL+CHOMP)": {
+   "n": 0,
+   "found": 0,
+   "plan_time": null,
+   "wall": null
+  }
+ }
+}
