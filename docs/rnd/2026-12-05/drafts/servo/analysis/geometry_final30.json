@@ -1,0 +1,243 @@
+{
+ "source": {
+  "xacro": "ros2_ws/src/greenhouse_robot_description/urdf/greenhouse_robot_body.xacro",
+  "jaw_capture": "ros2_ws/sim_results/perception/jaw_capture.json",
+  "d405_geometry": "docs/architecture/proposed_a5/d405_geometry.py"
+ },
+ "camera_xyz_mm": [
+  25.5,
+  -59.239,
+  61.542
+ ],
+ "tcp_xyz_mm": [
+  145.27499999999998,
+  -58.872,
+  0.71
+ ],
+ "tcp_ahead_of_camera_mm": 119.77499999999999,
+ "tcp_below_camera_mm": 60.831999999999994,
+ "tcp_y_minus_camera_y_mm": 0.36699999999999927,
+ "image": {
+  "w": 640,
+  "h": 360,
+  "hfov_deg": 87.0,
+  "vfov_deg": 58.0,
+  "fx_px": 337.20964008990796,
+  "fy_px": 324.72859594885625,
+  "min_depth_mm": 70.0
+ },
+ "capture": {
+  "half_width_mm": 2.3946772782941093,
+  "centre_offset_mm": 0.6088991389385869,
+  "interval_mm": [
+   -1.7857781393555223,
+   3.003576417232696
+  ],
+  "jaw_gap_open_mm": 9.789354556588219,
+  "axis": "wrist y = tcp y (jaw-gap direction, across the jaw plane); the vertical axis (wrist z) is not computed in jaw_capture.json -> the project rule A-P7 applies 2.39 mm isotropically (conservative)"
+ },
+ "rows": [
+  {
+   "standoff_mm": 30,
+   "depth_mm": 149.77499999999998,
+   "below_axis_mm": 60.831999999999994,
+   "image_row": 311.8904353113726,
+   "row_margin_to_bottom_px": 48.109564688627415,
+   "angle_below_axis_deg": 22.104820447330393,
+   "in_fov": true,
+   "above_min_depth": true,
+   "px_per_mm_lateral": 2.2514414294101686,
+   "px_per_mm_vertical": 2.168109470531506,
+   "capture_halfwidth_px": 5.3914756344185415,
+   "occluded": {
+    "y=0.00": 0,
+    "z=0.00": 0,
+    "y=1.00": 0,
+    "z=1.00": 0,
+    "y=2.39": 0,
+    "z=2.39": 0,
+    "y=5.00": 0,
+    "z=5.00": 0,
+    "y=8.00": 0,
+    "z=8.00": 0
+   }
+  },
+  {
+   "standoff_mm": 20,
+   "depth_mm": 139.77499999999998,
+   "below_axis_mm": 60.831999999999994,
+   "image_row": 321.3263455464913,
+   "row_margin_to_bottom_px": 38.673654453508675,
+   "angle_below_axis_deg": 23.519337042700197,
+   "in_fov": true,
+   "above_min_depth": true,
+   "px_per_mm_lateral": 2.4125175466993958,
+   "px_per_mm_vertical": 2.3232237234759885,
+   "capture_halfwidth_px": 5.77720095256689,
+   "occluded": {
+    "y=0.00": 0,
+    "z=0.00": 0,
+    "y=1.00": 0,
+    "z=1.00": 0,
+    "y=2.39": 0,
+    "z=2.39": 0,
+    "y=5.00": 0,
+    "z=5.00": 0,
+    "y=8.00": 2,
+    "z=8.00": 0
+   }
+  },
+  {
+   "standoff_mm": 10,
+   "depth_mm": 129.775,
+   "below_axis_mm": 60.831999999999994,
+   "image_row": 332.21645115593003,
+   "row_margin_to_bottom_px": 27.78354884406997,
+   "angle_below_axis_deg": 25.114823574671256,
+   "in_fov": true,
+   "above_min_depth": true,
+   "px_per_mm_lateral": 2.5984175695619953,
+   "px_per_mm_vertical": 2.502243081863658,
+   "capture_halfwidth_px": 6.222371513350313,
+   "occluded": {
+    "y=0.00": 0,
+    "z=0.00": 0,
+    "y=1.00": 0,
+    "z=1.00": 0,
+    "y=2.39": 0,
+    "z=2.39": 0,
+    "y=5.00": 0,
+    "z=5.00": 0,
+    "y=8.00": 3,
+    "z=8.00": 0
+   }
+  },
+  {
+   "standoff_mm": 0,
+   "depth_mm": 119.77499999999999,
+   "below_axis_mm": 60.831999999999994,
+   "image_row": 344.92498391785284,
+   "row_margin_to_bottom_px": 15.075016082147158,
+   "angle_below_axis_deg": 26.92536005303906,
+   "in_fov": true,
+   "above_min_depth": true,
+   "px_per_mm_lateral": 2.8153591324559213,
+   "px_per_mm_vertical": 2.7111550486233043,
+   "capture_halfwidth_px": 6.741876544730011,
+   "occluded": {
+    "y=0.00": 0,
+    "z=0.00": 0,
+    "y=1.00": 0,
+    "z=1.00": 0,
+    "y=2.39": 0,
+    "z=2.39": 0,
+    "y=5.00": 4,
+    "z=5.00": 0,
+    "y=8.00": 3,
+    "z=8.00": 0
+   }
+  }
+ ],
+ "blade_open": {
+  "q_rad": 0.1745,
+  "tip_x_mm": 159.40373774093484,
+  "tip_depth_mm": 133.90373774093484,
+  "z_min_mm": -7.5002305820003405,
+  "z_max_mm": 10.001073824622058,
+  "tip_row_at_blade_mid_height": 326.2124950711287,
+  "tip_x_ahead_of_tcp_mm": 14.128737740934843,
+  "y_min_mm": -82.4196605360485,
+  "y_max_mm": -34.169120591562006,
+  "tcp_z_mm": 0.71
+ },
+ "fit_tube_contamination": {
+  "tube_mm": 6.0,
+  "note": "mesh-vertex distances (coarse: the true surface can be closer)",
+  "rows": [
+   {
+    "standoff_mm": 60,
+    "min_blade_dist_mm_phi0": 46.071516227887045,
+    "min_blade_dist_mm_phi45": 45.8774921910584,
+    "min_blade_dist_mm_phi90": 46.3691136445352,
+    "blade_in_6mm_tube_any_phi": false
+   },
+   {
+    "standoff_mm": 45,
+    "min_blade_dist_mm_phi0": 31.16804035810566,
+    "min_blade_dist_mm_phi45": 30.880509498067678,
+    "min_blade_dist_mm_phi90": 31.606278370093893,
+    "blade_in_6mm_tube_any_phi": false
+   },
+   {
+    "standoff_mm": 30,
+    "min_blade_dist_mm_phi0": 16.441072714167696,
+    "min_blade_dist_mm_phi45": 15.889224146567779,
+    "min_blade_dist_mm_phi90": 17.25743215649163,
+    "blade_in_6mm_tube_any_phi": false
+   },
+   {
+    "standoff_mm": 25,
+    "min_blade_dist_mm_phi0": 11.68743981382997,
+    "min_blade_dist_mm_phi45": 10.897460087244198,
+    "min_blade_dist_mm_phi90": 12.810399761336871,
+    "blade_in_6mm_tube_any_phi": false
+   },
+   {
+    "standoff_mm": 20,
+    "min_blade_dist_mm_phi0": 7.272112953691407,
+    "min_blade_dist_mm_phi45": 5.919613900102622,
+    "min_blade_dist_mm_phi90": 8.96625448303851,
+    "blade_in_6mm_tube_any_phi": true
+   },
+   {
+    "standoff_mm": 15,
+    "min_blade_dist_mm_phi0": 3.698810694625802,
+    "min_blade_dist_mm_phi45": 1.1528317741527474,
+    "min_blade_dist_mm_phi90": 6.83235661129868,
+    "blade_in_6mm_tube_any_phi": true
+   },
+   {
+    "standoff_mm": 10,
+    "min_blade_dist_mm_phi0": 2.709814530722328,
+    "min_blade_dist_mm_phi45": 3.900489271276542,
+    "min_blade_dist_mm_phi90": 7.935267750574338,
+    "blade_in_6mm_tube_any_phi": true
+   },
+   {
+    "standoff_mm": 5,
+    "min_blade_dist_mm_phi0": 6.349175131212232,
+    "min_blade_dist_mm_phi45": 7.988000349983833,
+    "min_blade_dist_mm_phi90": 10.63875018790343,
+    "blade_in_6mm_tube_any_phi": false
+   },
+   {
+    "standoff_mm": 0,
+    "min_blade_dist_mm_phi0": 11.103195706763614,
+    "min_blade_dist_mm_phi45": 12.743723263918605,
+    "min_blade_dist_mm_phi90": 14.552572046903988,
+    "blade_in_6mm_tube_any_phi": false
+   }
+  ],
+  "standoffs_clean_mm": [
+   0,
+   5,
+   25,
+   30,
+   45,
+   60
+  ],
+  "dirty_standoffs_mm": [
+   10,
+   15,
+   20
+  ],
+  "min_dist_at_30mm": 15.889224146567779
+ },
+ "summary": {
+  "first_standoff_with_cut_point_occluded_mm": null,
+  "cut_point_visible_at_all_listed_standoffs": true,
+  "cut_point_in_fov_all": true,
+  "depth_above_70mm_all": true,
+  "lateral_offset_occluded_at_30mm": []
+ }
+}
