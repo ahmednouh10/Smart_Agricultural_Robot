@@ -13,6 +13,20 @@
   "sigma_0p3mm": 0.998,
   "sigma_0p5mm": 0.8795
  },
+ "N6_servo_base_footprint": {
+  "duration_s": 1.9760489463806152,
+  "final_error_mm": 0.1862358913058415,
+  "tcp_displacement_mm": 3.980220747682846,
+  "true_lateral_error_mm": 0.06631451173209658,
+  "twists_sent": 46
+ },
+ "N6_servo_base_link": {
+  "duration_s": 1.9107236862182617,
+  "final_error_mm": 0.18729556177277118,
+  "tcp_displacement_mm": 3.9845067937989778,
+  "true_lateral_error_mm": 0.07023292574444553,
+  "twists_sent": 45
+ },
  "P2_max_K2": {
   "K_per_s": 2.0,
   "delay_s": 0.467,

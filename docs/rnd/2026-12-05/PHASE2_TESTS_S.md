@@ -68,6 +68,12 @@ capture half-width 2.39 mm (verified, `jaw_capture.json`); loop delay case "typ"
 | N14 | A second goal while one is active is rejected. |
 | N15 | Goal defaults: an empty goal uses 1.2 mm / 4 frames / 2.0 s / 6 mm (the `AlignAtStandoff.action` defaults). |
 
+## Y. Servo config (`greenhouse_robot_moveit_config/config/servo_arm.yaml`)
+| ID | gate |
+|---|---|
+| Y1 | The file parses; `check_collisions` is true (student decision 5); `publish_joint_positions` true and `publish_joint_velocities` false; `command_out_topic` = `/arm_controller/joint_trajectory`; `ee_frame_name` = `tcp`; `move_group_name` = `arm`; the `standoff_aligner` block equals the node's declared defaults (gain, cap, slew, dead band, tolerance 1.2 mm, 4 frames, limit 6 mm, mode `oneshot`). |
+| Y2 | No existing file of `greenhouse_robot_moveit_config` is modified by the S branch (`git diff --name-status` against the Phase 2 base shows only added files there). |
+
 ## Overall
 - Gate: every test above passes in one `colcon test`-equivalent run (`pytest` through `tools/a5_build_guard.sh`), 0 failed, 0 error, 0 skipped among the gates.
 - Default mode of the node: **`oneshot`** (mode A). Reason, fixed before the run: the student asked for the one-shot fallback to be built first; mode B passes its unit

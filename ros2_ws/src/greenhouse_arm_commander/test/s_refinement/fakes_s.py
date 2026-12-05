@@ -67,7 +67,7 @@ class FakeTcp:
         with self._lock:
             if t is None:
                 return self._p[-1].copy(), self.R
-            if t < self._t[0] or t > self._t[-1] + 0.05:
+            if t < self._t[0] or t > self._clock() + 0.05:   # a real tf buffer holds the static pose up to now
                 return None
             i = bisect.bisect_right(self._t, t) - 1
             if i >= len(self._t) - 1:

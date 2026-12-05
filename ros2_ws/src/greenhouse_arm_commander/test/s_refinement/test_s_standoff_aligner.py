@@ -161,7 +161,7 @@ def test_N5_cancel_during_move(make):
 
 # ---------------------------------------------------------------------------------------------------------------------------- mode B (servo)
 @pytest.mark.parametrize("frame", ["base_link", "base_footprint"])
-def test_N6_servo_closed_loop(make, frame):
+def test_N6_servo_closed_loop(make, frame, numbers):
     rig = make("servo", world_kw=dict(stream_frame=frame, seed=5))
     res, status, t_rx, fb, _ = rig.run(rig.goal(timeout_s=3.0))
     w = rig.world
@@ -179,6 +179,8 @@ def test_N6_servo_closed_loop(make, frame):
     lat_err = np.linalg.norm(((rig.R.T @ (rig.target - rig.tcp.pos_now()))[:2]) - [0.0, AIM_Y])
     assert lat_err <= 2.39 * MM
     assert fb and fb[-1].elapsed_s > 0
+    numbers["N6_servo_%s" % frame] = dict(duration_s=res.duration_s, final_error_mm=1e3 * res.final_error_m, true_lateral_error_mm=1e3 * float(lat_err),
+                                          twists_sent=len(w.twists), tcp_displacement_mm=1e3 * float(np.linalg.norm(rig.tcp.pos_now() - P0)))
     assert_always_paused(rig, res, t_rx)
 
 
@@ -281,3 +283,10 @@ def test_N15_goal_defaults(make):
     ctx = _Ctx(z, 0.0, rig.node.defaults)
     assert (ctx.tol, ctx.n, ctx.timeout, ctx.max_total) == pytest.approx((0.0012, 4, 2.0, 0.006))
     assert rig.node.mode == "oneshot"                      # default mode of the node
+
+
+def test_N12b_positive_control_rogue_servo_is_reported(make):
+    """Positive control for N12: a Servo that keeps publishing must NOT be reported as stopped."""
+    rig = make("oneshot", world_kw=dict(rogue=True), params=dict(silence_confirm_timeout_s=0.5))
+    res, status, t_rx, fb, _ = rig.run(rig.goal())
+    assert res.servo_stopped is False
