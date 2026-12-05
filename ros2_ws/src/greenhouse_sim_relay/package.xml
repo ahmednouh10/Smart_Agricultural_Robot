@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_sim_relay</name>
+  <version>0.1.0</version>
+  <description>Simulation-only plumbing: topic_throttle republishes high-rate Track A topics (/clock, /joint_states, /ground_truth, /odom at 1 kHz) at a capped rate for the Python nodes, so rclpy does not spend a core per node deserializing 1 kHz streams. C++ nodes (controllers, MoveIt, Servo, BT) keep the full-rate topics.</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

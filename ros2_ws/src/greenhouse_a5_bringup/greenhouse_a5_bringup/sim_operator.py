@@ -54,13 +54,14 @@ class Operator(Node):
         self.tw = self.create_publisher(Twist, "/cmd_vel_teleop", 10)
         self.gt = None
         self._n = 0
+        self._gt_dec = max(1, int(self.declare_parameter("gt_decimation", 10).value))   # 10 for 1 kHz /ground_truth, 1 for the relay
         self.create_subscription(Odometry, "/ground_truth", self._on_gt, QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT))
         self.prompts = []
         self.create_subscription(String, "/bt/status", lambda m: self.prompts.append(m.data), QoSProfile(depth=50, reliability=ReliabilityPolicy.RELIABLE))
 
     def _on_gt(self, m):
         self._n += 1
-        if self._n % 10:
+        if self._n % self._gt_dec:
             return
         p, o = m.pose.pose.position, m.pose.pose.orientation
         self.gt = (p.x, p.y, yaw_of(o.w, o.x, o.y, o.z))

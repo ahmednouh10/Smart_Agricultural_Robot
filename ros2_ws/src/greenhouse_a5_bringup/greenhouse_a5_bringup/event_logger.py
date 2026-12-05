@@ -115,6 +115,7 @@ class EventLogger(Node):
         self._last_safety = None
         self._last_clock_log = -1e9
         self._gt_n = 0
+        self._gt_dec = max(1, int(self.declare_parameter("gt_decimation", 100).value))
         self._js_t = self._cmd_t = -1e9
         self._leaf_z = {}
         self._gt = None
@@ -200,7 +201,7 @@ class EventLogger(Node):
 
     def _on_gt(self, raw):
         self._gt_n += 1
-        if self._gt_n % 100:
+        if self._gt_n % self._gt_dec:          # 10 Hz record (parameter gt_decimation: 100 for 1 kHz input, 10 for the relay)
             return
         m = deserialize_message(raw, Odometry)
         p, o, v = m.pose.pose.position, m.pose.pose.orientation, m.twist.twist.linear

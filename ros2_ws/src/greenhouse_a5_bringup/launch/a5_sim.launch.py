@@ -29,6 +29,12 @@ GL_ENV = {"nvidia": {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAM
           "software": {"LIBGL_ALWAYS_SOFTWARE": "1"}}
 # BT executor overrides (the Phase 2 file stays as it is)
 BT_OVERRIDES = {"z_start": 0.065, "z_max": 0.415, "cut_pitch_rad": 1.0471976}
+# SIM RELAY (live runs p3a_try5/6: 1 kHz /clock and /joint_states cost each rclpy node 20-45 % of a core, the stack heated the laptop
+# to 86 C): Python nodes get these topics through greenhouse_sim_relay/topic_throttle. C++ nodes (controllers, MoveIt, Servo, BT)
+# keep the full-rate topics. The real robot has no /clock and its joint states come at the link rate.
+RELAY = [("/clock", "/clock_py", 250.0), ("/joint_states", "/joint_states_py", 100.0), ("/ground_truth", "/ground_truth_py", 100.0),
+         ("/odom", "/odom_py", 100.0)]
+PY_REMAPS = [(a, b) for a, b, _ in RELAY]
 
 
 def _moveit_config(pipelines):
@@ -79,6 +85,11 @@ def launch_setup(context):
     acts.append(IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_mujoco"), "launch", "mission_sim.launch.py")),
         launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir}.items()))
+    if lc("relay") == "true":
+        acts.append(Node(package="greenhouse_sim_relay", executable="topic_throttle", output="screen",
+                         parameters=[{"routes": ["%s:%s:%g" % r for r in RELAY]}]))   # wall clock on purpose
+    pyr = PY_REMAPS if lc("relay") == "true" else []
+    gtd = (lambda raw, relayed: relayed if pyr else raw)        # gt_decimation of the 3 nodes that thin /ground_truth by count
     sim_acts, acts = acts, []      # staggered start (laptop thermal): group 1 = simulation, group 2 = MoveIt + Servo, group 3 = the rest
     # 2. move_group (unchanged launch; octomap switch default OFF)
     acts.append(IncludeLaunchDescription(
@@ -91,30 +102,33 @@ def launch_setup(context):
     acts.append(Node(package="moveit_servo", executable="servo_node_main", name="servo_node", output="screen",
                      parameters=[sp, rd, cfg.robot_description_semantic, cfg.robot_description_kinematics, sim_time], remappings=remaps))
     if proxy:
-        acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time]))
-    acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time]))
+        acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time], remappings=pyr))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time], remappings=pyr))
     moveit_acts, acts = acts, []
     # 4. arm commander + aligner
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
-                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time]))
+                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time], remappings=pyr))
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
-    acts.append(Node(package="greenhouse_arm_commander", executable="standoff_aligner", output="screen", parameters=[aligner, sim_time]))
+    acts.append(Node(package="greenhouse_arm_commander", executable="standoff_aligner", output="screen", parameters=[aligner, sim_time],
+                     remappings=pyr))
     # 5. base executive (twist_mux + row_drive; NOT safety_supervisor: sim_hw_status replaces it in Track A)
     bx = share("greenhouse_base_executive")
     acts.append(Node(package="twist_mux", executable="twist_mux", output="screen",
                      parameters=[os.path.join(bx, "config", "twist_mux.yaml"), sim_time], remappings=[("cmd_vel_out", "/cmd_vel")]))
     acts.append(Node(package="greenhouse_base_executive", executable="row_drive", output="screen",
-                     parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time]))
+                     parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time], remappings=pyr))
     # 6. stand-ins + logger
-    acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time]))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time], remappings=pyr))
     acts.append(Node(package="greenhouse_a5_bringup", executable="gt_perception_gateway", output="screen",
                      parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
-                                      "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml")}, sim_time]))
+                                      "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml"),
+                                      "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr))
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
-                                      "meta": "gl=%s aligner=%s octomap=%s" % (gl, lc("aligner_mode"), lc("octomap"))}, sim_time]))
+                                      "meta": "gl=%s aligner=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("octomap"), lc("relay")),
+                                      "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
         tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
@@ -123,14 +137,14 @@ def launch_setup(context):
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
                   parameters=[os.path.join(share("greenhouse_bt"), "config", "bt_executor.yaml"), bt_params, sim_time])
-        gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time])
+        gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time], remappings=pyr)
         acts.append(gate)
         acts.append(RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=lambda ev, ctx: (
             [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
             [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
     if lc("operator") == "auto":
         acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest],
-                         output="screen", parameters=[sim_time]))
+                         output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr))
     st = float(lc("stagger_s"))
     return sim_acts + [TimerAction(period=st, actions=moveit_acts), TimerAction(period=2 * st, actions=acts)]
 
@@ -149,6 +163,7 @@ def generate_launch_description():
             ("sigma_m", "0.0003", "petiole target noise (m), S's design value"),
             ("seed", "1", "noise seed"),
             ("logger", "true", "record events.jsonl in run_dir"),
-            ("stagger_s", "10.0", "start MoveIt+Servo this long after the simulation, the rest twice as long (laptop thermal)")]
+            ("relay", "true", "Python nodes get /clock 250 Hz, /joint_states, /ground_truth, /odom 100 Hz (laptop CPU; C++ nodes full rate)"),
+            ("stagger_s", "30.0", "start MoveIt+Servo this long after the simulation, the rest twice as long (laptop thermal)")]
     return LaunchDescription([DeclareLaunchArgument(n, default_value=v, description=d) for n, v, d in args] +
                              [OpaqueFunction(function=launch_setup)])

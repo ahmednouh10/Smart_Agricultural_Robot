@@ -61,6 +61,7 @@ class GtPerceptionGateway(Node):
         d("ground_truth_topic", "/ground_truth")
         d("leaf_states_topic", "/leaf_states")
         d("log_prefix", "")
+        d("gt_decimation", 10)               # keep 1 of N /ground_truth messages: 10 for the raw 1 kHz topic, 1 for the 100 Hz relay
         gp = lambda n: self.get_parameter(n).value
 
         cfg = gc.GatewayConfig()
@@ -84,6 +85,7 @@ class GtPerceptionGateway(Node):
         self._lock = threading.Lock()
         self._base = None
         self._gt_n = 0
+        self._gt_dec = max(1, int(gp("gt_decimation")))
         self._z0, self._z = {}, {}
 
         self._cb = ReentrantCallbackGroup()
@@ -122,7 +124,7 @@ class GtPerceptionGateway(Node):
 
     def _on_gt(self, raw):
         self._gt_n += 1
-        if self._gt_n % 10:                      # 1 kHz -> 100 Hz, as mission.py
+        if self._gt_n % self._gt_dec:            # -> 100 Hz, as mission.py (parameter gt_decimation)
             return
         m = deserialize_message(raw, Odometry)
         p, o = m.pose.pose.position, m.pose.pose.orientation
