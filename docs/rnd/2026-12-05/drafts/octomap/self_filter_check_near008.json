@@ -1,0 +1,517 @@
+{
+ "camera_xyz_mm": [
+  25.5,
+  -59.2,
+  61.5
+ ],
+ "rays": 25680,
+ "pixel_stride": 3,
+ "camera_inside_wrist_collision_box": true,
+ "wrist_box_front_face_ahead_of_lens_mm": 77.4,
+ "cases": [
+  {
+   "blade_q_rad": 0.0,
+   "padding_m": 0.0,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1449,
+     "stamped_pixels": 540,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      318,
+      363
+     ],
+     "voxels_5mm": 11,
+     "voxels_10mm": 6
+    },
+    "left_blade": {
+     "visible_pixels": 1485,
+     "stamped_pixels": 576,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      267,
+      315
+     ],
+     "voxels_5mm": 13,
+     "voxels_10mm": 6
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0079,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": false,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.0,
+   "padding_m": 0.005,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1449,
+     "stamped_pixels": 18,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      318,
+      363
+     ],
+     "voxels_5mm": 2,
+     "voxels_10mm": 1
+    },
+    "left_blade": {
+     "visible_pixels": 1485,
+     "stamped_pixels": 36,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      267,
+      315
+     ],
+     "voxels_5mm": 2,
+     "voxels_10mm": 1
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0194,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.0,
+   "padding_m": 0.01,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1449,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      318,
+      363
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1485,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      267,
+      315
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0357,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.0,
+   "padding_m": 0.02,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1449,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      318,
+      363
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1485,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      267,
+      315
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0884,
+   "cut_point_masked": {
+    "standoff_120mm": true,
+    "standoff_80mm": true,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.0,
+   "padding_m": 0.03,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1449,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      318,
+      363
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1485,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      129.8
+     ],
+     "visible_rows": [
+      321,
+      357
+     ],
+     "visible_cols": [
+      267,
+      315
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.1739,
+   "cut_point_masked": {
+    "standoff_120mm": true,
+    "standoff_80mm": true,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.1745,
+   "padding_m": 0.0,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1404,
+     "stamped_pixels": 423,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      324,
+      366
+     ],
+     "voxels_5mm": 9,
+     "voxels_10mm": 4
+    },
+    "left_blade": {
+     "visible_pixels": 1467,
+     "stamped_pixels": 495,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      261,
+      309
+     ],
+     "voxels_5mm": 13,
+     "voxels_10mm": 5
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0095,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": false,
+    "standoff_0mm": false
+   }
+  },
+  {
+   "blade_q_rad": 0.1745,
+   "padding_m": 0.005,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1404,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      324,
+      366
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1467,
+     "stamped_pixels": 45,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      261,
+      309
+     ],
+     "voxels_5mm": 3,
+     "voxels_10mm": 2
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0255,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": false,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.1745,
+   "padding_m": 0.01,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1404,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      324,
+      366
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1467,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      261,
+      309
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0418,
+   "cut_point_masked": {
+    "standoff_120mm": false,
+    "standoff_80mm": false,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.1745,
+   "padding_m": 0.02,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1404,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      324,
+      366
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1467,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      261,
+      309
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.0903,
+   "cut_point_masked": {
+    "standoff_120mm": true,
+    "standoff_80mm": true,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  },
+  {
+   "blade_q_rad": 0.1745,
+   "padding_m": 0.03,
+   "bodies": {
+    "right_blade": {
+     "visible_pixels": 1404,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      324,
+      366
+     ]
+    },
+    "left_blade": {
+     "visible_pixels": 1467,
+     "stamped_pixels": 0,
+     "visible_depth_mm": [
+      103.4,
+      132.6
+     ],
+     "visible_rows": [
+      318,
+      357
+     ],
+     "visible_cols": [
+      261,
+      309
+     ]
+    },
+    "wrist": {
+     "visible_pixels": 0,
+     "stamped_pixels": 0
+    }
+   },
+   "masked_image_fraction": 0.17,
+   "cut_point_masked": {
+    "standoff_120mm": true,
+    "standoff_80mm": true,
+    "standoff_30mm": true,
+    "standoff_0mm": true
+   }
+  }
+ ]
+}

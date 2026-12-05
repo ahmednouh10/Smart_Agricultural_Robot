@@ -13,7 +13,7 @@ tested in Phase 2; if it were wrong the octomap would be empty beyond about 80 m
 numbers are the simulated D405 model (640x360, 87x58 deg, depth 0.07-0.50 m, from d405_sim_camera / PERCEPTION_DESIGN).
 Padding is modelled as a uniform inflation of each box by padding_offset (the real filter moves vertices along their normals).
 
-Run: python3 self_filter_check.py [--json out.json]
+Run: python3 self_filter_check.py [--near 0.08] [--json out.json]   (default near = 0.07 = the sensor minimum)
 """
 import json
 import math
@@ -112,6 +112,7 @@ def main():
     cam = joint_origin("camera_joint")
     fx = (W / 2) / math.tan(math.radians(HFOV / 2))
     fy = (H / 2) / math.tan(math.radians(VFOV / 2))
+    near = float(sys.argv[sys.argv.index("--near") + 1]) if "--near" in sys.argv else ZMIN  # near_clipping_plane_distance of the updater
     st = 3  # every 3rd pixel; pixel counts are scaled back by st^2
     px, py = np.meshgrid(np.arange(0, W, st) + 0.5, np.arange(0, H, st) + 0.5)
     # wrist frame: x forward (= optical z), image right = -y, image down = -z
@@ -135,7 +136,7 @@ def main():
         names = list(t_body)
         T = np.stack([t_body[k] for k in names], axis=1)
         first, tvis = np.argmin(T, axis=1), T.min(axis=1)
-        inrange = np.isfinite(tvis) & (tvis >= ZMIN) & (tvis <= ZMAX)
+        inrange = np.isfinite(tvis) & (tvis >= near) & (tvis <= ZMAX)
         rows_px = np.repeat(np.arange(0, H, st) + 0.5, len(np.arange(0, W, st)))  # pixel row of each ray
         cols_px = np.tile(np.arange(0, W, st) + 0.5, len(np.arange(0, H, st)))
         for pad in (0.0, 0.005, 0.01, 0.02, 0.03):

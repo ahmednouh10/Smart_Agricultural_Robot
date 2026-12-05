@@ -1,0 +1,40 @@
+# DRAFT (Phase 1, not installed, not loaded by anything). Target path in Phase 2:
+#   ros2_ws/src/greenhouse_robot_moveit_config/config/sensors_3d_d405.yaml
+# Named sensors_3d_d405.yaml and NOT sensors_3d.yaml on purpose: MoveItConfigsBuilder.to_moveit_configs() auto-loads a file called
+# config/sensors_3d.yaml for EVERY launch (mock, gazebo, sim), see /opt/ros/humble/lib/python3.10/site-packages/moveit_configs_utils/
+# moveit_configs_builder.py lines 407-421 and 523-524. With another name it is loaded only when move_group.launch.py is told to
+# (draft in move_group_octomap_snippet.py), so every existing launch stays byte-identical.
+#
+# Parameter names: verified in the installed 2.5.10 library strings (libmoveit_depth_image_octomap_updater_core.so.2.5.10:
+# image_topic, queue_size, near_clipping_plane_distance, far_clipping_plane_distance, shadow_threshold, padding_scale, padding_offset,
+# max_update_rate, skip_vertical_pixels, skip_horizontal_pixels, filtered_cloud_topic, ns) and the upstream moveit2 humble source
+# (depth_image_octomap_updater.cpp; defaults in the comments). Plugin name: share/moveit_ros_perception/
+# depth_image_octomap_updater_plugin_description.xml -> occupancy_map_monitor/DepthImageOctomapUpdater.
+# Top-level names `sensors`, `<name>.sensor_plugin`, `octomap_resolution`: libmoveit_ros_occupancy_map_monitor.so.2.5.10 strings
+# + occupancy_map_monitor_middleware_handle.cpp (humble).
+# Values marked ASSUMED are design choices to be tested (sensitivity cases in OCTOMAP_DESIGN.md section 9).
+
+octomap_resolution: 0.01        # m. ASSUMED 10 mm (upstream default if absent: 0.1 m + a warning). Reason: OCTOMAP_DESIGN.md 1.3.
+# octomap_frame: NOT SET. In 2.5.10 PlanningSceneMonitor::startWorldGeometryMonitor passes the planning frame (= root link of the
+# robot model = base_footprint, see greenhouse_robot_body.xacro line 22, SRDF has no virtual joint) to the OccupancyMapMonitor, which
+# reads the octomap_frame parameter only when that argument is empty (upstream humble source). Setting it would do nothing.
+
+sensors:
+  - d405_depth
+
+d405_depth:
+  sensor_plugin: occupancy_map_monitor/DepthImageOctomapUpdater
+  image_topic: /camera/aligned_depth_to_color/image_raw   # default "depth". 16UC1 (mm, x1e-3) and 32FC1 (m) are both handled; the sim publishes 16UC1.
+  # camera_info is NOT a parameter: image_transport reads /camera/aligned_depth_to_color/camera_info (same namespace as image_topic).
+  # The simulated camera does not publish that name: remap it on the move_group node (draft snippet), no change to the sim.
+  queue_size: 5                      # default 5. NOTE: not used by the 2.5.10 subscription itself (it uses rmw_qos_profile_sensor_data = BEST_EFFORT).
+  near_clipping_plane_distance: 0.08 # m. Default 0.3. ASSUMED 0.08: D405 minimum 0.07 m; the wrist-mesh lip is visible at 70.2-73.5 mm (self_filter_check.py).
+  far_clipping_plane_distance: 0.50  # m. Default 5.0. = valid range of the simulated D405 (depth beyond 0.50 m is written as 0 by d405_sim_camera).
+  shadow_threshold: 0.01             # m. Default 0.04. ASSUMED 0.01: points up to this far behind the robot's padded surface count as "robot" (cells forced free).
+  padding_offset: 0.01               # m. Default 0.02. ASSUMED 0.01: with 0.0 about 37-40 % of the visible blade pixels leak into the map; 0 leak from 0.01 (self_filter_check.py).
+  padding_scale: 0.0                 # default 0.0. Term = padding_scale * 0.00317 * z^2 (StereoCameraModel); at z = 0.5 m and scale 1 only 0.8 mm. Not used.
+  max_update_rate: 4.0               # Hz, default 0 = unlimited. Frames closer than 0.25 s are dropped (flood guard; the sim camera sends 2 Hz, the Pi link budget is 5 Hz).
+  skip_vertical_pixels: 4            # defaults 4 / 6: border pixels not used (lens edge).
+  skip_horizontal_pixels: 6
+  # Debug only (publishes the self-filtered depth image, 16UC1 mm; it is a DEPTH IMAGE although the name says cloud). Leave commented in runs.
+  # filtered_cloud_topic: d405_filtered_depth
