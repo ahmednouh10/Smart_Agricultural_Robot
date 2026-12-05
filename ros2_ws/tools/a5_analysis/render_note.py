@@ -33,6 +33,18 @@ def load(n):
 G, L, S, T = load("geometry_final30.json"), load("latency_budget.json"), load("stroke_singularity.json"), load("leaf_time_budget.json")
 
 
+def load_phase2(n):
+    """Phase 2 test outputs (optional: absent before the tests ran)."""
+    p = os.path.join(os.path.dirname(OUT_DIR), "phase2", n)
+    if not os.path.exists(p):
+        return wrap({})
+    with open(p) as f:
+        return wrap(json.load(f))
+
+
+N, PS = load_phase2("test_numbers.json"), load_phase2("pytest_summary.json")
+
+
 def f2(x, n=2):
     return "-" if x is None else ("%." + str(n) + "f") % x
 
@@ -113,7 +125,7 @@ def tbl_check():
     return "\n".join(out)
 
 
-NS = dict(G=G, L=L, S=S, T=T, tbl_delays=tbl_delays, tbl_loop=tbl_loop, tbl_moving=tbl_moving, tbl_budget=tbl_budget, tbl_stroke=tbl_stroke, tbl_check=tbl_check, f2=f2, abs=abs, min=min, max=max, round=round)
+NS = dict(G=G, L=L, S=S, T=T, N=N, PS=PS, tbl_delays=tbl_delays, tbl_loop=tbl_loop, tbl_moving=tbl_moving, tbl_budget=tbl_budget, tbl_stroke=tbl_stroke, tbl_check=tbl_check, f2=f2, abs=abs, min=min, max=max, round=round)
 PAT = re.compile(r"\{\{(.+?)\}\}")
 
 

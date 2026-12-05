@@ -1,0 +1,10 @@
+{
+ "source": "ros2_ws/sim_results/comparison/dls_calibration.json",
+ "n_calibration_approaches": 300,
+ "success_rate": 0.87,
+ "prm": {
+  "eps": 0.15,
+  "lmax": 0.05,
+  "K": 10.0
+ }
+}

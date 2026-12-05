@@ -282,3 +282,33 @@ Expected before any run (not rule changes): S10 fails as in section 6; S11 is me
 - Scripts: `ros2_ws/tools/a5_analysis/` (`_common.py`, `a5_geometry_final30.py`, `a5_latency_budget.py`, `a5_stroke_singularity.py`, `a5_leaf_time_budget.py`, `render_note.py`, `run_all.py`).
 - Results: `docs/rnd/2026-12-05/drafts/servo/analysis/*.json`. Draft config: `docs/rnd/2026-12-05/drafts/servo/servo_arm.yaml`.
 - Read-only sources: `INTERFACES.md`, `docs/architecture/proposed_a5/*`, `ros2_ws/sim_results/{perception,singularity,mujoco_integrated,mujoco_arm_tuned}`, branch `cut-cycle-dls` (`cycles_v2_single.csv`), `controllers.yaml`, `motors.yaml`, `joint_limits.yaml`, `pilz_cartesian_limits.yaml`, `tomato_aisle_manifest.json`.
+
+## 13. Phase 2 as built (2026-12-05, branch `a5p2/servo`; code and unit tests only, no simulation)
+
+Numbers in this section are generated: `drafts/servo/phase2/test_numbers.json` and `pytest_summary.json` (written by the tests and `ros2_ws/tools/a5_analysis/phase2_summary.py`). Pass rules: `docs/rnd/2026-12-05/PHASE2_TESTS_S.md` (written before the first run, one dated amendment A1).
+
+**Files** (package `greenhouse_arm_commander`, owned by M; S added only these): `greenhouse_arm_commander/align_core.py` (pure logic), `servo_gate.py`, `standoff_aligner.py`, tests in `test/s_refinement/`; new `greenhouse_robot_moveit_config/config/servo_arm.yaml`.
+
+- **servo_gate** (`ServoGate`, `SilenceTracker`): `confirm_silent(timeout)` = `pause_servo` answered success AND no `/arm_controller/joint_trajectory` message for 68 ms AND joints at rest; `unpause()`. Blocking calls for a worker thread of a MultiThreadedExecutor; the gate's own callbacks only store data.
+- **standoff_aligner**, action `/standoff_aligner/align`, parameter `mode`: **`oneshot` (default, mode A)** computes the corrected pre-cut TCP position from the refined cut point (pitch held, lateral correction only, aim at the capture centre) and sends ONE `MoveArm` POSE goal, then verifies with fresh frames; **`servo` (mode B)** runs the P-law ({{N.P2_typ_K3.K_per_s:.0f}}/s, 10 mm/s cap, slew 0.1 m/s^2, 0.5 mm dead band) into `/servo_node/delta_twist_cmds`. Every exit path pauses Servo and confirms it silent before the result.
+- **Default = oneshot** because the student asked for it first and mode B has only been tested against a mock (bench S-V1, S-V2 open).
+
+**Tests**: {{PS.tests}} run, {{PS.failures}} failed, {{PS.errors}} errors, {{PS.skipped}} skipped ({{PS.time_s:.0f}} s).
+
+| item | generated number |
+|---|---|
+| exit rule, noise sigma 0.3 mm, true error 0 mm: runs that exit within {{N.E6_noise_sigma_0p3mm.frames_available}} frames | {{N.E6_noise_sigma_0p3mm.exit_fraction_true_0mm:.3f}} |
+| same, true error 1.0 mm / 1.2 mm | {{N.E6_noise_sigma_0p3mm.exit_fraction_true_1p0mm:.3f}} / {{N.E6_noise_sigma_0p3mm.exit_fraction_true_1p2mm:.3f}} |
+| false accept at the capture edge (true error 2.39 mm) | {{N.E6_noise_sigma_0p3mm.false_accept_fraction_true_2p39mm:.3f}} |
+| exit at sigma 0.5 mm, true error 0 | {{N.E6_sigma_sensitivity_true_0mm.sigma_0p5mm:.3f}} |
+| closed loop, delay typ, K = 2/s (as first written): exits within 2.0 s of {{N.P2_typ_K2.seeds}} | {{N.P2_typ_K2.exit_count_within_2s}} (gate missed, amendment A1) |
+| closed loop, delay typ, K = 3/s: within 2.0 s; median exit; max error at exit; max overshoot | {{N.P2_typ_K3.exit_count_within_2s}}; {{N.P2_typ_K3.t_exit_median_s:.2f}} s; {{N.P2_typ_K3.err_at_exit_max_mm:.2f}} mm; {{N.P2_typ_K3.overshoot_max_mm:.2f}} mm |
+| closed loop, delay max, K = 3/s (reported): within 2.0 s; median exit | {{N.P2_max_K3.exit_count_within_2s}}; {{N.P2_max_K3.t_exit_median_s:.2f}} s |
+| node in process, Servo mode, 4 mm start error (base_link stream): duration; true lateral error at the end | {{N.N6_servo_base_link.duration_s:.2f}} s; {{N.N6_servo_base_link.true_lateral_error_mm:.2f}} mm |
+
+**Findings of Phase 2** (all from the runs above, none from a simulator):
+1. The student's exit rule (4 frames, TCP below 1 mm/s over a 0.2 s window at each stamp) makes the 2.0 s alignment time rule (S2) tight: at the loop delay "max" only {{N.P2_max_K3.exit_count_within_2s}} of {{N.P2_max_K3.seeds}} runs exit in 2.0 s. A 3.0 s timeout would cover them; student decision.
+2. The stillness limit needs a dead band in the P-law (added), otherwise 0.3 mm of noise keeps the arm above 1 mm/s.
+3. `AlignAtStandoff.Result` lacks a reason for a failed one-shot move (requested on the board: `MOVE_FAILED = 8`, `message`); until then the literal 8 is returned.
+4. Target frames from the laptop need clock sync with the Pi (stamps are used to look up the TCP pose at the image time); open item for the real link.
+5. The sign of the 0.61 mm aim offset along tcp y comes from `jaw_capture.json` and must be checked on the bench.
