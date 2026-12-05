@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DRAFT (A5 Phase 1, agent B, 2026-12-05). BehaviorTree.CPP v4 tree for the greenhouse leaf-trimming robot.
+  Structure = the student's Groot2 design (Groot2 BT diagram-2026-11-05) + the additions of docs/architecture/proposed_a5/03_behavior_tree.mmd.
+  Every change against the Groot2 design is listed in BT_DESIGN.md section 2.3 (E1..E9).
+  Children run in document order. Global (root blackboard) keys are written {@key}:
+    needs_homing(bool) station_index(int) n_stations(int) n_levels(int) station_spacing(double) cut_timeout_ms(unsigned)
+    ack_before_drive(bool) spray_enabled(bool, false: Q1 stubs) fault_reason(string)
+  The executor sets them from ROS parameters before the first tick (BT_DESIGN.md section 5.3).
+  No node in this file knows whether it runs against the real robot or against mujoco_esp32_sim.
+-->
+<root BTCPP_format="4" main_tree_to_execute="Brain">
+
+  <!-- ===================== Brain ===================== -->
+  <BehaviorTree ID="Brain">
+    <KeepRunningUntilFailure>
+      <Fallback name="TopLevel">
+        <ReactiveSequence name="GuardedMission">
+          <SystemHealthy reason="{@fault_reason}"/>
+          <SubTree ID="Mission"/>
+        </ReactiveSequence>
+        <SubTree ID="SafeStop"/>
+      </Fallback>
+    </KeepRunningUntilFailure>
+  </BehaviorTree>
+
+  <!-- ===================== Mission ===================== -->
+  <BehaviorTree ID="Mission">
+    <Sequence name="Mission">
+      <Script code="row_end := false"/>
+      <WaitForOperatorAck purpose="start_row" enabled="true" station_index="{@station_index}"/>
+      <HomeArmIfNeeded needs_homing="{@needs_homing}"/>
+      <!-- E1: Groot2 has ForceSuccess here. A failing Station must not look like "row complete": SUCCESS only through row_end -->
+      <Fallback name="RowLoopOrRowEnd">
+        <KeepRunningUntilFailure>
+          <Sequence name="StationLoop">
+            <SubTree ID="Station"/>
+            <Inverter>
+              <RowEndReached station_index="{@station_index}" n_stations="{@n_stations}" row_end="{row_end}"/>
+            </Inverter>
+            <!-- E2: drive preconditions (Q2): arm stowed, steering position known, operator says "clear to drive", then release the lock -->
+            <IsArmStowed tol_m="0.002" tol_deg="1.0"/>
+            <HomeSteeringIfNeeded timeout_s="30"/>
+            <WaitForOperatorAck purpose="clear_to_drive" enabled="{@ack_before_drive}" station_index="{@station_index}"/>
+            <ReleaseChassis/>
+            <Fallback name="DriveOrHandBack">
+              <DriveSegment distance_m="{@station_spacing}" max_speed_mps="0.20" timeout_s="120"/>
+              <HandBackToOperator summary="DriveSegment failed: operator aligns the robot at the next station" wait_for_ack="true"/>
+            </Fallback>
+            <Script code="@station_index := @station_index + 1"/>
+          </Sequence>
+        </KeepRunningUntilFailure>
+        <ScriptCondition code="row_end == true"/>
+      </Fallback>
+      <HandBackToOperator summary="row complete" wait_for_ack="false"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== Station: base parked for the whole station ===================== -->
+  <BehaviorTree ID="Station">
+    <Sequence name="Station">
+      <HoldChassis wait_settled="true" settle_ms="300" hold_v_mps="0.005" timeout_s="15"/>
+      <ClearOctomap timeout_s="2.0"/>                                  <!-- E3: fresh map per station -->
+      <SubTree ID="ProcessRow" side="LEFT"/>
+      <SubTree ID="ProcessRow" side="RIGHT"/>
+      <SubTree ID="RetryBlacklistedOnce"/>                             <!-- E4 -->
+      <StowArm/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== One side ===================== -->
+  <BehaviorTree ID="ProcessRow">
+    <Sequence name="ProcessRow">
+      <Script code="z_level := 0"/>
+      <OrientArmToRow side="{side}"/>
+      <MoveToLevel side="{side}" z_level="{z_level}"/>
+      <Repeat num_cycles="{@n_levels}">
+        <SubTree ID="ProcessLevel" side="{side}" z_level="{z_level}"/>
+      </Repeat>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== One height band ===================== -->
+  <BehaviorTree ID="ProcessLevel">
+    <Sequence name="ProcessLevel">
+      <SettlePose settle_ms="300"/>
+      <SubTree ID="Vantage" side="{side}" z_level="{z_level}"/>
+      <StepUp side="{side}" z_level="{z_level}" _skipIf="z_level + 1 >= @n_levels"/>   <!-- E9: no step after the last band (Groot2: clamped no-op); keeps the chart edge LogWindowResult to SideDone -->
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== Vantage: inspect, cut every infected leaf, spray (stub), log ===================== -->
+  <BehaviorTree ID="Vantage">
+    <Sequence name="Vantage">
+      <InspectWindow side="{side}" z_level="{z_level}" k_frames="5" min_hits="3" timeout_s="3.0" n_confirmed="{n_confirmed}"/>
+      <ForceSuccess>
+        <KeepRunningUntilFailure>
+          <Sequence name="TrimLoopBody">
+            <HasInfectedLeaf side="{side}" z_level="{z_level}" leaf="{leaf}"/>
+            <Fallback name="CutElseBlacklist">
+              <Sequence name="CutAndReinspect">
+                <Timeout msec="{@cut_timeout_ms}">
+                  <SubTree ID="CutLeaf" leaf="{leaf}" side="{side}"/>
+                </Timeout>
+                <InspectWindow side="{side}" z_level="{z_level}" k_frames="5" min_hits="3" timeout_s="3.0" n_confirmed="{n_confirmed}"/>
+              </Sequence>
+              <SubTree ID="RecoverThenBlacklist" leaf="{leaf}" side="{side}" reason="cut failed or timed out"/>
+            </Fallback>
+          </Sequence>
+        </KeepRunningUntilFailure>
+      </ForceSuccess>
+      <ForceSuccess>
+        <SubTree ID="TargetedSpray"/>
+      </ForceSuccess>
+      <LogWindowResult side="{side}" z_level="{z_level}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- E5: retract first, then blacklist. The retract is skipped when SystemHealthy has failed (Inverter turns "unhealthy" into SUCCESS) -->
+  <BehaviorTree ID="RecoverThenBlacklist">
+    <Sequence name="RecoverThenBlacklist">
+      <Fallback name="RetractIfHealthy">
+        <Inverter>
+          <SystemHealthy reason="{@fault_reason}"/>
+        </Inverter>
+        <RecoverRetract side="{side}"/>
+      </Fallback>
+      <BlacklistTarget leaf="{leaf}" reason="{reason}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== One cut ===================== -->
+  <BehaviorTree ID="CutLeaf">
+    <Sequence name="CutLeaf">
+      <MoveToLookPose leaf="{leaf}"/>                                  <!-- E6: tilted low look pose, M3d-cal -->
+      <Fallback name="ConfirmTarget">
+        <CloseUpConfirm leaf="{leaf}" cut_plan="{cut_plan}"/>
+        <SubTree ID="BackupViewConfirm" leaf="{leaf}" cut_plan="{cut_plan}"/>
+      </Fallback>
+      <MoveToPreCut cut_plan="{cut_plan}" tool="tcp"/>
+      <RefineTargetAtStandoff cut_plan="{cut_plan}" tol_mm="1.5" timeout_s="2.0" n_frames="3" max_correction_mm="6.0"/>
+      <ScopedAllowOctomap links="right_blade_link;left_blade_link" timeout_s="1.0">   <!-- E7 -->
+        <Sequence name="Stroke">
+          <CartesianApproach cut_plan="{cut_plan}" length_mm="30" tool="tcp"/>
+          <ActuateShear cut_timeout_s="3.0"/>
+          <LinearRetract length_mm="30"/>
+        </Sequence>
+      </ScopedAllowOctomap>
+      <VerifyDetached leaf="{leaf}"/>
+      <RetractToSafe side="{side}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <BehaviorTree ID="BackupViewConfirm">
+    <Sequence name="BackupViewConfirm">
+      <MoveToBackupView leaf="{leaf}"/>
+      <CloseUpConfirm leaf="{leaf}" cut_plan="{cut_plan}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== Retry the blacklisted leaves once (the leaves above them are gone now) ===================== -->
+  <BehaviorTree ID="RetryBlacklistedOnce">
+    <ForceSuccess>
+      <Sequence name="RetryBlacklistedOnce">
+        <RequeueBlacklisted n_retry="{n_retry}"/>
+        <KeepRunningUntilFailure>
+          <Sequence name="RetryBody">
+            <HasRetryLeaf leaf="{leaf}" leaf_side="{leaf_side}"/>
+            <Fallback name="RetryCutElseBlacklist">
+              <Timeout msec="{@cut_timeout_ms}">
+                <SubTree ID="CutLeaf" leaf="{leaf}" side="{leaf_side}"/>
+              </Timeout>
+              <SubTree ID="RecoverThenBlacklist" leaf="{leaf}" side="{leaf_side}" reason="retry failed or timed out"/>
+            </Fallback>
+          </Sequence>
+        </KeepRunningUntilFailure>
+      </Sequence>
+    </ForceSuccess>
+  </BehaviorTree>
+
+  <!-- ===================== Sprayer: disabled stubs (Q1) ===================== -->
+  <BehaviorTree ID="TargetedSpray">
+    <Sequence name="TargetedSpray">
+      <SelectPesticide pesticide_id="{pesticide_id}"/>
+      <AimSprayer pesticide_id="{pesticide_id}"/>
+      <Spray pesticide_id="{pesticide_id}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ===================== SafeStop: the arm is halted first; no step needs motor power ===================== -->
+  <BehaviorTree ID="SafeStop">
+    <Sequence name="SafeStop">
+      <ForceSuccess>
+        <HaltArmTrajectory confirm_timeout_ms="1000"/>                 <!-- E8: moved to the first place -->
+      </ForceSuccess>
+      <ForceSuccess>
+        <HoldChassis wait_settled="false"/>
+      </ForceSuccess>
+      <ForceSuccess>
+        <CloseAllValves/>
+      </ForceSuccess>
+      <ForceSuccess>
+        <NotifyFault reason="{@fault_reason}"/>
+      </ForceSuccess>
+      <WaitForOperatorReset needs_homing="{@needs_homing}"/>
+    </Sequence>
+  </BehaviorTree>
+
+</root>

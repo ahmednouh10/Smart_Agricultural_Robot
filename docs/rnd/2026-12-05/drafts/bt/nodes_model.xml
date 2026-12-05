@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DRAFT (A5 Phase 1, agent B, 2026-12-05). Groot2 node model for main_tree.xml (BTCPP_format="4").
+  Load it in Groot2 (palette -> import nodes model from file). In Phase 2 the executor writes the same file with
+  BT::writeTreeNodesModelXML(factory) and a test diffs it against this draft (pass rule B7).
+  Port types are C++ types (std::string, int, double, bool, CutPlan). CutPlan is the executor's cut-plan struct:
+  blackboard only, never written as text in the tree XML.
+  Every node is a thin ROS client. The ROS interface it calls is in the comment above the node and in BT_DESIGN.md section 3.
+  Groot2 shows port descriptions as the element text; node descriptions are XML comments (the model format has no node description field).
+-->
+<root BTCPP_format="4">
+  <TreeNodesModel>
+
+    <!-- ===================== Conditions ===================== -->
+    <!-- reads /safety/status (greenhouse_interfaces/msg/SafetyStatus) + the executor fault latch; no ROS call -->
+    <Condition ID="SystemHealthy" editable="true">
+      <input_port name="max_age_ms" type="int" default="200">fail if the newest /safety/status is older than this (fail closed)</input_port>
+      <output_port name="reason" type="std::string">first failing item</output_port>
+    </Condition>
+    <!-- reads /joint_states against the SRDF group state stow -->
+    <Condition ID="IsArmStowed" editable="true">
+      <input_port name="tol_m" type="double" default="0.002">lift tolerance (goal gate 2 mm)</input_port>
+      <input_port name="tol_deg" type="double" default="1.0">revolute tolerance (goal gate 1 deg)</input_port>
+    </Condition>
+    <Condition ID="RowEndReached" editable="true">
+      <input_port name="station_index" type="int">0-based index of the station just processed</input_port>
+      <input_port name="n_stations" type="int">stations in this row</input_port>
+      <output_port name="row_end" type="bool">true when station_index + 1 is at least n_stations</output_port>
+    </Condition>
+    <!-- calls the perception gateway service /perception/next_target (PROPOSED, not in INTERFACES.md yet) -->
+    <Condition ID="HasInfectedLeaf" editable="true">
+      <input_port name="side" type="std::string">LEFT or RIGHT</input_port>
+      <input_port name="z_level" type="int">height band index</input_port>
+      <output_port name="leaf" type="std::string">id of the next actionable leaf; FAILURE when none is left in this band</output_port>
+    </Condition>
+    <Condition ID="HasRetryLeaf" editable="true">
+      <output_port name="leaf" type="std::string">id of a blacklisted leaf not retried yet</output_port>
+      <output_port name="leaf_side" type="std::string">LEFT or RIGHT of that leaf</output_port>
+    </Condition>
+
+    <!-- ===================== Sync actions (no waiting) ===================== -->
+    <!-- logs + /bt/status -->
+    <Action ID="NotifyFault" editable="true">
+      <input_port name="reason" type="std::string">text for the operator</input_port>
+    </Action>
+    <!-- latches an executor fault: SystemHealthy fails on the next tick and SafeStop runs -->
+    <Action ID="RaiseFault" editable="true">
+      <input_port name="reason" type="std::string"/>
+    </Action>
+    <!-- perception gateway service /perception/blacklist (PROPOSED) -->
+    <Action ID="BlacklistTarget" editable="true">
+      <input_port name="leaf" type="std::string"/>
+      <input_port name="reason" type="std::string"/>
+    </Action>
+    <!-- perception gateway service /perception/requeue_blacklisted (PROPOSED) -->
+    <Action ID="RequeueBlacklisted" editable="true">
+      <output_port name="n_retry" type="int">leaves marked for one more try; FAILURE when zero</output_port>
+    </Action>
+    <Action ID="LogWindowResult" editable="true">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+    </Action>
+    <!-- publishes false on /hold_chassis (std_msgs/Bool, twist_mux lock) so row_drive or teleop may move the base -->
+    <Action ID="ReleaseChassis" editable="true"/>
+    <!-- STUBS (Q1, spray_enabled = false): return SUCCESS and log "sprayer disabled" -->
+    <Action ID="CloseAllValves" editable="true"/>
+    <Action ID="SelectPesticide" editable="true">
+      <output_port name="pesticide_id" type="int">stub: 0</output_port>
+    </Action>
+    <Action ID="AimSprayer" editable="true">
+      <input_port name="pesticide_id" type="int"/>
+    </Action>
+    <Action ID="Spray" editable="true">
+      <input_port name="pesticide_id" type="int"/>
+    </Action>
+
+    <!-- ===================== Stateful actions (ROS clients) ===================== -->
+    <!-- service /bt/operator_command (greenhouse_interfaces/srv/OperatorCommand, PROPOSED); RUNNING until ack AND preflight OK -->
+    <Action ID="WaitForOperatorAck" editable="true">
+      <input_port name="purpose" type="std::string" default="start_row">start_row or clear_to_drive (text shown to the operator)</input_port>
+      <input_port name="enabled" type="bool" default="true">false = SUCCESS at once (gate switched off)</input_port>
+      <inout_port name="station_index" type="int">written when the ack carries a station number (resume)</inout_port>
+    </Action>
+    <!-- esp32/position_valid_arm + gpio command esp32/mode_request = 3 (HOME_ARM) through a forward controller (Phase 2 bringup change) -->
+    <Action ID="HomeArmIfNeeded" editable="true">
+      <inout_port name="needs_homing" type="bool">homing runs when true OR position_valid_arm is false; cleared on success</inout_port>
+      <input_port name="timeout_s" type="double" default="60">ASSUMED: the homing routine is not written yet</input_port>
+    </Action>
+    <!-- esp32/position_valid_steer + mode_request = 4 (HOME_STEER) -->
+    <Action ID="HomeSteeringIfNeeded" editable="true">
+      <input_port name="timeout_s" type="double" default="30">ASSUMED</input_port>
+    </Action>
+    <!-- /hold_chassis lock + /odom speed -->
+    <Action ID="HoldChassis" editable="true">
+      <input_port name="wait_settled" type="bool" default="true">false in SafeStop: engage the lock only</input_port>
+      <input_port name="settle_ms" type="int" default="300">speed below the limit for this long</input_port>
+      <input_port name="hold_v_mps" type="double" default="0.005">BT XML value; mission.yaml uses 0.001 on ground truth (RULES amendment A1)</input_port>
+      <input_port name="timeout_s" type="double" default="15">as mission.py hold_chassis</input_port>
+    </Action>
+    <!-- service /clear_octomap (std_srvs/Empty) -->
+    <Action ID="ClearOctomap" editable="true">
+      <input_port name="timeout_s" type="double" default="2.0"/>
+    </Action>
+    <!-- arm motion nodes below: StopServo, /move_action (plan only), own FollowJointTrajectory goal on /arm_controller/follow_joint_trajectory -->
+    <Action ID="OrientArmToRow" editable="true">
+      <input_port name="side" type="std::string"/>
+    </Action>
+    <Action ID="MoveToLevel" editable="true">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+    </Action>
+    <!-- /joint_states speeds -->
+    <Action ID="SettlePose" editable="true">
+      <input_port name="settle_ms" type="int" default="300">joint speeds below the limit for this long (mission.py waits 0.3 s)</input_port>
+    </Action>
+    <Action ID="StepUp" editable="true">
+      <input_port name="side" type="std::string"/>
+      <inout_port name="z_level" type="int">incremented; lift = z_start + z_level * z_step, clamped at z_max</inout_port>
+    </Action>
+    <!-- perception gateway action /perception/inspect_window (PROPOSED) -->
+    <Action ID="InspectWindow" editable="true">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+      <input_port name="k_frames" type="int" default="5">frames used (mission.yaml inspect_dwell is the 5-frame stand-in)</input_port>
+      <input_port name="min_hits" type="int" default="3">N of K consensus</input_port>
+      <input_port name="timeout_s" type="double" default="3.0">ASSUMED</input_port>
+      <output_port name="n_confirmed" type="int"/>
+    </Action>
+    <!-- M3d-cal joint move to the SRDF group state stow (0, 1.4, -2.4, 0) -->
+    <Action ID="StowArm" editable="true"/>
+    <!-- perception gateway /perception/get_look_pose (PROPOSED) + M3d-cal move -->
+    <Action ID="MoveToLookPose" editable="true">
+      <input_port name="leaf" type="std::string"/>
+    </Action>
+    <!-- service /perception/refine_cut_point mode CLOSEUP (greenhouse_interfaces/srv/RefineCutPoint, from S) -->
+    <Action ID="CloseUpConfirm" editable="true">
+      <input_port name="leaf" type="std::string"/>
+      <output_port name="cut_plan" type="CutPlan">refined cut point, direction, pre-cut pose, pitch, IK branch</output_port>
+    </Action>
+    <Action ID="MoveToBackupView" editable="true">
+      <input_port name="leaf" type="std::string"/>
+    </Action>
+    <Action ID="MoveToPreCut" editable="true">
+      <input_port name="cut_plan" type="CutPlan"/>
+      <input_port name="tool" type="std::string" default="tcp">tool frame of the cut point (BT_DESIGN section 4)</input_port>
+    </Action>
+    <!-- action /standoff_aligner/align (greenhouse_interfaces/action/AlignAtStandoff, from S); Servo pause check -->
+    <Action ID="RefineTargetAtStandoff" editable="true">
+      <inout_port name="cut_plan" type="CutPlan">refined in place</inout_port>
+      <input_port name="tol_mm" type="double" default="1.5">exit_tolerance_m of the goal (S)</input_port>
+      <input_port name="timeout_s" type="double" default="2.0">AlignAtStandoff goal timeout (S)</input_port>
+      <input_port name="n_frames" type="int" default="3">consecutive fresh frames inside the tolerance (S)</input_port>
+      <input_port name="max_correction_mm" type="double" default="6.0">max_total_correction_m of the goal (S)</input_port>
+    </Action>
+    <!-- /get_planning_scene + /apply_planning_scene (ACM entry octomap vs shear links); restores the saved entries on success, failure and halt -->
+    <Decorator ID="ScopedAllowOctomap" editable="true">
+      <input_port name="links" type="std::string" default="right_blade_link;left_blade_link">links allowed to touch the octomap while the child runs (verified by O: only the two blade links)</input_port>
+      <input_port name="timeout_s" type="double" default="1.0">time allowed for each ApplyPlanningScene answer</input_port>
+    </Decorator>
+    <Action ID="CartesianApproach" editable="true">
+      <input_port name="cut_plan" type="CutPlan"/>
+      <input_port name="length_mm" type="double" default="30">straight stroke length</input_port>
+      <input_port name="tool" type="std::string" default="tcp"/>
+    </Action>
+    <!-- /blade_controller/gripper_cmd (control_msgs/GripperCommand): reads result.stalled / reached_goal, not only the status -->
+    <Action ID="ActuateShear" editable="true">
+      <input_port name="cut_timeout_s" type="double" default="3.0">mission.yaml cut.cut_timeout</input_port>
+    </Action>
+    <Action ID="LinearRetract" editable="true">
+      <input_port name="length_mm" type="double" default="30"/>
+    </Action>
+    <!-- service /perception/refine_cut_point mode VERIFY_DETACHED (from S) -->
+    <Action ID="VerifyDetached" editable="true">
+      <input_port name="leaf" type="std::string"/>
+    </Action>
+    <Action ID="RetractToSafe" editable="true">
+      <input_port name="side" type="std::string"/>
+    </Action>
+    <!-- the ONLY retract after a Timeout halt; refuses to move when the system is unhealthy; failure raises a fault -->
+    <Action ID="RecoverRetract" editable="true">
+      <input_port name="side" type="std::string"/>
+    </Action>
+    <!-- cancel ALL goals of /arm_controller/follow_joint_trajectory and /move_action, call /servo_node/stop_servo, confirm by state -->
+    <Action ID="HaltArmTrajectory" editable="true">
+      <input_port name="confirm_timeout_ms" type="int" default="1000"/>
+    </Action>
+    <!-- action /row_drive/drive_segment (greenhouse_interfaces/action/DriveSegment, PROPOSED) -->
+    <Action ID="DriveSegment" editable="true">
+      <input_port name="distance_m" type="double">station_spacing</input_port>
+      <input_port name="max_speed_mps" type="double" default="0.20">mission.yaml drive.v_max</input_port>
+      <input_port name="timeout_s" type="double" default="120">mission.yaml drive.timeout_s</input_port>
+    </Action>
+    <Action ID="HandBackToOperator" editable="true">
+      <input_port name="summary" type="std::string"/>
+      <input_port name="wait_for_ack" type="bool" default="false">true = RUNNING until the operator confirms the robot is aligned</input_port>
+    </Action>
+    <!-- service /bt/operator_command "reset"; sends esp32 CLEAR_FAULT (5) and ENABLE (1) when needed; sets needs_homing -->
+    <Action ID="WaitForOperatorReset" editable="true">
+      <inout_port name="needs_homing" type="bool"/>
+    </Action>
+
+    <!-- ===================== Subtrees ===================== -->
+    <SubTree ID="ProcessRow">
+      <input_port name="side" type="std::string"/>
+    </SubTree>
+    <SubTree ID="ProcessLevel">
+      <input_port name="side" type="std::string"/>
+      <inout_port name="z_level" type="int"/>
+    </SubTree>
+    <SubTree ID="Vantage">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+    </SubTree>
+    <SubTree ID="CutLeaf">
+      <input_port name="leaf" type="std::string"/>
+      <input_port name="side" type="std::string"/>
+    </SubTree>
+    <SubTree ID="RecoverThenBlacklist">
+      <input_port name="leaf" type="std::string"/>
+      <input_port name="side" type="std::string"/>
+      <input_port name="reason" type="std::string"/>
+    </SubTree>
+    <SubTree ID="BackupViewConfirm">
+      <input_port name="leaf" type="std::string"/>
+      <output_port name="cut_plan" type="CutPlan"/>
+    </SubTree>
+
+  </TreeNodesModel>
+</root>
