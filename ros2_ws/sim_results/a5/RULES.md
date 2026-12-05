@@ -94,3 +94,8 @@ These verdicts were obtained with the 0.5 s look term inside the 4 s. They are n
 | twist_mux | teleop 100, row 50, `/cmd_vel_hold` 255, lock `/hold_chassis` 255, timeouts 0.5 s; lock engaged at start-up when the BT is absent | D rules |
 
 These are listed so a reviewer can see which decisions a rule depends on; each pass rule keeps its own source label.
+
+### A5-CV2 note (2026-12-05, student decision, BEFORE any A5 result)
+The student approved the edge list of A5-CV2 as written: **7 edges in the 3 failure-path groups** (blacklist ends the band loop: 2 edges;
+once-only retry of blacklisted leaves: 4 edges; restart after SafeStop: 1 edge). This is the final list; "3 new edges" of decision 11 meant the
+3 failure paths. The A5-CV2 text above is unchanged.

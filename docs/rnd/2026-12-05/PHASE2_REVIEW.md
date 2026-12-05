@@ -53,3 +53,15 @@ yet: they wait for the student. Plan and decisions: `PHASE2_PLAN.md`.
 Pass rules first (`ros2_ws/sim_results/a5/RULES.md`), then MuJoCo runs under the thermal guard and the deployable-sim rules:
 (a) bringup with the new nodes, octomap OFF, BT executor on mocks of perception only; (b) octomap ON: remap check + leak test;
 (c) A5 campaign: per-leaf T_leaf / T_motor / T_cam from the BT event log, oneshot alignment, then servo alignment; generated report.
+
+## 5. Student decisions (2026-12-05, after the Phase 2 summary: "approve all the 7 decisions")
+Approved (numbers = section 3 rows):
+- #1 stroke 1.56 s (limit-respecting stretch), reported in the 4 s miss;
+- #2 aligner default mode **oneshot** for Phase 3 (servo mode = second campaign), alignment timeout **3 s**;
+- #8 add a `forward_command_controller` on `esp32/mode_request` as a NEW controller in a NEW config loaded only by the A5 launch (existing controllers untouched);
+- #5 homing is guarded by estop/fault/enabled only, not by `healthy`;
+- #7 chart v2 = the 7 edges in the 3 failure-path groups (final list, see RULES A5-CV2 note);
+- #10 SafeStop also cancels the shear goals;
+- #12 merge the Phase 2 branches into `a5-integration` (done, PR #4).
+Still open, to be decided at the Phase 3 gate: #3 (K = 3/s CANDIDATE re-check), #4 (band-change definition), #6 (ASSUMED thresholds), #9 (`ik_min_sin_phi`), #11 (O's Phase 3 rules).
+Phase 3 NOT started (student: "Don't begin the phase yet").
