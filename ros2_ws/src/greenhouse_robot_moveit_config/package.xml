@@ -25,6 +25,13 @@
   <exec_depend>moveit_simple_controller_manager</exec_depend>
   <exec_depend>moveit_ros_visualization</exec_depend>
 
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>launch</test_depend>
+  <test_depend>launch_ros</test_depend>
+  <test_depend>moveit_ros_perception</test_depend>
+  <test_depend>moveit_ros_occupancy_map_monitor</test_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>
