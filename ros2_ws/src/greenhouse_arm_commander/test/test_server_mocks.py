@@ -19,12 +19,15 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
+from std_srvs.srv import Trigger
+from trajectory_msgs.msg import JointTrajectory
 
 from greenhouse_interfaces.action import MoveArm
 
 from greenhouse_arm_commander import m3d_cal
 from greenhouse_arm_commander import moveit_requests as MR
 from greenhouse_arm_commander import params as P
+from greenhouse_arm_commander.arm_gate import RealGate
 from greenhouse_arm_commander.kinematics import ARM
 from greenhouse_arm_commander.move_arm_server import MoveArmServer
 from conftest import BRINGUP_CFG, MOVEIT_CFG, PKG
@@ -63,6 +66,10 @@ class Mocks(Node):
         ActionServer(self, MoveGroup, "/move_action", self._mg, cancel_callback=self._mg_cancel, callback_group=cb)
         ActionServer(self, FollowJointTrajectory, "/arm_controller/follow_joint_trajectory", self._jtc, goal_callback=self._jtc_goal,
                      cancel_callback=self._jtc_cancel, callback_group=cb)
+        self.pause_ok, self.publish_jt = True, False
+        self.jt_pub = self.create_publisher(JointTrajectory, "/arm_controller/joint_trajectory", 10)
+        self.create_timer(0.02, lambda: self.jt_pub.publish(JointTrajectory()) if self.publish_jt else None, callback_group=cb)
+        self.create_service(Trigger, "/servo_node/pause_servo", self._pause, callback_group=cb)
         self.create_service(GetStateValidity, "/check_state_validity", self._val, callback_group=cb)
 
     def reset(self):
@@ -72,6 +79,7 @@ class Mocks(Node):
         self.mg_delay, self.mg_code, self.mg_q_end = 0.05, EC.SUCCESS, None
         self.jtc_duration, self.jtc_error, self.jtc_accept = 0.3, FollowJointTrajectory.Result.SUCCESSFUL, True
         self.valid = True
+        self.pause_ok, self.publish_jt = True, False
 
     def _pub_js(self):
         if not self.publish_js:
@@ -145,6 +153,11 @@ class Mocks(Node):
         else:
             res.error_string = "mock failure"
             gh.abort()
+        return res
+
+    def _pause(self, req, res):
+        res.success = bool(self.pause_ok)
+        res.message = "paused" if self.pause_ok else "mock refuses"
         return res
 
     def _val(self, req, res):
@@ -444,3 +457,27 @@ def test_B10_collision_check_on_line(H, kin):
     res2, _, _ = H.send(line_goal(0.03, collision=False))
     print(f"\nB10 collision_check on: result {res.error_code}, JTC goals {n1}; off: result {res2.error_code}, JTC goals {len(H.mocks.jtc_goals)}")
     assert res.error_code == R.PLAN_FAILED and n1 == 0 and res2.success and len(H.mocks.jtc_goals) == 1
+
+
+def test_B5b_real_servo_gate_refusals_map_to_servo_not_silent(H):
+    """S's real ServoGate (not the fake): pause refused / Servo still publishing / all quiet."""
+    old = H.server.gate
+    H.server.gate = RealGate(H.server, H.server._cb, require_servo=True)
+    try:
+        time.sleep(0.3)
+        H.mocks.pause_ok = False
+        r1, _, _ = H.send(joints_goal(Q_GOAL))
+        H.mocks.reset()
+        H.mocks.publish_jt = True
+        time.sleep(0.3)                  # Servo has been publishing for a while (a gate only judges the silence it can see)
+        r2, _, _ = H.send(joints_goal(Q_GOAL))
+        n_goals = len(H.mocks.jtc_goals)
+        H.mocks.reset()
+        r3, _, _ = H.send(joints_goal(Q_GOAL))
+        print(f"\nB5b real gate: pause refused -> {r1.error_code} ({r1.message}); servo still publishing -> {r2.error_code} ({r2.message}); "
+              f"quiet -> {r3.error_code}; JTC goals while refused: {n_goals}")
+        assert r1.error_code == R.SERVO_NOT_SILENT and "pause_failed" in r1.message
+        assert r2.error_code == R.SERVO_NOT_SILENT and n_goals == 0
+        assert r3.success
+    finally:
+        H.server.gate = old

@@ -12,6 +12,8 @@ setup(
         ("share/" + package_name + "/config", ["config/dls_selected.json"]),
     ],
     install_requires=["setuptools"],
+    tests_require=["pytest"],
+    extras_require={"test": ["pytest"]},
     zip_safe=True,
     maintainer="ahmednouh",
     maintainer_email="ahmednouh@todo.todo",
@@ -20,7 +22,7 @@ setup(
     entry_points={
         "console_scripts": [
             "move_arm_server = greenhouse_arm_commander.move_arm_server:main",
-            # S: ask M on the board to add standoff_aligner / servo_gate entry points here
+            "standoff_aligner = greenhouse_arm_commander.standoff_aligner:main",
         ],
     },
 )

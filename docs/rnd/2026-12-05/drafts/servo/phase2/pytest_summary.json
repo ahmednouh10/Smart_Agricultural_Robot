@@ -1,0 +1,13 @@
+{
+ "errors": 0,
+ "failures": 0,
+ "per_file": {
+  "test_s_align_core": 16,
+  "test_s_servo_gate": 13,
+  "test_s_servo_yaml": 2,
+  "test_s_standoff_aligner": 20
+ },
+ "skipped": 0,
+ "tests": 51,
+ "time_s": 24.924
+}

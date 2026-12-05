@@ -5,7 +5,7 @@ Branch `a5p2/arm`. Pass rules: `PHASE2_TESTS_M.md` (written before the first run
 ## What it is
 `move_arm_server` (Python, ament_python) serves `/arm_commander/move_arm` (`greenhouse_interfaces/action/MoveArm`). It is the only process that sends goals to `/arm_controller/follow_joint_trajectory`. One goal at a time: a second goal gets `ARM_BUSY` and does not disturb the first.
 
-Per goal: (1) servo gate `confirm_silent()` (S's `servo_gate.ServoGate` if the module exists, otherwise `arm_gate.StubServoGate`, which confirms nothing and logs a warning); refusal gives `SERVO_NOT_SILENT`. (2) read fresh `/joint_states` (older than 0.5 s gives `START_STATE_INVALID`). (3) build the motion, (4) execute, (5) result. `timeout_s` covers the whole goal; cancel and timeout cancel the MoveGroup and JTC sub-goals (also a goal accepted late).
+Per goal: (1) servo gate: S's `servo_gate.ServoGate.confirm_silent()` (blocking, run in a worker thread of the MultiThreadedExecutor; pause_servo + no `/arm_controller/joint_trajectory` message for 68 ms + joints at rest); any refusal (`no_servo_service`, `pause_failed`, `not_silent`, `joints_moving`, ...) gives `SERVO_NOT_SILENT` with the reason in the message. Parameter `servo_required` (default true): a missing servo_node refuses the goal; `servo_gate_enabled:=false` swaps in an always-OK stub for bench use only. (2) read fresh `/joint_states` (older than 0.5 s gives `START_STATE_INVALID`). (3) build the motion, (4) execute, (5) result. `timeout_s` covers the whole goal; cancel and timeout cancel the MoveGroup and JTC sub-goals (also a goal accepted late).
 
 | mode | path |
 |---|---|
@@ -24,7 +24,10 @@ Numbers are read, not typed: joint and Cartesian limits, SRDF, cut tolerances fr
 3. MoveGroup is called through the action `/move_action` (plan_only) so a cancel reaches the planner; the offline tool used the `/plan_kinematic_path` service with the same request.
 4. `collision_check = false` only skips my dense validity check of the DLS line; MoveGroup always checks its own plans.
 5. `final_tcp_error_m` is the distance between the FK of the final measured joints and the FK of the goal joints; `duration_s` is wall time from goal start to result.
-6. Servo gate is a STUB until S delivers `servo_gate.py`.
+6. Servo gate: the real one (S's), since the merge of a5p2/servo; test B5b exercises it against mocks (pause refused, Servo still publishing).
+
+## ik_branch encoding (MoveArm.action, request `ik_branch`)
+`-1` = choose the closed-form solution nearest to the current joints (default); `0` = branch phi > 0 (sin phi > 0); `1` = branch phi < 0. phi is the elbow angle of the planar 2R problem in `tools/arm_ik.py` (`solve`: branch +1 / -1). Any other value gives `IK_FAILED`.
 
 ## Not done / open
 No run against a real move_group, JTC or MuJoCo (Phase 3). The octomap relaxation (`ScopedAllowOctomap`) is B's; the commander does not touch the ACM.

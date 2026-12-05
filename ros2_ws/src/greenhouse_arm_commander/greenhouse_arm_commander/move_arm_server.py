@@ -110,6 +110,7 @@ class MoveArmServer(Node):
         d("tool_frame", "tcp")
         d("ik_min_sin_phi", 0.0)
         d("servo_gate_enabled", True)
+        d("servo_required", True)       # False: a missing servo_node does not refuse goals (bench without Servo)
         d("gate_timeout_s", 1.0)
         d("server_wait_s", 2.0)
         gp = lambda n: self.get_parameter(n).value
@@ -141,7 +142,7 @@ class MoveArmServer(Node):
         self._mg = ActionClient(self, MoveGroup, gp("move_group_action"), callback_group=self._cb)
         self._jtc = ActionClient(self, FollowJointTrajectory, gp("jtc_action"), callback_group=self._cb)
         self._val = self.create_client(GetStateValidity, gp("validity_service"), callback_group=self._cb)
-        self.gate = gate if gate is not None else make_gate(self, bool(gp("servo_gate_enabled")))
+        self.gate = gate if gate is not None else make_gate(self, bool(gp("servo_gate_enabled")), self._cb, bool(gp("servo_required")))
         self._server = ActionServer(self, MoveArm, "/arm_commander/move_arm", execute_callback=self._execute,
                                     goal_callback=lambda g: GoalResponse.ACCEPT, cancel_callback=lambda g: CancelResponse.ACCEPT,
                                     callback_group=self._cb)

@@ -355,3 +355,33 @@ Expected before any run (not rule changes): S10 fails as in section 6; S11 is me
 - Scripts: `ros2_ws/tools/a5_analysis/` (`_common.py`, `a5_geometry_final30.py`, `a5_latency_budget.py`, `a5_stroke_singularity.py`, `a5_leaf_time_budget.py`, `render_note.py`, `run_all.py`).
 - Results: `docs/rnd/2026-12-05/drafts/servo/analysis/*.json`. Draft config: `docs/rnd/2026-12-05/drafts/servo/servo_arm.yaml`.
 - Read-only sources: `INTERFACES.md`, `docs/architecture/proposed_a5/*`, `ros2_ws/sim_results/{perception,singularity,mujoco_integrated,mujoco_arm_tuned}`, branch `cut-cycle-dls` (`cycles_v2_single.csv`), `controllers.yaml`, `motors.yaml`, `joint_limits.yaml`, `pilz_cartesian_limits.yaml`, `tomato_aisle_manifest.json`.
+
+## 13. Phase 2 as built (2026-12-05, branch `a5p2/servo`; code and unit tests only, no simulation)
+
+Numbers in this section are generated: `drafts/servo/phase2/test_numbers.json` and `pytest_summary.json` (written by the tests and `ros2_ws/tools/a5_analysis/phase2_summary.py`). Pass rules: `docs/rnd/2026-12-05/PHASE2_TESTS_S.md` (written before the first run, one dated amendment A1).
+
+**Files** (package `greenhouse_arm_commander`, owned by M; S added only these): `greenhouse_arm_commander/align_core.py` (pure logic), `servo_gate.py`, `standoff_aligner.py`, tests in `test/s_refinement/`; new `greenhouse_robot_moveit_config/config/servo_arm.yaml`.
+
+- **servo_gate** (`ServoGate`, `SilenceTracker`): `confirm_silent(timeout)` = `pause_servo` answered success AND no `/arm_controller/joint_trajectory` message for 68 ms AND joints at rest; `unpause()`. Blocking calls for a worker thread of a MultiThreadedExecutor; the gate's own callbacks only store data.
+- **standoff_aligner**, action `/standoff_aligner/align`, parameter `mode`: **`oneshot` (default, mode A)** computes the corrected pre-cut TCP position from the refined cut point (pitch held, lateral correction only, aim at the capture centre) and sends ONE `MoveArm` POSE goal, then verifies with fresh frames; **`servo` (mode B)** runs the P-law (3/s, 10 mm/s cap, slew 0.1 m/s^2, 0.5 mm dead band) into `/servo_node/delta_twist_cmds`. Every exit path pauses Servo and confirms it silent before the result.
+- **Default = oneshot** because the student asked for it first and mode B has only been tested against a mock (bench S-V1, S-V2 open).
+
+**Tests**: 51 run, 0 failed, 0 errors, 0 skipped (25 s).
+
+| item | generated number |
+|---|---|
+| exit rule, noise sigma 0.3 mm, true error 0 mm: runs that exit within 10 frames | 0.998 |
+| same, true error 1.0 mm / 1.2 mm | 0.592 / 0.157 |
+| false accept at the capture edge (true error 2.39 mm) | 0.000 |
+| exit at sigma 0.5 mm, true error 0 | 0.879 |
+| closed loop, delay typ, K = 2/s (as first written): exits within 2.0 s of 20 | 12 (gate missed, amendment A1) |
+| closed loop, delay typ, K = 3/s: within 2.0 s; median exit; max error at exit; max overshoot | 18; 1.62 s; 0.46 mm; 0.04 mm |
+| closed loop, delay max, K = 3/s (reported): within 2.0 s; median exit | 16; 1.88 s |
+| node in process, Servo mode, 4 mm start error (base_link stream): duration; true lateral error at the end | 1.94 s; 0.07 mm |
+
+**Findings of Phase 2** (all from the runs above, none from a simulator):
+1. The student's exit rule (4 frames, TCP below 1 mm/s over a 0.2 s window at each stamp) makes the 2.0 s alignment time rule (S2) tight: at the loop delay "max" only 16 of 20 runs exit in 2.0 s. A 3.0 s timeout would cover them; student decision.
+2. The stillness limit needs a dead band in the P-law (added), otherwise 0.3 mm of noise keeps the arm above 1 mm/s.
+3. `AlignAtStandoff.Result` lacks a reason for a failed one-shot move (requested on the board: `MOVE_FAILED = 8`, `message`); until then the literal 8 is returned.
+4. Target frames from the laptop need clock sync with the Pi (stamps are used to look up the TCP pose at the image time); open item for the real link.
+5. The sign of the 0.61 mm aim offset along tcp y comes from `jaw_capture.json` and must be checked on the bench.
