@@ -35,6 +35,9 @@ BT_OVERRIDES = {"z_start": 0.065, "z_max": 0.415, "cut_pitch_rad": 1.0471976}
 RELAY = [("/clock", "/clock_py", 250.0), ("/joint_states", "/joint_states_py", 100.0), ("/ground_truth", "/ground_truth_py", 100.0),
          ("/odom", "/odom_py", 100.0)]
 PY_REMAPS = [(a, b) for a, b, _ in RELAY]
+# live run p3a_try7: ~10 Python processes starting at once on the pinned CPUs starved the MuJoCo physics thread (/clock stalled 10 s).
+# Our Python nodes run at lower priority; the simulation, MoveIt and Servo keep the normal priority.
+NICE = "nice -n 10"
 
 
 def _moveit_config(pipelines):
@@ -102,33 +105,33 @@ def launch_setup(context):
     acts.append(Node(package="moveit_servo", executable="servo_node_main", name="servo_node", output="screen",
                      parameters=[sp, rd, cfg.robot_description_semantic, cfg.robot_description_kinematics, sim_time], remappings=remaps))
     if proxy:
-        acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time], remappings=pyr))
-    acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time], remappings=pyr))
+        acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
     moveit_acts, acts = acts, []
     # 4. arm commander + aligner
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
-                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time], remappings=pyr))
+                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
     acts.append(Node(package="greenhouse_arm_commander", executable="standoff_aligner", output="screen", parameters=[aligner, sim_time],
-                     remappings=pyr))
+                     remappings=pyr, prefix=NICE))
     # 5. base executive (twist_mux + row_drive; NOT safety_supervisor: sim_hw_status replaces it in Track A)
     bx = share("greenhouse_base_executive")
     acts.append(Node(package="twist_mux", executable="twist_mux", output="screen",
                      parameters=[os.path.join(bx, "config", "twist_mux.yaml"), sim_time], remappings=[("cmd_vel_out", "/cmd_vel")]))
     acts.append(Node(package="greenhouse_base_executive", executable="row_drive", output="screen",
-                     parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time], remappings=pyr))
+                     parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time], remappings=pyr, prefix=NICE))
     # 6. stand-ins + logger
-    acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time], remappings=pyr))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
     acts.append(Node(package="greenhouse_a5_bringup", executable="gt_perception_gateway", output="screen",
                      parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
                                       "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml"),
-                                      "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr))
+                                      "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr, prefix=NICE))
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
                                       "meta": "gl=%s aligner=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("octomap"), lc("relay")),
-                                      "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr))
+                                      "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
         tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
@@ -137,14 +140,14 @@ def launch_setup(context):
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
                   parameters=[os.path.join(share("greenhouse_bt"), "config", "bt_executor.yaml"), bt_params, sim_time])
-        gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time], remappings=pyr)
+        gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE)
         acts.append(gate)
         acts.append(RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=lambda ev, ctx: (
             [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
             [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
     if lc("operator") == "auto":
         acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest],
-                         output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr))
+                         output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr, prefix=NICE))
     st = float(lc("stagger_s"))
     return sim_acts + [TimerAction(period=st, actions=moveit_acts), TimerAction(period=2 * st, actions=acts)]
 

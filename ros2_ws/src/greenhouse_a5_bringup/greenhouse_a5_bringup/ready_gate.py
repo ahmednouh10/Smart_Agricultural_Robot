@@ -18,7 +18,7 @@ def main(args=None):
     n = Node("ready_gate")
     n.declare_parameter("timeout_s", 240.0)
     n.declare_parameter("servo", True)
-    n.declare_parameter("extra_wait_s", 1.0)
+    n.declare_parameter("extra_wait_s", 5.0)   # healthy WITHOUT a break this long (live run p3a_try7: a 60 ms check passed just before a CPU stall)
     timeout, servo = float(n.get_parameter("timeout_s").value), bool(n.get_parameter("servo").value)
     from greenhouse_interfaces.action import AlignAtStandoff, DriveSegment, InspectWindow, MoveArm
     from greenhouse_interfaces.msg import SafetyStatus

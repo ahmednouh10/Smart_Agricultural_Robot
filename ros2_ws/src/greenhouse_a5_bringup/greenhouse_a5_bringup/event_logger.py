@@ -167,6 +167,8 @@ class EventLogger(Node):
         return self.get_clock().now().nanoseconds * 1e-9
 
     def rec(self, src, **kw):
+        # payload keys that collide with the record's own keys are kept with an 'ev_' prefix (BT events carry their own t_wall)
+        kw = {("ev_" + k if k in ("src", "t_sim", "t_wall") else k): v for k, v in kw.items()}
         self.w.write(dict(src=src, t_sim=round(self.now(), 4), t_wall=round(self._wall.now().nanoseconds * 1e-9, 3), **kw))
 
     def _copy(self, src, m):
