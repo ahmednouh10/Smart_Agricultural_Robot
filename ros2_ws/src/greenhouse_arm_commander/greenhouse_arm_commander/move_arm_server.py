@@ -65,23 +65,23 @@ def goal_R(psi, theta):
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
 
 
-def ik_other_tool(kin, tool_tf, tool, xyz_bl, pitch, q0, branch, min_sin_phi):
+def ik_other_tool(kin, tool_tf, tool, xyz_bl, pitch, q0, branch, min_sin_phi, n_iter=12):
     """Target position given for another tool frame (flange tool0, a future sprayer): fixed-point iteration on the heading psi,
-    converting the FULL pose (position + pitch + heading) to the group tip upstream (BT_DESIGN.md section 5). The IK then only
-    sees `tcp`. Returns the IK solution dict or None."""
-    psi = math.atan2(xyz_bl[1] - kin.shoulder_xy[1], xyz_bl[0] - kin.shoulder_xy[0])
-    sol = None
-    for _ in range(12):
-        X = make_T(xyz_bl, goal_R(psi, pitch))
-        p_tcp = tool_tf.tool_to_tcp(X, tool)[:3, 3]
-        sol = kin.best(p_tcp, pitch, seed=q0, branch=branch, min_sin_phi=min_sin_phi)
-        if sol is None:
-            return None
-        psi_new = kin.tool_yaw(sol["q"])
-        if abs(math.remainder(psi_new - psi, 2 * math.pi)) < 1e-12:
-            break
-        psi = psi_new
-    return sol
+    converting with the FULL rotation of the tip (pitch + heading) to the group tip upstream (BT_DESIGN.md section 5). The pitch
+    is that of the TCP approach axis (task convention); the IK then only sees `tcp`. Start heading candidates: the current tool yaw, then the direction from the shoulder. Returns the IK solution
+    dict (heading converged to 1e-10 rad) or None."""
+    starts = [kin.tool_yaw(np.asarray(q0)), math.atan2(xyz_bl[1] - kin.shoulder_xy[1], xyz_bl[0] - kin.shoulder_xy[0])]
+    for psi in starts:
+        for _ in range(n_iter):
+            p_tcp = tool_tf.tcp_position_for_tool_position(xyz_bl, kin.tcp_rotation(psi, pitch), tool)
+            sol = kin.best(p_tcp, pitch, seed=q0, branch=branch, min_sin_phi=min_sin_phi)
+            if sol is None:
+                break
+            psi_new = kin.tool_yaw(sol["q"])
+            if abs(math.remainder(psi_new - psi, 2 * math.pi)) < 1e-10:
+                return sol
+            psi = psi_new
+    return None
 
 
 class MoveArmServer(Node):
@@ -173,6 +173,22 @@ class MoveArmServer(Node):
                 raise ArmError(R.TIMEOUT, f"timeout while waiting for {what}")
             time.sleep(0.005)
         return fut.result()
+
+    def _wait_accept(self, fut, gh, deadline, what):
+        """Wait for a goal acceptance. If we stop waiting first (cancel, timeout) the goal may still be accepted later: cancel it
+        then, so no orphan goal keeps running."""
+        try:
+            return self._wait(fut, gh, deadline, what)
+        except (Cancelled, ArmError):
+            def late(f):
+                try:
+                    h = f.result()
+                    if h is not None and h.accepted:
+                        h.cancel_goal_async()
+                except Exception:
+                    pass
+            fut.add_done_callback(late)
+            raise
 
     # ------------------------------------------------------------------ the action
     def _execute(self, gh):
@@ -289,7 +305,7 @@ class MoveArmServer(Node):
         if not self._mg.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
             raise ArmError(R.PLAN_FAILED, "MoveGroup action server not available")
         fut = self._mg.send_goal_async(MR.move_group_goal(request))
-        h = self._wait(fut, gh, deadline, "MoveGroup goal acceptance")
+        h = self._wait_accept(fut, gh, deadline, "MoveGroup goal acceptance")
         if not h.accepted:
             raise ArmError(R.PLAN_FAILED, "MoveGroup rejected the planning goal")
         self._mg_handle = h
@@ -386,7 +402,7 @@ class MoveArmServer(Node):
                 pass
 
         fut = self._jtc.send_goal_async(g, feedback_callback=on_fb)
-        h = self._wait(fut, gh, deadline, "the arm_controller goal acceptance")
+        h = self._wait_accept(fut, gh, deadline, "the arm_controller goal acceptance")
         if not h.accepted:
             raise ArmError(R.EXECUTION_FAILED, "arm_controller rejected the trajectory")
         self._jtc_handle = h

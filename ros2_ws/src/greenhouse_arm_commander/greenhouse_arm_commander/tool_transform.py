@@ -55,6 +55,12 @@ class ToolTransform:
     def flange_to_tcp(self, X_flange):
         return self.tool_to_tcp(X_flange, self.flange_frame)
 
+    def tcp_position_for_tool_position(self, p_tool, R_tcp, tool):
+        """TCP position that puts the tool frame origin at p_tool when the TCP has rotation R_tcp (same planning frame):
+        X_tool = X_tcp * T_off  =>  p_tcp = p_tool - R_tcp * t_off,  T_off = inv(T_w_tcp) * T_w_tool."""
+        t_off = self.tcp_to_tool(np.eye(4), tool)[:3, 3]
+        return np.asarray(p_tool, float) - np.asarray(R_tcp, float) @ t_off
+
     def pitch_of(self, X):
         """Tool pitch (+ = nose down) of a pose whose z axis is the approach direction (convention of ArmKinematics.task)."""
         a = X[:3, 2]

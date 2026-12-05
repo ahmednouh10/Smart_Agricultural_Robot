@@ -125,6 +125,12 @@ class ArmKinematics:
             sols.sort(key=lambda s: float(np.abs(s["q"] - np.asarray(seed)).sum()))
         return sols[0]
 
+    def tcp_rotation(self, psi, theta):
+        """TCP rotation in base_link for tool yaw psi (= q1 + q2 + delta) and pitch theta, exactly as fk() builds it."""
+        a = psi - self.delta
+        Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+        return Rz @ self.R_w @ _ry(theta) @ self.R_t
+
     def tool_yaw(self, q):
         return q[1] + q[2] + self.delta
 
