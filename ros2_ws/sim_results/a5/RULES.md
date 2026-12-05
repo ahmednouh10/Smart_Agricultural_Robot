@@ -99,3 +99,37 @@ These are listed so a reviewer can see which decisions a rule depends on; each p
 The student approved the edge list of A5-CV2 as written: **7 edges in the 3 failure-path groups** (blacklist ends the band loop: 2 edges;
 once-only retry of blacklisted leaves: 4 edges; restart after SafeStop: 1 edge). This is the final list; "3 new edges" of decision 11 meant the
 3 failure paths. The A5-CV2 text above is unchanged.
+
+### A5-P3 (2026-12-05, BEFORE any Phase 3 run): Phase 3 pass rules. Student go for Phase 3 ("OK advance", live viewer + Groot2, not headless)
+**Platform.** Track A integrated simulation (`greenhouse_robot_mujoco/mission_sim.launch.py`, world `tomato_aisle`, approved effort gains,
+unchanged), MuJoCo **viewer ON** (student), rendering on the NVIDIA GPU (never the AMD iGPU), Groot2 attached to the BT executor
+(`Groot2Publisher`), one simulation at a time, start at CPU <= 65 C (k10temp), stop the run at >= 78 C (a stopped run is INVALID, repeated
+after cooling, never reported as a result).
+**Stand-ins (labelled in every result, never counted as perception or hardware evidence).** (i) `sim_hw_status`: `/safety/status` from
+controller states (no ESP32 in Track A); homing acknowledged at once (the arm position is known in sim). (ii) `gt_perception_gateway`: the
+perception services answered from the aisle manifest + `/leaf_states` (ground truth), like `mission.py` manifest mode; `/perception/petiole_target`
+= ground truth + Gaussian noise sigma 0.3 mm (S's design value) for the Servo campaign.
+**Defaults taken for the 5 open Phase 2 questions (student may override before the run they affect):** K = 3/s CANDIDATE, re-checked on
+fresh seeds (P3-c3); band change = lift jump > 5 cm (S, A5-T1); link delay 50 ms / blocked 3 s = CANDIDATE; `ik_min_sin_phi` = 0.05;
+O's Phase 3 rules adopted (P3-b).
+
+**P3-a Bring-up (1 area, oneshot alignment).**
+- a1: every node of the A5 launch is up and every action/service server answers within 60 s of launch.
+- a2: the BT reaches `StationReady` and finishes the area: ends SUCCESS or at the operator ack of the next drive; 0 SafeStop in a no-fault run.
+- a3: only `move_arm_server` sends goals to `/arm_controller/follow_joint_trajectory` (goal senders counted from the BT/arm-commander logs); Servo
+  paused before 100 % of MoveArm goals; `halt_violations` 0; the ACM has no `<octomap>` entry at the end.
+- a4 (information): Groot2 shows the live tree; reported only.
+**P3-b OctoMap (octomap:=true, arm static then the 26 poses of O's leak test).**
+- b1: the depth updater receives >= 1 frame and the map is non-empty after `/camera/depth_request` (remap works without the decision-13 fallback, else
+  the fallback is applied and labelled).
+- b2: 0 occupied voxels inside the padded robot links at each of the 26 poses (O's leak test).
+- b3: planning with the map: median plan time reported (Phase 1 baseline 0.64 s, information).
+**P3-c A5 campaign (3 areas, 12 leaves, the scenario of `mujoco_integrated`).**
+- c1 (oneshot): C2 of the integrated mission applies unchanged: cut / attempted >= 90 %, collateral 0; plus 0 cut points closer than 26 mm to the
+  stem (B8); 0 halt violations; ACM restored after 100 % of strokes; Servo silent before 100 % of goals; chart conformance with A5-CV2.
+- c2 (time, A5-T1): every leaf T_leaf <= 10 s and max <= 15 s (gate); T_motor <= 4.0 s per same-band leaf (gate, expected MISS by design
+  estimate ~6.3 s: every miss reported by name); band changes and repositioning reported outside both gates.
+- c3 (servo mode, ground-truth + noise target): same as c1 and c2, plus alignment exits by the 1.2 mm x 4-frame rule within 3 s for >= 90 %
+  of leaves; K = 3/s CANDIDATE confirmed if this holds on these (fresh) runs.
+**Validity.** A run is valid only if real-time factor >= 0.9 averaged over the run (reported per area), no thermal stop, and every process
+of the launch stayed up. Invalid runs are repeated, never reported as results. Results and SUMMARY.md are generated from the logs.
