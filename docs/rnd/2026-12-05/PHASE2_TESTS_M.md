@@ -58,4 +58,15 @@ Mocks: MoveGroup action (`/move_action`), FollowJointTrajectory action, `/check_
 - The Servo gate is a STUB in all tests unless S's `servo_gate.py` is present on the branch; the report says which.
 
 ## Amendments
-(none yet)
+- 2026-12-05 (after the first mock run, B tests only; parity tests not yet run): the first run showed that the raw DLS line at the Pilz
+  Cartesian profile exceeds the joint limits for a lift-limited stroke (speed ratio 1.69, acceleration ratio 1.93 at 60 deg nose-down), so
+  the M3d-cal line needs the time-stretch retime of the commander (`retime_to_limits`, path unchanged) before the acceptance rule
+  `line_ok`. Added rule U8: for the lift-limited stroke the retimed line is accepted by `line_ok`, its duration is reported next to S's
+  1.26 s (informational, 10 % band). Parity rules P1-P6 are unchanged (they compare the raw `dls_line`). Two server bugs were fixed
+  (sub-goal handles were cleared before the cancel on timeout/cancel; a goal accepted after the wait was abandoned stayed running); the
+  rules B2-B4 were not changed.
+- 2026-12-05 amendment 2 (after the first full run: P1-P6 passed with zero difference): rule U4 as written ("all 30 recorded M3d-cal lines are
+  accepted by `line_ok`") was a wrong assumption of mine: the first run showed a recorded line with acceleration ratio 1.03 (> 1.01). The
+  recorded set is not the calibration set, so the calibration acceptance rule does not have to hold for every recorded line. U4 is replaced
+  by: the verdict of my `line_ok` equals the live tool's `calibrate_dls.evaluate` flag for each of the 30 recorded lines (0 mismatches), the
+  count accepted is reported, and the time-halved line is rejected for speed/acceleration. Nothing else changed.

@@ -145,19 +145,27 @@ def test_P6_pilz_accel_ratio_equals_recorded_singularity_results(kin, cart, limi
     assert worst <= 1e-6
 
 
-def test_U4_recorded_lines_accepted_and_bad_one_rejected(kin, cart, prm, limits, targets):
+def test_U4_acceptance_rule_agrees_with_tool_and_bad_line_rejected(kin, cart, prm, limits, targets, tool_modules):
+    """Amended rule (PHASE2_TESTS_M.md, 2026-12-05 amendment 2): my line_ok verdict equals calibrate_dls.evaluate's flag for each of the
+    30 recorded lines; the number accepted is reported; a line with the time axis halved is rejected for speed/acceleration."""
     vmax, amax = limits
+    CD = tool_modules["CD"]
     rec = json.load(open(os.path.join(SIM, "comparison", "compare.json")))["M3d-cal"]["S1"]
-    n_ok = 0
+    apps = [dict(q_pre=t["q_pre"], pre=t["pre"], cut=t["cut"], pitch=t["pitch"], r=0.0) for t in targets]
+    _, tool_res = CD.evaluate((prm, apps))
+    mine, reasons = [], []
     for t, r in zip(targets, rec):
         tr = {k: np.array(v) for k, v in r["approach"]["traj"].items()}
         ok, _, failed = m3d_cal.line_ok(kin, tr, np.array(t["pre"]), np.array(t["cut"]), t["pitch"], vmax, amax)
-        n_ok += ok
-        assert ok, failed
-    # same path with the time axis halved: speeds double, accelerations x4 -> must be rejected for v and a
-    t = targets[0]
+        mine.append(bool(ok))
+        if not ok:
+            reasons.append(failed)
+    tool = [bool(x["ok"]) for x in tool_res]
+    t0 = targets[0]
     tr = {k: np.array(v) for k, v in rec[0]["approach"]["traj"].items()}
     fast = dict(T=tr["T"] / 2, Q=tr["Q"], V=tr["V"] * 2, A=tr["A"] * 4)
-    ok, _, failed = m3d_cal.line_ok(kin, fast, np.array(t["pre"]), np.array(t["cut"]), t["pitch"], vmax, amax)
-    print(f"\nU4 recorded accepted {n_ok}/30; doubled-speed rejected for: {failed}")
+    ok, _, failed = m3d_cal.line_ok(kin, fast, np.array(t0["pre"]), np.array(t0["cut"]), t0["pitch"], vmax, amax)
+    print(f"\nU4 accepted by line_ok {sum(mine)}/30, by the tool's evaluate {sum(tool)}/30, mismatches {sum(a != b for a, b in zip(mine, tool))}; "
+          f"not accepted: {reasons}; doubled-speed rejected for: {failed}")
+    assert mine == tool
     assert not ok and any("speed" in f or "acceleration" in f for f in failed)

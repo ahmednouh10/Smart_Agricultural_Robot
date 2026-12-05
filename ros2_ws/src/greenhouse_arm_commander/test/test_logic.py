@@ -131,3 +131,20 @@ def test_U7_dense_states_spacing():
     out = MR.dense_states(Q, 0.02)
     assert np.allclose(out[0], Q[0]) and np.allclose(out[-1], Q[-1])
     assert max(np.abs(b - a).max() for a, b in zip(out[:-1], out[1:])) <= 0.02 + 1e-12
+
+
+def test_U8_lift_limited_line_retimed_and_accepted(kin, cart, prm, limits):
+    vmax, amax = limits
+    pitch = math.radians(60)
+    xyz = np.array([kin.shoulder_xy[0] + 0.40, kin.shoulder_xy[1], 0.35])
+    q0 = kin.best(xyz, pitch, seed=np.array([0.2, 0, 0, pitch]))["q"]
+    p, R = kin.fk(q0)
+    p_bf, c_bf = p + kin.bf_bl, p + kin.bf_bl + 0.03 * R[:, 2]
+    th = float(kin.task(q0)[3])
+    tr, _ = m3d_cal.dls_line(kin, cart, q0, p_bf, c_bf, th, prm)
+    raw_ok, _, raw_failed = m3d_cal.line_ok(kin, tr, p_bf, c_bf, th, vmax, amax)
+    tr2, s = m3d_cal.retime_to_limits(tr, vmax, amax)
+    ok, det, failed = m3d_cal.line_ok(kin, tr2, p_bf, c_bf, th, vmax, amax)
+    print(f"\nU8 raw accepted={raw_ok} ({raw_failed}); retime x{s:.3f}; retimed accepted={ok}; duration {tr2['T'][-1]:.2f} s (S: 1.26 s, "
+          f"{100 * (tr2['T'][-1] / 1.26 - 1):+.1f} %); line dev {det['line_dev_mm']:.2f} mm")
+    assert not raw_ok and ok
