@@ -1,6 +1,8 @@
 // Greenhouse robot: ROS 2 nodes, controller_manager, ESP32 firmware and hardware, with every data flow.
 // Render:  dot -Tpng -Gdpi=170 ros_system_diagram.dot -o ros_system_diagram.png   (also -Tsvg / -Tpdf)
 // Solid = exists in the repo today; dashed = planned (roadmap step in brackets).
+// Reconciled 2026-12-05 with the student's decisions (D4 perception laptop RTX 3050, stock OctoMap, MoveIt Servo, twist_mux with lock,
+// sprayer = disabled stubs). Keep consistent with proposed_a5/01_system_architecture.mmd.
 digraph G {
   graph [rankdir=TB, fontname="DejaVu Sans", fontsize=13, nodesep=0.35, ranksep=0.55, newrank=true, splines=true,
          label=<<B>Greenhouse leaf-trimming robot: ROS 2 system architecture and data flow</B><BR/><FONT POINT-SIZE="11">solid = implemented today · dashed = planned [roadmap step] · ellipse = ROS 2 node · box = firmware / hardware block<BR/><FONT COLOR="#555555">grey: topic</FONT> · <FONT COLOR="#7b3fb0">purple: action</FONT> · <FONT COLOR="#d9822b">orange: TF</FONT> · <FONT COLOR="#1d6b61">green: ros2_control interfaces</FONT> · <FONT COLOR="#3d62b5">blue: inside the firmware</FONT> · <FONT COLOR="#c0392b">red: serial link / E-stop</FONT></FONT>>,
@@ -11,35 +13,40 @@ digraph G {
   // ---------------------------------------------------------------- operator
   subgraph cluster_op { label=<<B>Operator / dev laptop</B>>; style="rounded,filled"; fillcolor="#f4f4f4"; color="#999999";
     groot2   [label="Groot2\n(BT live monitor)", shape=ellipse, style="dashed,filled", fillcolor="#ffffff"];
-    rviz     [label="RViz2 / rqt\n(visualisation, teleop)", shape=ellipse];
+    rviz     [label="RViz2 / rqt\n(visualisation)", shape=ellipse];
+    tele     [label="teleop\n(joystick / keyboard)", shape=ellipse];
   }
 
-  // ---------------------------------------------------------------- Jetson
-  subgraph cluster_jetson { label=<<B>Jetson Orin Nano: perception only</B>>; style="rounded,filled"; fillcolor="#fde9f1"; color="#c0507f";
-    rs       [label="realsense2_camera\n(D405 on the wrist)", shape=ellipse];
-    yolo     [label="yolo_detector\nTensorRT FP16 [9]", shape=ellipse, style="dashed,filled"];
-    cutpt    [label="cut_point_estimator\n2 keypoints + depth line fit [9]", shape=ellipse, style="dashed,filled"];
+  // ---------------------------------------------------------------- perception laptop (decision D4)
+  subgraph cluster_laptop { label=<<B>Perception laptop: NVIDIA GeForce RTX 3050, YOLO on CUDA (not TensorRT, no Jetson)</B>>; style="rounded,filled"; fillcolor="#fde9f1"; color="#c0507f";
+    rs       [label="realsense2_camera\n(D405 on the wrist; sim: d405_sim_camera)", shape=ellipse];
+    yolo     [label="leaf_detector\nYOLO26-L best.pt, CUDA", shape=ellipse];
+    cutpt    [label="petiole_estimator\nOption B: RANSAC stem +\npetiole cylinders (depth)", shape=ellipse];
   }
 
   // ---------------------------------------------------------------- Pi
   subgraph cluster_pi { label=<<B>Raspberry Pi 4: all ROS 2 control</B>  (ROS 2 Humble, CycloneDDS)>; style="rounded,filled"; fillcolor="#e6f4f2"; color="#2a8c80";
 
-    bt       [label="mission executive\nBehaviorTree.CPP v4 [7]\n(today: mission.py, sim only)", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
+    bt       [label="mission executive\nBehaviorTree.CPP v4 [7]\n(today: mission.py, sim only)\nspray steps = disabled stubs", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
     safety   [label="safety_supervisor [7]\n(heartbeats, position_valid,\nfault table)", shape=ellipse, style="dashed,filled"];
-    movegroup[label="move_group (MoveIt 2)\nanalytic IK plugin · OMPL + CHOMP · Pilz LIN\n(+ Ruckig smoothing [5])", shape=ellipse, fillcolor="#fff8e1"];
-    rowdrive [label="row_drive\nStanley / pure pursuit,\nstop on odometry [6]", shape=ellipse, style="dashed,filled"];
-    mux      [label="twist_mux [6]\n(teleop > row_drive)", shape=ellipse, style="dashed,filled"];
+    subgraph cluster_mg { label=<<B>move_group process</B>>; style="rounded,dashed"; color="#b7791f"; fillcolor="#fffdf2";
+      movegroup[label="move_group (MoveIt 2)\nanalytic IK plugin · OMPL + CHOMP · Pilz LIN\n(+ Ruckig smoothing [5])", shape=ellipse, fillcolor="#fff8e1"];
+      octo     [label="DepthImageOctomapUpdater\n(stock moveit_ros_perception,\ninside move_group)", shape=ellipse, style="dashed,filled"];
+    }
+    servonode[label="servo_node (moveit_servo)\nTCP frame, drift rx / rz\nPre-cut alignment only", shape=ellipse, style="dashed,filled"];
+    rowdrive [label="row_drive\nStanley / pure pursuit,\nstop on odometry [6]\n(DriveSegment after WaitForOperatorAck)", shape=ellipse, style="dashed,filled"];
+    mux      [label="twist_mux [6]\nlock /hold_chassis > teleop > row_drive", shape=ellipse, style="dashed,filled"];
     ekf      [label="robot_localization EKF [6]\nwheel odom + IMU yaw", shape=ellipse, style="dashed,filled"];
     rsp      [label="robot_state_publisher\n(URDF)", shape=ellipse];
 
     subgraph cluster_cm { label=<<B>ros2_control_node  =  controller_manager @ 100 Hz</B><BR/><FONT POINT-SIZE="10">loop: read() → update() all controllers → write()</FONT>>; style="rounded,filled"; fillcolor="#d2ece8"; color="#1d6b61"; penwidth=2;
       jsb    [label="joint_state_broadcaster", shape=ellipse];
-      jtc    [label="arm_controller\nJointTrajectoryController\n(cmd: position + velocity)", shape=ellipse];
+      jtc    [label="arm_controller\nJointTrajectoryController\n(cmd: position + velocity)\none commander at a time", shape=ellipse];
       ack    [label="ackermann_steering_controller\n(cmd: 2 rear-wheel velocities,\n2 kingpin positions)", shape=ellipse];
       blade  [label="blade_controller\nGripperActionController", shape=ellipse];
       imub   [label="imu_sensor_broadcaster [4]", shape=ellipse, style="dashed,filled"];
       ri     [label=<<B>resource manager: state / command interfaces</B><BR/>joint/position · joint/velocity · esp32/* GPIO>, shape=box, style="rounded,filled", fillcolor="#ffffff"];
-      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>kingpins ↔ nut via CAD linkage table · soft limit −13 mm<BR/>rear wheels → carrier · clock sync · 30 ms lead stamps<BR/>transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
+      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>clock sync · 30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
     }
   }
 
@@ -59,24 +66,30 @@ digraph G {
     imu      [label="IMU (I2C)", shape=box];
     estop    [label="hard-wired E-stop\n(lift keeps holding current)", shape=box, fillcolor="#ffe0e0"];
     sw       [label="limit / home switches", shape=box, style="dashed,filled"];
-    valves   [label="pump + 4 valves (spraying, later)", shape=box, style="dashed,filled"];
+    valves   [label="pump + 4 valves\n(future hardware; sprayer = disabled stubs)", shape=box, style="dashed,filled"];
   }
 
   // ================================================================ data flows
   // perception chain
-  rs   -> yolo  [label="/camera/color/image_raw\n(sensor_msgs/Image, 30 Hz)", style=dashed];
-  rs   -> cutpt [label="/camera/aligned_depth_to_color/image_raw\n+ camera_info", style=dashed];
-  yolo -> cutpt [label="/detections\n(vision_msgs/Detection2DArray)", style=dashed];
-  cutpt-> bt    [label="/cut_targets\n(poses in base_footprint)", style=dashed, color="#c0507f", fontcolor="#c0507f"];
+  rs   -> yolo  [label="/camera/color/image_raw\n(sensor_msgs/Image)"];
+  rs   -> cutpt [label="/camera/aligned_depth_to_color/image_raw\n+ camera_info"];
+  yolo -> cutpt [label="/detections\n(vision_msgs/Detection2DArray)"];
+  cutpt-> bt    [label="/cut_targets\n(Detection3DArray, base_footprint)", color="#c0507f", fontcolor="#c0507f"];
+  rs   -> octo  [label="aligned depth\n(D405 → OctoMap)", style=dashed];
+  bt   -> movegroup [label="/clear_octomap\n/apply_planning_scene", style=dashed, constraint=false, color="#7b3fb0", fontcolor="#7b3fb0"];
 
   // mission → actions
   bt -> movegroup [label="MoveGroup / ExecuteTrajectory\n(action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6, style=dashed];
   movegroup -> jtc [label="/arm_controller/follow_joint_trajectory\n(control_msgs/FollowJointTrajectory action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6];
   bt -> blade [label="/blade_controller/gripper_cmd\n(GripperCommand action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6, style=dashed];
-  bt -> rowdrive [label="DriveSegment (action) [6]", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed];
-  rowdrive -> mux [label="/cmd_vel (Twist)", style=dashed];
-  rviz -> mux [constraint=false, label="/cmd_vel_teleop", style=dashed];
-  mux -> ack [label="/cmd_vel\n(→ ~/reference_unstamped)"];
+  bt -> servonode [label="start_servo / stop_servo\ndelta_twist_cmds (tcp frame)", style=dashed, color="#7b3fb0", fontcolor="#7b3fb0"];
+  servonode -> jtc [label="/arm_controller/joint_trajectory\n(JointTrajectory, 1 point)", style=dashed];
+  jsb -> servonode [constraint=false, label="/joint_states", style=dashed];
+  bt -> rowdrive [label="DriveSegment (action) [6]\nonly after WaitForOperatorAck;\nfallback HandBackToOperator", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed];
+  rowdrive -> mux [label="/cmd_vel_row (Twist)", style=dashed];
+  tele -> mux [constraint=false, label="/cmd_vel_teleop", style=dashed];
+  bt -> mux [constraint=false, label="/hold_chassis\n(Bool lock, highest)", style=dashed, color="#c0392b", fontcolor="#c0392b"];
+  mux -> ack [label="/cmd_vel\n(→ ~/reference_unstamped)", style=dashed];
   bt -> groot2 [constraint=false, label="Groot2Publisher\n(ZMQ :1667)", style=dashed, dir=both];
 
   // state feedback
@@ -91,7 +104,7 @@ digraph G {
   ack -> rsp [constraint=false, label="tf odom→base_footprint\n(when EKF off)", color="#d9822b", fontcolor="#d9822b"];
   ri -> safety [constraint=false, label="esp32/* GPIO states\n(link_ok, estop, fault, position_valid…)", style=dashed];
   safety -> bt [constraint=false, label="/safety/status", style=dashed];
-  rsp -> cutpt [constraint=false, label="/tf at image stamp\n(chrony time sync Pi ↔ Jetson)", style=dashed, color="#d9822b", fontcolor="#d9822b"];
+  rsp -> cutpt [constraint=false, label="/tf at image stamp\n(chrony time sync Pi ↔ laptop)", style=dashed, color="#d9822b", fontcolor="#d9822b"];
 
   // inside the controller manager
   jtc   -> ri [label="write cmd\nlift/shoulder/elbow/wrist\nposition + velocity", color="#1d6b61", fontcolor="#1d6b61"];
@@ -121,9 +134,9 @@ digraph G {
 
   // layers, top to bottom: operator + camera | perception | mission | planning + estimation | controllers |
   // resource manager | hardware interface | serial | firmware core | firmware shell | hardware
-  { rank=same; rs; rviz; groot2; }
+  { rank=same; rs; rviz; tele; groot2; }
   { rank=same; bt; safety; }
-  { rank=same; movegroup; rowdrive; ekf; rsp; }
+  { rank=same; movegroup; octo; servonode; rowdrive; mux; ekf; rsp; }
   { rank=same; jtc; blade; ack; jsb; imub; }
   { rank=same; tb; enc; servo; bts; imu; estop; sw; valves; }
 }
