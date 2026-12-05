@@ -37,4 +37,11 @@ def test_Y2_no_existing_moveit_config_file_modified():
     out = subprocess.run(["git", "diff", "--name-status", BASE, "HEAD", "--", "ros2_ws/src/greenhouse_robot_moveit_config"], cwd=REPO,
                          capture_output=True, text=True, check=True).stdout.split("\n")
     changed = [l for l in out if l.strip()]
-    assert all(l.startswith("A\t") for l in changed), changed
+    # Integration note (reviewer, 2026-12-05): after merging a5p2/octomap, three EXISTING moveit_config files carry agent O's
+    # approved default-OFF octomap switch; test_octomap_launch.py proves octomap:=false gives the old launch parameters. Only these
+    # three are exempt; any other modified existing file (in particular every existing config/ file) still fails this test.
+    octomap_switch = {"M\tros2_ws/src/greenhouse_robot_moveit_config/launch/move_group.launch.py",
+                      "M\tros2_ws/src/greenhouse_robot_moveit_config/CMakeLists.txt",
+                      "M\tros2_ws/src/greenhouse_robot_moveit_config/package.xml"}
+    assert all(l.startswith("A\t") or l in octomap_switch for l in changed), changed
+    assert not any(l.startswith(("M\t", "D\t", "R")) and "/config/" in l for l in changed), changed
