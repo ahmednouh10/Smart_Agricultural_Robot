@@ -1,0 +1,37 @@
+# /arm_commander/move_arm (served by the arm commander, the ONLY process that sends goals to arm_controller; reviewer decision 2026-12-05).
+# TRANSIT/POSE moves = M3d-cal (analytic IK goal -> MoveGroup plan only, OMPL + CHOMP, octomap -> calibrated DLS retime -> FollowJointTrajectory).
+# LINE moves = the 30 mm stroke / retract along the TCP approach axis: Pilz LIN, or the M3d-cal joint-space line when the Pilz
+# acceleration ratio > 0.9 or the line is lift-limited (A5_REFINEMENT_DESIGN.md section 4). The server pauses Servo and confirms it silent first.
+uint8 POSE=0          # tcp_position + pitch (+ ik_branch)
+uint8 JOINTS=1        # joint_goal (lift, shoulder, elbow, wrist_pitch)
+uint8 LINE=2          # line_length_m along the current TCP approach axis (+ forward, - retract)
+uint8 NAMED=3         # named_target (SRDF group state, e.g. "stow")
+uint8 mode
+geometry_msgs/PointStamped tcp_position
+float64 pitch
+int8 ik_branch -1     # -1 = choose
+float64[] joint_goal
+float64 line_length_m
+string named_target
+bool collision_check true
+float32 timeout_s 15.0
+---
+uint8 OK=0
+uint8 IK_FAILED=1
+uint8 PLAN_FAILED=2
+uint8 EXECUTION_FAILED=3
+uint8 ARM_BUSY=4
+uint8 CANCELED=5
+uint8 TIMEOUT=6
+uint8 START_STATE_INVALID=7
+uint8 SERVO_NOT_SILENT=8
+bool success
+uint8 error_code
+string method                 # "m3d_cal" | "pilz_lin" | "m3d_line"
+float32 duration_s
+float64[] final_joints
+float32 final_tcp_error_m
+string message
+---
+string phase                  # "servo_pause" | "plan" | "retime" | "execute"
+float32 progress

@@ -1,0 +1,8 @@
+# /perception/next_target (perception gateway). Next unblacklisted diseased leaf in this band and side (nearest next, BT_DESIGN.md).
+string side
+int32 z_level
+float32 band_height_m 0.05
+---
+bool found
+greenhouse_interfaces/CutTarget target
+string message

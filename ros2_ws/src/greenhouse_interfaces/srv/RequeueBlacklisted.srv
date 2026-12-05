@@ -1,0 +1,4 @@
+# /perception/requeue_blacklisted (perception gateway): put this station's blacklisted leaves back once (retry at the end of the station).
+string side                # empty = both sides
+---
+uint32 n_requeued

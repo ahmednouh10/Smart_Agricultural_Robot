@@ -1,0 +1,13 @@
+# /perception/inspect_window (perception gateway): K frames at the current scan pose, N-of-M consensus, targets stored in the gateway.
+string side
+int32 z_level
+uint8 k_frames 5
+uint8 min_hits 3
+float32 timeout_s 3.0
+---
+bool success
+uint16 n_confirmed
+string[] leaf_ids
+string message
+---
+uint8 frames_done

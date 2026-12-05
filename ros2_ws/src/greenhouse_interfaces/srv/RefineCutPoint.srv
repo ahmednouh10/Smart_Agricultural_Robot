@@ -1,0 +1,30 @@
+# /perception/refine_cut_point (S2, adopted by B3): one fresh frame at the current pose -> refined cut point. Quick (<= 1.5 s).
+uint8 CLOSEUP=0
+uint8 BACKUP=1
+uint8 VERIFY_DETACHED=2
+string leaf_id
+geometry_msgs/PoseStamped coarse_cut    # base_footprint; +x = petiole direction
+uint8 mode
+float32 timeout_s 1.5
+---
+uint8 OK=0
+uint8 NO_FRAME=1
+uint8 NOT_STATIONARY=2
+uint8 TF_FAILED=3
+uint8 WRONG_LEAF=4
+uint8 PETIOLE_NOT_FOUND=5
+uint8 LOW_CONFIDENCE=6
+uint8 WINDOW_OR_B8_VIOLATION=7
+uint8 BLIND_ZONE_OR_OUT_OF_FOV=8
+uint8 STILL_ATTACHED=9
+bool success
+uint8 reason
+geometry_msgs/PoseStamped cut_point     # base_footprint, same orientation convention
+float32 confidence
+float32 expected_error_m
+float32 clearance_m                     # jaw-stem clearance, B8 >= 0.026
+float32 cam_depth_m
+uint16 petiole_inliers
+builtin_interfaces/Time frame_stamp
+bool detached                           # VERIFY_DETACHED mode only
+string message

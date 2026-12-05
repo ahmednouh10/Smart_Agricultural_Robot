@@ -1,0 +1,11 @@
+# /perception/get_look_pose (perception gateway): look pose by direct rule (tilted low pose, student decision Q3), no search.
+uint8 PRIMARY=0
+uint8 BACKUP=1
+string leaf_id
+uint8 mode
+---
+bool success
+float64[] joint_goal                    # lift, shoulder, elbow, wrist_pitch (analytic IK, collision-checked by the arm commander)
+geometry_msgs/PoseStamped tcp_pose      # base_footprint, for logging
+float64 pitch                           # rad
+string message

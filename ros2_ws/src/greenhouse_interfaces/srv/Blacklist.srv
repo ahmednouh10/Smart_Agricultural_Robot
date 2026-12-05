@@ -1,0 +1,5 @@
+# /perception/blacklist (perception gateway): mark a leaf as skipped for this station (retried once by RetryBlacklistedOnce).
+string leaf_id
+string reason
+---
+bool success
