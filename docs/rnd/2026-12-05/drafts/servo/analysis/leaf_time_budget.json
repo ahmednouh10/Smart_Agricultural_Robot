@@ -1,0 +1,227 @@
+{
+ "assumed": {
+  "settle_s": [
+   0.3,
+   0.3,
+   0.5
+  ],
+  "yolo_s": [
+   0.057,
+   0.057,
+   0.15
+  ],
+  "look_back_m": 0.1,
+  "verify_extra_s": 0.1
+ },
+ "integrated_mission_phases_s": {
+  "transit": {
+   "min": 2.6089999999999947,
+   "median": 3.110999999999997,
+   "max": 3.967000000000013,
+   "n": 12
+  },
+  "refine_standin": {
+   "min": 0.19999999999998863,
+   "median": 0.20199999999999818,
+   "max": 0.20400000000000773,
+   "n": 12
+  },
+  "stroke": {
+   "min": 1.2539999999999907,
+   "median": 1.2550000000000026,
+   "max": 1.257000000000005,
+   "n": 12
+  },
+  "shear": {
+   "min": 1.65300000000002,
+   "median": 1.6560000000000024,
+   "max": 1.7539999999999978,
+   "n": 12
+  },
+  "retract_to_safe": {
+   "min": 2.9139999999999873,
+   "median": 2.9399999999999977,
+   "max": 2.9679999999999893,
+   "n": 12
+  }
+ },
+ "integrated_mission_n_leaves": 12,
+ "integrated_mission_leaf_cycle_s": {
+  "min": 8.683,
+  "median": 9.1645,
+  "max": 10.042,
+  "n": 12
+ },
+ "integrated_mission_source": "sim_results/mujoco_integrated/results.json (timeline + C2): stand-in perception (ground truth), 12 leaves in 3 aisle areas",
+ "random30_cycle_moves": {
+  "n": 21,
+  "n_excluded_failed_or_over_time": 3,
+  "t_transit_s": {
+   "min": 0.5000000000000002,
+   "median": 1.0500000000000007,
+   "max": 2.159999999999998,
+   "n": 21
+  },
+  "t_approach_s": {
+   "min": 0.7800000000000005,
+   "median": 0.8100000000000005,
+   "max": 1.1200000000000008,
+   "n": 21
+  },
+  "source": "git cut-cycle-dls:ros2_ws/sim_results/cut_cycle/cycles_v2_single.csv (planner model)"
+ },
+ "aisle_repositioning_transit_s": {
+  "unstow": {
+   "min": 3.1199999999999775,
+   "median": 3.379999999999972,
+   "max": 3.45999999999997,
+   "n": 3
+  },
+  "band_change": {
+   "min": 4.459999999999949,
+   "median": 4.864999999999941,
+   "max": 5.36999999999993,
+   "n": 6
+  },
+  "side_change": {
+   "min": 5.659999999999924,
+   "median": 5.689999999999923,
+   "max": 5.709999999999923,
+   "n": 3
+  }
+ },
+ "look_to_precut_move_s": {
+  "by_lift_offset_m": {
+   "dz_0.0000": {
+    "min": 1.1002585850799191,
+    "median": 1.1279194070778542,
+    "max": 1.154063991957952,
+    "n": 12
+   },
+   "dz_0.0125": {
+    "min": 1.1002585850799191,
+    "median": 1.1279194070778542,
+    "max": 1.154063991957952,
+    "n": 12
+   },
+   "dz_0.0250": {
+    "min": 1.1002585850799191,
+    "median": 1.1279194070778542,
+    "max": 1.154063991957952,
+    "n": 12
+   }
+  },
+  "look_back_m": 0.1,
+  "note": "lower bound: slowest joint, trapezoid at the approved limits, rest to rest; lift offset = leaf height minus the 5 cm band centre (0 / 1.25 / 2.5 cm)"
+ },
+ "stroke_lift_limited_note": "At the 60 deg nose-down approach the 30 mm stroke needs 26 mm of lift: 0.026 m at 0.04 m/s and 0.1 m/s^2 takes about 1.05 s, which is the measured 1.255 s",
+ "lift_time_s": {
+  "5_cm": 1.65,
+  "10_cm": 2.9,
+  "12_cm": 3.4,
+  "15_cm": 4.15,
+  "20_cm": 5.4,
+  "35_cm": 9.15,
+  "stroke_component": 1.049519052838329,
+  "look_back_along_axis_component": 2.5650635094610963
+ },
+ "lift_component_m": {
+  "stroke_30mm": 0.025980762113533156,
+  "look_back_along_axis": 0.08660254037844387
+ },
+ "camera_only_items_s": {
+  "look_settle": {
+   "min": 0.3,
+   "typ": 0.3,
+   "max": 0.5
+  },
+  "look_frame_yolo_fit": {
+   "min": 0.15233523160009646,
+   "typ": 0.21116903950012056,
+   "max": 0.41675355925018087
+  },
+  "align": {
+   "min": 0.7872,
+   "typ": 0.984,
+   "max": 1.2504
+  },
+  "verify": {
+   "min": 0.4953352316000964,
+   "typ": 0.5541690395001205,
+   "max": 0.8667535592501808
+  }
+ },
+ "camera_only_total_s": {
+  "min": 1.7348704632001928,
+  "typ": 2.049338079000241,
+  "max": 3.0339071185003617
+ },
+ "motor_only_items_same_band_s": {
+  "retract_30mm": {
+   "min": 1.2539999999999907,
+   "typ": 1.2550000000000026,
+   "max": 1.257000000000005
+  },
+  "transit_to_look_pose_same_band": {
+   "min": 0.5000000000000002,
+   "typ": 1.0500000000000007,
+   "max": 2.159999999999998
+  },
+  "look_to_precut": {
+   "min": 1.1279194070778542,
+   "typ": 1.1279194070778542,
+   "max": 1.154063991957952
+  },
+  "stroke_30mm": {
+   "min": 1.2539999999999907,
+   "typ": 1.2550000000000026,
+   "max": 1.257000000000005
+  },
+  "shear_close": {
+   "min": 1.65300000000002,
+   "typ": 1.6560000000000024,
+   "max": 1.7539999999999978
+  }
+ },
+ "motor_only_total_same_band_s": {
+  "min": 5.788919407077856,
+  "typ": 6.343919407077863,
+  "max": 7.582063991957957
+ },
+ "motor_only_without_transit_s": {
+  "min": 5.288919407077856,
+  "typ": 5.293919407077862,
+  "max": 5.42206399195796
+ },
+ "time_left_for_transit_under_4s_s": {
+  "min": -1.2889194070778558,
+  "typ": -1.293919407077862,
+  "max": -1.4220639919579598
+ },
+ "stroke_plus_shear_s": {
+  "min": 2.9070000000000107,
+  "typ": 2.911000000000005,
+  "max": 3.011000000000003
+ },
+ "camera_included_total_same_band_s": {
+  "min": 7.523789870278049,
+  "typ": 8.393257486078104,
+  "max": 10.615971110458318
+ },
+ "camera_included_total_band_change_5cm_s": {
+  "min": 9.173789870278048,
+  "typ": 10.043257486078105,
+  "max": 12.265971110458318
+ },
+ "camera_included_total_band_change_12cm_s": {
+  "min": 10.923789870278048,
+  "typ": 11.793257486078105,
+  "max": 14.015971110458318
+ },
+ "gate_motor_only_s": 4.0,
+ "gate_camera_included_s": [
+  10.0,
+  15.0
+ ],
+ "note_lift_additive": "band-change totals add the lift time to the same-band total: an upper bound, because the lift runs while the shoulder and elbow move (the sync lower bound would be max, not sum)."
+}
