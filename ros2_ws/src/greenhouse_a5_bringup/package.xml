@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_a5_bringup</name>
+  <version>0.1.0</version>
+  <description>A5 Phase 3 integration for Track A (MuJoCo): sim stand-ins (sim_hw_status, gt_perception_gateway), servo proxy/init, event logger, operator helper and the a5_sim.launch.py that starts the whole A5 stack. Every stand-in is labelled in its output.</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>mujoco_ros2_control_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>greenhouse_interfaces</exec_depend>
+  <exec_depend>greenhouse_arm_commander</exec_depend>
+  <exec_depend>greenhouse_base_executive</exec_depend>
+  <exec_depend>greenhouse_bt</exec_depend>
+  <exec_depend>greenhouse_robot_mujoco</exec_depend>
+  <exec_depend>greenhouse_robot_moveit_config</exec_depend>
+  <exec_depend>greenhouse_robot_description</exec_depend>
+  <exec_depend>moveit_servo</exec_depend>
+  <exec_depend>twist_mux</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
