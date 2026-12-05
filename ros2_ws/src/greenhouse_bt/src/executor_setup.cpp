@@ -1,0 +1,77 @@
+#include "greenhouse_bt/executor_setup.hpp"
+
+#include <cmath>
+
+#include "ament_index_cpp/get_package_share_directory.hpp"
+
+namespace greenhouse_bt
+{
+
+namespace
+{
+template<class T>
+T param(rclcpp::Node & n, const std::string & name, const T & def)
+{
+  return n.declare_parameter<T>(name, def);
+}
+}  // namespace
+
+ExecutorParams declareAndLoadParams(rclcpp::Node & n)
+{
+  ExecutorParams e;
+  BtParams & b = e.bt;
+  b.band_height_m = param(n, "band_height_m", b.band_height_m);                 // student decision 7: 5 cm
+  b.cut_timeout_ms = param(n, "cut_timeout_ms", b.cut_timeout_ms);              // student decision 10: 15 s
+  b.ack_before_drive = param(n, "ack_before_drive", b.ack_before_drive);        // student decision 9: before EVERY DriveSegment
+  b.spray_enabled = param(n, "spray_enabled", b.spray_enabled);                 // Q1: sprayer = disabled stubs
+  b.z_start = param(n, "z_start", b.z_start);
+  b.z_max = param(n, "z_max", b.z_max);
+  b.safe_x = param(n, "safe_pose.x", b.safe_x);
+  b.safe_y = param(n, "safe_pose.y", b.safe_y);
+  b.tcp_z_at_lift0 = param(n, "tcp_z_at_lift0", b.tcp_z_at_lift0);
+  b.cut_pitch_rad = param(n, "cut_pitch_rad", b.cut_pitch_rad);
+  b.precut_standoff_m = param(n, "precut_standoff_m", b.precut_standoff_m);
+  b.mode_command_topic = param(n, "mode_command_topic", b.mode_command_topic);
+  b.octomap_links = param(n, "octomap_links", b.octomap_links);
+  b.arm_joint_names = param(n, "arm_joint_names", b.arm_joint_names);
+  b.stow_joints = param(n, "stow_joints", b.stow_joints);
+  b.server_wait_ms = param(n, "server_wait_ms", b.server_wait_ms);
+  b.servo_required = param(n, "servo_required", b.servo_required);
+  e.tree_file = param(n, "tree_file", e.tree_file);
+  e.main_tree = param(n, "main_tree", e.main_tree);
+  e.tick_hz = param(n, "tick_hz", e.tick_hz);
+  e.n_stations = param(n, "n_stations", e.n_stations);
+  e.station_spacing = param(n, "station_spacing", e.station_spacing);
+  e.needs_homing_at_start = param(n, "needs_homing_at_start", e.needs_homing_at_start);
+  e.groot_enable = param(n, "groot_enable", e.groot_enable);
+  e.groot_port = param(n, "groot_port", e.groot_port);
+  e.groot_bind = param(n, "groot_bind", e.groot_bind);
+  e.event_log_dir = param(n, "event_log_dir", e.event_log_dir);
+  e.write_nodes_model = param(n, "write_nodes_model", e.write_nodes_model);
+  return e;
+}
+
+int levelCount(const BtParams & p)
+{
+  return static_cast<int>(std::floor((p.z_max - p.z_start) / p.band_height_m + 1e-9)) + 1;
+}
+
+void setGlobals(const BT::Blackboard::Ptr & bb, const ExecutorParams & p)
+{
+  bb->set<bool>("needs_homing", p.needs_homing_at_start);
+  bb->set<int>("station_index", 0);
+  bb->set<int>("n_stations", p.n_stations);
+  bb->set<int>("n_levels", levelCount(p.bt));
+  bb->set<double>("station_spacing", p.station_spacing);
+  bb->set<unsigned int>("cut_timeout_ms", static_cast<unsigned int>(p.bt.cut_timeout_ms));   // BT Timeout port type is unsigned
+  bb->set<bool>("ack_before_drive", p.bt.ack_before_drive);
+  bb->set<bool>("spray_enabled", p.bt.spray_enabled);
+  bb->set<std::string>("fault_reason", "");
+}
+
+std::string installedTreePath(const std::string & file)
+{
+  return ament_index_cpp::get_package_share_directory("greenhouse_bt") + "/trees/" + file;
+}
+
+}  // namespace greenhouse_bt

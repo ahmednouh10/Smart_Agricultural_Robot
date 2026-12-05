@@ -1,0 +1,19 @@
+# bt_executor parameters. Student decisions of 2026-12-05 (PHASE2_PLAN.md section 1) are marked.
+bt_executor:
+  ros__parameters:
+    band_height_m: 0.05          # decision 7: 5 cm bands (mission.yaml 0.15 -> 0.05)
+    cut_timeout_ms: 15000        # decision 10: 15 s = camera-included hard maximum
+    ack_before_drive: true       # decision 9: operator ack before EVERY DriveSegment
+    spray_enabled: false         # Q1: sprayer nodes are disabled stubs
+    needs_homing_at_start: false # SafeStop / E-stop set it true (decision 8); the firmware's position_valid_arm also forces homing
+    z_start: 0.20
+    z_max: 0.35
+    n_stations: 3
+    station_spacing: 1.8
+    octomap_links: ["right_blade_link", "left_blade_link"]   # board O1: ONLY the two blade links
+    mode_command_topic: /esp32_mode_controller/commands      # forward controller on esp32/mode_request: not in bringup yet
+    servo_required: true         # pause_servo before every MoveArm; false only for benches without a servo_node
+    groot_enable: true
+    groot_port: 1667
+    groot_bind: 127.0.0.1        # the Groot2 port has no authentication: local only, SSH tunnel for remote use
+    tick_hz: 50.0
