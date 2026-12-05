@@ -1,0 +1,150 @@
+"""A5 Phase 3 simulation: Track A MuJoCo (viewer ON by default) + MoveIt + Servo + arm commander + aligner + base executive + BT executor.
+
+  ros2 launch greenhouse_a5_bringup a5_sim.launch.py                       # viewer on the NVIDIA GPU, Groot2 monitor on 127.0.0.1:1667
+  ros2 launch greenhouse_a5_bringup a5_sim.launch.py operator:=auto        # simulated operator: drives to area 1 and acks
+  ros2 launch greenhouse_a5_bringup a5_sim.launch.py aligner_mode:=servo   # Servo alignment (ground truth + noise target)
+
+STAND-INS (RULES A5-P3, never perception or hardware evidence): sim_hw_status (/safety/status, homing ack) and gt_perception_gateway
+(perception services from the aisle manifest + /leaf_states, petiole target = ground truth + N(0, sigma)).
+Overrides of Phase 2 defaults (handoff I_HANDOFF.md section 3): cut_pitch_rad +1.0472 (nose down, M2), z_start 0.065 / z_max 0.415 (M3),
+RefineTargetAtStandoff timeout 3 s (student decision, M4), ik_min_sin_phi 0.05 and planning pipelines (M5), Servo params without the
+aligner block (M7). Existing launch/config files are NOT changed. Rendering: NVIDIA PRIME offload (never the AMD iGPU)."""
+import datetime
+import importlib.util
+import os
+import re
+
+import yaml
+from ament_index_python.packages import get_package_share_directory as share
+from launch import LaunchDescription
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction, RegisterEventHandler,
+                            SetEnvironmentVariable)
+from launch.event_handlers import OnProcessExit
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+SERVO_SERVICES = ["start_servo", "stop_servo", "pause_servo", "unpause_servo"]
+GL_ENV = {"nvidia": {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia"},
+          "software": {"LIBGL_ALWAYS_SOFTWARE": "1"}}
+# BT executor overrides (the Phase 2 file stays as it is)
+BT_OVERRIDES = {"z_start": 0.065, "z_max": 0.415, "cut_pitch_rad": 1.0471976}
+
+
+def _moveit_config(pipelines):
+    """moveit_config() of move_group.launch.py, imported by path (same robot description, SRDF and kinematics as move_group)."""
+    path = os.path.join(share("greenhouse_robot_moveit_config"), "launch", "move_group.launch.py")
+    spec = importlib.util.spec_from_file_location("gh_move_group_launch", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.moveit_config("mock", "kinematics_analytic_plugin.yaml", pipelines)
+
+
+def servo_params(servo_yaml_path):
+    """servo_arm.yaml without the standoff_aligner block, wrapped for servo_node_main; plus the aligner block separately."""
+    raw = yaml.safe_load(open(servo_yaml_path))
+    aligner = raw.pop("standoff_aligner", {}) or {}
+    return {"moveit_servo": raw}, aligner
+
+
+def tree_with_timeout(src, dst, timeout_s):
+    """Copy the installed tree, changing ONLY the RefineTargetAtStandoff timeout (student decision: 3 s). Exactly one replacement."""
+    xml = open(src).read()
+    new, n = re.subn(r'(<RefineTargetAtStandoff\b[^>]*?\btimeout_s=")[0-9.]+(")', r"\g<1>%s\g<2>" % timeout_s, xml)
+    if n != 1:
+        raise RuntimeError("expected exactly one RefineTargetAtStandoff timeout_s in %s, found %d" % (src, n))
+    open(dst, "w").write(new)
+    return dst
+
+
+def launch_setup(context):
+    lc = lambda n: LaunchConfiguration(n).perform(context)
+    gl = lc("gl")
+    if gl not in GL_ENV:
+        raise RuntimeError("gl must be nvidia or software (never the AMD iGPU)")
+    run_dir = os.path.expanduser(lc("run_dir") or os.path.join("~/.ros/a5_runs", datetime.datetime.now().strftime("%Y%m%d_%H%M%S")))
+    model_dir = os.path.join(run_dir, "model")
+    os.makedirs(model_dir, exist_ok=True)
+    manifest = os.path.join(model_dir, "robot_mission.aisle.json")
+    pipelines = ["ompl_chomp", "pilz_industrial_motion_planner", "ompl"]
+    cfg = _moveit_config(pipelines)
+    rd = cfg.robot_description
+    sim_time = {"use_sim_time": True}
+
+    acts = [LogInfo(msg="[a5_sim] run_dir %s  gl=%s  aligner=%s  STAND-INS: sim_hw_status, gt_perception_gateway" % (run_dir, gl, lc("aligner_mode")))]
+    acts += [SetEnvironmentVariable(k, v) for k, v in GL_ENV[gl].items()]
+    acts.append(SetEnvironmentVariable("LEAF_CUT_RECORD", os.path.join(run_dir, "leaf_cut")))
+
+    # 1. Track A simulation (unchanged launch), viewer unless headless
+    acts.append(IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_mujoco"), "launch", "mission_sim.launch.py")),
+        launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir}.items()))
+    # 2. move_group (unchanged launch; octomap switch default OFF)
+    acts.append(IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_moveit_config"), "launch", "move_group.launch.py")),
+        launch_arguments={"use_sim_time": "true", "octomap": lc("octomap"), "octomap_gl": gl, "pipelines": ",".join(pipelines)}.items()))
+    # 3. Servo (+ logging proxy of its 4 services)
+    sp, aligner_block = servo_params(os.path.join(share("greenhouse_robot_moveit_config"), "config", "servo_arm.yaml"))
+    proxy = lc("servo_proxy") == "true"
+    remaps = [("/servo_node/%s" % s, "/servo_node_real/%s" % s) for s in SERVO_SERVICES] if proxy else []
+    acts.append(Node(package="moveit_servo", executable="servo_node_main", name="servo_node", output="screen",
+                     parameters=[sp, rd, cfg.robot_description_semantic, cfg.robot_description_kinematics, sim_time], remappings=remaps))
+    if proxy:
+        acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time]))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time]))
+    # 4. arm commander + aligner
+    acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
+                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time]))
+    aligner = dict(aligner_block)
+    aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
+    acts.append(Node(package="greenhouse_arm_commander", executable="standoff_aligner", output="screen", parameters=[aligner, sim_time]))
+    # 5. base executive (twist_mux + row_drive; NOT safety_supervisor: sim_hw_status replaces it in Track A)
+    bx = share("greenhouse_base_executive")
+    acts.append(Node(package="twist_mux", executable="twist_mux", output="screen",
+                     parameters=[os.path.join(bx, "config", "twist_mux.yaml"), sim_time], remappings=[("cmd_vel_out", "/cmd_vel")]))
+    acts.append(Node(package="greenhouse_base_executive", executable="row_drive", output="screen",
+                     parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time]))
+    # 6. stand-ins + logger
+    acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time]))
+    acts.append(Node(package="greenhouse_a5_bringup", executable="gt_perception_gateway", output="screen",
+                     parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
+                                      "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml")}, sim_time]))
+    if lc("logger") == "true":
+        acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
+                         parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
+                                      "meta": "gl=%s aligner=%s octomap=%s" % (gl, lc("aligner_mode"), lc("octomap"))}, sim_time]))
+    # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
+    if lc("bt") == "true":
+        tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
+                                 lc("align_timeout"))
+        bt_params = dict(BT_OVERRIDES)
+        bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree})
+        bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
+                  parameters=[os.path.join(share("greenhouse_bt"), "config", "bt_executor.yaml"), bt_params, sim_time])
+        gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time])
+        acts.append(gate)
+        acts.append(RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=lambda ev, ctx: (
+            [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
+            [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
+    if lc("operator") == "auto":
+        acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest],
+                         output="screen", parameters=[sim_time]))
+    return acts
+
+
+def generate_launch_description():
+    args = [("headless", "false", "true = no MuJoCo viewer (the student asked for the viewer: default false)"),
+            ("gl", "nvidia", "nvidia (PRIME offload, default) | software (Mesa CPU fallback); never the AMD iGPU"),
+            ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
+            ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
+            ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
+            ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),
+            ("servo_proxy", "true", "log every Servo service call (evidence for 'Servo paused before every goal')"),
+            ("operator", "none", "none | auto (simulated operator: drive to the area, ack)"),
+            ("bt", "true", "start the BT executor after the ready gate"),
+            ("sigma_m", "0.0003", "petiole target noise (m), S's design value"),
+            ("seed", "1", "noise seed"),
+            ("logger", "true", "record events.jsonl in run_dir")]
+    return LaunchDescription([DeclareLaunchArgument(n, default_value=v, description=d) for n, v, d in args] +
+                             [OpaqueFunction(function=launch_setup)])

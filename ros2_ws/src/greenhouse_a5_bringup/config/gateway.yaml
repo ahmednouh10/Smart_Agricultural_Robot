@@ -1,0 +1,10 @@
+# GROUND TRUTH STAND-IN gateway (RULES A5-P3). Values = ros2_ws/tools/mujoco_mission/mission.yaml (coverage-preserving 5 cm bands,
+# student decision 7) and the stand-in rules of gateway_core.GatewayConfig.
+gt_perception_gateway:
+  ros__parameters:
+    z_start: 0.065
+    z_step: 0.05
+    z_max: 0.415
+    window_half: 0.025
+    standoff: 0.03
+    inspect_dwell_s: 0.2
