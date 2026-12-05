@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>greenhouse_arm_commander</name>
+  <version>0.1.0</version>
+  <description>Arm commander of the greenhouse robot: MoveArm action server (M3d-cal pipeline, the only sender of goals to arm_controller), plus the Servo gate / stand-off aligner of the refinement stage.</description>
+  <maintainer email="ahmednouh@todo.todo">ahmednouh</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>greenhouse_interfaces</exec_depend>
+  <exec_depend>greenhouse_robot_description</exec_depend>
+  <exec_depend>greenhouse_robot_moveit_config</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
