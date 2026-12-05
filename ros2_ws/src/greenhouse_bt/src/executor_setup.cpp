@@ -48,7 +48,19 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   e.groot_bind = param(n, "groot_bind", e.groot_bind);
   e.event_log_dir = param(n, "event_log_dir", e.event_log_dir);
   e.write_nodes_model = param(n, "write_nodes_model", e.write_nodes_model);
+  e.startup_wait_s = param(n, "startup_wait_s", e.startup_wait_s);
   return e;
+}
+
+bool firstInputsReady(const BtContext & ctx, std::string & missing)
+{
+  greenhouse_interfaces::msg::SafetyStatus s;
+  sensor_msgs::msg::JointState j;
+  double age = 0.0;
+  missing.clear();
+  if (!ctx.safety.get(s, age)) {missing += "/safety/status ";}
+  if (!ctx.joints.get(j, age)) {missing += "/joint_states ";}
+  return missing.empty();
 }
 
 int levelCount(const BtParams & p)

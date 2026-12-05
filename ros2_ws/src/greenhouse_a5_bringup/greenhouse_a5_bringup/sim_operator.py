@@ -18,6 +18,7 @@ import time
 
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
@@ -141,7 +142,7 @@ def main(argv=None):
             node.auto(manifest=a.manifest or None)
         else:
             node.say(a.what)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):     # launch shutdown (SIGINT) is a normal end
         pass
     finally:
         node.destroy_node()

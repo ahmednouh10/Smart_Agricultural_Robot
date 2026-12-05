@@ -91,6 +91,19 @@ int main(int argc, char ** argv)
     file.c_str(), params.main_tree.c_str(), params.tick_hz, params.bt.band_height_m, greenhouse_bt::levelCount(params.bt),
     params.bt.cut_timeout_ms);
 
+  // Phase 3 fix: do not tick before the first inputs arrived (the first tick would fail closed and run SafeStop at start)
+  if (params.startup_wait_s > 0.0) {
+    const auto t_end = std::chrono::steady_clock::now() + std::chrono::duration<double>(params.startup_wait_s);
+    std::string missing;
+    while (rclcpp::ok() && !greenhouse_bt::firstInputsReady(*ctx, missing) && std::chrono::steady_clock::now() < t_end) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    if (missing.empty()) {RCLCPP_INFO(node->get_logger(), "first /safety/status and /joint_states received: ticking");} else {
+      RCLCPP_WARN(node->get_logger(), "startup wait %.1f s over, still missing: %s-> ticking anyway (fails closed)",
+        params.startup_wait_s, missing.c_str());
+    }
+  }
+
   const auto period = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(1.0 / params.tick_hz));
   while (rclcpp::ok()) {
     const auto s = tree.tickOnce();

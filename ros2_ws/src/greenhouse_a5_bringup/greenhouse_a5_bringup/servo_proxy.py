@@ -32,9 +32,9 @@ class ServoProxy(Node):
         front, real = self.get_parameter("front_ns").value, self.get_parameter("real_ns").value
         self._cb = ReentrantCallbackGroup()
         self.pub = self.create_publisher(String, "/a5_sim/servo_calls", QoSProfile(depth=200, reliability=ReliabilityPolicy.RELIABLE))
-        self._clients, self._srv = {}, {}
+        self._fwd_clients, self._srv = {}, {}
         for s in SERVICES:
-            self._clients[s] = self.create_client(Trigger, f"{real}/{s}", callback_group=self._cb)
+            self._fwd_clients[s] = self.create_client(Trigger, f"{real}/{s}", callback_group=self._cb)
             self._srv[s] = self.create_service(Trigger, f"{front}/{s}", self._make(s), callback_group=self._cb)
         self.get_logger().info(f"servo_proxy: {front}/* forwards to {real}/* and logs every call on /a5_sim/servo_calls")
 
@@ -44,7 +44,7 @@ class ServoProxy(Node):
     def _make(self, name):
         def cb(req, res):
             t_req = self._now()
-            cli = self._clients[name]
+            cli = self._fwd_clients[name]
             ok, msg, fwd = False, "servo_node service not available", False
             if cli.wait_for_service(timeout_sec=0.2):
                 done = threading.Event()

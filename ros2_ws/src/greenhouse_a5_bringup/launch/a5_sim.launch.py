@@ -18,7 +18,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory as share
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction, RegisterEventHandler,
-                            SetEnvironmentVariable)
+                            SetEnvironmentVariable, TimerAction)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -79,6 +79,7 @@ def launch_setup(context):
     acts.append(IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_mujoco"), "launch", "mission_sim.launch.py")),
         launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir}.items()))
+    sim_acts, acts = acts, []      # staggered start (laptop thermal): group 1 = simulation, group 2 = MoveIt + Servo, group 3 = the rest
     # 2. move_group (unchanged launch; octomap switch default OFF)
     acts.append(IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_moveit_config"), "launch", "move_group.launch.py")),
@@ -92,6 +93,7 @@ def launch_setup(context):
     if proxy:
         acts.append(Node(package="greenhouse_a5_bringup", executable="servo_proxy", output="screen", parameters=[sim_time]))
     acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time]))
+    moveit_acts, acts = acts, []
     # 4. arm commander + aligner
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
                      parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time]))
@@ -129,7 +131,8 @@ def launch_setup(context):
     if lc("operator") == "auto":
         acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest],
                          output="screen", parameters=[sim_time]))
-    return acts
+    st = float(lc("stagger_s"))
+    return sim_acts + [TimerAction(period=st, actions=moveit_acts), TimerAction(period=2 * st, actions=acts)]
 
 
 def generate_launch_description():
@@ -145,6 +148,7 @@ def generate_launch_description():
             ("bt", "true", "start the BT executor after the ready gate"),
             ("sigma_m", "0.0003", "petiole target noise (m), S's design value"),
             ("seed", "1", "noise seed"),
-            ("logger", "true", "record events.jsonl in run_dir")]
+            ("logger", "true", "record events.jsonl in run_dir"),
+            ("stagger_s", "10.0", "start MoveIt+Servo this long after the simulation, the rest twice as long (laptop thermal)")]
     return LaunchDescription([DeclareLaunchArgument(n, default_value=v, description=d) for n, v, d in args] +
                              [OpaqueFunction(function=launch_setup)])

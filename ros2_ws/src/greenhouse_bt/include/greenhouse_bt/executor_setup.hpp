@@ -22,10 +22,16 @@ struct ExecutorParams
   std::string groot_bind = "127.0.0.1";   // no authentication on that port: local only (SSH tunnel for remote use)
   std::string event_log_dir = "";    // empty = ~/.ros/greenhouse_bt
   std::string write_nodes_model;     // non-empty: write the Groot2 node model to this path and exit
+  double startup_wait_s = 30.0;      // Phase 3 fix: wait for the first /safety/status and /joint_states before the first tick
+                                     // (without it the first tick fails closed -> SafeStop at start); 0 = tick at once
 };
 
 // declares every parameter on the node (with the defaults above) and reads it back
 ExecutorParams declareAndLoadParams(rclcpp::Node & node);
+
+// true once the context holds a /safety/status and a /joint_states sample (age not checked: SystemHealthy does that every tick);
+// `missing` names what is still absent
+bool firstInputsReady(const BtContext & ctx, std::string & missing);
 
 int levelCount(const BtParams & p);   // floor((z_max - z_start) / band_height_m + 1e-9) + 1
 

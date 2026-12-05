@@ -44,6 +44,25 @@ greenhouse_bt::ExecutorParams execParams()
 }  // namespace
 
 // ----------------------------------------------------------------------------------------------------------------------- S1
+// Phase 3 fix (live run p3a_try5: the first tick found "no /safety/status received" and ran SafeStop at start):
+// the executor waits until firstInputsReady() before its first tick.
+TEST(Startup, FirstInputsReadyNeedsSafetyStatusAndJointStates)
+{
+  auto node = std::make_shared<rclcpp::Node>("startup_inputs_test");
+  greenhouse_bt::BtParams bp;
+  greenhouse_bt::BtContext ctx(node, bp);
+  std::string missing;
+  EXPECT_FALSE(greenhouse_bt::firstInputsReady(ctx, missing));
+  EXPECT_NE(missing.find("/safety/status"), std::string::npos);
+  EXPECT_NE(missing.find("/joint_states"), std::string::npos);
+  ctx.safety.set(greenhouse_interfaces::msg::SafetyStatus());
+  EXPECT_FALSE(greenhouse_bt::firstInputsReady(ctx, missing));
+  EXPECT_EQ(missing.find("/safety/status"), std::string::npos);
+  ctx.joints.set(sensor_msgs::msg::JointState());
+  EXPECT_TRUE(greenhouse_bt::firstInputsReady(ctx, missing));
+  EXPECT_TRUE(missing.empty());
+}
+
 TEST(SafeStop, HaltArmCancelsAllGoalsOfAllClientsAndPausesServo)
 {
   Fixture fx;
