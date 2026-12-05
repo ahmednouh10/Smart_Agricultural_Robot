@@ -9,7 +9,7 @@ uint8 NAMED=3         # named_target (SRDF group state, e.g. "stow")
 uint8 mode
 geometry_msgs/PointStamped tcp_position
 float64 pitch
-int8 ik_branch -1     # -1 = choose
+int8 ik_branch -1     # -1 = choose, 0 = phi > 0, 1 = phi < 0 (closed-form elbow branch; ARM_COMMANDER.md)
 float64[] joint_goal
 float64 line_length_m
 string named_target
