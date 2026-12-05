@@ -413,3 +413,56 @@ Run validity for every campaign: real-time factor at least 0.95, executor tick p
 | B-Q8 | If `ClearOctomap` fails (map service missing), SafeStop (my default) or continue with the old map? | SafeStop; a stale map is a hidden obstacle list. |
 | B-Q9 | Chassis settle speed: 5 mm/s (Groot2 XML) or 1 mm/s (RULES amendment A1, measured on ground truth)? Wheel odometry noise may make 1 mm/s hard to meet on the real robot. | 5 mm/s for the tree, keep the 5 mm / 0.5 deg parked-base rule as the real check. |
 | B-Q10 | Approve chart v2 (`migration_map.md` 5.2) as a dated RULES amendment, labelled before results? | Yes. |
+
+## 12. Phase 2 as built (2026-12-05; agent B, finished by the reviewer after B's handoff, `B_HANDOFF.md`)
+
+Package `ros2_ws/src/greenhouse_bt/` (C++, BT.CPP 4.11.1): `bt_executor` (tree `trees/main_tree.xml`, Groot2Publisher, blackboard
+globals from `config/`), node library (`nodes_basic`, `nodes_arm`, `nodes_perception`), `ArmOwnership`, `ScopedAllowOctomap` +
+`acm_utils`, `RosActionNode` base on plain rclcpp_action (no behaviortree_ros2 in Humble apt). Pass criteria:
+`PHASE2_TESTS_B.md` (written before the first run); test counts: section 12.3.
+
+### 12.1 Deviations from sections 1-11
+- `SystemHealthy` / the guard read the raw `SafetyStatus` flags, not D's `healthy` (D sets `healthy` false while homing or with an
+  invalid position, which would stop the homing sweep itself; board D3, open question for the student).
+- `HasInfectedLeaf` / `HasRetryLeaf` are actions (they call `NextTarget`), not conditions; `HasRetryLeaf` asks side "" and z_level -1 (ASSUMED "any").
+- Operator interface = String topic `/bt/operator_command` (ack, reset, abort, aligned): no OperatorCommand.srv in greenhouse_interfaces yet.
+- Cut pitch sign (-60 deg) and the approach axis are ASSUMED in `include/greenhouse_bt/cut_plan.hpp`; M's MoveArm takes TCP pose + pitch,
+  the flange-level IK with the tool transform is inside M's server.
+- `StowArm` does not close the shear; `RetractToSafe` uses the current lift.
+- `chart_map.yaml` (BT events -> chart states) is not implemented: Phase 3.
+- All peer servers (MoveArm, AlignAtStandoff, row_drive, safety_supervisor, perception gateway) were exercised against mocks only.
+
+### 12.2 Reviewer fixes during the handoff
+1. **Real bug:** a halt could cancel a goal whose handle the client had already dropped (result arrived first);
+   `rclcpp_action` then throws `UnknownGoalHandleError` out of the halt and the whole tick (`Tree.UnhealthyDuringTheCutEndsInSafeStop`).
+   Fix: `safeCancelGoal()` in `ros_nodes.hpp` (skip when the result is in, catch UnknownGoalHandleError, log anything else); used on
+   all three cancel paths (halt, cancel-on-accept, goal timeout). `HaltArmTrajectory` already caught exceptions around cancel-all.
+2. **Test race, not a node bug:** `Homing.InvalidPositionForcesHomingEvenWithoutFlag` checked the published mode before the mock's
+   subscription had received it. The node homes on an invalid position as specified (A7). Fix: wait for delivery, then check
+   that HOME_ARM was sent exactly once (criterion unchanged).
+3. T4 goal-count bound: B's first bound (20) was not in the pre-registered rule T4; replaced by 12 = 6 moves x 2 leaves with the
+   count printed. The pre-registered T4 properties (event order, pause before every MoveArm goal, ACM restored) are unchanged.
+
+4. **Real gap:** `HaltArmTrajectory` cancelled the arm goals (`follow_joint_trajectory`, `move_arm`) but not the shear: the
+   shear open/close goals are fire-and-forget (`commandShear`), so a shear motion could continue after SafeStop. Fix: SafeStop also
+   cancels all `blade_controller/gripper_cmd` goals; new test `SafeStop.HaltArmAlsoCancelsShearGoals`.
+5. **Test trigger:** T5 (`Tree.UnhealthyDuringTheCutEndsInSafeStop`) fired the E-stop at the FIRST gripper goal, which is the
+   shear-open command before the approach (debug log: the halted node was `MoveToPreCut`, not `ActuateShear`). It now waits for
+   the cut itself (`shear_close_cmd` event and the second gripper goal). The T5 criterion is unchanged.
+6. Count mismatch explained: `colcon test-result` adds the 6 CTest entries (one per test binary, `Testing/*/Test.xml`) to the
+   gtest cases: B's "69 tests, 4 failures" = 63 gtests + 6 binaries, 2 failing cases counted twice.
+
+**Final result (reviewer, 2026-12-05, through the build guard, 3 consecutive runs):** 64 gtest cases (B's 63 + the shear-cancel
+test) in 6 binaries, `colcon test-result`: 70 tests, 0 errors, 0 failures, 0 skipped, in each of the 3 runs.
+Not done (Phase 3 or later): TSAN build, mutation controls, B1 halt-reaction with 100 injections (30 used), `chart_map.yaml`.
+
+### 12.3 GPIO `mode_request` (finding, no bringup change)
+Humble has no `gpio_command_controller`. Candidate: a `forward_command_controller` claiming the GPIO command interface
+`esp32/mode_request`; the BT publishes `std_msgs/Float64MultiArray [mode]` on `/esp32_mode_controller/commands`
+(1 ENABLE, 2 HOLD, 3 HOME_ARM, 4 HOME_STEER, 5 CLEAR_FAULT). Adding that controller changes the bringup config:
+**student decision before Phase 3.** Until then homing/hold/enable commands from the BT reach nothing outside the mocks.
+
+### 12.4 Chart v2
+B's draft (`drafts/bt/chart_v2_amendment.md`, filed by D as RULES A5-CV2) lists 7 edges in 3 failure-path groups
+(blacklist ends the band loop; retry of blacklisted leaves; restart after SafeStop). Decision 11 said "3 new edges":
+ASSUMED group = edge. Student: keep the 7 edges in 3 groups, or trim to 3 single edges.
