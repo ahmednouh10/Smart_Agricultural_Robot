@@ -3,9 +3,11 @@
 // Solid = exists in the repo today; dashed = planned (roadmap step in brackets).
 // Reconciled 2026-12-05 with the student's decisions (D4 perception laptop RTX 3050, stock OctoMap, MoveIt Servo, twist_mux with lock,
 // sprayer = disabled stubs). Keep consistent with proposed_a5/01_system_architecture.mmd.
+// 2026-12-05 Phase 2: added the nodes bt_executor, move_arm_server, standoff_aligner, row_drive, safety_supervisor (greenhouse_base_executive),
+// twist_mux with /cmd_vel_hold, octomap launch flag. Marked 'Phase 2' = code + unit tests exist on branches a5p2/*, NOT yet run in simulation.
 digraph G {
   graph [rankdir=TB, fontname="DejaVu Sans", fontsize=13, nodesep=0.35, ranksep=0.55, newrank=true, splines=true,
-         label=<<B>Greenhouse leaf-trimming robot: ROS 2 system architecture and data flow</B><BR/><FONT POINT-SIZE="11">solid = implemented today · dashed = planned [roadmap step] · ellipse = ROS 2 node · box = firmware / hardware block<BR/><FONT COLOR="#555555">grey: topic</FONT> · <FONT COLOR="#7b3fb0">purple: action</FONT> · <FONT COLOR="#d9822b">orange: TF</FONT> · <FONT COLOR="#1d6b61">green: ros2_control interfaces</FONT> · <FONT COLOR="#3d62b5">blue: inside the firmware</FONT> · <FONT COLOR="#c0392b">red: serial link / E-stop</FONT></FONT>>,
+         label=<<B>Greenhouse leaf-trimming robot: ROS 2 system architecture and data flow</B><BR/><FONT POINT-SIZE="11">solid = implemented today · dashed = planned [roadmap step] · <B>PHASE 2</B> = code and unit tests on branches a5p2/*, not yet run in simulation · ellipse = ROS 2 node · box = firmware / hardware block<BR/><FONT COLOR="#555555">grey: topic</FONT> · <FONT COLOR="#7b3fb0">purple: action</FONT> · <FONT COLOR="#d9822b">orange: TF</FONT> · <FONT COLOR="#1d6b61">green: ros2_control interfaces</FONT> · <FONT COLOR="#3d62b5">blue: inside the firmware</FONT> · <FONT COLOR="#c0392b">red: serial link / E-stop</FONT></FONT>>,
          labelloc=t, bgcolor="white", pad=0.3];
   node  [fontname="DejaVu Sans", fontsize=11, style="filled", fillcolor="white", color="#444444"];
   edge  [fontname="DejaVu Sans", fontsize=9, color="#555555", arrowsize=0.7];
@@ -27,15 +29,17 @@ digraph G {
   // ---------------------------------------------------------------- Pi
   subgraph cluster_pi { label=<<B>Raspberry Pi 4: all ROS 2 control</B>  (ROS 2 Humble, CycloneDDS)>; style="rounded,filled"; fillcolor="#e6f4f2"; color="#2a8c80";
 
-    bt       [label="mission executive\nBehaviorTree.CPP v4 [7]\n(today: mission.py, sim only)\nspray steps = disabled stubs", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
-    safety   [label="safety_supervisor [7]\n(heartbeats, position_valid,\nfault table)", shape=ellipse, style="dashed,filled"];
+    bt       [label="bt_executor  (PHASE 2, not yet run in sim)\nBehaviorTree.CPP 4.11.1, C++ [7]\n(today: mission.py, sim only)\nspray steps = disabled stubs", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
+    safety   [label="safety_supervisor  (PHASE 2, not yet run in sim)\ngreenhouse_base_executive\nESP32 GPIO flags + controllers + clock\n→ /safety/status 50 Hz, fail closed", shape=ellipse, style="dashed,filled"];
+    moveas   [label="move_arm_server  (PHASE 2, not yet run in sim)\nMoveArm action: analytic IK goal → MoveGroup\nplan only → calibrated DLS retime → FJT\n(M3d-cal port; LINE = Pilz LIN or joint line)", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
+    aligner  [label="standoff_aligner  (PHASE 2, not yet run in sim)\nAlignAtStandoff action at the pre-cut pose\nServo P-law; one-shot IK correction first", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
     subgraph cluster_mg { label=<<B>move_group process</B>>; style="rounded,dashed"; color="#b7791f"; fillcolor="#fffdf2";
       movegroup[label="move_group (MoveIt 2)\nanalytic IK plugin · OMPL + CHOMP · Pilz LIN\n(+ Ruckig smoothing [5])", shape=ellipse, fillcolor="#fff8e1"];
-      octo     [label="DepthImageOctomapUpdater\n(stock moveit_ros_perception,\ninside move_group)", shape=ellipse, style="dashed,filled"];
+      octo     [label="DepthImageOctomapUpdater  (PHASE 2)\nlaunch flag octomap:=true, default OFF\n(stock moveit_ros_perception,\ninside move_group)", shape=ellipse, style="dashed,filled"];
     }
-    servonode[label="servo_node (moveit_servo)\nTCP frame, drift rx / rz\nPre-cut alignment only", shape=ellipse, style="dashed,filled"];
-    rowdrive [label="row_drive\nStanley / pure pursuit,\nstop on odometry [6]\n(DriveSegment after WaitForOperatorAck)", shape=ellipse, style="dashed,filled"];
-    mux      [label="twist_mux [6]\nlock /hold_chassis > teleop > row_drive", shape=ellipse, style="dashed,filled"];
+    servonode[label="servo_node (moveit_servo, PHASE 2)\nstart once; pause/unpause = ownership\nTCP frame; pre-cut alignment only", shape=ellipse, style="dashed,filled"];
+    rowdrive [label="row_drive  (PHASE 2, not yet run in sim)\ngreenhouse_base_executive\nDriveSegment server, stop on /odom,\nexplicit zero Twist at every end\n(only after WaitForOperatorAck)", shape=ellipse, style="dashed,filled"];
+    mux      [label="twist_mux 4.3.0  (PHASE 2, not yet run in sim)\nlock /hold_chassis 255 · /cmd_vel_hold 255\nteleop 100 · row_drive 50 · timeouts 0.5 s\nlocked at start-up when the BT is absent", shape=ellipse, style="dashed,filled"];
     ekf      [label="robot_localization EKF [6]\nwheel odom + IMU yaw", shape=ellipse, style="dashed,filled"];
     rsp      [label="robot_state_publisher\n(URDF)", shape=ellipse];
 
@@ -79,16 +83,22 @@ digraph G {
   bt   -> movegroup [label="/clear_octomap\n/apply_planning_scene", style=dashed, constraint=false, color="#7b3fb0", fontcolor="#7b3fb0"];
 
   // mission → actions
-  bt -> movegroup [label="MoveGroup / ExecuteTrajectory\n(action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6, style=dashed];
+  bt -> moveas [label="MoveArm (action)\nPOSE / JOINTS / NAMED / LINE", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6, style=dashed];
+  moveas -> movegroup [label="MoveGroup (action)\nplan only", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed];
+  moveas -> jtc [label="FollowJointTrajectory\n(DLS-timed)", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed, constraint=false];
+  bt -> aligner [label="AlignAtStandoff (action)", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed];
+  cutpt -> aligner [label="/perception/petiole_target\n(PointStamped)", style=dashed, color="#c0507f", fontcolor="#c0507f", constraint=false];
+  aligner -> servonode [label="unpause_servo\ndelta_twist_cmds (tcp)", style=dashed, color="#7b3fb0", fontcolor="#7b3fb0"];
   movegroup -> jtc [label="/arm_controller/follow_joint_trajectory\n(control_msgs/FollowJointTrajectory action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6];
   bt -> blade [label="/blade_controller/gripper_cmd\n(GripperCommand action)", color="#7b3fb0", fontcolor="#7b3fb0", penwidth=1.6, style=dashed];
-  bt -> servonode [label="start_servo / stop_servo\ndelta_twist_cmds (tcp frame)", style=dashed, color="#7b3fb0", fontcolor="#7b3fb0"];
+  bt -> servonode [label="pause_servo before every\nMoveArm goal", style=dashed, color="#7b3fb0", fontcolor="#7b3fb0", constraint=false];
   servonode -> jtc [label="/arm_controller/joint_trajectory\n(JointTrajectory, 1 point)", style=dashed];
   jsb -> servonode [constraint=false, label="/joint_states", style=dashed];
   bt -> rowdrive [label="DriveSegment (action) [6]\nonly after WaitForOperatorAck;\nfallback HandBackToOperator", color="#7b3fb0", fontcolor="#7b3fb0", style=dashed];
-  rowdrive -> mux [label="/cmd_vel_row (Twist)", style=dashed];
+  rowdrive -> mux [label="/cmd_vel_row (Twist, 20 Hz)", style=dashed];
+  ack -> rowdrive [constraint=false, label="/odom (travelled distance)", style=dashed];
   tele -> mux [constraint=false, label="/cmd_vel_teleop", style=dashed];
-  bt -> mux [constraint=false, label="/hold_chassis\n(Bool lock, highest)", style=dashed, color="#c0392b", fontcolor="#c0392b"];
+  bt -> mux [constraint=false, label="/hold_chassis (Bool lock, 255, 10 Hz)\n/cmd_vel_hold (zero Twist, 255)", style=dashed, color="#c0392b", fontcolor="#c0392b"];
   mux -> ack [label="/cmd_vel\n(→ ~/reference_unstamped)", style=dashed];
   bt -> groot2 [constraint=false, label="Groot2Publisher\n(ZMQ :1667)", style=dashed, dir=both];
 
@@ -99,11 +109,11 @@ digraph G {
   rsp -> rviz [constraint=false, label="/tf", color="#d9822b", fontcolor="#d9822b"];
   ack -> ekf [constraint=false, label="/odom (nav_msgs/Odometry)", style=dashed];
   imub -> ekf [constraint=false, label="/imu/data (sensor_msgs/Imu)", style=dashed];
-  ekf -> rowdrive [label="/odometry/filtered\n+ tf odom→base_footprint", style=dashed, color="#d9822b", fontcolor="#d9822b"];
+  ekf -> rowdrive [label="/odometry/filtered later [6]\n(Phase 2 uses /odom)", style=dashed, color="#d9822b", fontcolor="#d9822b"];
   ekf -> bt [constraint=false, label="/odometry/filtered", style=dashed];
   ack -> rsp [constraint=false, label="tf odom→base_footprint\n(when EKF off)", color="#d9822b", fontcolor="#d9822b"];
-  ri -> safety [constraint=false, label="esp32/* GPIO states\n(link_ok, estop, fault, position_valid…)", style=dashed];
-  safety -> bt [constraint=false, label="/safety/status", style=dashed];
+  jsb -> safety [constraint=false, label="/dynamic_joint_states\n(esp32/* GPIO: link_ok, estop, fault,\nposition_valid…) + list_controllers", style=dashed];
+  safety -> bt [constraint=false, label="/safety/status\n(greenhouse_interfaces/SafetyStatus)", style=dashed];
   rsp -> cutpt [constraint=false, label="/tf at image stamp\n(chrony time sync Pi ↔ laptop)", style=dashed, color="#d9822b", fontcolor="#d9822b"];
 
   // inside the controller manager
@@ -136,7 +146,7 @@ digraph G {
   // resource manager | hardware interface | serial | firmware core | firmware shell | hardware
   { rank=same; rs; rviz; tele; groot2; }
   { rank=same; bt; safety; }
-  { rank=same; movegroup; octo; servonode; rowdrive; mux; ekf; rsp; }
+  { rank=same; movegroup; octo; servonode; moveas; aligner; rowdrive; mux; ekf; rsp; }
   { rank=same; jtc; blade; ack; jsb; imub; }
   { rank=same; tb; enc; servo; bts; imu; estop; sw; valves; }
 }

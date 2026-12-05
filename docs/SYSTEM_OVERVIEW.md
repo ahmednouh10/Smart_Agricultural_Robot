@@ -1,11 +1,11 @@
 # Greenhouse Tomato-Leaf Trimming Robot: System Overview
 
-*Status as of 5 December 2026, reconciled with the student's decisions of 2026-12-05 (Q1 sprayer, Q2 base driving, Q3 look pose and
+*Status as of 5 December 2026 (Phase 2 nodes added, section 2.6), reconciled with the student's decisions of 2026-12-05 (Q1 sprayer, Q2 base driving, Q3 look pose and
 servo alignment, Q4 time rule, D4 perception computer, stock OctoMap). Sources: final presentation deck, `docs/architecture/ros_system_diagram.dot`,
 controller configs, perception branch `perception-d405` (design note `docs/rnd/2026-12-04/PERCEPTION_DESIGN.md`, `ros2_ws/sim_results/perception/`),
 decision contract `docs/rnd/2026-12-05/INTERFACES.md`. What changed, and what still conflicts in the deck and the thesis:
 `docs/rnd/2026-12-05/DOCS_RECONCILIATION.md`.
-Legend: ✅ implemented and validated in simulation · 🟡 implemented, partly validated · 🔵 planned · ❌ tried and rejected.
+Legend: ✅ implemented and validated in simulation · 🟡 implemented, partly validated · 🔵 planned · 🟣 Phase 2: code and unit tests written on branches `a5p2/*`, not yet run in simulation · ❌ tried and rejected.
 Labels used below: **verified** = read from code or a script in this repo; **inferred** = follows from verified facts but was not run; **ASSUMED** = a guess to be measured.*
 
 ---
@@ -76,13 +76,14 @@ encoders · IMU · E-stop (cuts driver power, lift keeps holding) · pump + 4 va
 | perception ↔ mission | `/perception/area_request`, `/area_done`, `/drive_request`, `/drive_done`, `/status` | std_msgs/String | 🟡 |
 | camera depth → OctoMap updater (inside move_group) | depth image + camera_info → `occupancy_map_monitor/DepthImageOctomapUpdater` (stock `moveit_ros_perception`; no custom mapping code) | sensor_msgs/Image | 🔵 (design: `OCTOMAP_DESIGN.md`) |
 | mission → move_group (scene) | `/clear_octomap`, `/apply_planning_scene` | std_srvs/Empty, moveit_msgs/ApplyPlanningScene | 🔵 |
-| mission → servo_node | `/servo_node/start_servo`, `/servo_node/stop_servo`, `/servo_node/delta_twist_cmds` (TwistStamped, frame `tcp`), `/servo_node/status` | Trigger / TwistStamped / Int8 (names per INTERFACES.md §3; types to verify in moveit_servo 2.5.10) | 🔵 |
+| mission → servo_node | `/servo_node/start_servo` (once), `/servo_node/pause_servo` / `unpause_servo`, `/servo_node/delta_twist_cmds` (TwistStamped, frame `tcp`), `/servo_node/status` | Trigger / TwistStamped / Int8 (names per INTERFACES.md §3; types to verify in moveit_servo 2.5.10) | 🔵 |
 | servo_node → arm_controller | `/arm_controller/joint_trajectory` (1 point; shares `arm_controller` with MoveIt, one commander at a time, see 2.5) | trajectory_msgs/JointTrajectory | 🔵 |
 | mission → move_group | MoveGroup / ExecuteTrajectory | action | ✅ |
 | move_group → arm_controller | `/arm_controller/follow_joint_trajectory` | control_msgs/FollowJointTrajectory | ✅ |
 | mission → blade_controller | `/blade_controller/gripper_cmd` | GripperCommand action | ✅ |
 | teleop / row_drive → twist_mux → base | `/cmd_vel_teleop`, `/cmd_vel_row` → **twist_mux** (lock `/hold_chassis` > teleop > row_drive) → `/cmd_vel` → ackermann_steering_controller `~/reference_unstamped` | geometry_msgs/Twist, std_msgs/Bool (lock) | ✅ today: one publisher straight on `/cmd_vel` (teleop or scenario script); 🔵 twist_mux, row_drive |
-| mission → row_drive | `DriveSegment` action, started only after `WaitForOperatorAck`; `HandBackToOperator` if the operator must take over | action (B proposes `greenhouse_interfaces/action/DriveSegment`) | 🔵 |
+| mission → row_drive | `DriveSegment` action, started only after `WaitForOperatorAck`; `HandBackToOperator` if the operator must take over | action `greenhouse_interfaces/action/DriveSegment` | 🟣 Phase 2 (code + unit tests, not yet run in sim) |
+| safety_supervisor → mission | `/safety/status` (50 Hz) from `/dynamic_joint_states` `esp32/*` | greenhouse_interfaces/SafetyStatus | 🟣 Phase 2 |
 | Pi ↔ laptop clocks | chrony (so TF at the image stamp is valid for the transformation of `/cut_targets` into `base_footprint`) | NTP-style | 🔵 |
 | joint_state_broadcaster → all | `/joint_states` (50 Hz) | sensor_msgs/JointState | ✅ |
 | robot_state_publisher → all | `/tf`, `/tf_static` (arm + camera frames) | TF | ✅ |
@@ -140,7 +141,24 @@ If the operator must take over, the tree runs `HandBackToOperator`. All base vel
 | 3 | row_drive | `/cmd_vel_row` |
 | output | | `/cmd_vel` → `ackermann_steering_controller` |
 
-The base is parked while the arm works. Moving the base is never a fix for an arm problem. A YAML draft for twist_mux is in `DOCS_RECONCILIATION.md`.
+Phase 2 (2026-12-05, decision 14 and board B2) refined this table: numeric priorities teleop 100, row_drive 50, `/cmd_vel_hold` 255 (an explicit zero Twist that `HoldChassis` publishes while it holds, not masked by the lock because masking is strict `<`), lock `/hold_chassis` 255, all timeouts 0.5 s. The lock is engaged at start-up when the BT is absent (a lock with a timeout that was never published counts as locked); the bench override is `ros2 topic pub -r 10 /hold_chassis std_msgs/msg/Bool "{data: false}"` or `base_executive.launch.py bench_override:=true`.
+**Verified with the real `twist_mux` 4.3.0 process (unit test, 2026-12-05):** no zero Twist is published when the lock engages (0 messages in 1.5 s), so a moving base is stopped only by an explicit zero from `row_drive` or `/cmd_vel_hold`, or by the controller's `reference_timeout` of 0.5 s. Numbers: `PHASE2_TESTS_D_RESULTS.md` (generated).
+The base is parked while the arm works. Moving the base is never a fix for an arm problem. The config is `ros2_ws/src/greenhouse_base_executive/config/twist_mux.yaml` (Phase 2, not yet run in simulation).
+
+### 2.6 Phase 2 nodes (code and unit tests on branches `a5p2/*`; **not yet run in simulation**)
+
+| Node (package) | Role | Interface | Branch |
+|---|---|---|---|
+| `bt_executor` (`greenhouse_bt`, C++, BehaviorTree.CPP 4.11.1) | the mission tree; owns the arm-ownership rule, `ScopedAllowOctomap`, the event log with the time-budget events; spray nodes are disabled stubs | consumes `/safety/status`; actions `MoveArm`, `AlignAtStandoff`, `DriveSegment`; lock `/hold_chassis` 10 Hz and `/cmd_vel_hold` | `a5p2/bt` |
+| `move_arm_server` (`greenhouse_arm_commander`) | planned arm motion: analytic IK goal, MoveGroup plan only, calibrated DLS retime, FollowJointTrajectory (M3d-cal port); LINE = Pilz LIN or joint-space line | action `MoveArm` | `a5p2/arm` |
+| `standoff_aligner` (`greenhouse_arm_commander`) | lateral alignment at the pre-cut pose: one-shot IK correction first, then the Servo P-law; exit 1.2 mm for 4 fresh frames | action `AlignAtStandoff` (`/standoff_aligner/align`) | `a5p2/servo` |
+| `row_drive` (`greenhouse_base_executive`) | drives a distance, closed on `/odom`; explicit zero Twist on `/cmd_vel_row` at every end; `ODOM_LOST`, `BLOCKED`, `TIMEOUT`; one goal at a time | action `DriveSegment` (`/row_drive/drive_segment`) | `a5p2/docs` |
+| `safety_supervisor` (`greenhouse_base_executive`) | `/dynamic_joint_states` `esp32/*` GPIO flags, controller states and clock link to `/safety/status` at 50 Hz; `healthy` = AND of ten conditions; stale input is unhealthy (fail closed); `reason` = first failing condition | topic `/safety/status` (`SafetyStatus`) | `a5p2/docs` |
+| `twist_mux` 4.3.0 (config in `greenhouse_base_executive`) | base command arbitration with the chassis lock | `/cmd_vel_teleop`, `/cmd_vel_row`, `/cmd_vel_hold`, `/hold_chassis` to `/cmd_vel` | `a5p2/docs` |
+| OctoMap flag (`greenhouse_robot_moveit_config`) | stock `DepthImageOctomapUpdater` inside `move_group`; launch flag `octomap:=true`, **default OFF** (default launch unchanged) | `/clear_octomap`, `/apply_planning_scene` | `a5p2/octomap` |
+| `servo_node` (stock `moveit_servo`) | started once at bring-up; `pause_servo` / `unpause_servo` give the ownership (in Humble `stop_servo` and `pause_servo` both only pause) | `/servo_node/*` | `a5p2/servo` |
+
+`healthy` is false while `homing` is true, so the homing sweep must not be guarded by `SystemHealthy` (question to B on the board). Thresholds `max_link_delay_us` 50 ms (clock_ok), `blocked_time_s` 3 s are ASSUMED (bench items). The architecture diagram marks these nodes "PHASE 2, not yet run in sim"; the pass rules and the generated results of the base executive are `docs/rnd/2026-12-05/PHASE2_TESTS_D.md` and `PHASE2_TESTS_D_RESULTS.md`.
 
 ---
 
