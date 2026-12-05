@@ -188,6 +188,7 @@ the cut point (TCP) is **119.8 mm ahead of the camera and 60.8 mm below its axis
 | 120 mm | 239.8 mm | 14.2° | yes |
 | 80 mm | 199.8 mm | 16.9° | yes |
 | **30 mm (pre-cut pose)** | **149.8 mm** | **22.1°** | yes |
+| 20 mm | 139.8 mm | 23.5° | yes |
 | 10 mm | 129.8 mm | 25.1° | yes |
 | 0 mm | 119.8 mm | 26.9° | yes |
 | blade pivot | 90.9 mm | 31.9° | **no** (image row 382 of 360) |
