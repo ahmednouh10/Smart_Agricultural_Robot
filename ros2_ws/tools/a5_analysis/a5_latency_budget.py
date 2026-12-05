@@ -49,71 +49,62 @@ def delays():
         rate_hz=rate)
 
 
-def time_refit(n_trials=30, sigma=0.0003, seed=0):
-    """Time and lateral accuracy of optionb_core.refit_local() on a synthetic 5 mm petiole at 150 mm depth seen by the simulated D405 (pinhole, ray-cast pixels)."""
+def time_refit(n_trials=12, sigma=0.0003, seed=0, stride=3, phi_deg=61.0):
+    """Time and accuracy of optionb_core.refit_local() on a synthetic 5 mm petiole at 150 mm depth seen by the simulated D405 (pinhole, ray-cast pixels,
+    every `stride`-th pixel like petiole_estimator). The petiole crosses the image at phi_deg from the jaw-gap axis (manifest: 61 deg). Errors are the two
+    components of the fitted axis position perpendicular to the true axis: along the optical axis (approach) and in the image plane."""
     sys.path.insert(0, os.path.join(WS, "src", "greenhouse_perception"))
     from greenhouse_perception.optionb_core import refit_local
     W, H, hf, vf = 640, 360, 87.0, 58.0
     fx = (W / 2) / math.tan(math.radians(hf / 2)); fy = (H / 2) / math.tan(math.radians(vf / 2)); rng = np.random.default_rng(seed)
-    R = 0.0025; C = np.array([0.1498, 0.0, -0.0608])            # cylinder centre in camera coords (x depth, y horizontal, z up), 60.8 mm below the axis
-    ax = np.array([0.0, 1.0, 0.0]); times = []; errs = []
-    us = np.arange(0, W); vs = np.arange(0, H)
+    R = 0.0025; C = np.array([0.1498, 0.0, -0.0608]); ph = math.radians(phi_deg)
+    ax = np.array([0.0, math.cos(ph), math.sin(ph)]); nimg = np.array([0.0, -math.sin(ph), math.cos(ph)]); times = []; errs = []
+    uu, vv = np.meshgrid(np.arange(100, 540, stride), np.arange(150, 340, stride)); uu = uu.ravel(); vv = vv.ravel()
+    rays = np.c_[np.ones(len(uu)), (uu - W / 2) / fx, -(vv - H / 2) / fy]; rays /= np.linalg.norm(rays, axis=1)[:, None]
+    o = -C; o_p = o - (o @ ax) * ax; r_p = rays - np.outer(rays @ ax, ax); a = np.einsum("ij,ij->i", r_p, r_p); b = 2 * r_p @ o_p; c = o_p @ o_p - R * R
+    disc = b * b - 4 * a * c; hit = (disc > 0) & (a > 1e-12); t = (-b[hit] - np.sqrt(disc[hit])) / (2 * a[hit]); P0 = rays[hit] * t[:, None]
     for _ in range(n_trials):
-        pts = []
-        for v in vs[(vs > 230) & (vs < 330)]:
-            for u in us[(us > 100) & (us < 540)]:
-                ray = np.array([1.0, (u - W / 2) / fx, -(v - H / 2) / fy]); ray /= np.linalg.norm(ray)
-                o = -C; o_p = o - (o @ ax) * ax; r_p = ray - (ray @ ax) * ax; a = r_p @ r_p; b = 2 * o_p @ r_p; c = o_p @ o_p - R * R; disc = b * b - 4 * a * c
-                if disc <= 0: continue
-                t = (-b - math.sqrt(disc)) / (2 * a); pts.append(t * ray)
-        P = np.array(pts); P = P + np.outer(rng.normal(0, sigma, len(P)), np.array([1.0, 0, 0]))     # depth noise along the optical axis
-        P = np.vstack([P, np.c_[rng.uniform(0.12, 0.2, 400), rng.uniform(-0.1, 0.1, 400), rng.uniform(-0.1, -0.03, 400)]])  # clutter points
-        p0 = C + ax * (-0.03); t0 = time.perf_counter(); fit = refit_local(P, p0, ax, r_prior=R); times.append(time.perf_counter() - t0)
+        P = P0 + np.outer(rng.normal(0, sigma, len(P0)), np.array([1.0, 0, 0]))                     # depth noise along the optical axis
+        P = np.vstack([P, np.c_[rng.uniform(0.12, 0.2, 150), rng.uniform(-0.1, 0.1, 150), rng.uniform(-0.1, -0.03, 150)]])   # clutter points
+        p0 = C - ax * 0.03; t0 = time.perf_counter(); fit = refit_local(P, p0, ax, r_prior=R); times.append(time.perf_counter() - t0)
         if fit is not None:
-            d = fit["d"]; rel = fit["p0"] - C; lat = rel - (rel @ d) * d; errs.append(lat)
-    errs = np.array(errs) if errs else np.zeros((1, 3))
+            d = fit["d"]; rel = fit["p0"] - C; lat = rel - (rel @ d) * d; errs.append([lat @ np.array([1.0, 0, 0]), lat @ nimg])
+    errs = np.array(errs) if errs else np.zeros((1, 2))
     return dict(n_trials=n_trials, depth_noise_mm=sigma * 1e3, n_points=int(len(P)), fit_ok=int(len(errs)), time_ms_median=1e3 * float(np.median(times)), time_ms_p95=1e3 * float(np.percentile(times, 95)),
-                lateral_err_mm_std=[float(1e3 * errs[:, 1].std()), float(1e3 * errs[:, 2].std())], lateral_err_mm_mean=[float(1e3 * errs[:, 1].mean()), float(1e3 * errs[:, 2].mean())],
-                note="y = jaw-gap/horizontal image axis, z = vertical image axis; depth noise only, no calibration error, ideal ray-cast surface")
+                err_std_mm_depth_and_image_plane=[float(1e3 * errs[:, 0].std()), float(1e3 * errs[:, 1].std())], err_mean_mm_depth_and_image_plane=[float(1e3 * errs[:, 0].mean()), float(1e3 * errs[:, 1].mean())],
+                note="depth noise only: no extrinsic / hand-eye calibration error, ideal ray-cast surface, no leaflets nearby")
 
 
 def sum_chain(items):
     return tuple(float(sum(i[k] for i in items)) for k in (1, 2, 3))
 
 
-def simulate(K, tau_m, tau_a, T_a, f_m, s_js, v_max, sigma, compensated, e0=E0_MM * 1e-3, seed=0, T=5.0, dt=0.002):
-    """One run of the alignment loop. Returns dict(t_exit, overshoot_mm, sign_changes, max_after_exit_mm, entered)."""
-    rng = np.random.default_rng(seed); n = int(T / dt); tcp = np.zeros(n); vlag = 0.0; vcmd = np.zeros(n); e_true = np.zeros(n)
-    target = e0; t_meas = 0.0; est = None; ok_count = 0; t_exit = None; v_buf = np.zeros(n); meas_hist = []
-    k_aligner = max(1, int(round(1 / 30.0 / dt))); next_m = rng.uniform(0, 1 / f_m)
-    e_est_val = 0.0; have = False
-    for k in range(n):
+def simulate(K, tau_m, tau_a, T_a, f_m, s_js, v_max, sigma, compensated, e0=E0_MM * 1e-3, seed=0, T=4.0, dt=0.004):
+    """One run of the alignment loop. tcp[] = TCP position along the axis, target = e0 (fixed in the world).
+    raw:         e_est = the last camera measurement of (target - tcp) taken tau_m ago, held until the next frame.
+    compensated: the camera frame gives the target point as a world-fixed point (target + noise, converted with the arm pose at the image stamp);
+                 e_est(t) = target_est - tcp(t - s_js), i.e. the arm motion since the image is subtracted (position-based servoing).
+    Returns dict(t_exit, overshoot_mm, zero_crossings, max_abs_after_exit_mm)."""
+    rng = np.random.default_rng(seed); n = int(T / dt) + 1; tcp = np.zeros(n); vcmd = np.zeros(n); target = e0
+    vlag = 0.0; next_m = rng.uniform(0, 1 / f_m); held = None; target_est = None; ok = 0; t_exit = None; step_al = max(1, int(round(1 / 30.0 / dt))); v_now = 0.0
+    for k in range(n - 1):
         t = k * dt
-        e_true[k] = target - tcp[k]
-        if t >= next_m:                                                    # a camera measurement of the scene tau_m ago
-            kk = max(0, k - int(round(tau_m / dt))); meas = target - tcp[kk] + rng.normal(0, sigma)
-            if compensated:                                               # add the TCP displacement since the image stamp, known from /joint_states (staleness s_js)
-                ks = max(0, k - int(round(s_js / dt))); meas = meas - (tcp[ks] - tcp[kk])
-            meas_hist.append((t, meas)); e_est_val = meas; have = True; next_m += 1 / f_m
-            ok_count = ok_count + 1 if abs(meas) <= EXIT_MM * 1e-3 else 0
-            if ok_count >= N_FRAMES and t_exit is None: t_exit = t
-        if compensated and have:                                           # between measurements keep integrating the commanded motion (dead reckoning)
-            pass
-        if k % k_aligner == 0:
-            vcmd_k = 0.0 if not have else float(np.clip(K * e_est_val, -v_max, v_max)) if t_exit is None else 0.0
-        else:
-            vcmd_k = vcmd[k - 1]
-        vcmd[k] = vcmd_k
-        if compensated and have and k % k_aligner == 0:                   # dead reckoning of the estimate with the executed displacement (no new measurement yet)
-            e_est_val = e_est_val - (tcp[k] - tcp[max(0, k - k_aligner)]) if k >= k_aligner else e_est_val
+        if t >= next_m:
+            kk = max(0, k - int(round(tau_m / dt))); noise = rng.normal(0, sigma)
+            held = target - tcp[kk] + noise; target_est = tcp[kk] + held; next_m += 1 / f_m
+            ok = ok + 1 if abs(held) <= EXIT_MM * 1e-3 else 0
+            if ok >= N_FRAMES and t_exit is None: t_exit = t
+        if k % step_al == 0:
+            if held is None or t_exit is not None: v_now = 0.0
+            else:
+                e_est = (target_est - tcp[max(0, k - int(round(s_js / dt)))]) if compensated else held
+                v_now = float(np.clip(K * e_est, -v_max, v_max))
+        vcmd[k] = v_now
         ka = k - int(round(tau_a / dt)); u = vcmd[ka] if ka >= 0 else 0.0
-        vlag += dt / max(T_a, dt) * (u - vlag); tcp[k + 1 if k + 1 < n else k] = tcp[k] + vlag * dt if k + 1 < n else tcp[k]
-    after = e_true[int(round((t_exit or T) / dt)):] if t_exit is not None else e_true[-1:]
-    cross = np.where(np.sign(e_true[:-1]) * np.sign(e_true[1:]) < 0)[0]
-    first_in = np.where(np.abs(e_true) <= EXIT_MM * 1e-3)[0]
-    sc = int(np.sum(np.abs(np.diff(np.sign(e_true[first_in[0]:][np.abs(e_true[first_in[0]:]) > 0.3e-3]))) > 0)) if len(first_in) else None
-    return dict(t_exit=t_exit, overshoot_mm=float(1e3 * max(0.0, -e_true.min())) if e0 > 0 else None, zero_crossings=int(len(cross)), sign_changes_outside_deadzone=sc,
-                max_abs_after_exit_mm=float(1e3 * np.abs(after).max()) if len(after) else None, final_mm=float(1e3 * e_true[-1]))
+        vlag += dt / max(T_a, dt) * (u - vlag); tcp[k + 1] = tcp[k] + vlag * dt
+    e_true = target - tcp; i0 = int(round((t_exit if t_exit is not None else T) / dt))
+    after = e_true[min(i0, n - 1):]; cross = int(np.sum(np.sign(e_true[:-1]) * np.sign(e_true[1:]) < 0))
+    return dict(t_exit=t_exit, overshoot_mm=float(1e3 * max(0.0, -e_true.min())), zero_crossings=cross, max_abs_after_exit_mm=float(1e3 * np.abs(after).max()))
 
 
 def loop_study(d):
@@ -126,7 +117,7 @@ def loop_study(d):
     for case, (tm, ta) in cases.items():
         for comp in (False, True):
             for K in (1.0, 2.0, 4.0, 8.0, 12.0):
-                rs = [simulate(K, tm, ta - 0.03, 0.03, 10.0, d["joint_state_stale"][2], 0.010, SIGMA_M_MM * 1e-3, comp, seed=s) for s in range(25)]
+                rs = [simulate(K, tm, ta - 0.03, 0.03, 10.0, d["joint_state_stale"][2], 0.010, SIGMA_M_MM * 1e-3, comp, seed=s) for s in range(15)]
                 te = [r["t_exit"] for r in rs if r["t_exit"] is not None]
                 out["table"].append(dict(case=case, compensated=comp, K_per_s=K, loop_delay_s=tm + ta, exit_fraction=len(te) / len(rs), t_exit_median=float(np.median(te)) if te else None,
                                          t_exit_p95=float(np.percentile(te, 95)) if te else None, overshoot_mm_median=float(np.median([r["overshoot_mm"] for r in rs])),
@@ -208,7 +199,7 @@ def error_budget():
 
 
 def main():
-    d = delays(); d["fit"] = time_refit(); d["fit_noise_sweep"] = [time_refit(n_trials=12, sigma=s * 1e-3, seed=3) for s in (0.1, 0.3, 0.5)]
+    d = delays(); d["fit"] = time_refit(); d["fit_noise_sweep"] = [time_refit(n_trials=8, sigma=s * 1e-3, seed=3) for s in (0.1, 0.3, 0.5)]
     res = dict(inputs=dict(sigma_m_mm=SIGMA_M_MM, e0_mm=E0_MM, exit_mm=EXIT_MM, capture_half_mm=CAPTURE_HALF_MM, n_frames=N_FRAMES, f_m_hz=10.0, v_max_mm_s=10.0), delays=d)
     res["loop"] = loop_study(d); res["moving"] = moving_case(d); res["quantisation"] = quantisation(); res["servo_step_limits"] = servo_step_limits(); res["error_budget"] = error_budget()
     m = res["loop"]["chain"]; yolo = d["yolo"]
@@ -221,7 +212,7 @@ def main():
 if __name__ == "__main__":
     r = main(); t = r["totals"]
     print("measure chain (min/typ/max) %s s, actuation %s s, loop %s s (no YOLO)" % tuple(["%.3f/%.3f/%.3f" % tuple(x) for x in (t["measure_no_yolo_s"], t["actuation_s"], t["loop_delay_no_yolo_s"])]))
-    print("refit_local: median %.1f ms, p95 %.1f ms; lateral std (y,z) %s mm" % (r["delays"]["fit"]["time_ms_median"], r["delays"]["fit"]["time_ms_p95"], r["delays"]["fit"]["lateral_err_mm_std"]))
+    print("refit_local: median %.1f ms, p95 %.1f ms; err std (depth, image plane) %s mm" % (r["delays"]["fit"]["time_ms_median"], r["delays"]["fit"]["time_ms_p95"], r["delays"]["fit"]["err_std_mm_depth_and_image_plane"]))
     for row in r["loop"]["table"]:
         if row["case"] in ("typ", "max"):
             print(row["case"], "comp" if row["compensated"] else "raw ", "K=%4.1f" % row["K_per_s"], "exit %.2f" % row["exit_fraction"], "t50", row["t_exit_median"], "overshoot %.2f" % row["overshoot_mm_median"], "cross %.0f" % row["zero_crossings_median"], "maxafter %.2f" % row["max_after_exit_mm_p95"])

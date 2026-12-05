@@ -1,0 +1,75 @@
+# DRAFT, NOT INSTALLED. MoveIt Servo 2.5.10 (ROS 2 Humble) parameters for method (a) of docs/rnd/2026-12-05/A5_REFINEMENT_DESIGN.md.
+# Nothing in ros2_ws/src was changed. Phase 2 (after the student approves the design) copies this file to
+# greenhouse_robot_moveit_config/config/servo_arm.yaml and adds the launch. Labels: [V] verified in the installed
+# /opt/ros/humble/share/moveit_servo/config/panda_simulated_config.yaml or in this repo, [C] CANDIDATE (a number from the design
+# analysis, to be confirmed by bench test S-V1 or by the student), [A] ASSUMED.
+#
+# How it is loaded (Humble): the upstream demo reads this file with ParameterBuilder("moveit_servo").yaml(...) and passes the
+# dict as the parameters of the node `servo_node` (so the file is flat, no ros__parameters wrapper), like panda_simulated_config.yaml.
+#
+# Ownership (design section 4): servo_node is started once (start_servo is called once at bringup). Humble's stop_servo and
+# pause_servo both only set paused=true, and start_servo does NOT unpause. The aligner node uses unpause_servo / pause_servo.
+# The node is paused by default after the start. Humble's JTC does not preempt a FollowJointTrajectory goal when a topic message
+# arrives, so Servo must be paused before any action goal (rule S4).
+
+use_gazebo: false                      # [V] MuJoCo, not Gazebo (the key is only read for the Gazebo case)
+
+# --- command input -------------------------------------------------------------------------------------------------------
+command_in_type: "speed_units"         # [V] commands in m/s and rad/s: the aligner computes physical speeds (no 'unitless' scaling to explain)
+scale:                                 # [V] only used by command_in_type "unitless"; kept small so a wrong switch is harmless
+  linear: 0.01
+  rotational: 0.05
+  joint: 0.05
+cartesian_command_in_topic: ~/delta_twist_cmds   # [V] geometry_msgs/TwistStamped from /standoff_aligner
+joint_command_in_topic: ~/delta_joint_cmds       # [V] unused
+incoming_command_timeout: 0.1          # [V] default. The aligner publishes at 30 Hz; 3 missed frames stop the motion. Longer would let a dead aligner keep moving.
+
+# --- output to the arm: positions only -----------------------------------------------------------------------------------
+command_out_topic: /arm_controller/joint_trajectory   # [V] same JTC as MoveIt (design section 4); controllers.yaml has update_rate 100 Hz
+command_out_type: trajectory_msgs/JointTrajectory     # [V]
+publish_period: 0.034                  # [V] 1/29.4 Hz (default). Latency budget: waits at most one period (analysis/latency_budget.json).
+low_latency_mode: false                # [V] true would skip the Butterworth filter and give 1-point steps with velocity jumps (firmware clamp_count)
+publish_joint_positions: true          # [V]
+publish_joint_velocities: false        # [C] MUST be false: controllers.yaml has allow_nonzero_velocity_at_trajectory_end: false, and Humble JTC rejects a
+                                       #     topic trajectory whose last point has non-zero velocity. Position-only points are interpolated by the JTC.
+publish_joint_accelerations: false     # [V]
+num_outgoing_halt_msgs_to_publish: 2   # [C] default 4; 2 hold-position messages (68 ms) shorten the time until "Servo is silent" (S2 confirmation)
+smoothing_filter_plugin_name: "online_signal_smoothing::ButterworthFilterPlugin"   # [V] default; coefficient left at the plugin default 1.5 (group delay
+                                       #     about 40 ms is in the latency budget, ASSUMED)
+
+# --- frames: the 4-DOF arm has a position (x,y,z) and a pitch; yaw is not free --------------------------------------------
+move_group_name: arm                   # [V] greenhouse_robot.srdf: chain base_link -> tcp
+planning_frame: base_link              # [V] Servo's drift/control flags are expressed here
+ee_frame_name: tcp                     # [V]
+robot_link_command_frame: tcp          # [C] the aligner commands lateral speeds along the tcp x and y axes (the jaw plane and across it)
+is_primary_planning_scene_monitor: true   # [A] as in the upstream demo; with move_group running a second monitor can be set false (check at S-V1)
+joint_topic: /joint_states             # [V]
+status_topic: ~/status                 # [V] std_msgs/Int8: 0 ok, 1 decel singularity, 2 halt singularity, 3 decel collision, 4 halt collision, 5 joint bound, 6 leaving singularity
+
+# --- limits ---------------------------------------------------------------------------------------------------------------
+lower_singularity_threshold: 17.0      # [V] default. Analysis a5_stroke_singularity.py: the 6x4 Jacobian condition number is at most 11.7 at the pre-cut poses
+hard_stop_singularity_threshold: 30.0  # [V] default; (r from the shoulder up to 0.55 m at pitch 0). Near r = 0.5587 m the number grows without bound.
+leaving_singularity_threshold_multiplier: 2.0   # [V]
+joint_limit_margin: 0.1                # [V] rad, default: Servo halts within 0.1 rad of a joint limit. Check at S-V1 that no pre-cut pose is that close.
+
+# --- collision check ------------------------------------------------------------------------------------------------------
+check_collisions: false                # [C] NEEDS THE STUDENT'S APPROVAL (question Q-S3). With true, Servo would decelerate/halt when the TCP is near the
+                                       #     petiole (a collision object in the OctoMap) and the alignment could not finish. The 6 mm lateral correction is
+                                       #     limited by the aligner (max_total_correction_m) and the blades are open and clear at 30 mm (geometry_final30.json).
+collision_check_rate: 10.0             # [V] unused while check_collisions is false
+self_collision_proximity_threshold: 0.01   # [V]
+scene_collision_proximity_threshold: 0.02  # [V]
+
+# --- parameters of the aligner node that sends the twists (NOT Servo parameters; own node /standoff_aligner) --------------
+standoff_aligner:
+  gain_per_s: 2.0                      # [C] K of the P-law v = K * e (analysis/latency_budget.json: no overshoot at K=2 with the latency compensation)
+  speed_cap_m_s: 0.010                 # [C] 10 mm/s: uncompensated staleness would be 1.6 mm at this speed, compensated 0.2 mm
+  slew_limit_m_s2: 0.100               # [C] 1 mm/s per 10 ms tick: below the smallest per-tick step the firmware accepts without clamping (analysis servo_step_limits: 2.2 mm/s lateral)
+  exit_tolerance_m: 0.0015             # [V] rule RULES section for jaw capture; margin vs 2.39 mm is only 0.11 mm at sigma 0.3 mm (analysis error_budget)
+  n_frames: 3                          # [C] consecutive fresh frames (distinct image stamps)
+  tcp_speed_at_stamp_m_s: 0.001        # [C] a frame counts only when the TCP moved slower than this
+  spread_m: 0.0006                     # [C] the three accepted values must lie within this
+  timeout_s: 2.0                       # [C]
+  max_total_correction_m: 0.006        # [C] larger corrections mean a wrong detection: fail (CORRECTION_LIMIT)
+  silence_periods: 2                   # [C] confirmation: no message on /arm_controller/joint_trajectory for 2 periods (68 ms)
+  command_rate_hz: 30.0                # [C] same as the Servo publish rate
