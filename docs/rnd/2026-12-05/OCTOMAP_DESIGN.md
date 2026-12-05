@@ -111,7 +111,7 @@ Decision D4: the camera and the YOLO/estimator run on the **laptop**. `move_grou
 ### 1.6 The self filter needs an OpenGL display (new risk)
 
 `libmoveit_mesh_filter.so.2.5.10` links `libglut`, `libGLEW`, `libGLX`, `libX11` **[V]** (`ldd`). Its `GLRenderer` calls `glutInit` and `glutCreateWindow("mesh_filter")` **[U]** with no check for a display. So `move_group` needs `DISPLAY`.
-- **Laptop:** `DISPLAY=:0` exists. The project rule is "never the AMD iGPU" (a lock-up crashed the laptop on 2026-12-04). Run `move_group` with `LIBGL_ALWAYS_SOFTWARE=1` (Mesa llvmpipe, CPU). The workload is a few boxes in a 640 x 360 image, trivial for the CPU [A]. Not tested [I].
+- **Laptop (SUPERSEDED 2026-12-05 by the reviewer correction, see section 13): default is NVIDIA GLX, the CPU renderer is the fallback.** `DISPLAY=:0` exists. The project rule is "never the AMD iGPU" (a lock-up crashed the laptop on 2026-12-04). Run `move_group` with `LIBGL_ALWAYS_SOFTWARE=1` (Mesa llvmpipe, CPU). The workload is a few boxes in a 640 x 360 image, trivial for the CPU [A]. Not tested [I].
 - **Pi 4 (headless):** needs a virtual X server, for example `xvfb-run -a`. `Xvfb` is not installed on the laptop (`which Xvfb` empty) [V]; on the Pi it would be an OS package, not a hardware part (question Q-O4).
 - The draft snippet sets `LIBGL_ALWAYS_SOFTWARE=1` only when `octomap:=true`.
 
@@ -326,3 +326,27 @@ Installed 2.5.10 (this machine): `/opt/ros/humble/share/moveit_ros_perception/de
 Upstream `moveit2` branch `humble` (read online, summarised by a tool, quoted lines only used for decisions): `depth_image_octomap_updater.cpp`, `occupancy_map_monitor*.cpp`, `lazy_free_space_updater.cpp`, `mesh_filter_base.cpp`, `gl_renderer.cpp`, `stereo_camera_model.cpp`, `planning_scene_monitor.cpp`, `planning_scene.cpp`. These are the source of every **[U]** tag. Where a statement matters for a decision, a Phase 2 test is listed.
 Project files: the URDF xacro, SRDF, `ompl_chomp_planning.yaml`, `moveit_controllers.yaml`, `move_group.launch.py`, `d405_sim_camera.py`, `camera_model.py`, `leaf_detector.py`, `perception_sim.launch.py`, `docs/architecture/proposed_a5/d405_geometry.py` (run), `run_compare.py` (`acm_allow`), read-only `perception-d405/.../collision.py`, `sim_results/stage_b/b2_plan.json`, `sim_results/comparison/compare.json`.
 Scripts (all pure Python, seconds to a minute, no ROS, no GPU): `drafts/octomap/self_filter_check.py`, `budget_estimates.py`, `planning_times.py` and their JSON outputs.
+
+## 13. Phase 2 as built (2026-12-05, branch `a5p2/octomap`)
+
+Pass rules written before the tests: `PHASE2_TESTS_O.md`. Config + launch + light tests only. No simulation, no `move_group` process, no rendering.
+
+**Files.** `ros2_ws/src/greenhouse_robot_moveit_config/config/sensors_3d_d405.yaml` (new, decided values: padding 10 mm, near 0.08 m, far 0.5 m, resolution 10 mm, shadow 10 mm, max rate 4 Hz); `launch/move_group.launch.py` (four new arguments); `test/test_octomap_launch.py` + `test/fixtures/move_group_baseline.launch.py.txt` (verbatim old launch, sha256 checked); `CMakeLists.txt` and `package.xml` (test registration only); `ros2_ws/tools/a5_octomap/self_filter_leak_test.py` (Phase 3 leak test, prepared, not run live).
+
+**Launch arguments (all inert unless `octomap:=true`).**
+| Argument | Default | Meaning |
+|---|---|---|
+| `octomap` | `false` | `true` = build the config with `sensors_3d(config/sensors_3d_d405.yaml)`, remap, GL environment. `false` = the exact old Node, built by the old code path |
+| `octomap_resolution` | empty | override of the 0.01 m in the file (sensitivity case S1: 0.02 / 0.005) |
+| `depth_info_topic` | `/camera/color/camera_info` | remap target of `/camera/aligned_depth_to_color/camera_info` (sim). Empty string = no remap (real camera with `align_depth`) |
+| `octomap_gl` | `nvidia` | `nvidia` = `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia`; `software` = `LIBGL_ALWAYS_SOFTWARE=1` (fallback, thermal guard); `none` = set nothing (Pi, whole launch under `xvfb-run -a`) |
+
+**Decision 13 outcome.** The remap is sufficient on paper: the sim camera publishes `/camera/color/camera_info` (CameraInfo) and the aligned depth Image with BEST_EFFORT, and does not publish the name the updater subscribes to, so the remap is needed and a publisher line in `d405_sim_camera.py` is not. This is checked statically (test T7). **Not yet proven live**: that the remap rule reaches the `image_transport` subscription inside `move_group`; first thing to check in Phase 3 (`ros2 topic info /camera/aligned_depth_to_color/camera_info` must show a subscriber only after remap, or the log must not say it waits for camera info). If it does not work, the one-line publisher is the allowed fallback.
+
+**ACM fixture for B.** The oracle is `drafts/octomap/scoped_allow_octomap_sketch.py` (`with_allowed`, `apply_acm`, `acm_equal_except_octomap_row`): `<octomap>` row/column appended when absent, whole-matrix replace on `/apply_planning_scene` diff, after restore every `<octomap>` entry must be false. The Phase 3 check uses `/get_planning_scene` with `components = 128`.
+
+**Findings.**
+1. `MoveItConfigsBuilder.sensors_3d()` silently ignores a missing file (`if sensors_path.exists()`), so a wrong path would load no sensors and no error. Test T1/T4/T9 would fail in that case (they require the keys).
+2. In the installed library the parameter names are whole NUL-terminated strings but not preceded by a NUL (the first test version with that assumption failed); the checker uses a word-boundary match.
+3. launch_ros turns a `sensors` list into a tuple when it normalises parameters; no effect on MoveIt.
+4. `source` and heredocs are refused for worktree-isolated agents; the tests were run through a wrapper script and `tools/a5_build_guard.sh`.
