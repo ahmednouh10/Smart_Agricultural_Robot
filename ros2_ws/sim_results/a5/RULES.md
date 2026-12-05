@@ -1,12 +1,14 @@
 # A5 campaign rules (close-range refinement, BT executive, OctoMap): header and dated amendments
 
-Status: **header only, 2026-12-05.** The pass rules of the A5 runs (D*, O*, S*, B*) are drafts in the Phase 1 design notes
+Status: **header and dated amendments, updated 2026-12-05 (Phase 2).** The pass rules of the A5 runs (D*, O*, S*, B*) are drafts in the Phase 1 design notes
 (`docs/rnd/2026-12-05/*_DESIGN.md`, section "Proposed pass rules (DRAFT)"). They are copied here only after the student approves them.
 Until then this file holds the amendments the student has already approved.
 
 ## 9 Amendments
 
 ### A5-T (2026-12-05, BEFORE any A5 result): time rule, two budgets. Approved by the student (decision Q4, "accept all defaults", 2026-12-05)
+
+*Superseded in part by A5-T1 below: only the measurement-boundary paragraph (the "Measurement boundaries" bullet and the wording of the Motor-only row). The text of A5-T is left unchanged and stays visible; the two gates (4.0 s, 10 s / 15 s) are unchanged.*
 
 **Where the 4 s comes from (history, nothing below is changed):**
 1. Student requirement of 2026-11-29: the arm reaches its target in an *average* of 4 s; the same day the student corrected it to a **hard maximum of 4 s for the whole process of each leaf** (deck slide 2 note; `ros2_ws/sim_results/pinocchio_dynamics/RULES.md` section 2 and amendment A1, in this branch).
@@ -33,3 +35,62 @@ These verdicts were obtained with the 0.5 s look term inside the 4 s. They are n
 - **Flagged to the student (decision needed, not made here):** the motor-only gate has no look term, so it is 0.5 s looser than the original 3.5 s motor part of A5. Question 3 in `docs/rnd/2026-12-05/DOCS_RECONCILIATION.md`.
 - **Expected weak points (stated before any run, not rule changes):** (1) leaves more than about 7.6 cm apart in height cannot meet 4 s at the approved lift speed of 0.04 m/s; these are band changes, reported as repositioning steps; (2) the camera-included time has no measurement yet: the Servo alignment time is unknown; (3) the YOLO time on the real laptop link is unknown (57 ms per frame on the RTX 3050 was measured in simulation, `docs/rnd/2026-12-04/PERCEPTION_DESIGN.md` line 175).
 - **Does not change:** gains, the 1.5 rad/s and 2.0 rad/s^2 gates, goal 2 mm / 1 deg, any earlier RULES file. Those files are not edited; this amendment applies to them from 2026-12-05 for the A5 campaign.
+
+### A5-T1 (2026-12-05, BEFORE any A5 result): measurement boundaries of the two time budgets. Replaces the boundary paragraph of A5-T. Student decision 1 of Phase 2 (reviewer recommendation (i) of `PHASE1_REVIEW.md` section 4, accepted: "Accept all recommendations, go Phase 2")
+
+**Why:** A5-T assumed the boundaries (board entry D1). The owner of the measurement, agent S, corrected them (board S1, S3; `docs/rnd/2026-12-05/A5_REFINEMENT_DESIGN.md` section 6.1): the arm DOES travel to the look pose, so that move is motor time. One behaviour-tree event log decides both budgets.
+
+**Events** (logged by the BT executor with simulation or ROS time; rule B14 of `BT_DESIGN.md`):
+
+| Event | Definition |
+|---|---|
+| `jaws_through(n)` | first sample after the close command with the right-blade joint below 0.02 rad (as `mission.py` does), or the `GripperCommand` result with `reached_goal` or `stalled`, for leaf n |
+| `station_ready` | `HoldChassis` settled and the arm at the safe pose (first leaf of a station only) |
+| `look_arrived` / `look_done` | arm at the look pose and still / last perception result (frame, YOLO, fits) returned |
+| `align_start` / `align_end` | `AlignAtStandoff` goal accepted / result returned |
+| `verify_start` / `verify_end` | `VerifyDetached` request sent / response returned |
+
+**Budgets (per leaf, a maximum and not an average; every miss is reported by name, no gate is relaxed after a result):**
+
+| Budget | Definition | Gate | Label |
+|---|---|---|---|
+| `T_leaf` camera-included | `jaws_through(n)` minus `jaws_through(n-1)`; first leaf of a station: from `station_ready`. The retract of leaf n-1, the move to the look pose and the verify frame are INSIDE | **<= 10 s; hard maximum 15 s** | [P] student decision Q4 |
+| `T_cam` camera-only | [`look_arrived`, `look_done`] + the same for a backup view (its MOVE is motor time) + [`align_start`, `align_end`] + [`verify_start`, `verify_end`] | reported | by construction |
+| `T_motor` motor-only | `T_leaf - T_cam` = retract 30 mm + move to the look pose + look-to-pre-cut move + 30 mm stroke + shear close (to `jaws_through`) | **<= 4.0 s (kept)** | [REC] same limit as A5 |
+
+- The 0.5 s look allowance of the original rule A5 is replaced by the camera-only intervals. The original verdicts (A5-T "Original verdicts") are not re-labelled.
+- **Repositioning steps stay outside both gates** and are reported with their times: unstow, side change, and a **band change** = a leaf whose cut-point lift differs from the previous leaf's by more than 5 cm (as in A5/A9). The look-pose move is NOT a repositioning step.
+- **Approved Phase 2 parameters the gates rely on:** height band = 5 cm (decision 7; BT parameter `band_height_m: 0.05`, `mission.yaml` `levels` z_start 0.065, z_step 0.05, z_max 0.415 and `window_half` 0.025 (coverage-preserving: 8 windows, lift 0.04 to 0.42 m inside the lift limit, no uncovered lift; old 0.05 to 0.42 m, see the dated comment and `print_lift_coverage.py`)); cut timeout 15 s (decision 10, equal to the camera-included hard maximum, BT parameter).
+- **Expected weak points, stated before any run (not rule changes; numbers quoted from `docs/rnd/2026-12-05/drafts/servo/analysis/leaf_time_budget.json`, generated by `ros2_ws/tools/a5_analysis/a5_leaf_time_budget.py`, sim model, unvalidated on hardware):**
+  1. The motor-only gate is missed by design estimate: same-band motor-only typ 6.34 s (5.79 to 7.58 s) against 4.0 s. Shear close (median 1.656 s) plus the 30 mm stroke (median 1.255 s) alone are 2.91 s. The sim shear time is a property of the simulated cut model (the real shear time is a bench item); the stroke is lift-limited (0.026 m of lift at 0.04 m/s). Every miss is reported by name; the gate stays 4.0 s.
+  2. The camera-included leaf is met typically (typ 8.39 s, max case 10.62 s, which exceeds 10 s but not 15 s); a 5 cm band change typ 10.04 s; a 12 cm band change typ 11.79 s (upper bounds: the lift time is added).
+  3. Camera-only items (YOLO 57 ms measured in simulation; settle, alignment, DDS delays ASSUMED) have no hardware measurement.
+- **Open point for the student (not decided here):** the band is 5 cm high and a band change is defined as a lift difference of MORE than 5 cm, so a step to the next 5 cm band is not a band change and would be gated at 4.0 s although its lift time alone is 1.65 s (S's table). Either the repositioning limit stays "more than 5 cm" (as in A5) and that step is reported as a miss, or it becomes ">= one band". Question 1 in the Phase 2 report.
+- **Does not change:** gains, 1.5 rad/s and 2.0 rad/s^2 gates, goal 2 mm / 1 deg, any earlier RULES file.
+
+### A5-CV2 (2026-12-05, BEFORE any A5 result): conformance chart v2 for the BT event log. Student decision 11 of Phase 2 (approved in principle; the exact edge list below is B's draft and B confirms it on the board before the first A5 run)
+
+**Why:** the old chart (`ALLOWED` of `analyze.py`, check C1 of the integrated MuJoCo mission) was written for the happy path of `mission.py`. A dry run of the new tree with scripted outcomes (agent B, `docs/rnd/2026-12-05/drafts/bt/migration_map.md` section 5.2, BehaviorTree.CPP 4.11.1, dummy nodes) found edges outside the old chart on the failure paths only; the normal scenario had 0 such edges.
+
+**Change:** the old edge table stays for the normal scenario. The following edges are added for failure paths (B's draft; the student's decision names "3 new failure-path edges", B's text lists them under three headings, so the final list is B's to confirm):
+1. `Blacklist -> TargetedSpray` and `Blacklist -> LogWindowResult` (the tree does not re-inspect after a blacklist);
+2. `SideDone -> MoveToPreCut`, `SideDone -> StowArm`, `RetractToSafe -> StowArm`, `RetractToSafe -> MoveToPreCut` (the once-only retry of blacklisted leaves runs after both sides);
+3. `SafeStop -> OperatorAlign` (restart after the operator reset runs `WaitForOperatorAck` first).
+
+**Unchanged:** checks 3 to 5 of C1 (base parked between `HoldChassis` and `StowArm`, arm at stow during `OperatorAlign` and every `DriveSegment`, LEFT then RIGHT); the `/cmd_vel` check reads the recorded `/cmd_vel` topic. Rule B6 of `BT_DESIGN.md` adds the tree-order check (positive control: swapped children must fail).
+**Not allowed:** adding an edge after a result to turn a failing run into a pass; a new edge needs its own dated amendment, labelled after results, with the original verdict kept visible.
+
+### A5-P2 (2026-12-05, BEFORE any A5 result): Phase 2 parameters that rules refer to (student decisions of 2026-12-05, `PHASE2_PLAN.md` section 1)
+
+| Parameter | Value | Where it is used |
+|---|---|---|
+| Height band | 5 cm | band changes in A5-T1; BT `band_height_m` 0.05; `mission.yaml` `levels.z_step` |
+| Cut timeout | 15 s (= camera-included hard maximum) | BT `Timeout` around `CutLeaf`; a timed-out leaf is a miss of both gates |
+| Alignment exit | lateral error <= 1.2 mm for 4 consecutive fresh frames | camera-included time (`align_start` to `align_end`) |
+| Servo collision checking | ON during alignment | S rules |
+| OctoMap | padding 10 mm, near plane 0.08 m, far 0.5 m, resolution 10 mm; ACM relaxed for `<octomap>` against `right_blade_link` and `left_blade_link` only | O rules |
+| E-stop | re-home after every E-stop; the operator ack names the blind homing sweep | B rules |
+| Drive | operator ack before every `DriveSegment`; `row_drive` publishes an explicit zero Twist at every end | D rules (`PHASE2_TESTS_D.md`) |
+| twist_mux | teleop 100, row 50, `/cmd_vel_hold` 255, lock `/hold_chassis` 255, timeouts 0.5 s; lock engaged at start-up when the BT is absent | D rules |
+
+These are listed so a reviewer can see which decisions a rule depends on; each pass rule keeps its own source label.

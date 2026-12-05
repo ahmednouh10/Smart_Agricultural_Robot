@@ -1,0 +1,72 @@
+{
+ "M3_a_msgs_without_lock_publisher": 0,
+ "M3_b_msgs_with_lock_false_1.5s": 28,
+ "M3_c_msgs_while_locked_1.5s": 0,
+ "M3_c_zero_twist_published_on_lock": false,
+ "M3_e_output_stops_after_lock_publisher_dies_s": 0.503879282012349,
+ "R2a_odom_never_result_after_s": 0.020725884998682886,
+ "R2b_odom_lost_detect_s": 0.5112387940025656,
+ "R2b_travelled_vs_freeze_m": -5.960464899423812e-10,
+ "R3_PC_worst_error_m": 0.0014644627002377009,
+ "R3_ideal_case_count": 9,
+ "R3_ideal_errors_m": {
+  "0.3m_0.1mps": -0.0011879702709224338,
+  "0.3m_0.2mps": -0.0014644627002377009,
+  "0.3m_0.3mps": -0.001167511817806277,
+  "1.0m_0.1mps": -0.0011879702709222117,
+  "1.0m_0.2mps": -0.0014644627002375898,
+  "1.0m_0.3mps": -0.001410553134164827,
+  "2.5m_0.1mps": -0.0011879702709292062,
+  "2.5m_0.2mps": -0.0014644627002375898,
+  "2.5m_0.3mps": -0.001410553134165493
+ },
+ "R3_ideal_max_abs_error_m": 0.0014644627002377009,
+ "R3_lag_tau0.15_errors_m": {
+  "0.3m_0.1mps": 0.0047628786860449135,
+  "0.3m_0.3mps": 0.005194977946084367,
+  "1.0m_0.2mps": 0.006033327667076982,
+  "2.5m_0.1mps": 0.0047628786877451645,
+  "2.5m_0.3mps": 0.006167900566655504
+ },
+ "R3_node_0.5m_0.3mps": {
+  "feedback_count": 68,
+  "max_cmd": 0.2830830097198487,
+  "plant_error_m": -0.001296821680573601,
+  "reported_error_m": -0.0012968182563781738,
+  "zero_messages_at_end": 3
+ },
+ "R4_0.3m_0.3mps": {
+  "cap": 0.3,
+  "max_cmd": 0.22000000000000006,
+  "worst_accel": 0.20000000000000046,
+  "worst_decel": 0.14999999999999944
+ },
+ "R4_1.0m_0.2mps": {
+  "cap": 0.2,
+  "max_cmd": 0.2,
+  "worst_accel": 0.20000000000000046,
+  "worst_decel": 0.14999999999999944
+ },
+ "R4_2.5m_1.0mps": {
+  "cap": 0.3,
+  "max_cmd": 0.3,
+  "worst_accel": 0.20000000000000073,
+  "worst_decel": 0.15000000000000213
+ },
+ "R7_node_reverse_-0.3m": {
+  "plant_error_m": 0.0009777476063038693
+ },
+ "R8_logic_blocked_after_s": 3.099999999999997,
+ "R8_node_blocked_after_s": 0.8253289999993285,
+ "R9_timeout_result_after_s": 1.5398929780058097,
+ "S2_combinations_checked": 1024,
+ "S2_healthy_combinations": 1,
+ "S2_pairs_checked": 45,
+ "S3a_messages_checked": 20,
+ "S3b_detect_stale_s": 0.5192270939878654,
+ "S3c_recover_s": 0.041514754004310817,
+ "S4_message_count": 151,
+ "S4_rate_hz_measured": 50.00410405357195,
+ "S6_service_absent_detect_s": 1.003575862996513,
+ "_domain_id": "75"
+}
