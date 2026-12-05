@@ -14,17 +14,17 @@
   "sigma_0p5mm": 0.8795
  },
  "N6_servo_base_footprint": {
-  "duration_s": 1.9760489463806152,
-  "final_error_mm": 0.1862358913058415,
-  "tcp_displacement_mm": 3.980220747682846,
-  "true_lateral_error_mm": 0.06631451173209658,
-  "twists_sent": 46
+  "duration_s": 1.9400172233581543,
+  "final_error_mm": 0.18960973829962313,
+  "tcp_displacement_mm": 3.991365413740607,
+  "true_lateral_error_mm": 0.06985809647225681,
+  "twists_sent": 45
  },
  "N6_servo_base_link": {
-  "duration_s": 1.9107236862182617,
-  "final_error_mm": 0.18729556177277118,
-  "tcp_displacement_mm": 3.9845067937989778,
-  "true_lateral_error_mm": 0.07023292574444553,
+  "duration_s": 1.941598653793335,
+  "final_error_mm": 0.18662451475393027,
+  "tcp_displacement_mm": 3.9864725865981585,
+  "true_lateral_error_mm": 0.06815809949744055,
   "twists_sent": 45
  },
  "P2_max_K2": {
