@@ -377,7 +377,7 @@
     <dynamics damping="0.05" friction="0.0"/>
   </joint>
 
-  <joint name="wrist_pitch_joint" type="revolute">  <!-- wrist PITCH (NEMA11 direct drive, horizontal axis fitted from CAD); q=0 blades level, +q = nose down -->
+  <joint name="wrist_pitch_joint" type="revolute">  <!-- wrist PITCH (MG995 servo, direct drive, horizontal axis fitted from CAD; comment corrected 2026-12-05, was NEMA11); q=0 blades level, +q = nose down -->
     <origin xyz="0.208807 0 -0.065687" rpy="0.000012 0 0.074296"/>
     <parent link="arm_link2"/>
     <child link="wrist_link"/>
