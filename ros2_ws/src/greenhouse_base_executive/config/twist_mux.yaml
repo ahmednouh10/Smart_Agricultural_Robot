@@ -1,0 +1,34 @@
+# twist_mux 4.3.0 configuration of the base command arbitration (A5 Phase 2, decision 14 of PHASE2_PLAN.md; NOT yet run in simulation).
+# Format verified against /opt/ros/humble/share/twist_mux/config/twist_mux_topics.yaml and twist_mux_locks.yaml.
+# Each topic and lock has exactly: topic, timeout, priority (0..255). Output: /cmd_vel_out, remapped to /cmd_vel in base_executive.launch.py
+# (the input of ackermann_steering_controller, see greenhouse_robot_bringup/launch/real.launch.py BASE_REMAPS).
+#
+# Behaviour (verified in /opt/ros/humble/include/twist_mux/topic_handle.hpp; positive controls: test/test_twist_mux_process.py):
+#  - a topic is masked when its priority is STRICTLY lower than the priority of a locked lock; a masked message is dropped, nothing
+#    (no zero Twist) is published in its place;
+#  - a lock is locked when its message is true OR it has expired: a lock with timeout > 0 that was never published is LOCKED at
+#    start-up (decision 14: BT absent -> chassis locked, teleop blocked too);
+#  - BENCH OVERRIDE (teleop without the BT):  ros2 topic pub -r 10 /hold_chassis std_msgs/msg/Bool "{data: false}"
+#    or launch with  bench_override:=true  (starts exactly that publisher).
+#  - /cmd_vel_hold has the SAME priority as the lock (255), so it is not masked by it: HoldChassis publishes an explicit zero Twist
+#    there at >= 10 Hz while it holds the chassis (board B2), and twist_mux outputs the zero immediately.
+twist_mux:
+  ros__parameters:
+    topics:
+      teleop:
+        topic   : /cmd_vel_teleop     # joystick or keyboard, operator in charge
+        timeout : 0.5                 # s; stale teleop is ignored (equals ackermann reference_timeout)
+        priority: 100
+      row_drive:
+        topic   : /cmd_vel_row        # row_drive (DriveSegment), only after WaitForOperatorAck; it publishes at 20 Hz
+        timeout : 0.5
+        priority: 50
+      hold:
+        topic   : /cmd_vel_hold       # explicit zero Twist while HoldChassis holds; publish >= 10 Hz
+        timeout : 0.5
+        priority: 255
+    locks:
+      hold_chassis:
+        topic   : /hold_chassis       # std_msgs/Bool, published by the BT at 10 Hz; true = chassis locked
+        timeout : 0.5                 # BT dead or never started -> locked (fail safe)
+        priority: 255

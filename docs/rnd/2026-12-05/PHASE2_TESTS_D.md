@@ -78,5 +78,9 @@ Approved gains (arm PIDs, drive PI, steering PD), `controllers.yaml`, every exis
 3. `twist_mux` may publish a zero Twist on lock (M3 c) contrary to the inference; the test records which. Either result is reported.
 4. `healthy` is false during homing (S2); the BT homing nodes must not require `SystemHealthy` (asked on the board).
 
-## 5. Amendments
-(none yet)
+## 5. Amendments (dated, written BEFORE the final reported run; the first development runs of the pure-logic and node tests had already passed, no rule was changed after seeing a failure)
+
+- **A-D1 (2026-12-05, before results): R3 layers.** Real-time node tests of the 9 R3 cases would take about 100 s each way, so R3 is gated in two layers: (i) the 9 cases of the table on the pure logic with the synthetic plant (`test_drive_logic.py`), (ii) one node-level case, 0.5 m at 0.3 m/s with the fake /odom plant, plus the reverse case of R7 (0.3 m at 0.2 m/s). Same 5 mm gate.
+- **A-D2 (2026-12-05, before results): R4 layers.** The acceleration and deceleration limits (1.01 x limit) are checked on the pure logic with the exact control period; at node level only the speed cap (goal asks 1.0 m/s, cap 0.30), `angular.z == 0` and feedback speed are checked, because the node loop period jitters.
+- **A-D3 (2026-12-05, before results): detection bounds with measured slack.** S3 (b): `healthy` false within `input_timeout + 0.09 s` of the moment the fake ESP32 stops (0.5 s timeout + one 20 ms publisher period of the supervisor + one 20 ms period of the already-sent last message + jitter), not 0.52 s. R2 (b) allows 0.15 s of executor jitter on top of `odom_timeout + 2 periods`. R9 allows 0.5 s for the goal handshake.
+- **A-D4 (2026-12-05, before results): M3 (f)** added: teleop (100) beats row (50) when both publish; row alone passes when teleop is silent.

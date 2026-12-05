@@ -1,0 +1,11 @@
+# safety_supervisor parameters (A5 Phase 2). Labels: docs/rnd/2026-12-05/PHASE2_TESTS_D.md section 1.
+safety_supervisor:
+  ros__parameters:
+    rate_hz: 50.0
+    input_timeout_s: 0.5          # /dynamic_joint_states older than this -> unhealthy (fail closed)
+    controllers_timeout_s: 3.0    # list_controllers answer older than this -> controllers_ok false
+    controllers_poll_hz: 1.0
+    max_link_delay_us: 50000.0    # ASSUMED (bench item): clock_ok needs 0 <= link_delay_us <= this
+    check_controllers: true       # false = bench option, controllers_ok is then always true
+    required_controllers: [joint_state_broadcaster, arm_controller, blade_controller, ackermann_steering_controller]
+    gpio_name: esp32

@@ -1,0 +1,16 @@
+# row_drive parameters (A5 Phase 2). Values and labels: docs/rnd/2026-12-05/PHASE2_TESTS_D.md section 1. CANDIDATE until the student approves.
+row_drive:
+  ros__parameters:
+    speed_limit_mps: 0.30      # hard cap, whatever the goal asks (greenhouse limit of the brief)
+    default_speed_mps: 0.20    # goal max_speed_mps <= 0   (mission.yaml drive.v_max)
+    v_min_mps: 0.02            # creep speed while braking near the stop   (mission.yaml drive.v_min)
+    accel_mps2: 0.20           # (mission.yaml drive.a_acc)
+    decel_mps2: 0.15           # (mission.yaml drive.a_dec)
+    brake_margin: 0.9
+    stop_window_m: 0.002       # (mission.yaml drive.stop_window)
+    odom_timeout_s: 0.5        # /odom older than this -> ODOM_LOST
+    blocked_time_s: 3.0        # ASSUMED (bench item)
+    blocked_progress_m: 0.005  # ASSUMED (bench item)
+    default_timeout_s: 30.0    # goal timeout_s <= 0
+    control_rate_hz: 20.0      # twist_mux timeout 0.5 s needs >= 10 Hz
+    zero_repeat: 3             # zero Twist messages published at every end
