@@ -17,7 +17,7 @@ import re
 import yaml
 from ament_index_python.packages import get_package_share_directory as share
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction, RegisterEventHandler,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, LogInfo, OpaqueFunction, RegisterEventHandler,
                             SetEnvironmentVariable, TimerAction)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -140,6 +140,21 @@ def launch_setup(context):
                      parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
                                       "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml"),
                                       "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr, prefix=NICE))
+    # 6b. live wrist camera (student request 2026-12-06: camera feed next to the BT view and the MuJoCo viewer). The existing D405 mirror
+    # renderer (greenhouse_perception/d405_sim_camera: the run's MJCF, state from joints + ground truth + leaves, NVIDIA EGL) under the
+    # yolo venv (rclpy + mujoco 3.17); its own 85 C render pause is off (student 2026-12-06). VIEW ONLY: nothing in the A5 stack reads it.
+    if lc("camera") == "true":
+        perc_src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup"))))),
+                                "src", "greenhouse_perception")
+        cam_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_perception.d405_sim_camera", "--ros-args",
+                   "-p", "use_sim_time:=true", "-p", "mjcf:=" + os.path.join(model_dir, "robot_mission.xml"), "-p", "manifest:=" + manifest,
+                   "-p", "rate_hz:=" + lc("camera_rate_hz"), "-p", "thermal_guard:=false"]
+        if lc("relay") == "true":
+            cam_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/ground_truth:=/ground_truth_py", "-r", "/clock:=/clock_py"]
+        env = {"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", ""), "PERCEPTION_RENDERER": "nvidia"}
+        acts.append(ExecuteProcess(cmd=cam_cmd, additional_env=env, output="screen", name="d405_sim_camera"))
+        acts.append(Node(package="rqt_image_view", executable="rqt_image_view", name="camera_view", output="screen",
+                         arguments=["/camera/color/image_raw"]))
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
@@ -172,6 +187,9 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
+            ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
+            ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),
             ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + Servo-silence gate off (sim only; run is context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
