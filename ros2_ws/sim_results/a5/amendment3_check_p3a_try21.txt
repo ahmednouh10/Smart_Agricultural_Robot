@@ -1,0 +1,6 @@
+(a) retracts 12, all ok True, gate s: min 0.076 median 0.142 max 0.250 (limit 0.35) -> PASS
+(b) -17 / START_STATE_INVALID / JTC aborts anywhere in the run: 0 -> PASS
+(c) approach gate s: median 0.005 max 0.008 (n 12); reference p3a_try20: median 0.004 max 0.009 (n 12)
+(c) non-line goals gate s: median 0.005 max 0.117 (n 99); reference p3a_try20: median 0.006 max 0.127 (n 99)
+(d) cut windows: n 12, min 13.13 median 13.54 max 14.07 s, FAILURE (timeout or other) 0
+    reference cut windows: median 14.17 max 14.79 s
