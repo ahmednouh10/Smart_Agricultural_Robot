@@ -208,9 +208,12 @@ class MoveArmServer(Node):
             return res
         deadline = t0 + max(0.1, float(goal.timeout_s))
         method, tcp_err = "", 0.0
+        tm = {"gate": float("nan"), "plan": float("nan"), "exec": float("nan")}    # per-phase wall time (live overhead diagnosis 2026-12-06)
         try:
             self._fb(gh, "servo_pause", 0.0)
+            t_ph = time.monotonic()
             ok, why = self.gate.confirm_silent(min(float(self.get_parameter("gate_timeout_s").value), max(0.1, deadline - time.monotonic())))
+            tm["gate"] = time.monotonic() - t_ph
             if not ok:
                 raise ArmError(R.SERVO_NOT_SILENT, f"Servo not confirmed silent: {why}")
             q0 = self.current_q()
@@ -220,9 +223,13 @@ class MoveArmServer(Node):
             if excess > float(self.get_parameter("start_bounds_tolerance").value):
                 raise ArmError(R.START_STATE_INVALID, f"start state {excess:.4f} outside the joint limits (tolerance "
                                f"{self.get_parameter('start_bounds_tolerance').value})")
+            t_ph = time.monotonic()
             plan = self._build(gh, goal, q0, deadline)
+            tm["plan"] = time.monotonic() - t_ph
             method = plan["method"]
+            t_ph = time.monotonic()
             q_end, msg = self._run(gh, plan, deadline)
+            tm["exec"] = time.monotonic() - t_ph
             res.success, res.error_code, res.message = True, R.OK, plan.get("note", "") + msg
             tcp_err = float(np.linalg.norm(self.kin.tcp_bf(q_end)[0] - self.kin.tcp_bf(plan["q_goal"])[0]))
             res.final_joints = [float(v) for v in q_end]
@@ -245,6 +252,8 @@ class MoveArmServer(Node):
                 self._active = False
         res.method = method
         res.duration_s = float(time.monotonic() - t0)
+        self.get_logger().info("move_arm timing: mode %d method %s ok %s total %.3f s gate %.3f plan %.3f exec %.3f" % (
+            int(goal.mode), method or "-", res.success, res.duration_s, tm["gate"], tm["plan"], tm["exec"]))
         res.final_tcp_error_m = float(tcp_err)
         if not res.final_joints:
             q = self.current_q()
