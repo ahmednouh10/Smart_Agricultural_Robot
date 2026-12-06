@@ -116,7 +116,15 @@ public:
   {
     std::string r;
     getInput("reason", r);
-    ctx_->notify("FAULT: " + (r.empty() ? ctx_->latch.reason() : r) + ". Operator: send 'reset' on /bt/operator_command after checking the robot.");
+    if (r.empty()) {r = ctx_->latch.reason();}
+    if (r.empty()) {   // Phase 3: fall back to the newest node_failure event (a failing child that did not set @fault_reason)
+      const auto ev = ctx_->events();
+      for (auto it = ev.rbegin(); it != ev.rend(); ++it) {
+        if (it->name == "node_failure") {r = it->detail; break;}
+      }
+    }
+    if (r.empty()) {r = "unknown (no reason recorded)";}
+    ctx_->notify("FAULT: " + r + ". Operator: send 'reset' on /bt/operator_command after checking the robot.");
     ctx_->emit("fault_notified", r);
     return BT::NodeStatus::SUCCESS;
   }

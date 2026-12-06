@@ -155,7 +155,7 @@ class GtPerceptionGateway(Node):
         m.data = json.dumps(dict(t=round(self._now(), 4), src="gt_perception_gateway", label=gc.LABEL, kind=kind, **kw), default=float)
         self._pub_ev.publish(m)
 
-    def _context(self):
+    def _scene_context(self):
         """(base, area, plans, skipped) at this instant, or (base|None, None, {}, []) when the robot is not at a station."""
         base = self.base()
         if base is None:
@@ -183,7 +183,7 @@ class GtPerceptionGateway(Node):
 
     # ------------------------------------------------------------------------------------------------------------------ services
     def _srv_next(self, req, res):
-        base, area, plans, skipped = self._context()
+        base, area, plans, skipped = self._scene_context()
         res.found = False
         if base is None:
             res.message = f"{gc.LABEL}: no /ground_truth yet"
@@ -212,7 +212,7 @@ class GtPerceptionGateway(Node):
         return res
 
     def _srv_blacklist(self, req, res):
-        base, area, _, _ = self._context()
+        base, area, _, _ = self._scene_context()
         idx = area.index if area is not None else (self.leaf_by_id[req.leaf_id].area if req.leaf_id in self.leaf_by_id else 0)
         self.state.blacklist(idx, req.leaf_id, req.reason)
         res.success = True
@@ -220,7 +220,7 @@ class GtPerceptionGateway(Node):
         return res
 
     def _srv_requeue(self, req, res):
-        base, area, _, _ = self._context()
+        base, area, _, _ = self._scene_context()
         res.n_requeued = 0
         if area is not None:
             res.n_requeued = self.state.requeue(area.index, req.side.lower(), self.leaf_sides)
@@ -228,7 +228,7 @@ class GtPerceptionGateway(Node):
         return res
 
     def _srv_look(self, req, res):
-        base, area, plans, _ = self._context()
+        base, area, plans, _ = self._scene_context()
         pl = plans.get(req.leaf_id)
         res.success = False
         if pl is None:
@@ -249,7 +249,7 @@ class GtPerceptionGateway(Node):
         return res
 
     def _srv_refine(self, req, res):
-        base, area, plans, _ = self._context()
+        base, area, plans, _ = self._scene_context()
         res.success, res.detached = False, False
         lid = req.leaf_id
         if req.mode == RefineCutPoint.Request.VERIFY_DETACHED:
@@ -313,7 +313,7 @@ class GtPerceptionGateway(Node):
                 gh.canceled()
                 return res
             time.sleep(0.01)
-        base, area, plans, _ = self._context()
+        base, area, plans, _ = self._scene_context()
         res.success = base is not None and area is not None
         if not res.success:
             res.message = f"{gc.LABEL}: robot not at a station (or no /ground_truth)"
@@ -339,7 +339,7 @@ class GtPerceptionGateway(Node):
         lid = self.state.active
         if lid is None:
             return
-        base, area, plans, _ = self._context()
+        base, area, plans, _ = self._scene_context()
         pl = plans.get(lid)
         if pl is None:
             return

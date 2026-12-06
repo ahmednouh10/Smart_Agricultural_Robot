@@ -90,7 +90,10 @@ protected:
   virtual bool buildGoal(Goal & goal) = 0;
   virtual BT::NodeStatus mapResult(const Wrapped & w)
   {
-    return w.code == rclcpp_action::ResultCode::SUCCEEDED ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
+    if (w.code == rclcpp_action::ResultCode::SUCCEEDED) {return BT::NodeStatus::SUCCESS;}
+    // Phase 3 (live run p3a_try11): an aborted goal left no trace and SafeStop printed "FAULT: ." -> record it for NotifyFault
+    ctx_->emit("node_failure", name() + ": action goal ended with status " + std::to_string(static_cast<int>(w.code)));
+    return BT::NodeStatus::FAILURE;
   }
   virtual double goalTimeoutS() const {return 0.0;}
   // Called in onHalted (non-blocking, may run on the Timeout timer thread). Never sends a goal.
