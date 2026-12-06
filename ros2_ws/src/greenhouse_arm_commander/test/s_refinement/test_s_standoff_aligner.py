@@ -119,6 +119,26 @@ def test_N1_oneshot_happy_path(make):
     assert rig.node.stats["move_goals_sent"] == 1
 
 
+def test_N1c_oneshot_waits_for_late_tf(make):
+    """Live run p3a_try14: frames stamped 'now' are newer than the newest TF. With the wait the verification scores them and aligns."""
+    rig = make("oneshot", world_kw=dict(meas_delay_s=0.0))          # gateway stand-in: frames stamped now
+    rig.tcp.lag_s = 0.05
+    res, status, t_rx, fb, _ = rig.run(rig.goal())
+    assert res.aligned and res.reason == R_.ALIGNED, res.message
+    assert res.final_error_m <= 1.2 * MM
+
+
+def test_N1d_late_tf_without_wait_is_reported_not_hidden(make):
+    """Positive control of N1c (tf_wait_s 0 = the old behaviour): no frame is usable; the result says so and does not report the
+    pre-correction error as the final error."""
+    rig = make("oneshot", world_kw=dict(meas_delay_s=0.0), params={"tf_wait_s": 0.0})
+    rig.tcp.lag_s = 0.05
+    res, status, t_rx, fb, _ = rig.run(rig.goal())
+    assert not res.aligned and res.reason == R_.TIMEOUT
+    assert "unusable" in res.message and "0 in tolerance" in res.message
+    assert math.isnan(res.final_error_m)
+
+
 def test_N1b_oneshot_without_servo_node(make):
     rig = make("oneshot", world_kw=dict(with_servo=False))
     res, status, t_rx, fb, _ = rig.run(rig.goal())

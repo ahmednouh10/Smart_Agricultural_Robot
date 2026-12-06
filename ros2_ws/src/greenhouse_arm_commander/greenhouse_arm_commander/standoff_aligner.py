@@ -100,6 +100,7 @@ class _Ctx:
         self.timeout = goal.timeout_s if goal.timeout_s > 0 else defaults["timeout_s"]
         self.max_total = goal.max_total_correction_m if goal.max_total_correction_m > 0 else defaults["max_total_correction_m"]
         self.final_error = float("nan")
+        self.unusable = 0                 # frames without a TCP pose at their stamp (no TF): never counted as in tolerance
         self.total_corr = 0.0
         self.last_target_bl = None
         self.message = ""
@@ -122,6 +123,10 @@ class StandoffAligner(Node):
             target_lost_s=P("target_lost_s", 0.6).value, aim_y=P("aim_offset_y_m", 0.0006089).value,
             standoff=P("standoff_m", 0.030).value, lateral_only=P("lateral_only", True).value,
             oneshot_move_timeout=P("oneshot_move_timeout_s", 10.0).value, oneshot_verify=P("oneshot_verify", True).value,
+            # live run p3a_try14 (2026-12-06): a target stamped "now" is newer than the newest TF this node has received, a zero-wait
+            # lookup at the stamp failed for EVERY verification frame and the result reported the pre-correction error. Wait up to this long
+            # for TF to reach the stamp (a real camera frame is older than its processing time, so this costs nothing there).
+            tf_wait=P("tf_wait_s", 0.2).value,
             set_drift=P("set_drift_dimensions", True).value, silence_confirm_timeout=P("silence_confirm_timeout_s", 1.0).value,
             planning_frame=P("planning_frame", "base_link").value, tcp_frame=P("tcp_frame", "tcp").value)
         if self.mode not in ("oneshot", "servo"):
@@ -190,8 +195,18 @@ class StandoffAligner(Node):
             self._frames.clear()
         return [f for f in fr if f[1] >= min_recv]
 
+    def _tcp_at_wait(self, t: float):
+        """TCP pose at time t; waits up to tf_wait_s for TF to reach t (the listener runs on another executor thread)."""
+        deadline = time.monotonic() + float(self.p["tf_wait"])
+        while True:
+            a = self.tcp.at(t)
+            if a is not None or time.monotonic() >= deadline:
+                return a
+            time.sleep(0.005)
+
     def _tcp_speed_at(self, stamp: float):
-        a, b = self.tcp.at(stamp), self.tcp.at(stamp - self.p["speed_window"])
+        a = self._tcp_at_wait(stamp)
+        b = self.tcp.at(stamp - self.p["speed_window"]) if a is not None else None
         if a is None or b is None:
             return float("nan"), None
         return float(np.linalg.norm(a[0] - b[0]) / self.p["speed_window"]), a
@@ -202,6 +217,7 @@ class StandoffAligner(Node):
             tgt = self.tcp.transform_point(xyz, fid, self.p["planning_frame"])
             speed, pose_at = self._tcp_speed_at(st)
             if tgt is None or pose_at is None:
+                ctx.unusable += 1
                 crit.add(st, float("inf"), float("nan"))      # unusable frame breaks the streak
                 continue
             ctx.last_target_bl = tgt
@@ -418,7 +434,9 @@ class StandoffAligner(Node):
                 if crit.met:
                     return R.ALIGNED
             time.sleep(0.01)
-        ctx.message = "verification frames: %d in tolerance" % crit.frames_in_tolerance
+        ctx.message = "verification frames: %d in tolerance, %d unusable (no TCP pose at the frame stamp)" % (crit.frames_in_tolerance, ctx.unusable)
+        if got_frame and ctx.unusable > 0 and crit.frames_in_tolerance == 0:
+            ctx.final_error = float("nan")          # no frame was scored: do not report the pre-correction error as the result
         return R.TIMEOUT if got_frame else R.TARGET_LOST
 
     def _send_move(self, gh, corr, ctx: _Ctx) -> int:

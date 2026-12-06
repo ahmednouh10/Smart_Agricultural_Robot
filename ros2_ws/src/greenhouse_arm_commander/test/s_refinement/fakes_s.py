@@ -48,6 +48,7 @@ class FakeTcp:
         self._p = [np.asarray(pos, float)]
         self.bf_offset = np.asarray(bf_offset, float)
         self.available = True
+        self.lag_s = 0.0          # > 0: TF arrives this late (a real tf2 buffer does not answer for times after its newest message)
         self._lock = threading.Lock()
 
     def set_pos(self, pos):
@@ -68,6 +69,8 @@ class FakeTcp:
             if t is None:
                 return self._p[-1].copy(), self.R
             if t < self._t[0] or t > self._clock() + 0.05:   # a real tf buffer holds the static pose up to now
+                return None
+            if self.lag_s > 0.0 and t > self._clock() - self.lag_s:
                 return None
             i = bisect.bisect_right(self._t, t) - 1
             if i >= len(self._t) - 1:
