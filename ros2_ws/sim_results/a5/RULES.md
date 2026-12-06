@@ -186,5 +186,5 @@ latched the stow keyframe wrist angle (0.809 rad) before the arm settled with th
 hold error during ~90 s of start-up wound up the wrist integral (control_toolbox clamps only the integral output), and OrientArmToRow stopped
 0.092 rad short until it unwound (3 SafeStops, no contact at the stall: replayed in MuJoCo). The A5 `ready_gate` now restarts `arm_controller`
 once before the BT starts (JTC `on_activate` resets its PIDs and holds the current position; the gate fails if the controller is not active
-afterwards). Start-up procedure only: no gain, gate, tolerance or pass rule changes. p3a_try18 is void (move_group was crashed by a reviewer
+afterwards). Start-up procedure only: no gain, gate, tolerance or pass rule changes. Measured cost (p3a_try20): Humble's controller_manager refuses a one-request restart ("not inactive"), the two-step restart leaves the arm one service round trip without command and the wrist sags under gravity 0.779 -> 0.432 rad (lift, shoulder, elbow rest on their stow supports, unchanged) before the hold latches; WORKAROUND until the student decides between antiwindup on the arm PIDs (controller config) and a stow keyframe without blade contact. p3a_try18 is void (move_group was crashed by a reviewer
 probe that sent the MuJoCo-only `steering_nut_joint`, not by the stack).
