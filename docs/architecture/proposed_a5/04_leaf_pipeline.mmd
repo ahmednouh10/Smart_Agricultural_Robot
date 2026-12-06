@@ -1,32 +1,26 @@
-%% A5 leaf pipeline: every box names the node, controller or plugin that does the work. Red dotted = waits for a student decision (Q3).
+%% One leaf, from the band scan to the leaf falling. Colour = which part of the robot does the work.
 flowchart TD
   classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
-  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
-  classDef ctrl fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
   classDef fail fill:#f2f2f2,stroke:#777777,color:#222222
 
-  a["Coarse target from the band scan<br/>petiole_estimator: stem + petiole cylinders, /cut_targets"]:::perc
-  a --> b["Look pose by direct rule, no search<br/>tilted low wrist pitch, stays in the band<br/>AnalyticArmIK"]:::pending
-  b --> c["StopServo guard, then M3d-cal move<br/>move_group plan: OMPL + CHOMP against the octomap<br/>calibrated DLS retime, arm_controller FollowJointTrajectory"]:::moveit
-  c --> d["One close-up frame<br/>leaf_detector YOLO 57 ms, petiole_estimator re-fit"]:::perc
-  d --> e{"Confident?<br/>inliers, visible length,<br/>cut 4 to 5 cm from stem, 26 mm clearance"}
-  e -- "no" --> f["One backup view, preset tilted pose"]:::moveit
-  f --> g{"Confident?"}
-  g -- "no" --> skip["Skip: retry at the end of the station"]:::fail
-  e -- "yes" --> h["MoveToPreCut<br/>TCP 30 mm in front of the cut point,<br/>camera depth about 150 mm, M3d-cal"]:::moveit
+  a["Rough target from the band scan<br/>leaf base + stem, in 3D"]:::perc
+  a --> b["Move to a look pose<br/>camera tilted to see the leaf base clearly"]:::motion
+  b --> c["Close-up check<br/>AI detector + fresh 3D fit"]:::perc
+  c --> e{"Confident?<br/>enough points, visible length,<br/>room for the shear"}:::brain
+  e -- "no" --> f["One backup view from another angle"]:::motion
+  f --> g{"Confident?"}:::brain
+  g -- "no" --> skip["Skip for now, retry at the end of the area"]:::fail
+  e -- "yes" --> h["Move to the pre-cut point<br/>shear 30 mm in front of the cut,<br/>on a collision-free path"]:::motion
   g -- "yes" --> h
-  h --> i["RefineTargetAtStandoff: start_servo<br/>bt action turns the petiole error into TCP twists<br/>servo_node to /arm_controller/joint_trajectory"]:::bt
-  i --> j{"error at most 1.5 mm<br/>for N frames in a row?"}
-  j -- "timeout, lost or limit" --> k["stop_servo, RetractToSafe, skip"]:::fail
-  j -- "yes" --> l["stop_servo: Servo and planned motion never overlap"]:::bt
-  l --> m["ACM: allow octomap contact for the shear links only<br/>move_group /apply_planning_scene"]:::moveit
-  m --> n{"elbow near the stretched<br/>singularity at 0.559 m?"}
-  n -- "no" --> lin["CartesianApproach 30 mm<br/>Pilz LIN through move_group"]:::moveit
-  n -- "yes" --> jnt["30 mm in joint space, M3d-cal"]:::moveit
-  lin --> p["ActuateShear<br/>blade_controller GripperCommand"]:::ctrl
-  jnt --> p
-  p --> q["Linear retract 30 mm, then restore the ACM"]:::moveit
-  q --> r["VerifyDetached: one frame"]:::perc
-  r --> s["RetractToSafe, next leaf in the same band"]:::ctrl
+  h --> i["Fine alignment<br/>measure the stem again, correct once,<br/>confirm within 1.2 mm in 4 frames"]:::perc
+  i --> j{"Aligned within 2 s?"}:::brain
+  j -- "no" --> k["Back off safely, skip for now"]:::fail
+  j -- "yes" --> m["Allow the shear, and only the shear,<br/>to touch the mapped plant"]:::motion
+  m --> lin["Straight 30 mm stroke into the cut<br/>speed and acceleration limited"]:::motion
+  lin --> p["Close the shear"]:::rt
+  p --> q["Straight 30 mm retract,<br/>restore the obstacle map rules"]:::motion
+  q --> r["Look once: did the leaf fall?"]:::perc
+  r --> s["Back to the safe pose,<br/>next leaf in the same band"]:::rt

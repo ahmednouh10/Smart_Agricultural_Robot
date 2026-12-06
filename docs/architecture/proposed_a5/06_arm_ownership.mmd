@@ -1,13 +1,13 @@
-%% Who may command arm_controller: exactly one owner at a time.
+%% Who may move the arm: exactly one commander at a time.
 stateDiagram-v2
   [*] --> Idle
-  Idle --> PlannedMotion: stop_servo confirmed, then FollowJointTrajectory goal
-  PlannedMotion --> Idle: goal succeeded or aborted
-  Idle --> ServoActive: start_servo, only at the pre-cut standoff
-  ServoActive --> Idle: stop_servo after convergence, timeout or lost target
-  PlannedMotion --> Halted: SafeStop cancels the goal
-  ServoActive --> Halted: SafeStop calls stop_servo
-  Idle --> Halted: SafeStop
-  Halted --> Homing: operator reset and needs_homing true
-  Halted --> Idle: operator reset and absolute encoders valid
+  Idle --> PlannedMotion: fine alignment paused and quiet, then a planned move starts
+  PlannedMotion --> Idle: arrived, or stopped with an error
+  Idle --> FineAlignment: only at the pre-cut point
+  FineAlignment --> Idle: aligned, timed out, or stem lost
+  PlannedMotion --> Halted: safe stop cancels the move
+  FineAlignment --> Halted: safe stop pauses it
+  Idle --> Halted: safe stop
+  Halted --> Homing: operator reset, arm position uncertain
+  Halted --> Idle: operator reset, arm position known
   Homing --> Idle: homing done

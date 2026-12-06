@@ -1,16 +1,20 @@
-%% SafeStop: what happens when SystemHealthy fails at any tick.
+%% Safe stop: what happens when the safety check fails or any mission step fails.
 flowchart TD
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  trig["SystemHealthy fails<br/>/safety/status: E-stop, heartbeat lost, fault, battery"]:::safe
-  trig --> halt["ReactiveSequence halts Mission<br/>running action onHalted: stop_servo + cancel goals<br/>non-blocking, never starts a motion"]:::new
-  halt --> a1["HaltArmTrajectory<br/>cancel /arm_controller/follow_joint_trajectory goals,<br/>cancel move_group goals, /servo_node/stop_servo"]:::new
-  a1 --> a2["HoldChassis<br/>twist_mux lock, zero /cmd_vel"]
-  a2 --> a3["CloseAllValves, stub until the sprayer exists"]:::pending
-  a3 --> a4["NotifyFault reason to the operator"]
-  a4 --> a5["WaitForOperatorReset<br/>sets needs_homing true,<br/>false when absolute joint encoders are valid"]
-  a5 --> back["TopLevel returns, KeepRunningUntilFailure restarts<br/>Mission runs HomeArmIfNeeded first"]
-  hw["Hard-wired E-stop: cuts stepper and motor driver power,<br/>the lift keeps holding current"]:::safe
-  hw -. "independent of software" .-> trig
+  trig["Trigger<br/>safety supervisor: emergency stop, link lost,<br/>motor fault, clock; or any mission step fails"]:::safe
+  trig --> halt["Stop the running step at once<br/>cancel arm commands, pause fine alignment,<br/>never start a new motion"]:::safe
+  halt --> a1["Halt the arm<br/>and note whether it must be re-homed"]:::motion
+  a1 --> a2["Remove the shear's map exception"]:::motion
+  a2 --> a3["Lock the wheels, zero speed"]:::brain
+  a3 --> a4["Close the sprayer valves<br/>future extension"]:::future
+  a4 --> a5["Tell the operator why"]:::brain
+  a5 --> a6["Wait for the operator to reset"]:::brain
+  a6 --> back["Resume the mission<br/>re-home the arm first if needed"]:::brain
+  hw["Emergency stop button<br/>cuts motor driver power;<br/>the lift keeps holding its position"]:::safe
+  wd["Microcontroller watchdog<br/>no command for 200 ms: stop"]:::safe
+  hw -. "works without any software" .-> trig
+  wd -. "works even if the main computer hangs" .-> trig

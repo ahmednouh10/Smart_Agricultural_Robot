@@ -1,41 +1,38 @@
-%% One CutLeaf, message by message: who owns the arm at each moment (Servo and planned motion never overlap).
+%% One cut, message by message: who talks to whom, from the decision down to the motors.
 sequenceDiagram
   autonumber
-  participant BT as bt_executor CutLeaf
-  participant PE as leaf_detector + petiole_estimator
-  participant MG as move_group
-  participant SV as servo_node
-  participant JTC as arm_controller JTC
-  participant BL as blade_controller
-  participant HW as GreenhouseRobotSystem
-  participant FW as ESP32 firmware
+  participant MM as Mission manager
+  participant PE as Perception
+  participant AM as Arm motion manager
+  participant MP as Motion planner
+  participant FA as Fine alignment
+  participant AC as Arm controller
+  participant SH as Shear controller
+  participant MC as Microcontroller
 
-  BT->>SV: stop_servo, guard before every planned move
-  BT->>MG: MoveGroup plan only, AnalyticArmIK goal, OMPL + CHOMP, octomap
-  MG-->>BT: collision-free path
-  Note over BT: M3d-cal calibrated DLS retime
-  BT->>JTC: FollowJointTrajectory goal to the pre-cut pose
+  MM->>AM: move to the pre-cut point
+  AM->>FA: pause, only one commander moves the arm
+  AM->>MP: plan a collision-free path
+  MP-->>AM: path
+  Note over AM: time the path within the speed and acceleration limits
+  AM->>AC: timed trajectory
   loop every 10 ms
-    JTC->>HW: position + velocity command
-    HW->>FW: set-point stamped t_exec = now + 30 ms
-    FW-->>HW: encoders, positions, faults
+    AC->>MC: time-stamped set-points
+    MC-->>AC: encoders, positions, faults
   end
-  JTC-->>BT: SUCCEEDED inside the goal tolerance
-  BT->>SV: start_servo
-  loop until error at most 1.5 mm for N frames, or timeout
-    PE-->>BT: refined cut point, camera to result 110 to 150 ms
-    BT->>SV: delta_twist_cmds in the TCP frame
-    SV->>JTC: joint_trajectory, 1 point, positions
-  end
-  BT->>SV: stop_servo
-  BT->>MG: apply_planning_scene, allow octomap contact for shear links
-  BT->>MG: MoveGroup Pilz LIN 30 mm
-  MG->>JTC: FollowJointTrajectory
-  JTC-->>MG: SUCCEEDED
-  MG-->>BT: SUCCEEDED
-  BT->>BL: GripperCommand close
-  BL-->>BT: reached
-  BT->>MG: Pilz LIN retract 30 mm
-  BT->>MG: apply_planning_scene, restore the ACM
-  BT->>PE: one frame, leaf detached?
-  PE-->>BT: verified
+  AC-->>AM: arrived within tolerance
+  AM-->>MM: done
+  MM->>FA: align at the stem
+  PE-->>FA: stem position, measured again
+  FA->>AC: one small correction
+  PE-->>FA: within 1.2 mm in 4 frames
+  FA-->>MM: aligned
+  MM->>AM: straight 30 mm stroke
+  AM->>MP: check the straight line for collisions
+  AM->>AC: straight-line trajectory
+  AC-->>AM: arrived
+  MM->>SH: close
+  SH-->>MM: closed
+  MM->>AM: straight 30 mm retract
+  MM->>PE: did the leaf fall?
+  PE-->>MM: yes

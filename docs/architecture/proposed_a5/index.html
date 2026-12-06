@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A5 Proposed Architecture</title>
+<title>Greenhouse Leaf-Trimming Robot: System Architecture</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: engineering review, plain and exact; the diagrams are the content.
@@ -24,7 +24,7 @@ h2{font-weight:800;font-size:clamp(22px,3vw,30px);line-height:1.15;margin:4px 0 
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin:0 0 6px}
 .legend span{display:inline-flex;align-items:center;gap:8px}
 .sw{width:22px;height:14px;border-radius:3px;border:2px solid}
-.ex{background:#e6f2ec;border-color:#1d6b61}.nw{background:#fff3d1;border-color:#b7791f;border-style:dashed}.pd{background:#fde6e4;border-color:#c0392b;border-style:dotted}.hwk{background:#eceff5;border-color:#55657f}
+.c-op{background:#f4f4f4;border-color:#888}.c-pe{background:#fde9f1;border-color:#c0507f}.c-br{background:#ece9fb;border-color:#5b4bb7}.c-mo{background:#fff3d1;border-color:#b7791f}.c-rt{background:#e6f2ec;border-color:#1d6b61}.c-mc{background:#e3ebfb;border-color:#3d62b5}.c-hw{background:#eceff5;border-color:#55657f}.c-sa{background:#ffe0e0;border-color:#c0392b}.c-fu{background:#f6f6f6;border-color:#888;border-style:dashed}
 nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-top:1px solid var(--line);background:var(--bg)}
 nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
 nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--blue);outline:none}
@@ -50,311 +50,284 @@ code{overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,monosp
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band" style="border-top:0"><div class="wrap">
 <div class="metro"></div>
-<h1>A5 proposed architecture: BehaviorTree, MoveIt OctoMap and Servo on the existing robot</h1>
-<p class="lede">9 Mermaid diagrams for review before any code changes: the ROS 2 system, the mission flow, the behavior tree, the leaf pipeline, the arm hand-over, the collision map, SafeStop and the base. Every diagram was checked to render with mermaid-cli. Sources live in <code>docs/architecture/proposed_a5/</code> on branch <code>a5-integration</code>; choices that wait for a student decision are drawn dotted red.</p>
-<div class="legend"><span><i class="sw ex"></i>exists today</span><span><i class="sw nw"></i>new: stock package or new code</span><span><i class="sw pd"></i>waits for a decision</span><span><i class="sw hwk"></i>hardware</span></div>
+<h1>Greenhouse leaf-trimming robot: how the system works</h1>
+<p class="lede">9 diagrams of the robot as deployed in the greenhouse: the hardware layers, the mission, the decision tree, one leaf and one cut in detail, the obstacle map, the safe stop and the driving. Each diagram can be zoomed and its source code copied.</p>
+<div class="legend"><span><i class="sw c-op"></i>operator</span><span><i class="sw c-pe"></i>perception</span><span><i class="sw c-br"></i>decisions</span><span><i class="sw c-mo"></i>arm motion</span><span><i class="sw c-rt"></i>real-time control</span><span><i class="sw c-mc"></i>microcontroller</span><span><i class="sw c-hw"></i>motors and sensors</span><span><i class="sw c-sa"></i>safety</span><span><i class="sw c-fu"></i>future extension</span></div>
 </div></header>
-<nav class="scroll" aria-label="Sections"><a href="#architecture">1 Architecture</a><a href="#mission">2 Mission flow</a><a href="#tree">3 Behavior tree</a><a href="#pipeline">4 Leaf pipeline</a><a href="#sequence">5 Cut sequence</a><a href="#ownership">6 Arm ownership</a><a href="#octomap">7 OctoMap</a><a href="#safestop">8 SafeStop</a><a href="#base">9 Base drive</a><a href="#decisions">Assumed decisions</a><a href="#camera">Camera check</a><a href="#notes">Review notes</a><a href="#install">Install</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#architecture">1 Layers</a><a href="#mission">2 Mission</a><a href="#tree">3 Decision tree</a><a href="#pipeline">4 One leaf</a><a href="#sequence">5 One cut</a><a href="#ownership">6 Arm commander</a><a href="#octomap">7 Obstacle map</a><a href="#safestop">8 Safe stop</a><a href="#base">9 Driving</a><a href="#decisions">Design choices</a><a href="#camera">Camera geometry</a><a href="#notes">Engineering notes</a></nav>
 <section class="band dia" id="architecture"><div class="wrap">
-<p class="num">Diagram 1 of 9 · <code>01_system_architecture.mmd</code></p><h2>One executive on the Pi drives every arm, blade and base command</h2><p class="cap">Proposed system architecture: perception on the NVIDIA laptop (D4), BehaviorTree.CPP v4 on the Pi 4, stock MoveIt OctoMap and MoveIt Servo inside the existing move_group / arm_controller chain, twist_mux in front of the Ackermann controller, ESP32 firmware unchanged.</p>
+<p class="num">Diagram 1 of 9 · <code>01_system_architecture.mmd</code></p><h2>Five layers, from the operator down to the motors</h2><p class="cap">The deployed robot. An AI computer with an NVIDIA GPU sees the leaves, a Raspberry Pi 4 decides and plans, an ESP32 microcontroller turns plans into motor pulses, and a hard-wired emergency stop sits underneath it all.</p>
 <div class="bar"><button type="button" data-act="fit">Fit to width</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view actual"><pre class="mermaid" id="m1">%% Proposed system architecture (A5 + BT migration), 2026-12-05. Solid green = exists today; dashed amber = new (stock package or new code); dotted red = waits for a student decision.
-flowchart LR
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+<div class="view actual"><pre class="mermaid" id="m1">%% System architecture of the deployed robot: five layers, from the operator down to the motors.
+%% Arrows between layers carry the main data; arrows inside a layer show who drives whom.
+flowchart TB
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  subgraph OPS[&quot;Operator station&quot;]
-    groot[&quot;Groot2&lt;br/&gt;live BT monitor&quot;]:::new
-    rviz[&quot;RViz2 + MoveIt panel&quot;]:::exist
-    tele[&quot;teleop&lt;br/&gt;joystick or keyboard&quot;]:::new
+  subgraph OPS[&quot;Layer 1 · Operator station: laptop or tablet&quot;]
+    direction LR
+    cmd[&quot;Operator commands&lt;br/&gt;start, confirm, reset&quot;]:::op
+    joy[&quot;Manual control&lt;br/&gt;joystick&quot;]:::op
+    mon[&quot;Mission monitor&lt;br/&gt;live view of every decision&quot;]:::op
+    viz[&quot;3D visualisation&lt;br/&gt;robot, camera, status&quot;]:::op
+    cmd ~~~ joy ~~~ mon ~~~ viz
   end
 
-  subgraph PCL[&quot;Perception laptop: NVIDIA RTX 3050 (decision D4)&quot;]
-    cam[&quot;realsense2_camera on the robot&lt;br/&gt;d405_sim_camera mirror in sim, NVIDIA EGL&quot;]:::exist
-    det[&quot;leaf_detector&lt;br/&gt;YOLO26-L best.pt on CUDA, 57 ms&quot;]:::exist
-    pet[&quot;petiole_estimator&lt;br/&gt;Option B: RANSAC stem + petiole cylinders&quot;]:::exist
+  subgraph EYES[&quot;Layer 2 · Perception computer: NVIDIA GPU&quot;]
+    direction LR
+    cam[&quot;Wrist depth camera&lt;br/&gt;colour + depth&quot;]:::perc
+    det[&quot;AI leaf detector&lt;br/&gt;diseased leaves + leaflet base&quot;]:::perc
+    est[&quot;Cut-point estimator&lt;br/&gt;3D stem and petiole:&lt;br/&gt;where to cut, from which direction&quot;]:::perc
+    cam --&gt; det --&gt; est
   end
 
-  subgraph PI4[&quot;Raspberry Pi 4: ROS 2 Humble, CycloneDDS&quot;]
-    bt[&quot;bt_executor&lt;br/&gt;BehaviorTree.CPP v4&lt;br/&gt;greenhouse_bt_nodes plugins&quot;]:::new
-    safety[&quot;safety_supervisor&lt;br/&gt;heartbeats, position_valid, fault table&quot;]:::new
-    m3d[&quot;M3d-cal motion client&lt;br/&gt;IK goal, plan only, calibrated DLS retime&quot;]:::exist
-    subgraph MGP[&quot;move_group: MoveIt 2.5.10&quot;]
-      ikp[&quot;AnalyticArmIK plugin&lt;br/&gt;closed-form 4-DOF, 36 to 41 us&quot;]:::exist
-      plan[&quot;OMPL RRTConnect&lt;br/&gt;+ CHOMP OptimizerAdapter&quot;]:::exist
-      pilz[&quot;Pilz CommandPlanner&lt;br/&gt;LIN 30 mm&quot;]:::exist
-      upd[&quot;DepthImageOctomapUpdater&lt;br/&gt;stock moveit_ros_perception&quot;]:::new
-      psm[&quot;PlanningSceneMonitor&lt;br/&gt;octomap, ACM, clear_octomap,&lt;br/&gt;apply_planning_scene&quot;]:::exist
+  subgraph BRAIN[&quot;Layer 3 · Main controller: Raspberry Pi 4, ROS 2&quot;]
+    direction TB
+    safety[&quot;Safety supervisor&lt;br/&gt;watches link, motors, faults, clock:&lt;br/&gt;any problem means safe stop&quot;]:::safe
+    mission[&quot;Mission manager&lt;br/&gt;behaviour tree: row, area, band, leaf&quot;]:::brain
+    subgraph ARM[&quot;Arm motion&quot;]
+      direction LR
+      map[&quot;3D obstacle map&lt;br/&gt;from the wrist camera&quot;]:::motion
+      plan[&quot;Motion planner&lt;br/&gt;collision-free paths&quot;]:::motion
+      arm[&quot;Arm motion manager&lt;br/&gt;inverse kinematics, speed limits,&lt;br/&gt;straight cut strokes&quot;]:::motion
+      align[&quot;Fine alignment&lt;br/&gt;last-millimetre correction&quot;]:::motion
+      map --&gt; plan --&gt; arm
+      align ~~~ map
     end
-    servo[&quot;servo_node: moveit_servo&lt;br/&gt;TCP frame, drift rx and rz&quot;]:::new
-    rowd[&quot;row_drive&lt;br/&gt;stop on odometry&quot;]:::pending
-    mux[&quot;twist_mux&lt;br/&gt;lock HoldChassis above teleop above row_drive&quot;]:::new
-    rsp[&quot;robot_state_publisher&quot;]:::exist
-    ekf[&quot;robot_localization EKF&lt;br/&gt;roadmap step 6&quot;]:::new
-    subgraph CMG[&quot;controller_manager at 100 Hz&quot;]
-      jtc[&quot;arm_controller&lt;br/&gt;JointTrajectoryController, PID&quot;]:::exist
-      blade[&quot;blade_controller&lt;br/&gt;GripperActionController&quot;]:::exist
-      ack[&quot;ackermann_steering_controller&quot;]:::exist
-      jsb[&quot;joint_state_broadcaster&quot;]:::exist
-      imub[&quot;imu_sensor_broadcaster&quot;]:::new
-      hwi[&quot;GreenhouseRobotSystem hardware plugin&lt;br/&gt;COBS + CRC-16, clock sync, t_exec = now + 30 ms&quot;]:::exist
+    subgraph BASE[&quot;Base motion&quot;]
+      direction LR
+      loc[&quot;Localisation&lt;br/&gt;wheel odometry + IMU&quot;]:::brain
+      drive[&quot;Row driving&lt;br/&gt;measured distance, then stop&quot;]:::brain
+      arb[&quot;Speed arbiter&lt;br/&gt;lock, then manual, then automatic&quot;]:::brain
+      loc --&gt; drive --&gt; arb
     end
+    subgraph RT[&quot;Real-time control loop, 100 Hz&quot;]
+      direction LR
+      armc[&quot;Arm controller&quot;]:::rt
+      shear[&quot;Shear controller&quot;]:::rt
+      basec[&quot;Steering + drive controller&quot;]:::rt
+      hwi[&quot;Hardware interface&lt;br/&gt;joint commands to motor set-points,&lt;br/&gt;clock sync&quot;]:::rt
+    end
+    safety --&gt;|&quot;safe / not safe, 50 Hz&quot;| mission
+    mission --&gt;|&quot;move, align&quot;| ARM
+    mission --&gt;|&quot;drive on, wheel lock&quot;| BASE
+    mission --&gt;|&quot;cut&quot;| shear
+    ARM --&gt;|&quot;timed trajectories, small corrections&quot;| armc
+    BASE --&gt;|&quot;speed + turn rate&quot;| basec
+    armc --&gt; hwi
+    shear --&gt; hwi
+    basec --&gt; hwi
   end
 
-  subgraph ESP[&quot;ESP32 firmware, 1 kHz&quot;]
-    core[&quot;firmware_core.hpp&lt;br/&gt;set-point queues + Hermite, v/a limiter,&lt;br/&gt;step-loss re-base, watchdog 200 ms&quot;]:::exist
-    shell[&quot;hardware shell&lt;br/&gt;step pulses, PWM, encoders, IMU, E-stop ISR&quot;]:::new
+  subgraph MCU[&quot;Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz&quot;]
+    direction LR
+    link[&quot;Serial link&lt;br/&gt;checksummed frames&quot;]:::mcu
+    core[&quot;Motion core&lt;br/&gt;smoothing, limits, 200 ms watchdog,&lt;br/&gt;missed-step correction&quot;]:::mcu
+    io[&quot;I/O drivers&lt;br/&gt;pulses, PWM, encoders, IMU&quot;]:::mcu
+    link &lt;--&gt; core &lt;--&gt; io
   end
 
-  subgraph HWB[&quot;Actuators and sensors&quot;]
-    steppers[&quot;4x TB6600 + NEMA 17&lt;br/&gt;lift, shoulder, elbow, steering nut&quot;]:::hw
-    servos[&quot;MG995 wrist pitch&lt;br/&gt;FT5835M shear&quot;]:::hw
-    drive[&quot;BTS7960 + SG775&lt;br/&gt;open differential 2:1&quot;]:::hw
-    sens[&quot;wheel + arm encoders, IMU,&lt;br/&gt;hard-wired E-stop&quot;]:::hw
-    spray[&quot;pump + 4 valves, future&quot;]:::pending
+  subgraph HW[&quot;Layer 5 · Motors and sensors&quot;]
+    direction LR
+    estop[&quot;Emergency stop&lt;br/&gt;cuts motor power&quot;]:::safe
+    step[&quot;4 stepper motors&lt;br/&gt;lift, shoulder, elbow, steering&quot;]:::hw
+    servo[&quot;Wrist + shear servos&quot;]:::hw
+    dc[&quot;Drive motor&lt;br/&gt;differential to the rear wheels&quot;]:::hw
+    sens[&quot;Encoders, IMU,&lt;br/&gt;limit switches&quot;]:::hw
+    spray[&quot;Sprayer&lt;br/&gt;future extension&quot;]:::future
+    estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
-  cam --&gt;|&quot;/camera/color/image_raw&quot;| det
-  cam --&gt;|&quot;aligned depth + camera_info&quot;| pet
-  det --&gt;|&quot;/detections&quot;| pet
-  pet --&gt;|&quot;/cut_targets Detection3DArray&quot;| bt
-  cam --&gt;|&quot;aligned depth&quot;| upd
-  rsp --&gt;|&quot;/tf at image stamp&quot;| pet
-
-  bt --&gt;|&quot;in-process call&quot;| m3d
-  m3d --&gt;|&quot;MoveGroup action, plan only&quot;| plan
-  plan --- ikp
-  m3d --&gt;|&quot;FollowJointTrajectory&quot;| jtc
-  bt --&gt;|&quot;MoveGroup action, Pilz LIN&quot;| pilz
-  pilz --&gt;|&quot;FollowJointTrajectory via MoveIt controller manager&quot;| jtc
-  upd --&gt; psm
-  psm --&gt;|&quot;collision checks&quot;| plan
-  bt --&gt;|&quot;clear_octomap, apply_planning_scene&quot;| psm
-  bt --&gt;|&quot;start_servo, stop_servo, delta_twist_cmds&quot;| servo
-  servo --&gt;|&quot;/arm_controller/joint_trajectory, 1 point&quot;| jtc
-  bt --&gt;|&quot;GripperCommand action&quot;| blade
-  bt --&gt;|&quot;DriveSegment action&quot;| rowd
-  rowd --&gt;|&quot;/cmd_vel_row&quot;| mux
-  tele --&gt;|&quot;/cmd_vel_teleop&quot;| mux
-  bt --&gt;|&quot;/hold_chassis lock&quot;| mux
-  mux --&gt;|&quot;/cmd_vel&quot;| ack
-  ack --&gt;|&quot;/odom&quot;| ekf
-  imub --&gt;|&quot;/imu/data&quot;| ekf
-  ekf --&gt;|&quot;/odometry/filtered&quot;| rowd
-  safety --&gt;|&quot;/safety/status&quot;| bt
-  hwi --&gt;|&quot;esp32 GPIO states&quot;| safety
-  bt -.-&gt;|&quot;Groot2Publisher ZMQ&quot;| groot
-  rsp --&gt;|&quot;/tf&quot;| rviz
-
-  jtc --&gt;|&quot;position + velocity cmd&quot;| hwi
-  blade --&gt;|&quot;blade position cmd&quot;| hwi
-  ack --&gt;|&quot;2 wheel velocities, 2 kingpin angles&quot;| hwi
-  hwi --&gt;|&quot;state&quot;| jsb
-  jsb --&gt;|&quot;/joint_states 50 Hz&quot;| rsp
-  jsb --&gt;|&quot;/joint_states&quot;| servo
-  jsb --&gt;|&quot;/joint_states&quot;| psm
-
-  hwi &lt;--&gt;|&quot;USB serial 921.6 kbaud, 100 Hz each way&quot;| core
-  core &lt;--&gt;|&quot;1 kHz tick&quot;| shell
-  shell --&gt; steppers
-  shell --&gt; servos
-  shell --&gt; drive
-  sens --&gt; shell
-  shell -.-&gt; spray
+  OPS &lt;--&gt;|&quot;Wi-Fi: commands down, live status and video up&quot;| BRAIN
+  EYES --&gt;|&quot;cut targets, refined stem position, depth for the map&quot;| BRAIN
+  BRAIN &lt;--&gt;|&quot;USB serial: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
+  MCU &lt;--&gt;|&quot;step pulses, PWM, encoder and IMU readings&quot;| HW
 </pre></div>
-<pre class="src" hidden><code>%% Proposed system architecture (A5 + BT migration), 2026-12-05. Solid green = exists today; dashed amber = new (stock package or new code); dotted red = waits for a student decision.
-flowchart LR
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+<pre class="src" hidden><code>%% System architecture of the deployed robot: five layers, from the operator down to the motors.
+%% Arrows between layers carry the main data; arrows inside a layer show who drives whom.
+flowchart TB
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  subgraph OPS[&quot;Operator station&quot;]
-    groot[&quot;Groot2&lt;br/&gt;live BT monitor&quot;]:::new
-    rviz[&quot;RViz2 + MoveIt panel&quot;]:::exist
-    tele[&quot;teleop&lt;br/&gt;joystick or keyboard&quot;]:::new
+  subgraph OPS[&quot;Layer 1 · Operator station: laptop or tablet&quot;]
+    direction LR
+    cmd[&quot;Operator commands&lt;br/&gt;start, confirm, reset&quot;]:::op
+    joy[&quot;Manual control&lt;br/&gt;joystick&quot;]:::op
+    mon[&quot;Mission monitor&lt;br/&gt;live view of every decision&quot;]:::op
+    viz[&quot;3D visualisation&lt;br/&gt;robot, camera, status&quot;]:::op
+    cmd ~~~ joy ~~~ mon ~~~ viz
   end
 
-  subgraph PCL[&quot;Perception laptop: NVIDIA RTX 3050 (decision D4)&quot;]
-    cam[&quot;realsense2_camera on the robot&lt;br/&gt;d405_sim_camera mirror in sim, NVIDIA EGL&quot;]:::exist
-    det[&quot;leaf_detector&lt;br/&gt;YOLO26-L best.pt on CUDA, 57 ms&quot;]:::exist
-    pet[&quot;petiole_estimator&lt;br/&gt;Option B: RANSAC stem + petiole cylinders&quot;]:::exist
+  subgraph EYES[&quot;Layer 2 · Perception computer: NVIDIA GPU&quot;]
+    direction LR
+    cam[&quot;Wrist depth camera&lt;br/&gt;colour + depth&quot;]:::perc
+    det[&quot;AI leaf detector&lt;br/&gt;diseased leaves + leaflet base&quot;]:::perc
+    est[&quot;Cut-point estimator&lt;br/&gt;3D stem and petiole:&lt;br/&gt;where to cut, from which direction&quot;]:::perc
+    cam --&gt; det --&gt; est
   end
 
-  subgraph PI4[&quot;Raspberry Pi 4: ROS 2 Humble, CycloneDDS&quot;]
-    bt[&quot;bt_executor&lt;br/&gt;BehaviorTree.CPP v4&lt;br/&gt;greenhouse_bt_nodes plugins&quot;]:::new
-    safety[&quot;safety_supervisor&lt;br/&gt;heartbeats, position_valid, fault table&quot;]:::new
-    m3d[&quot;M3d-cal motion client&lt;br/&gt;IK goal, plan only, calibrated DLS retime&quot;]:::exist
-    subgraph MGP[&quot;move_group: MoveIt 2.5.10&quot;]
-      ikp[&quot;AnalyticArmIK plugin&lt;br/&gt;closed-form 4-DOF, 36 to 41 us&quot;]:::exist
-      plan[&quot;OMPL RRTConnect&lt;br/&gt;+ CHOMP OptimizerAdapter&quot;]:::exist
-      pilz[&quot;Pilz CommandPlanner&lt;br/&gt;LIN 30 mm&quot;]:::exist
-      upd[&quot;DepthImageOctomapUpdater&lt;br/&gt;stock moveit_ros_perception&quot;]:::new
-      psm[&quot;PlanningSceneMonitor&lt;br/&gt;octomap, ACM, clear_octomap,&lt;br/&gt;apply_planning_scene&quot;]:::exist
+  subgraph BRAIN[&quot;Layer 3 · Main controller: Raspberry Pi 4, ROS 2&quot;]
+    direction TB
+    safety[&quot;Safety supervisor&lt;br/&gt;watches link, motors, faults, clock:&lt;br/&gt;any problem means safe stop&quot;]:::safe
+    mission[&quot;Mission manager&lt;br/&gt;behaviour tree: row, area, band, leaf&quot;]:::brain
+    subgraph ARM[&quot;Arm motion&quot;]
+      direction LR
+      map[&quot;3D obstacle map&lt;br/&gt;from the wrist camera&quot;]:::motion
+      plan[&quot;Motion planner&lt;br/&gt;collision-free paths&quot;]:::motion
+      arm[&quot;Arm motion manager&lt;br/&gt;inverse kinematics, speed limits,&lt;br/&gt;straight cut strokes&quot;]:::motion
+      align[&quot;Fine alignment&lt;br/&gt;last-millimetre correction&quot;]:::motion
+      map --&gt; plan --&gt; arm
+      align ~~~ map
     end
-    servo[&quot;servo_node: moveit_servo&lt;br/&gt;TCP frame, drift rx and rz&quot;]:::new
-    rowd[&quot;row_drive&lt;br/&gt;stop on odometry&quot;]:::pending
-    mux[&quot;twist_mux&lt;br/&gt;lock HoldChassis above teleop above row_drive&quot;]:::new
-    rsp[&quot;robot_state_publisher&quot;]:::exist
-    ekf[&quot;robot_localization EKF&lt;br/&gt;roadmap step 6&quot;]:::new
-    subgraph CMG[&quot;controller_manager at 100 Hz&quot;]
-      jtc[&quot;arm_controller&lt;br/&gt;JointTrajectoryController, PID&quot;]:::exist
-      blade[&quot;blade_controller&lt;br/&gt;GripperActionController&quot;]:::exist
-      ack[&quot;ackermann_steering_controller&quot;]:::exist
-      jsb[&quot;joint_state_broadcaster&quot;]:::exist
-      imub[&quot;imu_sensor_broadcaster&quot;]:::new
-      hwi[&quot;GreenhouseRobotSystem hardware plugin&lt;br/&gt;COBS + CRC-16, clock sync, t_exec = now + 30 ms&quot;]:::exist
+    subgraph BASE[&quot;Base motion&quot;]
+      direction LR
+      loc[&quot;Localisation&lt;br/&gt;wheel odometry + IMU&quot;]:::brain
+      drive[&quot;Row driving&lt;br/&gt;measured distance, then stop&quot;]:::brain
+      arb[&quot;Speed arbiter&lt;br/&gt;lock, then manual, then automatic&quot;]:::brain
+      loc --&gt; drive --&gt; arb
     end
+    subgraph RT[&quot;Real-time control loop, 100 Hz&quot;]
+      direction LR
+      armc[&quot;Arm controller&quot;]:::rt
+      shear[&quot;Shear controller&quot;]:::rt
+      basec[&quot;Steering + drive controller&quot;]:::rt
+      hwi[&quot;Hardware interface&lt;br/&gt;joint commands to motor set-points,&lt;br/&gt;clock sync&quot;]:::rt
+    end
+    safety --&gt;|&quot;safe / not safe, 50 Hz&quot;| mission
+    mission --&gt;|&quot;move, align&quot;| ARM
+    mission --&gt;|&quot;drive on, wheel lock&quot;| BASE
+    mission --&gt;|&quot;cut&quot;| shear
+    ARM --&gt;|&quot;timed trajectories, small corrections&quot;| armc
+    BASE --&gt;|&quot;speed + turn rate&quot;| basec
+    armc --&gt; hwi
+    shear --&gt; hwi
+    basec --&gt; hwi
   end
 
-  subgraph ESP[&quot;ESP32 firmware, 1 kHz&quot;]
-    core[&quot;firmware_core.hpp&lt;br/&gt;set-point queues + Hermite, v/a limiter,&lt;br/&gt;step-loss re-base, watchdog 200 ms&quot;]:::exist
-    shell[&quot;hardware shell&lt;br/&gt;step pulses, PWM, encoders, IMU, E-stop ISR&quot;]:::new
+  subgraph MCU[&quot;Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz&quot;]
+    direction LR
+    link[&quot;Serial link&lt;br/&gt;checksummed frames&quot;]:::mcu
+    core[&quot;Motion core&lt;br/&gt;smoothing, limits, 200 ms watchdog,&lt;br/&gt;missed-step correction&quot;]:::mcu
+    io[&quot;I/O drivers&lt;br/&gt;pulses, PWM, encoders, IMU&quot;]:::mcu
+    link &lt;--&gt; core &lt;--&gt; io
   end
 
-  subgraph HWB[&quot;Actuators and sensors&quot;]
-    steppers[&quot;4x TB6600 + NEMA 17&lt;br/&gt;lift, shoulder, elbow, steering nut&quot;]:::hw
-    servos[&quot;MG995 wrist pitch&lt;br/&gt;FT5835M shear&quot;]:::hw
-    drive[&quot;BTS7960 + SG775&lt;br/&gt;open differential 2:1&quot;]:::hw
-    sens[&quot;wheel + arm encoders, IMU,&lt;br/&gt;hard-wired E-stop&quot;]:::hw
-    spray[&quot;pump + 4 valves, future&quot;]:::pending
+  subgraph HW[&quot;Layer 5 · Motors and sensors&quot;]
+    direction LR
+    estop[&quot;Emergency stop&lt;br/&gt;cuts motor power&quot;]:::safe
+    step[&quot;4 stepper motors&lt;br/&gt;lift, shoulder, elbow, steering&quot;]:::hw
+    servo[&quot;Wrist + shear servos&quot;]:::hw
+    dc[&quot;Drive motor&lt;br/&gt;differential to the rear wheels&quot;]:::hw
+    sens[&quot;Encoders, IMU,&lt;br/&gt;limit switches&quot;]:::hw
+    spray[&quot;Sprayer&lt;br/&gt;future extension&quot;]:::future
+    estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
-  cam --&gt;|&quot;/camera/color/image_raw&quot;| det
-  cam --&gt;|&quot;aligned depth + camera_info&quot;| pet
-  det --&gt;|&quot;/detections&quot;| pet
-  pet --&gt;|&quot;/cut_targets Detection3DArray&quot;| bt
-  cam --&gt;|&quot;aligned depth&quot;| upd
-  rsp --&gt;|&quot;/tf at image stamp&quot;| pet
-
-  bt --&gt;|&quot;in-process call&quot;| m3d
-  m3d --&gt;|&quot;MoveGroup action, plan only&quot;| plan
-  plan --- ikp
-  m3d --&gt;|&quot;FollowJointTrajectory&quot;| jtc
-  bt --&gt;|&quot;MoveGroup action, Pilz LIN&quot;| pilz
-  pilz --&gt;|&quot;FollowJointTrajectory via MoveIt controller manager&quot;| jtc
-  upd --&gt; psm
-  psm --&gt;|&quot;collision checks&quot;| plan
-  bt --&gt;|&quot;clear_octomap, apply_planning_scene&quot;| psm
-  bt --&gt;|&quot;start_servo, stop_servo, delta_twist_cmds&quot;| servo
-  servo --&gt;|&quot;/arm_controller/joint_trajectory, 1 point&quot;| jtc
-  bt --&gt;|&quot;GripperCommand action&quot;| blade
-  bt --&gt;|&quot;DriveSegment action&quot;| rowd
-  rowd --&gt;|&quot;/cmd_vel_row&quot;| mux
-  tele --&gt;|&quot;/cmd_vel_teleop&quot;| mux
-  bt --&gt;|&quot;/hold_chassis lock&quot;| mux
-  mux --&gt;|&quot;/cmd_vel&quot;| ack
-  ack --&gt;|&quot;/odom&quot;| ekf
-  imub --&gt;|&quot;/imu/data&quot;| ekf
-  ekf --&gt;|&quot;/odometry/filtered&quot;| rowd
-  safety --&gt;|&quot;/safety/status&quot;| bt
-  hwi --&gt;|&quot;esp32 GPIO states&quot;| safety
-  bt -.-&gt;|&quot;Groot2Publisher ZMQ&quot;| groot
-  rsp --&gt;|&quot;/tf&quot;| rviz
-
-  jtc --&gt;|&quot;position + velocity cmd&quot;| hwi
-  blade --&gt;|&quot;blade position cmd&quot;| hwi
-  ack --&gt;|&quot;2 wheel velocities, 2 kingpin angles&quot;| hwi
-  hwi --&gt;|&quot;state&quot;| jsb
-  jsb --&gt;|&quot;/joint_states 50 Hz&quot;| rsp
-  jsb --&gt;|&quot;/joint_states&quot;| servo
-  jsb --&gt;|&quot;/joint_states&quot;| psm
-
-  hwi &lt;--&gt;|&quot;USB serial 921.6 kbaud, 100 Hz each way&quot;| core
-  core &lt;--&gt;|&quot;1 kHz tick&quot;| shell
-  shell --&gt; steppers
-  shell --&gt; servos
-  shell --&gt; drive
-  sens --&gt; shell
-  shell -.-&gt; spray
+  OPS &lt;--&gt;|&quot;Wi-Fi: commands down, live status and video up&quot;| BRAIN
+  EYES --&gt;|&quot;cut targets, refined stem position, depth for the map&quot;| BRAIN
+  BRAIN &lt;--&gt;|&quot;USB serial: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
+  MCU &lt;--&gt;|&quot;step pulses, PWM, encoder and IMU readings&quot;| HW
 </code></pre></div></section>
 <section class="band dia" id="mission"><div class="wrap">
-<p class="num">Diagram 2 of 9 · <code>02_mission_flow.mmd</code></p><h2>A station is parked, mapped fresh, then trimmed band by band</h2><p class="cap">System flow for one aisle as the tree executes it. SystemHealthy is re-checked on every tick; any failure jumps to SafeStop.</p>
+<p class="num">Diagram 2 of 9 · <code>02_mission_flow.mmd</code></p><h2>Park, map, then trim band by band from the top down</h2><p class="cap">One row as the robot works it. The base stays still while the arm works an area; the safety check runs on every step.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m2">%% System flow: one aisle, as the BehaviorTree runs it. Red dotted = waits for a student decision (Q1 sprayer, Q2 driving).
+<div class="view"><pre class="mermaid" id="m2">%% Mission flow for one row, as the behaviour tree runs it. The safety check runs on every step.
 flowchart TD
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  start([&quot;Power on, E-stop released&quot;]) --&gt; pre[&quot;Preflight&lt;br/&gt;safety_supervisor: link_ok, position_valid, heartbeats&quot;]
-  pre --&gt; opack{&quot;WaitForOperatorAck&quot;}
-  opack -- &quot;not yet&quot; --&gt; pre
-  opack -- &quot;ack&quot; --&gt; home[&quot;HomeArmIfNeeded&lt;br/&gt;reads blackboard needs_homing&quot;]:::new
-  home --&gt; drv[&quot;Drive to next station&lt;br/&gt;DriveSegment by row_drive, or operator teleop&quot;]:::pending
-  drv --&gt; hold[&quot;HoldChassis&lt;br/&gt;twist_mux lock, base parked for the whole station&quot;]
-  hold --&gt; clr[&quot;ClearOctomap&lt;br/&gt;move_group /clear_octomap, fresh map per station&quot;]:::new
-  clr --&gt; side[&quot;OrientArmToRow: side LEFT, then RIGHT&quot;]
-  side --&gt; lvl[&quot;MoveToLevel or StepUp&lt;br/&gt;height bands bottom to top, 5 cm&quot;]
-  lvl --&gt; insp[&quot;InspectWindow&lt;br/&gt;scan frames, YOLO, depth fits, /cut_targets&quot;]
-  insp --&gt; has{&quot;HasInfectedLeaf in this band?&quot;}
-  has -- &quot;yes&quot; --&gt; cut[&quot;CutLeaf pipeline, Timeout 30 s&lt;br/&gt;see the leaf pipeline chart&quot;]
-  cut --&gt; ok{&quot;leaf cut?&quot;}
-  ok -- &quot;yes&quot; --&gt; reinsp[&quot;InspectWindow again&quot;]
-  reinsp --&gt; has
-  ok -- &quot;no or timeout&quot; --&gt; rec[&quot;RecoverRetract: stop_servo, RetractToSafe&quot;]:::new
-  rec --&gt; bl[&quot;BlacklistTarget&quot;]
-  bl --&gt; has
-  has -- &quot;no&quot; --&gt; spr[&quot;TargetedSpray&lt;br/&gt;disabled stub until the sprayer exists&quot;]:::pending
-  spr --&gt; logw[&quot;LogWindowResult&quot;]
-  logw --&gt; moreb{&quot;next band?&quot;}
-  moreb -- &quot;yes&quot; --&gt; lvl
-  moreb -- &quot;no&quot; --&gt; mores{&quot;other side?&quot;}
-  mores -- &quot;yes&quot; --&gt; side
-  mores -- &quot;no&quot; --&gt; retry[&quot;Retry blacklisted leaves once&lt;br/&gt;leaves above are gone now&quot;]:::new
-  retry --&gt; stow[&quot;StowArm&quot;]
-  stow --&gt; rowend{&quot;RowEndReached?&quot;}
-  rowend -- &quot;no&quot; --&gt; drv
-  rowend -- &quot;yes&quot; --&gt; hand([&quot;HandBackToOperator&quot;])
+  start([&quot;Power on, emergency stop released&quot;]) --&gt; chk[&quot;Self-check&lt;br/&gt;link, motors, positions, clock&quot;]:::safe
+  chk --&gt; ack{&quot;Operator: start row?&quot;}:::brain
+  ack -- &quot;yes&quot; --&gt; home[&quot;Home the arm if its position is uncertain&quot;]:::motion
+  home --&gt; park[&quot;Park at the area and lock the wheels&lt;br/&gt;the base stays still while the arm works&quot;]:::brain
+  park --&gt; fresh[&quot;Start a fresh 3D obstacle map&quot;]:::motion
+  fresh --&gt; side[&quot;Next side: left, then right&lt;br/&gt;arm turns to face the plants&quot;]:::motion
+  side --&gt; top[&quot;Start at the top height band&quot;]:::motion
+  top --&gt; scan[&quot;Scan this 5 cm band&lt;br/&gt;5 camera frames, a leaf must appear in 3&quot;]:::perc
+  scan --&gt; has{&quot;Diseased leaf here?&quot;}:::brain
+  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf, at most 15 s&lt;br/&gt;see the leaf pipeline&quot;]:::motion
+  cut --&gt; ok{&quot;Leaf cut?&quot;}:::brain
+  ok -- &quot;yes&quot; --&gt; scan
+  ok -- &quot;no&quot; --&gt; rec[&quot;Back off safely, mark the leaf&lt;br/&gt;to retry at the end of the area&quot;]:::motion
+  rec --&gt; has
+  has -- &quot;no&quot; --&gt; spr[&quot;Spray the band&lt;br/&gt;future extension&quot;]:::future
+  spr --&gt; lower{&quot;Lower band left?&quot;}:::brain
+  lower -- &quot;yes&quot; --&gt; step[&quot;Step one band down&quot;]:::motion
+  step --&gt; scan
+  lower -- &quot;no&quot; --&gt; other{&quot;Other side left?&quot;}:::brain
+  other -- &quot;yes&quot; --&gt; side
+  other -- &quot;no&quot; --&gt; retry[&quot;Retry the marked leaves once&lt;br/&gt;the leaves above them are gone now&quot;]:::motion
+  retry --&gt; stow[&quot;Stow the arm&quot;]:::motion
+  stow --&gt; rowend{&quot;Row finished?&quot;}:::brain
+  rowend -- &quot;no&quot; --&gt; clear[&quot;Check: arm stowed, steering homed,&lt;br/&gt;operator confirms the way is clear&quot;]:::safe
+  clear --&gt; unlock[&quot;Unlock the wheels and drive to the next area&lt;br/&gt;if driving fails: the operator takes over&quot;]:::brain
+  unlock --&gt; park
+  rowend -- &quot;yes&quot; --&gt; done([&quot;Hand back to the operator: row complete&quot;])
 
-  guard[&quot;SystemHealthy is checked on every tick&lt;br/&gt;ReactiveSequence GuardedMission&quot;]:::safe
-  guard -. &quot;fails at any point&quot; .-&gt; ss([&quot;SafeStop subtree&quot;]):::safe
+  guard[&quot;Safety check on every step:&lt;br/&gt;emergency stop, link, faults, clock&quot;]:::safe
+  guard -. &quot;any failure, anywhere&quot; .-&gt; ss([&quot;Safe stop&quot;]):::safe
 </pre></div>
-<pre class="src" hidden><code>%% System flow: one aisle, as the BehaviorTree runs it. Red dotted = waits for a student decision (Q1 sprayer, Q2 driving).
+<pre class="src" hidden><code>%% Mission flow for one row, as the behaviour tree runs it. The safety check runs on every step.
 flowchart TD
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  start([&quot;Power on, E-stop released&quot;]) --&gt; pre[&quot;Preflight&lt;br/&gt;safety_supervisor: link_ok, position_valid, heartbeats&quot;]
-  pre --&gt; opack{&quot;WaitForOperatorAck&quot;}
-  opack -- &quot;not yet&quot; --&gt; pre
-  opack -- &quot;ack&quot; --&gt; home[&quot;HomeArmIfNeeded&lt;br/&gt;reads blackboard needs_homing&quot;]:::new
-  home --&gt; drv[&quot;Drive to next station&lt;br/&gt;DriveSegment by row_drive, or operator teleop&quot;]:::pending
-  drv --&gt; hold[&quot;HoldChassis&lt;br/&gt;twist_mux lock, base parked for the whole station&quot;]
-  hold --&gt; clr[&quot;ClearOctomap&lt;br/&gt;move_group /clear_octomap, fresh map per station&quot;]:::new
-  clr --&gt; side[&quot;OrientArmToRow: side LEFT, then RIGHT&quot;]
-  side --&gt; lvl[&quot;MoveToLevel or StepUp&lt;br/&gt;height bands bottom to top, 5 cm&quot;]
-  lvl --&gt; insp[&quot;InspectWindow&lt;br/&gt;scan frames, YOLO, depth fits, /cut_targets&quot;]
-  insp --&gt; has{&quot;HasInfectedLeaf in this band?&quot;}
-  has -- &quot;yes&quot; --&gt; cut[&quot;CutLeaf pipeline, Timeout 30 s&lt;br/&gt;see the leaf pipeline chart&quot;]
-  cut --&gt; ok{&quot;leaf cut?&quot;}
-  ok -- &quot;yes&quot; --&gt; reinsp[&quot;InspectWindow again&quot;]
-  reinsp --&gt; has
-  ok -- &quot;no or timeout&quot; --&gt; rec[&quot;RecoverRetract: stop_servo, RetractToSafe&quot;]:::new
-  rec --&gt; bl[&quot;BlacklistTarget&quot;]
-  bl --&gt; has
-  has -- &quot;no&quot; --&gt; spr[&quot;TargetedSpray&lt;br/&gt;disabled stub until the sprayer exists&quot;]:::pending
-  spr --&gt; logw[&quot;LogWindowResult&quot;]
-  logw --&gt; moreb{&quot;next band?&quot;}
-  moreb -- &quot;yes&quot; --&gt; lvl
-  moreb -- &quot;no&quot; --&gt; mores{&quot;other side?&quot;}
-  mores -- &quot;yes&quot; --&gt; side
-  mores -- &quot;no&quot; --&gt; retry[&quot;Retry blacklisted leaves once&lt;br/&gt;leaves above are gone now&quot;]:::new
-  retry --&gt; stow[&quot;StowArm&quot;]
-  stow --&gt; rowend{&quot;RowEndReached?&quot;}
-  rowend -- &quot;no&quot; --&gt; drv
-  rowend -- &quot;yes&quot; --&gt; hand([&quot;HandBackToOperator&quot;])
+  start([&quot;Power on, emergency stop released&quot;]) --&gt; chk[&quot;Self-check&lt;br/&gt;link, motors, positions, clock&quot;]:::safe
+  chk --&gt; ack{&quot;Operator: start row?&quot;}:::brain
+  ack -- &quot;yes&quot; --&gt; home[&quot;Home the arm if its position is uncertain&quot;]:::motion
+  home --&gt; park[&quot;Park at the area and lock the wheels&lt;br/&gt;the base stays still while the arm works&quot;]:::brain
+  park --&gt; fresh[&quot;Start a fresh 3D obstacle map&quot;]:::motion
+  fresh --&gt; side[&quot;Next side: left, then right&lt;br/&gt;arm turns to face the plants&quot;]:::motion
+  side --&gt; top[&quot;Start at the top height band&quot;]:::motion
+  top --&gt; scan[&quot;Scan this 5 cm band&lt;br/&gt;5 camera frames, a leaf must appear in 3&quot;]:::perc
+  scan --&gt; has{&quot;Diseased leaf here?&quot;}:::brain
+  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf, at most 15 s&lt;br/&gt;see the leaf pipeline&quot;]:::motion
+  cut --&gt; ok{&quot;Leaf cut?&quot;}:::brain
+  ok -- &quot;yes&quot; --&gt; scan
+  ok -- &quot;no&quot; --&gt; rec[&quot;Back off safely, mark the leaf&lt;br/&gt;to retry at the end of the area&quot;]:::motion
+  rec --&gt; has
+  has -- &quot;no&quot; --&gt; spr[&quot;Spray the band&lt;br/&gt;future extension&quot;]:::future
+  spr --&gt; lower{&quot;Lower band left?&quot;}:::brain
+  lower -- &quot;yes&quot; --&gt; step[&quot;Step one band down&quot;]:::motion
+  step --&gt; scan
+  lower -- &quot;no&quot; --&gt; other{&quot;Other side left?&quot;}:::brain
+  other -- &quot;yes&quot; --&gt; side
+  other -- &quot;no&quot; --&gt; retry[&quot;Retry the marked leaves once&lt;br/&gt;the leaves above them are gone now&quot;]:::motion
+  retry --&gt; stow[&quot;Stow the arm&quot;]:::motion
+  stow --&gt; rowend{&quot;Row finished?&quot;}:::brain
+  rowend -- &quot;no&quot; --&gt; clear[&quot;Check: arm stowed, steering homed,&lt;br/&gt;operator confirms the way is clear&quot;]:::safe
+  clear --&gt; unlock[&quot;Unlock the wheels and drive to the next area&lt;br/&gt;if driving fails: the operator takes over&quot;]:::brain
+  unlock --&gt; park
+  rowend -- &quot;yes&quot; --&gt; done([&quot;Hand back to the operator: row complete&quot;])
 
-  guard[&quot;SystemHealthy is checked on every tick&lt;br/&gt;ReactiveSequence GuardedMission&quot;]:::safe
-  guard -. &quot;fails at any point&quot; .-&gt; ss([&quot;SafeStop subtree&quot;]):::safe
+  guard[&quot;Safety check on every step:&lt;br/&gt;emergency stop, link, faults, clock&quot;]:::safe
+  guard -. &quot;any failure, anywhere&quot; .-&gt; ss([&quot;Safe stop&quot;]):::safe
 </code></pre></div></section>
 <section class="band dia" id="tree"><div class="wrap">
-<p class="num">Diagram 3 of 9 · <code>03_behavior_tree.mmd</code></p><h2>The Groot2 tree, kept, with five safety and A5 additions</h2><p class="cap">BehaviorTree.CPP v4 structure. Added: ClearOctomap per Station, RecoverRetract before BlacklistTarget, ScopedAllowOctomap around the 30 mm stroke, HomeArmIfNeeded on needs_homing, HaltArmTrajectory that also stops Servo. Sprayer nodes stay as disabled stubs.</p>
+<p class="num">Diagram 3 of 9 · <code>03_behavior_tree.mmd</code></p><h2>A behaviour tree makes every decision</h2><p class="cap">The mission manager&#x27;s decision tree. Children run left to right; if the safety check fails at any moment, the whole mission branch stops and the safe-stop branch takes over.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m3">%% BehaviorTree.CPP v4 tree, matching the Groot2 design; amber dashed = proposed additions or changes. Children run in the numbered order.
+<div class="view"><pre class="mermaid" id="m3">%% The behaviour tree: the robot&#x27;s decision-maker. Children run in the numbered order.
+%% Shapes: hexagon = do the children in order, diamond = try the first child, else the next one, rounded = check, box = action, folder = sub-tree.
 flowchart TD
   classDef ctl fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
   classDef fb fill:#e3edff,stroke:#2f5fb3,color:#0e2552
@@ -362,85 +335,73 @@ flowchart TD
   classDef cond fill:#e3f3e8,stroke:#2e7d4f,color:#0d2e1a
   classDef deco fill:#fff0dc,stroke:#b26a00,color:#3d2400
   classDef sub fill:#f2f2f2,stroke:#777777,color:#222222
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  brain[&quot;KeepRunningUntilFailure&quot;]:::deco --&gt; top{&quot;Fallback TopLevel&quot;}:::fb
-  top --&gt; gm{{&quot;1 ReactiveSequence GuardedMission&quot;}}:::ctl
-  top --&gt; ssub[[&quot;2 SubTree SafeStop&quot;]]:::sub
-  gm --&gt; sh(&quot;1 Condition SystemHealthy&lt;br/&gt;E-stop, battery, heartbeats, faults&quot;):::cond
-  gm --&gt; msub[[&quot;2 SubTree Mission&quot;]]:::sub
+  root[&quot;Repeat forever&quot;]:::deco --&gt; top{&quot;Run the mission,&lt;br/&gt;else the safe stop&quot;}:::fb
+  top --&gt; gm{{&quot;1 Guarded mission&lt;br/&gt;the safety check is re-run on every tick&quot;}}:::ctl
+  top --&gt; ssub[[&quot;2 Safe stop&quot;]]:::safe
+  gm --&gt; sh(&quot;1 System healthy?&lt;br/&gt;emergency stop, link, faults, clock&quot;):::cond
+  gm --&gt; msub[[&quot;2 Mission&quot;]]:::sub
 
-  msub --&gt; mseq{{&quot;Sequence Mission&quot;}}:::ctl
-  mseq --&gt; m1[&quot;1 WaitForOperatorAck&quot;]:::act
-  mseq --&gt; m2[&quot;2 HomeArmIfNeeded&lt;br/&gt;needs_homing&quot;]:::new
-  mseq --&gt; m3[&quot;3 ForceSuccess&quot;]:::deco
-  m3 --&gt; m3b[&quot;KeepRunningUntilFailure&quot;]:::deco
-  m3b --&gt; sl{{&quot;Sequence StationLoop&quot;}}:::ctl
-  sl --&gt; sl1[[&quot;1 SubTree Station&quot;]]:::sub
-  sl --&gt; sl2[&quot;2 Inverter&quot;]:::deco
-  sl2 --&gt; sl2c(&quot;RowEndReached&quot;):::cond
-  sl --&gt; sl3[&quot;3 DriveSegment station_spacing&quot;]:::pending
-  mseq --&gt; m4[&quot;4 HandBackToOperator&quot;]:::act
+  msub --&gt; mseq{{&quot;Mission&quot;}}:::ctl
+  mseq --&gt; m1[&quot;1 Wait: operator starts the row&quot;]:::act
+  mseq --&gt; m2[&quot;2 Home the arm if needed&quot;]:::act
+  mseq --&gt; m3[&quot;3 Repeat for every area&quot;]:::deco
+  m3 --&gt; al{{&quot;Area loop&quot;}}:::ctl
+  al --&gt; al1[[&quot;1 Work the area&quot;]]:::sub
+  al --&gt; al2(&quot;2 Row not finished yet?&quot;):::cond
+  al --&gt; al3(&quot;3 Arm stowed?&quot;):::cond
+  al --&gt; al4[&quot;4 Home the steering if needed&quot;]:::act
+  al --&gt; al5[&quot;5 Wait: operator confirms the way is clear&quot;]:::act
+  al --&gt; al6[&quot;6 Unlock the wheels&quot;]:::act
+  al --&gt; al7{&quot;7 Drive to the next area,&lt;br/&gt;else hand over to the operator&quot;}:::fb
+  mseq --&gt; m4[&quot;4 Hand back: row complete&quot;]:::act
 
-  sl1 --&gt; st{{&quot;Sequence Station&quot;}}:::ctl
-  st --&gt; st1[&quot;1 HoldChassis&quot;]:::act
-  st --&gt; st2[&quot;2 ClearOctomap&quot;]:::new
-  st --&gt; st3[[&quot;3 ProcessRow side LEFT&quot;]]:::sub
-  st --&gt; st4[[&quot;4 ProcessRow side RIGHT&quot;]]:::sub
-  st --&gt; st5[&quot;5 RetryBlacklistedOnce&quot;]:::new
-  st --&gt; st6[&quot;6 StowArm&quot;]:::act
+  al1 --&gt; st{{&quot;Work the area&quot;}}:::ctl
+  st --&gt; st1[&quot;1 Lock the wheels, wait until still&quot;]:::act
+  st --&gt; st2[&quot;2 Fresh obstacle map&quot;]:::act
+  st --&gt; st3[[&quot;3 Left side&quot;]]:::sub
+  st --&gt; st4[[&quot;4 Right side&quot;]]:::sub
+  st --&gt; st5[[&quot;5 Retry marked leaves once&quot;]]:::sub
+  st --&gt; st6[&quot;6 Stow the arm&quot;]:::act
 
-  st3 --&gt; pr{{&quot;Sequence ProcessRow&quot;}}:::ctl
-  pr --&gt; pr1[&quot;1 OrientArmToRow side&quot;]:::act
-  pr --&gt; pr2[&quot;2 MoveToLevel z_start&quot;]:::act
-  pr --&gt; pr3[&quot;3 Repeat n_levels&quot;]:::deco
-  pr3 --&gt; pl{{&quot;Sequence ProcessLevel&quot;}}:::ctl
-  pl --&gt; pl1[&quot;1 SettlePose&quot;]:::act
-  pl --&gt; pl2[[&quot;2 SubTree Vantage&quot;]]:::sub
-  pl --&gt; pl3[&quot;3 StepUp z_step, clamped at z_max&quot;]:::act
+  st3 --&gt; pr{{&quot;One side&quot;}}:::ctl
+  pr --&gt; pr1[&quot;1 Turn the arm to the plants&quot;]:::act
+  pr --&gt; pr2[&quot;2 Go to the top band&quot;]:::act
+  pr --&gt; pr3[&quot;3 Repeat for every band&quot;]:::deco
+  pr3 --&gt; pl{{&quot;One band&quot;}}:::ctl
+  pl --&gt; pl1[&quot;1 Let the arm settle&quot;]:::act
+  pl --&gt; pl2[&quot;2 Scan the band&quot;]:::act
+  pl --&gt; pl3[&quot;3 Repeat while a diseased leaf is found&quot;]:::deco
+  pl3 --&gt; ceb{&quot;Cut the leaf within 15 s and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
+  ceb --&gt; cl[[&quot;Cut one leaf&quot;]]:::sub
+  pl --&gt; pl4[&quot;4 Spray: future extension&quot;]:::future
+  pl --&gt; pl5[&quot;5 Step one band down,&lt;br/&gt;skipped at the lowest band&quot;]:::act
 
-  pl2 --&gt; va{{&quot;Sequence Vantage&quot;}}:::ctl
-  va --&gt; va1[&quot;1 InspectWindow&lt;br/&gt;K frames, consensus&quot;]:::act
-  va --&gt; va2[&quot;2 ForceSuccess&quot;]:::deco
-  va2 --&gt; va2b[&quot;KeepRunningUntilFailure&quot;]:::deco
-  va2b --&gt; tl{{&quot;Sequence TrimLoopBody&quot;}}:::ctl
-  tl --&gt; tl1(&quot;1 HasInfectedLeaf, out leaf&quot;):::cond
-  tl --&gt; ceb{&quot;2 Fallback CutElseBlacklist&quot;}:::fb
-  ceb --&gt; car{{&quot;1 Sequence CutAndReinspect&quot;}}:::ctl
-  car --&gt; to[&quot;1 Timeout 30 s&quot;]:::deco
-  to --&gt; cl[[&quot;SubTree CutLeaf leaf&quot;]]:::sub
-  car --&gt; car2[&quot;2 InspectWindow&quot;]:::act
-  ceb --&gt; rb{{&quot;2 Sequence RecoverThenBlacklist&quot;}}:::new
-  rb --&gt; rb1[&quot;1 RecoverRetract&lt;br/&gt;stop_servo, RetractToSafe,&lt;br/&gt;skipped when SystemHealthy failed&quot;]:::new
-  rb --&gt; rb2[&quot;2 BlacklistTarget&quot;]:::act
-  va --&gt; va3[&quot;3 ForceSuccess&quot;]:::deco
-  va3 --&gt; tsp{{&quot;Sequence TargetedSpray&lt;br/&gt;stub, spray_enabled false&quot;}}:::pending
-  va --&gt; va4[&quot;4 LogWindowResult&quot;]:::act
+  cl --&gt; cs{{&quot;Cut one leaf&quot;}}:::ctl
+  cs --&gt; c1[&quot;1 Move to the look pose&quot;]:::act
+  cs --&gt; c2{&quot;2 Confirm close up,&lt;br/&gt;else from one backup view&quot;}:::fb
+  cs --&gt; c3[&quot;3 Move to the pre-cut point,&lt;br/&gt;30 mm in front of the cut&quot;]:::act
+  cs --&gt; c4[&quot;4 Fine alignment, within 1.2 mm&quot;]:::act
+  cs --&gt; c5[&quot;5 Allow shear contact with the obstacle map,&lt;br/&gt;only for this stroke&quot;]:::deco
+  c5 --&gt; c5s{{&quot;Stroke&quot;}}:::ctl
+  c5s --&gt; c51[&quot;1 Straight 30 mm approach&quot;]:::act
+  c5s --&gt; c52[&quot;2 Close the shear&quot;]:::act
+  c5s --&gt; c53[&quot;3 Straight 30 mm retract&quot;]:::act
+  cs --&gt; c6[&quot;6 Verify the leaf fell&quot;]:::act
+  cs --&gt; c7[&quot;7 Back to the safe pose&quot;]:::act
 
-  cl --&gt; cs{{&quot;Sequence CutLeaf&quot;}}:::ctl
-  cs --&gt; c1[&quot;1 MoveToLookPose&lt;br/&gt;tilted low pose, M3d-cal&quot;]:::new
-  cs --&gt; c2{&quot;2 Fallback ConfirmTarget&quot;}:::fb
-  c2 --&gt; c2a[&quot;CloseUpConfirm&lt;br/&gt;YOLO + re-fit, confident?&quot;]:::new
-  c2 --&gt; c2b[&quot;BackupViewConfirm&lt;br/&gt;one preset tilted pose&quot;]:::new
-  cs --&gt; c3[&quot;3 MoveToPreCut&lt;br/&gt;StopServo first, M3d-cal&quot;]:::act
-  cs --&gt; c4[&quot;4 RefineTargetAtStandoff&lt;br/&gt;MoveIt Servo, exit at 1.5 mm, then StopServo&quot;]:::act
-  cs --&gt; c5[&quot;5 ScopedAllowOctomap&lt;br/&gt;ACM octomap to shear links, restored on exit or halt&quot;]:::new
-  c5 --&gt; c5s{{&quot;Sequence Stroke&quot;}}:::ctl
-  c5s --&gt; c51[&quot;1 CartesianApproach&lt;br/&gt;Pilz LIN 30 mm, fallback M3d-cal near 0.559 m&quot;]:::act
-  c5s --&gt; c52[&quot;2 ActuateShear&quot;]:::act
-  c5s --&gt; c53[&quot;3 LinearRetract 30 mm&quot;]:::new
-  cs --&gt; c6[&quot;6 VerifyDetached&quot;]:::new
-  cs --&gt; c7[&quot;7 RetractToSafe&lt;br/&gt;drops leaf in tray&quot;]:::act
-
-  ssub --&gt; ss{{&quot;Sequence SafeStop&lt;br/&gt;first steps need no motor power&quot;}}:::ctl
-  ss --&gt; ss1[&quot;1 ForceSuccess HaltArmTrajectory&lt;br/&gt;cancel JTC + MoveGroup goals, stop_servo&quot;]:::new
-  ss --&gt; ss2[&quot;2 ForceSuccess HoldChassis&quot;]:::act
-  ss --&gt; ss3[&quot;3 CloseAllValves, stub&quot;]:::pending
-  ss --&gt; ss4[&quot;4 NotifyFault reason&quot;]:::act
-  ss --&gt; ss5[&quot;5 WaitForOperatorReset&lt;br/&gt;sets needs_homing&quot;]:::act
+  ssub --&gt; ss{{&quot;Safe stop: never starts a motion&quot;}}:::safe
+  ss --&gt; ss1[&quot;1 Halt the arm&quot;]:::act
+  ss --&gt; ss2[&quot;2 Remove the shear&#x27;s map exception&quot;]:::act
+  ss --&gt; ss3[&quot;3 Lock the wheels&quot;]:::act
+  ss --&gt; ss4[&quot;4 Close the sprayer valves: future&quot;]:::future
+  ss --&gt; ss5[&quot;5 Tell the operator why&quot;]:::act
+  ss --&gt; ss6[&quot;6 Wait for the operator to reset&quot;]:::act
 </pre></div>
-<pre class="src" hidden><code>%% BehaviorTree.CPP v4 tree, matching the Groot2 design; amber dashed = proposed additions or changes. Children run in the numbered order.
+<pre class="src" hidden><code>%% The behaviour tree: the robot&#x27;s decision-maker. Children run in the numbered order.
+%% Shapes: hexagon = do the children in order, diamond = try the first child, else the next one, rounded = check, box = action, folder = sub-tree.
 flowchart TD
   classDef ctl fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
   classDef fb fill:#e3edff,stroke:#2f5fb3,color:#0e2552
@@ -448,440 +409,412 @@ flowchart TD
   classDef cond fill:#e3f3e8,stroke:#2e7d4f,color:#0d2e1a
   classDef deco fill:#fff0dc,stroke:#b26a00,color:#3d2400
   classDef sub fill:#f2f2f2,stroke:#777777,color:#222222
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  brain[&quot;KeepRunningUntilFailure&quot;]:::deco --&gt; top{&quot;Fallback TopLevel&quot;}:::fb
-  top --&gt; gm{{&quot;1 ReactiveSequence GuardedMission&quot;}}:::ctl
-  top --&gt; ssub[[&quot;2 SubTree SafeStop&quot;]]:::sub
-  gm --&gt; sh(&quot;1 Condition SystemHealthy&lt;br/&gt;E-stop, battery, heartbeats, faults&quot;):::cond
-  gm --&gt; msub[[&quot;2 SubTree Mission&quot;]]:::sub
+  root[&quot;Repeat forever&quot;]:::deco --&gt; top{&quot;Run the mission,&lt;br/&gt;else the safe stop&quot;}:::fb
+  top --&gt; gm{{&quot;1 Guarded mission&lt;br/&gt;the safety check is re-run on every tick&quot;}}:::ctl
+  top --&gt; ssub[[&quot;2 Safe stop&quot;]]:::safe
+  gm --&gt; sh(&quot;1 System healthy?&lt;br/&gt;emergency stop, link, faults, clock&quot;):::cond
+  gm --&gt; msub[[&quot;2 Mission&quot;]]:::sub
 
-  msub --&gt; mseq{{&quot;Sequence Mission&quot;}}:::ctl
-  mseq --&gt; m1[&quot;1 WaitForOperatorAck&quot;]:::act
-  mseq --&gt; m2[&quot;2 HomeArmIfNeeded&lt;br/&gt;needs_homing&quot;]:::new
-  mseq --&gt; m3[&quot;3 ForceSuccess&quot;]:::deco
-  m3 --&gt; m3b[&quot;KeepRunningUntilFailure&quot;]:::deco
-  m3b --&gt; sl{{&quot;Sequence StationLoop&quot;}}:::ctl
-  sl --&gt; sl1[[&quot;1 SubTree Station&quot;]]:::sub
-  sl --&gt; sl2[&quot;2 Inverter&quot;]:::deco
-  sl2 --&gt; sl2c(&quot;RowEndReached&quot;):::cond
-  sl --&gt; sl3[&quot;3 DriveSegment station_spacing&quot;]:::pending
-  mseq --&gt; m4[&quot;4 HandBackToOperator&quot;]:::act
+  msub --&gt; mseq{{&quot;Mission&quot;}}:::ctl
+  mseq --&gt; m1[&quot;1 Wait: operator starts the row&quot;]:::act
+  mseq --&gt; m2[&quot;2 Home the arm if needed&quot;]:::act
+  mseq --&gt; m3[&quot;3 Repeat for every area&quot;]:::deco
+  m3 --&gt; al{{&quot;Area loop&quot;}}:::ctl
+  al --&gt; al1[[&quot;1 Work the area&quot;]]:::sub
+  al --&gt; al2(&quot;2 Row not finished yet?&quot;):::cond
+  al --&gt; al3(&quot;3 Arm stowed?&quot;):::cond
+  al --&gt; al4[&quot;4 Home the steering if needed&quot;]:::act
+  al --&gt; al5[&quot;5 Wait: operator confirms the way is clear&quot;]:::act
+  al --&gt; al6[&quot;6 Unlock the wheels&quot;]:::act
+  al --&gt; al7{&quot;7 Drive to the next area,&lt;br/&gt;else hand over to the operator&quot;}:::fb
+  mseq --&gt; m4[&quot;4 Hand back: row complete&quot;]:::act
 
-  sl1 --&gt; st{{&quot;Sequence Station&quot;}}:::ctl
-  st --&gt; st1[&quot;1 HoldChassis&quot;]:::act
-  st --&gt; st2[&quot;2 ClearOctomap&quot;]:::new
-  st --&gt; st3[[&quot;3 ProcessRow side LEFT&quot;]]:::sub
-  st --&gt; st4[[&quot;4 ProcessRow side RIGHT&quot;]]:::sub
-  st --&gt; st5[&quot;5 RetryBlacklistedOnce&quot;]:::new
-  st --&gt; st6[&quot;6 StowArm&quot;]:::act
+  al1 --&gt; st{{&quot;Work the area&quot;}}:::ctl
+  st --&gt; st1[&quot;1 Lock the wheels, wait until still&quot;]:::act
+  st --&gt; st2[&quot;2 Fresh obstacle map&quot;]:::act
+  st --&gt; st3[[&quot;3 Left side&quot;]]:::sub
+  st --&gt; st4[[&quot;4 Right side&quot;]]:::sub
+  st --&gt; st5[[&quot;5 Retry marked leaves once&quot;]]:::sub
+  st --&gt; st6[&quot;6 Stow the arm&quot;]:::act
 
-  st3 --&gt; pr{{&quot;Sequence ProcessRow&quot;}}:::ctl
-  pr --&gt; pr1[&quot;1 OrientArmToRow side&quot;]:::act
-  pr --&gt; pr2[&quot;2 MoveToLevel z_start&quot;]:::act
-  pr --&gt; pr3[&quot;3 Repeat n_levels&quot;]:::deco
-  pr3 --&gt; pl{{&quot;Sequence ProcessLevel&quot;}}:::ctl
-  pl --&gt; pl1[&quot;1 SettlePose&quot;]:::act
-  pl --&gt; pl2[[&quot;2 SubTree Vantage&quot;]]:::sub
-  pl --&gt; pl3[&quot;3 StepUp z_step, clamped at z_max&quot;]:::act
+  st3 --&gt; pr{{&quot;One side&quot;}}:::ctl
+  pr --&gt; pr1[&quot;1 Turn the arm to the plants&quot;]:::act
+  pr --&gt; pr2[&quot;2 Go to the top band&quot;]:::act
+  pr --&gt; pr3[&quot;3 Repeat for every band&quot;]:::deco
+  pr3 --&gt; pl{{&quot;One band&quot;}}:::ctl
+  pl --&gt; pl1[&quot;1 Let the arm settle&quot;]:::act
+  pl --&gt; pl2[&quot;2 Scan the band&quot;]:::act
+  pl --&gt; pl3[&quot;3 Repeat while a diseased leaf is found&quot;]:::deco
+  pl3 --&gt; ceb{&quot;Cut the leaf within 15 s and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
+  ceb --&gt; cl[[&quot;Cut one leaf&quot;]]:::sub
+  pl --&gt; pl4[&quot;4 Spray: future extension&quot;]:::future
+  pl --&gt; pl5[&quot;5 Step one band down,&lt;br/&gt;skipped at the lowest band&quot;]:::act
 
-  pl2 --&gt; va{{&quot;Sequence Vantage&quot;}}:::ctl
-  va --&gt; va1[&quot;1 InspectWindow&lt;br/&gt;K frames, consensus&quot;]:::act
-  va --&gt; va2[&quot;2 ForceSuccess&quot;]:::deco
-  va2 --&gt; va2b[&quot;KeepRunningUntilFailure&quot;]:::deco
-  va2b --&gt; tl{{&quot;Sequence TrimLoopBody&quot;}}:::ctl
-  tl --&gt; tl1(&quot;1 HasInfectedLeaf, out leaf&quot;):::cond
-  tl --&gt; ceb{&quot;2 Fallback CutElseBlacklist&quot;}:::fb
-  ceb --&gt; car{{&quot;1 Sequence CutAndReinspect&quot;}}:::ctl
-  car --&gt; to[&quot;1 Timeout 30 s&quot;]:::deco
-  to --&gt; cl[[&quot;SubTree CutLeaf leaf&quot;]]:::sub
-  car --&gt; car2[&quot;2 InspectWindow&quot;]:::act
-  ceb --&gt; rb{{&quot;2 Sequence RecoverThenBlacklist&quot;}}:::new
-  rb --&gt; rb1[&quot;1 RecoverRetract&lt;br/&gt;stop_servo, RetractToSafe,&lt;br/&gt;skipped when SystemHealthy failed&quot;]:::new
-  rb --&gt; rb2[&quot;2 BlacklistTarget&quot;]:::act
-  va --&gt; va3[&quot;3 ForceSuccess&quot;]:::deco
-  va3 --&gt; tsp{{&quot;Sequence TargetedSpray&lt;br/&gt;stub, spray_enabled false&quot;}}:::pending
-  va --&gt; va4[&quot;4 LogWindowResult&quot;]:::act
+  cl --&gt; cs{{&quot;Cut one leaf&quot;}}:::ctl
+  cs --&gt; c1[&quot;1 Move to the look pose&quot;]:::act
+  cs --&gt; c2{&quot;2 Confirm close up,&lt;br/&gt;else from one backup view&quot;}:::fb
+  cs --&gt; c3[&quot;3 Move to the pre-cut point,&lt;br/&gt;30 mm in front of the cut&quot;]:::act
+  cs --&gt; c4[&quot;4 Fine alignment, within 1.2 mm&quot;]:::act
+  cs --&gt; c5[&quot;5 Allow shear contact with the obstacle map,&lt;br/&gt;only for this stroke&quot;]:::deco
+  c5 --&gt; c5s{{&quot;Stroke&quot;}}:::ctl
+  c5s --&gt; c51[&quot;1 Straight 30 mm approach&quot;]:::act
+  c5s --&gt; c52[&quot;2 Close the shear&quot;]:::act
+  c5s --&gt; c53[&quot;3 Straight 30 mm retract&quot;]:::act
+  cs --&gt; c6[&quot;6 Verify the leaf fell&quot;]:::act
+  cs --&gt; c7[&quot;7 Back to the safe pose&quot;]:::act
 
-  cl --&gt; cs{{&quot;Sequence CutLeaf&quot;}}:::ctl
-  cs --&gt; c1[&quot;1 MoveToLookPose&lt;br/&gt;tilted low pose, M3d-cal&quot;]:::new
-  cs --&gt; c2{&quot;2 Fallback ConfirmTarget&quot;}:::fb
-  c2 --&gt; c2a[&quot;CloseUpConfirm&lt;br/&gt;YOLO + re-fit, confident?&quot;]:::new
-  c2 --&gt; c2b[&quot;BackupViewConfirm&lt;br/&gt;one preset tilted pose&quot;]:::new
-  cs --&gt; c3[&quot;3 MoveToPreCut&lt;br/&gt;StopServo first, M3d-cal&quot;]:::act
-  cs --&gt; c4[&quot;4 RefineTargetAtStandoff&lt;br/&gt;MoveIt Servo, exit at 1.5 mm, then StopServo&quot;]:::act
-  cs --&gt; c5[&quot;5 ScopedAllowOctomap&lt;br/&gt;ACM octomap to shear links, restored on exit or halt&quot;]:::new
-  c5 --&gt; c5s{{&quot;Sequence Stroke&quot;}}:::ctl
-  c5s --&gt; c51[&quot;1 CartesianApproach&lt;br/&gt;Pilz LIN 30 mm, fallback M3d-cal near 0.559 m&quot;]:::act
-  c5s --&gt; c52[&quot;2 ActuateShear&quot;]:::act
-  c5s --&gt; c53[&quot;3 LinearRetract 30 mm&quot;]:::new
-  cs --&gt; c6[&quot;6 VerifyDetached&quot;]:::new
-  cs --&gt; c7[&quot;7 RetractToSafe&lt;br/&gt;drops leaf in tray&quot;]:::act
-
-  ssub --&gt; ss{{&quot;Sequence SafeStop&lt;br/&gt;first steps need no motor power&quot;}}:::ctl
-  ss --&gt; ss1[&quot;1 ForceSuccess HaltArmTrajectory&lt;br/&gt;cancel JTC + MoveGroup goals, stop_servo&quot;]:::new
-  ss --&gt; ss2[&quot;2 ForceSuccess HoldChassis&quot;]:::act
-  ss --&gt; ss3[&quot;3 CloseAllValves, stub&quot;]:::pending
-  ss --&gt; ss4[&quot;4 NotifyFault reason&quot;]:::act
-  ss --&gt; ss5[&quot;5 WaitForOperatorReset&lt;br/&gt;sets needs_homing&quot;]:::act
+  ssub --&gt; ss{{&quot;Safe stop: never starts a motion&quot;}}:::safe
+  ss --&gt; ss1[&quot;1 Halt the arm&quot;]:::act
+  ss --&gt; ss2[&quot;2 Remove the shear&#x27;s map exception&quot;]:::act
+  ss --&gt; ss3[&quot;3 Lock the wheels&quot;]:::act
+  ss --&gt; ss4[&quot;4 Close the sprayer valves: future&quot;]:::future
+  ss --&gt; ss5[&quot;5 Tell the operator why&quot;]:::act
+  ss --&gt; ss6[&quot;6 Wait for the operator to reset&quot;]:::act
 </code></pre></div></section>
 <section class="band dia" id="pipeline"><div class="wrap">
-<p class="num">Diagram 4 of 9 · <code>04_leaf_pipeline.mmd</code></p><h2>Align once at the pre-cut pose, then cut without the camera</h2><p class="cap">A5 leaf pipeline. Each box names the node, controller or plugin that does the work: pink = perception, amber = MoveIt, violet = BT / Servo, green = ros2_control.</p>
+<p class="num">Diagram 4 of 9 · <code>04_leaf_pipeline.mmd</code></p><h2>Look closely, align once, then cut without the camera</h2><p class="cap">One leaf from detection to drop. Pink = perception, amber = arm motion, violet = decisions, green = real-time control.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m4">%% A5 leaf pipeline: every box names the node, controller or plugin that does the work. Red dotted = waits for a student decision (Q3).
+<div class="view"><pre class="mermaid" id="m4">%% One leaf, from the band scan to the leaf falling. Colour = which part of the robot does the work.
 flowchart TD
   classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
-  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
-  classDef ctrl fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
   classDef fail fill:#f2f2f2,stroke:#777777,color:#222222
 
-  a[&quot;Coarse target from the band scan&lt;br/&gt;petiole_estimator: stem + petiole cylinders, /cut_targets&quot;]:::perc
-  a --&gt; b[&quot;Look pose by direct rule, no search&lt;br/&gt;tilted low wrist pitch, stays in the band&lt;br/&gt;AnalyticArmIK&quot;]:::pending
-  b --&gt; c[&quot;StopServo guard, then M3d-cal move&lt;br/&gt;move_group plan: OMPL + CHOMP against the octomap&lt;br/&gt;calibrated DLS retime, arm_controller FollowJointTrajectory&quot;]:::moveit
-  c --&gt; d[&quot;One close-up frame&lt;br/&gt;leaf_detector YOLO 57 ms, petiole_estimator re-fit&quot;]:::perc
-  d --&gt; e{&quot;Confident?&lt;br/&gt;inliers, visible length,&lt;br/&gt;cut 4 to 5 cm from stem, 26 mm clearance&quot;}
-  e -- &quot;no&quot; --&gt; f[&quot;One backup view, preset tilted pose&quot;]:::moveit
-  f --&gt; g{&quot;Confident?&quot;}
-  g -- &quot;no&quot; --&gt; skip[&quot;Skip: retry at the end of the station&quot;]:::fail
-  e -- &quot;yes&quot; --&gt; h[&quot;MoveToPreCut&lt;br/&gt;TCP 30 mm in front of the cut point,&lt;br/&gt;camera depth about 150 mm, M3d-cal&quot;]:::moveit
+  a[&quot;Rough target from the band scan&lt;br/&gt;leaf base + stem, in 3D&quot;]:::perc
+  a --&gt; b[&quot;Move to a look pose&lt;br/&gt;camera tilted to see the leaf base clearly&quot;]:::motion
+  b --&gt; c[&quot;Close-up check&lt;br/&gt;AI detector + fresh 3D fit&quot;]:::perc
+  c --&gt; e{&quot;Confident?&lt;br/&gt;enough points, visible length,&lt;br/&gt;room for the shear&quot;}:::brain
+  e -- &quot;no&quot; --&gt; f[&quot;One backup view from another angle&quot;]:::motion
+  f --&gt; g{&quot;Confident?&quot;}:::brain
+  g -- &quot;no&quot; --&gt; skip[&quot;Skip for now, retry at the end of the area&quot;]:::fail
+  e -- &quot;yes&quot; --&gt; h[&quot;Move to the pre-cut point&lt;br/&gt;shear 30 mm in front of the cut,&lt;br/&gt;on a collision-free path&quot;]:::motion
   g -- &quot;yes&quot; --&gt; h
-  h --&gt; i[&quot;RefineTargetAtStandoff: start_servo&lt;br/&gt;bt action turns the petiole error into TCP twists&lt;br/&gt;servo_node to /arm_controller/joint_trajectory&quot;]:::bt
-  i --&gt; j{&quot;error at most 1.5 mm&lt;br/&gt;for N frames in a row?&quot;}
-  j -- &quot;timeout, lost or limit&quot; --&gt; k[&quot;stop_servo, RetractToSafe, skip&quot;]:::fail
-  j -- &quot;yes&quot; --&gt; l[&quot;stop_servo: Servo and planned motion never overlap&quot;]:::bt
-  l --&gt; m[&quot;ACM: allow octomap contact for the shear links only&lt;br/&gt;move_group /apply_planning_scene&quot;]:::moveit
-  m --&gt; n{&quot;elbow near the stretched&lt;br/&gt;singularity at 0.559 m?&quot;}
-  n -- &quot;no&quot; --&gt; lin[&quot;CartesianApproach 30 mm&lt;br/&gt;Pilz LIN through move_group&quot;]:::moveit
-  n -- &quot;yes&quot; --&gt; jnt[&quot;30 mm in joint space, M3d-cal&quot;]:::moveit
-  lin --&gt; p[&quot;ActuateShear&lt;br/&gt;blade_controller GripperCommand&quot;]:::ctrl
-  jnt --&gt; p
-  p --&gt; q[&quot;Linear retract 30 mm, then restore the ACM&quot;]:::moveit
-  q --&gt; r[&quot;VerifyDetached: one frame&quot;]:::perc
-  r --&gt; s[&quot;RetractToSafe, next leaf in the same band&quot;]:::ctrl
+  h --&gt; i[&quot;Fine alignment&lt;br/&gt;measure the stem again, correct once,&lt;br/&gt;confirm within 1.2 mm in 4 frames&quot;]:::perc
+  i --&gt; j{&quot;Aligned within 2 s?&quot;}:::brain
+  j -- &quot;no&quot; --&gt; k[&quot;Back off safely, skip for now&quot;]:::fail
+  j -- &quot;yes&quot; --&gt; m[&quot;Allow the shear, and only the shear,&lt;br/&gt;to touch the mapped plant&quot;]:::motion
+  m --&gt; lin[&quot;Straight 30 mm stroke into the cut&lt;br/&gt;speed and acceleration limited&quot;]:::motion
+  lin --&gt; p[&quot;Close the shear&quot;]:::rt
+  p --&gt; q[&quot;Straight 30 mm retract,&lt;br/&gt;restore the obstacle map rules&quot;]:::motion
+  q --&gt; r[&quot;Look once: did the leaf fall?&quot;]:::perc
+  r --&gt; s[&quot;Back to the safe pose,&lt;br/&gt;next leaf in the same band&quot;]:::rt
 </pre></div>
-<pre class="src" hidden><code>%% A5 leaf pipeline: every box names the node, controller or plugin that does the work. Red dotted = waits for a student decision (Q3).
+<pre class="src" hidden><code>%% One leaf, from the band scan to the leaf falling. Colour = which part of the robot does the work.
 flowchart TD
   classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
-  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
-  classDef ctrl fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
   classDef fail fill:#f2f2f2,stroke:#777777,color:#222222
 
-  a[&quot;Coarse target from the band scan&lt;br/&gt;petiole_estimator: stem + petiole cylinders, /cut_targets&quot;]:::perc
-  a --&gt; b[&quot;Look pose by direct rule, no search&lt;br/&gt;tilted low wrist pitch, stays in the band&lt;br/&gt;AnalyticArmIK&quot;]:::pending
-  b --&gt; c[&quot;StopServo guard, then M3d-cal move&lt;br/&gt;move_group plan: OMPL + CHOMP against the octomap&lt;br/&gt;calibrated DLS retime, arm_controller FollowJointTrajectory&quot;]:::moveit
-  c --&gt; d[&quot;One close-up frame&lt;br/&gt;leaf_detector YOLO 57 ms, petiole_estimator re-fit&quot;]:::perc
-  d --&gt; e{&quot;Confident?&lt;br/&gt;inliers, visible length,&lt;br/&gt;cut 4 to 5 cm from stem, 26 mm clearance&quot;}
-  e -- &quot;no&quot; --&gt; f[&quot;One backup view, preset tilted pose&quot;]:::moveit
-  f --&gt; g{&quot;Confident?&quot;}
-  g -- &quot;no&quot; --&gt; skip[&quot;Skip: retry at the end of the station&quot;]:::fail
-  e -- &quot;yes&quot; --&gt; h[&quot;MoveToPreCut&lt;br/&gt;TCP 30 mm in front of the cut point,&lt;br/&gt;camera depth about 150 mm, M3d-cal&quot;]:::moveit
+  a[&quot;Rough target from the band scan&lt;br/&gt;leaf base + stem, in 3D&quot;]:::perc
+  a --&gt; b[&quot;Move to a look pose&lt;br/&gt;camera tilted to see the leaf base clearly&quot;]:::motion
+  b --&gt; c[&quot;Close-up check&lt;br/&gt;AI detector + fresh 3D fit&quot;]:::perc
+  c --&gt; e{&quot;Confident?&lt;br/&gt;enough points, visible length,&lt;br/&gt;room for the shear&quot;}:::brain
+  e -- &quot;no&quot; --&gt; f[&quot;One backup view from another angle&quot;]:::motion
+  f --&gt; g{&quot;Confident?&quot;}:::brain
+  g -- &quot;no&quot; --&gt; skip[&quot;Skip for now, retry at the end of the area&quot;]:::fail
+  e -- &quot;yes&quot; --&gt; h[&quot;Move to the pre-cut point&lt;br/&gt;shear 30 mm in front of the cut,&lt;br/&gt;on a collision-free path&quot;]:::motion
   g -- &quot;yes&quot; --&gt; h
-  h --&gt; i[&quot;RefineTargetAtStandoff: start_servo&lt;br/&gt;bt action turns the petiole error into TCP twists&lt;br/&gt;servo_node to /arm_controller/joint_trajectory&quot;]:::bt
-  i --&gt; j{&quot;error at most 1.5 mm&lt;br/&gt;for N frames in a row?&quot;}
-  j -- &quot;timeout, lost or limit&quot; --&gt; k[&quot;stop_servo, RetractToSafe, skip&quot;]:::fail
-  j -- &quot;yes&quot; --&gt; l[&quot;stop_servo: Servo and planned motion never overlap&quot;]:::bt
-  l --&gt; m[&quot;ACM: allow octomap contact for the shear links only&lt;br/&gt;move_group /apply_planning_scene&quot;]:::moveit
-  m --&gt; n{&quot;elbow near the stretched&lt;br/&gt;singularity at 0.559 m?&quot;}
-  n -- &quot;no&quot; --&gt; lin[&quot;CartesianApproach 30 mm&lt;br/&gt;Pilz LIN through move_group&quot;]:::moveit
-  n -- &quot;yes&quot; --&gt; jnt[&quot;30 mm in joint space, M3d-cal&quot;]:::moveit
-  lin --&gt; p[&quot;ActuateShear&lt;br/&gt;blade_controller GripperCommand&quot;]:::ctrl
-  jnt --&gt; p
-  p --&gt; q[&quot;Linear retract 30 mm, then restore the ACM&quot;]:::moveit
-  q --&gt; r[&quot;VerifyDetached: one frame&quot;]:::perc
-  r --&gt; s[&quot;RetractToSafe, next leaf in the same band&quot;]:::ctrl
+  h --&gt; i[&quot;Fine alignment&lt;br/&gt;measure the stem again, correct once,&lt;br/&gt;confirm within 1.2 mm in 4 frames&quot;]:::perc
+  i --&gt; j{&quot;Aligned within 2 s?&quot;}:::brain
+  j -- &quot;no&quot; --&gt; k[&quot;Back off safely, skip for now&quot;]:::fail
+  j -- &quot;yes&quot; --&gt; m[&quot;Allow the shear, and only the shear,&lt;br/&gt;to touch the mapped plant&quot;]:::motion
+  m --&gt; lin[&quot;Straight 30 mm stroke into the cut&lt;br/&gt;speed and acceleration limited&quot;]:::motion
+  lin --&gt; p[&quot;Close the shear&quot;]:::rt
+  p --&gt; q[&quot;Straight 30 mm retract,&lt;br/&gt;restore the obstacle map rules&quot;]:::motion
+  q --&gt; r[&quot;Look once: did the leaf fall?&quot;]:::perc
+  r --&gt; s[&quot;Back to the safe pose,&lt;br/&gt;next leaf in the same band&quot;]:::rt
 </code></pre></div></section>
 <section class="band dia" id="sequence"><div class="wrap">
-<p class="num">Diagram 5 of 9 · <code>05_cut_sequence.mmd</code></p><h2>Servo and planned motion hand the arm over explicitly</h2><p class="cap">One CutLeaf, message by message, from the BT action down to the ESP32 30 ms execution queue.</p>
+<p class="num">Diagram 5 of 9 · <code>05_cut_sequence.mmd</code></p><h2>One cut, message by message</h2><p class="cap">Who talks to whom during one cut, from the mission manager down to the microcontroller&#x27;s 10 ms command stream.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m5">%% One CutLeaf, message by message: who owns the arm at each moment (Servo and planned motion never overlap).
+<div class="view"><pre class="mermaid" id="m5">%% One cut, message by message: who talks to whom, from the decision down to the motors.
 sequenceDiagram
   autonumber
-  participant BT as bt_executor CutLeaf
-  participant PE as leaf_detector + petiole_estimator
-  participant MG as move_group
-  participant SV as servo_node
-  participant JTC as arm_controller JTC
-  participant BL as blade_controller
-  participant HW as GreenhouseRobotSystem
-  participant FW as ESP32 firmware
+  participant MM as Mission manager
+  participant PE as Perception
+  participant AM as Arm motion manager
+  participant MP as Motion planner
+  participant FA as Fine alignment
+  participant AC as Arm controller
+  participant SH as Shear controller
+  participant MC as Microcontroller
 
-  BT-&gt;&gt;SV: stop_servo, guard before every planned move
-  BT-&gt;&gt;MG: MoveGroup plan only, AnalyticArmIK goal, OMPL + CHOMP, octomap
-  MG--&gt;&gt;BT: collision-free path
-  Note over BT: M3d-cal calibrated DLS retime
-  BT-&gt;&gt;JTC: FollowJointTrajectory goal to the pre-cut pose
+  MM-&gt;&gt;AM: move to the pre-cut point
+  AM-&gt;&gt;FA: pause, only one commander moves the arm
+  AM-&gt;&gt;MP: plan a collision-free path
+  MP--&gt;&gt;AM: path
+  Note over AM: time the path within the speed and acceleration limits
+  AM-&gt;&gt;AC: timed trajectory
   loop every 10 ms
-    JTC-&gt;&gt;HW: position + velocity command
-    HW-&gt;&gt;FW: set-point stamped t_exec = now + 30 ms
-    FW--&gt;&gt;HW: encoders, positions, faults
+    AC-&gt;&gt;MC: time-stamped set-points
+    MC--&gt;&gt;AC: encoders, positions, faults
   end
-  JTC--&gt;&gt;BT: SUCCEEDED inside the goal tolerance
-  BT-&gt;&gt;SV: start_servo
-  loop until error at most 1.5 mm for N frames, or timeout
-    PE--&gt;&gt;BT: refined cut point, camera to result 110 to 150 ms
-    BT-&gt;&gt;SV: delta_twist_cmds in the TCP frame
-    SV-&gt;&gt;JTC: joint_trajectory, 1 point, positions
-  end
-  BT-&gt;&gt;SV: stop_servo
-  BT-&gt;&gt;MG: apply_planning_scene, allow octomap contact for shear links
-  BT-&gt;&gt;MG: MoveGroup Pilz LIN 30 mm
-  MG-&gt;&gt;JTC: FollowJointTrajectory
-  JTC--&gt;&gt;MG: SUCCEEDED
-  MG--&gt;&gt;BT: SUCCEEDED
-  BT-&gt;&gt;BL: GripperCommand close
-  BL--&gt;&gt;BT: reached
-  BT-&gt;&gt;MG: Pilz LIN retract 30 mm
-  BT-&gt;&gt;MG: apply_planning_scene, restore the ACM
-  BT-&gt;&gt;PE: one frame, leaf detached?
-  PE--&gt;&gt;BT: verified
+  AC--&gt;&gt;AM: arrived within tolerance
+  AM--&gt;&gt;MM: done
+  MM-&gt;&gt;FA: align at the stem
+  PE--&gt;&gt;FA: stem position, measured again
+  FA-&gt;&gt;AC: one small correction
+  PE--&gt;&gt;FA: within 1.2 mm in 4 frames
+  FA--&gt;&gt;MM: aligned
+  MM-&gt;&gt;AM: straight 30 mm stroke
+  AM-&gt;&gt;MP: check the straight line for collisions
+  AM-&gt;&gt;AC: straight-line trajectory
+  AC--&gt;&gt;AM: arrived
+  MM-&gt;&gt;SH: close
+  SH--&gt;&gt;MM: closed
+  MM-&gt;&gt;AM: straight 30 mm retract
+  MM-&gt;&gt;PE: did the leaf fall?
+  PE--&gt;&gt;MM: yes
 </pre></div>
-<pre class="src" hidden><code>%% One CutLeaf, message by message: who owns the arm at each moment (Servo and planned motion never overlap).
+<pre class="src" hidden><code>%% One cut, message by message: who talks to whom, from the decision down to the motors.
 sequenceDiagram
   autonumber
-  participant BT as bt_executor CutLeaf
-  participant PE as leaf_detector + petiole_estimator
-  participant MG as move_group
-  participant SV as servo_node
-  participant JTC as arm_controller JTC
-  participant BL as blade_controller
-  participant HW as GreenhouseRobotSystem
-  participant FW as ESP32 firmware
+  participant MM as Mission manager
+  participant PE as Perception
+  participant AM as Arm motion manager
+  participant MP as Motion planner
+  participant FA as Fine alignment
+  participant AC as Arm controller
+  participant SH as Shear controller
+  participant MC as Microcontroller
 
-  BT-&gt;&gt;SV: stop_servo, guard before every planned move
-  BT-&gt;&gt;MG: MoveGroup plan only, AnalyticArmIK goal, OMPL + CHOMP, octomap
-  MG--&gt;&gt;BT: collision-free path
-  Note over BT: M3d-cal calibrated DLS retime
-  BT-&gt;&gt;JTC: FollowJointTrajectory goal to the pre-cut pose
+  MM-&gt;&gt;AM: move to the pre-cut point
+  AM-&gt;&gt;FA: pause, only one commander moves the arm
+  AM-&gt;&gt;MP: plan a collision-free path
+  MP--&gt;&gt;AM: path
+  Note over AM: time the path within the speed and acceleration limits
+  AM-&gt;&gt;AC: timed trajectory
   loop every 10 ms
-    JTC-&gt;&gt;HW: position + velocity command
-    HW-&gt;&gt;FW: set-point stamped t_exec = now + 30 ms
-    FW--&gt;&gt;HW: encoders, positions, faults
+    AC-&gt;&gt;MC: time-stamped set-points
+    MC--&gt;&gt;AC: encoders, positions, faults
   end
-  JTC--&gt;&gt;BT: SUCCEEDED inside the goal tolerance
-  BT-&gt;&gt;SV: start_servo
-  loop until error at most 1.5 mm for N frames, or timeout
-    PE--&gt;&gt;BT: refined cut point, camera to result 110 to 150 ms
-    BT-&gt;&gt;SV: delta_twist_cmds in the TCP frame
-    SV-&gt;&gt;JTC: joint_trajectory, 1 point, positions
-  end
-  BT-&gt;&gt;SV: stop_servo
-  BT-&gt;&gt;MG: apply_planning_scene, allow octomap contact for shear links
-  BT-&gt;&gt;MG: MoveGroup Pilz LIN 30 mm
-  MG-&gt;&gt;JTC: FollowJointTrajectory
-  JTC--&gt;&gt;MG: SUCCEEDED
-  MG--&gt;&gt;BT: SUCCEEDED
-  BT-&gt;&gt;BL: GripperCommand close
-  BL--&gt;&gt;BT: reached
-  BT-&gt;&gt;MG: Pilz LIN retract 30 mm
-  BT-&gt;&gt;MG: apply_planning_scene, restore the ACM
-  BT-&gt;&gt;PE: one frame, leaf detached?
-  PE--&gt;&gt;BT: verified
+  AC--&gt;&gt;AM: arrived within tolerance
+  AM--&gt;&gt;MM: done
+  MM-&gt;&gt;FA: align at the stem
+  PE--&gt;&gt;FA: stem position, measured again
+  FA-&gt;&gt;AC: one small correction
+  PE--&gt;&gt;FA: within 1.2 mm in 4 frames
+  FA--&gt;&gt;MM: aligned
+  MM-&gt;&gt;AM: straight 30 mm stroke
+  AM-&gt;&gt;MP: check the straight line for collisions
+  AM-&gt;&gt;AC: straight-line trajectory
+  AC--&gt;&gt;AM: arrived
+  MM-&gt;&gt;SH: close
+  SH--&gt;&gt;MM: closed
+  MM-&gt;&gt;AM: straight 30 mm retract
+  MM-&gt;&gt;PE: did the leaf fall?
+  PE--&gt;&gt;MM: yes
 </code></pre></div></section>
 <section class="band dia" id="ownership"><div class="wrap">
-<p class="num">Diagram 6 of 9 · <code>06_arm_ownership.mmd</code></p><h2>arm_controller has exactly one commander at a time</h2><p class="cap">Mutual exclusion between MoveGroup / M3d-cal goals and MoveIt Servo, and the way back from SafeStop.</p>
+<p class="num">Diagram 6 of 9 · <code>06_arm_ownership.mmd</code></p><h2>The arm obeys exactly one commander at a time</h2><p class="cap">Planned moves and fine alignment never overlap, and the way back after a safe stop.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m6">%% Who may command arm_controller: exactly one owner at a time.
+<div class="view"><pre class="mermaid" id="m6">%% Who may move the arm: exactly one commander at a time.
 stateDiagram-v2
   [*] --&gt; Idle
-  Idle --&gt; PlannedMotion: stop_servo confirmed, then FollowJointTrajectory goal
-  PlannedMotion --&gt; Idle: goal succeeded or aborted
-  Idle --&gt; ServoActive: start_servo, only at the pre-cut standoff
-  ServoActive --&gt; Idle: stop_servo after convergence, timeout or lost target
-  PlannedMotion --&gt; Halted: SafeStop cancels the goal
-  ServoActive --&gt; Halted: SafeStop calls stop_servo
-  Idle --&gt; Halted: SafeStop
-  Halted --&gt; Homing: operator reset and needs_homing true
-  Halted --&gt; Idle: operator reset and absolute encoders valid
+  Idle --&gt; PlannedMotion: fine alignment paused and quiet, then a planned move starts
+  PlannedMotion --&gt; Idle: arrived, or stopped with an error
+  Idle --&gt; FineAlignment: only at the pre-cut point
+  FineAlignment --&gt; Idle: aligned, timed out, or stem lost
+  PlannedMotion --&gt; Halted: safe stop cancels the move
+  FineAlignment --&gt; Halted: safe stop pauses it
+  Idle --&gt; Halted: safe stop
+  Halted --&gt; Homing: operator reset, arm position uncertain
+  Halted --&gt; Idle: operator reset, arm position known
   Homing --&gt; Idle: homing done
 </pre></div>
-<pre class="src" hidden><code>%% Who may command arm_controller: exactly one owner at a time.
+<pre class="src" hidden><code>%% Who may move the arm: exactly one commander at a time.
 stateDiagram-v2
   [*] --&gt; Idle
-  Idle --&gt; PlannedMotion: stop_servo confirmed, then FollowJointTrajectory goal
-  PlannedMotion --&gt; Idle: goal succeeded or aborted
-  Idle --&gt; ServoActive: start_servo, only at the pre-cut standoff
-  ServoActive --&gt; Idle: stop_servo after convergence, timeout or lost target
-  PlannedMotion --&gt; Halted: SafeStop cancels the goal
-  ServoActive --&gt; Halted: SafeStop calls stop_servo
-  Idle --&gt; Halted: SafeStop
-  Halted --&gt; Homing: operator reset and needs_homing true
-  Halted --&gt; Idle: operator reset and absolute encoders valid
+  Idle --&gt; PlannedMotion: fine alignment paused and quiet, then a planned move starts
+  PlannedMotion --&gt; Idle: arrived, or stopped with an error
+  Idle --&gt; FineAlignment: only at the pre-cut point
+  FineAlignment --&gt; Idle: aligned, timed out, or stem lost
+  PlannedMotion --&gt; Halted: safe stop cancels the move
+  FineAlignment --&gt; Halted: safe stop pauses it
+  Idle --&gt; Halted: safe stop
+  Halted --&gt; Homing: operator reset, arm position uncertain
+  Halted --&gt; Idle: operator reset, arm position known
   Homing --&gt; Idle: homing done
 </code></pre></div></section>
 <section class="band dia" id="octomap"><div class="wrap">
-<p class="num">Diagram 7 of 9 · <code>07_octomap.mmd</code></p><h2>The collision world comes from the wrist D405 through stock MoveIt</h2><p class="cap">No custom mapping code: DepthImageOctomapUpdater with the robot self filter, cleared at every Station; the target petiole is allowed only for the shear links during the stroke.</p>
+<p class="num">Diagram 7 of 9 · <code>07_octomap.mmd</code></p><h2>The robot builds its own 3D obstacle map</h2><p class="cap">Depth images from the wrist camera become a map of small cubes. Every planned move is checked against it; only the shear may touch the plant, and only during the cut stroke.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m7">%% Collision world from the wrist D405, stock MoveIt OctoMap (moveit_ros_perception): no custom mapping code.
+<div class="view"><pre class="mermaid" id="m7">%% The 3D obstacle map: built from the wrist camera, used by every planned move.
 flowchart LR
   classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
-  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
-  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
 
-  depth[&quot;D405 aligned depth&lt;br/&gt;/camera/aligned_depth_to_color/image_raw&quot;]:::perc
-  tfs[&quot;/tf at the image stamp&quot;]:::perc
-  subgraph MGO[&quot;move_group&quot;]
-    upd[&quot;DepthImageOctomapUpdater&lt;br/&gt;near_clipping_plane_distance 0.07 m&lt;br/&gt;far_clipping_plane_distance 0.5 m&quot;]:::moveit
-    selff[&quot;Self filter from the robot model&lt;br/&gt;padding_offset, padding_scale&lt;br/&gt;blades, wrist and forearm are not stamped&quot;]:::moveit
-    mapmon[&quot;OccupancyMapMonitor&lt;br/&gt;octomap_frame, octomap_resolution&quot;]:::moveit
-    scene[&quot;PlanningScene&lt;br/&gt;octomap collision object&quot;]:::moveit
-    acm[&quot;AllowedCollisionMatrix&quot;]:::moveit
-    check[&quot;Collision checks&lt;br/&gt;OMPL + CHOMP, Pilz LIN&quot;]:::moveit
+  depth[&quot;Wrist camera depth images&quot;]:::perc
+  pose[&quot;Camera position&lt;br/&gt;at the moment of each image&quot;]:::perc
+  subgraph PLANNER[&quot;Motion planner&quot;]
+    filt[&quot;Depth filter&lt;br/&gt;uses 8 to 50 cm only&quot;]:::motion
+    self[&quot;Self filter&lt;br/&gt;removes the robot&#x27;s own arm and shear,&lt;br/&gt;with a 1 cm margin&quot;]:::motion
+    grid[&quot;3D occupancy map&lt;br/&gt;1 cm cubes: plant, stem, frame&quot;]:::motion
+    rules[&quot;Contact rules&lt;br/&gt;which robot parts may touch the map&quot;]:::motion
+    check[&quot;Collision checks&lt;br/&gt;for every path and straight stroke&quot;]:::motion
   end
-  bt[&quot;bt_executor&quot;]:::bt
+  mm[&quot;Mission manager&quot;]:::brain
 
-  depth --&gt; upd
-  tfs --&gt; upd
-  upd --&gt; selff
-  selff --&gt; mapmon
-  mapmon --&gt; scene
-  scene --&gt; check
-  acm --&gt; check
-  bt --&gt;|&quot;clear_octomap at each Station&quot;| mapmon
-  bt --&gt;|&quot;apply_planning_scene: octomap vs shear links allowed for the 30 mm stroke, restored after&quot;| acm
+  depth --&gt; filt
+  pose --&gt; filt
+  filt --&gt; self --&gt; grid --&gt; check
+  rules --&gt; check
+  mm --&gt;|&quot;clear the map at each new area&quot;| grid
+  mm --&gt;|&quot;shear may touch the plant during the 30 mm stroke only,&lt;br/&gt;restored right after&quot;| rules
 </pre></div>
-<pre class="src" hidden><code>%% Collision world from the wrist D405, stock MoveIt OctoMap (moveit_ros_perception): no custom mapping code.
+<pre class="src" hidden><code>%% The 3D obstacle map: built from the wrist camera, used by every planned move.
 flowchart LR
   classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
-  classDef moveit fill:#fff3d1,stroke:#b7791f,color:#3a2800
-  classDef bt fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
 
-  depth[&quot;D405 aligned depth&lt;br/&gt;/camera/aligned_depth_to_color/image_raw&quot;]:::perc
-  tfs[&quot;/tf at the image stamp&quot;]:::perc
-  subgraph MGO[&quot;move_group&quot;]
-    upd[&quot;DepthImageOctomapUpdater&lt;br/&gt;near_clipping_plane_distance 0.07 m&lt;br/&gt;far_clipping_plane_distance 0.5 m&quot;]:::moveit
-    selff[&quot;Self filter from the robot model&lt;br/&gt;padding_offset, padding_scale&lt;br/&gt;blades, wrist and forearm are not stamped&quot;]:::moveit
-    mapmon[&quot;OccupancyMapMonitor&lt;br/&gt;octomap_frame, octomap_resolution&quot;]:::moveit
-    scene[&quot;PlanningScene&lt;br/&gt;octomap collision object&quot;]:::moveit
-    acm[&quot;AllowedCollisionMatrix&quot;]:::moveit
-    check[&quot;Collision checks&lt;br/&gt;OMPL + CHOMP, Pilz LIN&quot;]:::moveit
+  depth[&quot;Wrist camera depth images&quot;]:::perc
+  pose[&quot;Camera position&lt;br/&gt;at the moment of each image&quot;]:::perc
+  subgraph PLANNER[&quot;Motion planner&quot;]
+    filt[&quot;Depth filter&lt;br/&gt;uses 8 to 50 cm only&quot;]:::motion
+    self[&quot;Self filter&lt;br/&gt;removes the robot&#x27;s own arm and shear,&lt;br/&gt;with a 1 cm margin&quot;]:::motion
+    grid[&quot;3D occupancy map&lt;br/&gt;1 cm cubes: plant, stem, frame&quot;]:::motion
+    rules[&quot;Contact rules&lt;br/&gt;which robot parts may touch the map&quot;]:::motion
+    check[&quot;Collision checks&lt;br/&gt;for every path and straight stroke&quot;]:::motion
   end
-  bt[&quot;bt_executor&quot;]:::bt
+  mm[&quot;Mission manager&quot;]:::brain
 
-  depth --&gt; upd
-  tfs --&gt; upd
-  upd --&gt; selff
-  selff --&gt; mapmon
-  mapmon --&gt; scene
-  scene --&gt; check
-  acm --&gt; check
-  bt --&gt;|&quot;clear_octomap at each Station&quot;| mapmon
-  bt --&gt;|&quot;apply_planning_scene: octomap vs shear links allowed for the 30 mm stroke, restored after&quot;| acm
+  depth --&gt; filt
+  pose --&gt; filt
+  filt --&gt; self --&gt; grid --&gt; check
+  rules --&gt; check
+  mm --&gt;|&quot;clear the map at each new area&quot;| grid
+  mm --&gt;|&quot;shear may touch the plant during the 30 mm stroke only,&lt;br/&gt;restored right after&quot;| rules
 </code></pre></div></section>
 <section class="band dia" id="safestop"><div class="wrap">
-<p class="num">Diagram 8 of 9 · <code>08_safestop.mmd</code></p><h2>SafeStop halts the arm first and never starts a motion</h2><p class="cap">What happens when SystemHealthy fails. The hard-wired E-stop acts independently of software.</p>
+<p class="num">Diagram 8 of 9 · <code>08_safestop.mmd</code></p><h2>Safe stop halts the arm first and never starts a motion</h2><p class="cap">What happens when anything goes wrong. The emergency stop button and the microcontroller watchdog work even if the software fails.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m8">%% SafeStop: what happens when SystemHealthy fails at any tick.
+<div class="view"><pre class="mermaid" id="m8">%% Safe stop: what happens when the safety check fails or any mission step fails.
 flowchart TD
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  trig[&quot;SystemHealthy fails&lt;br/&gt;/safety/status: E-stop, heartbeat lost, fault, battery&quot;]:::safe
-  trig --&gt; halt[&quot;ReactiveSequence halts Mission&lt;br/&gt;running action onHalted: stop_servo + cancel goals&lt;br/&gt;non-blocking, never starts a motion&quot;]:::new
-  halt --&gt; a1[&quot;HaltArmTrajectory&lt;br/&gt;cancel /arm_controller/follow_joint_trajectory goals,&lt;br/&gt;cancel move_group goals, /servo_node/stop_servo&quot;]:::new
-  a1 --&gt; a2[&quot;HoldChassis&lt;br/&gt;twist_mux lock, zero /cmd_vel&quot;]
-  a2 --&gt; a3[&quot;CloseAllValves, stub until the sprayer exists&quot;]:::pending
-  a3 --&gt; a4[&quot;NotifyFault reason to the operator&quot;]
-  a4 --&gt; a5[&quot;WaitForOperatorReset&lt;br/&gt;sets needs_homing true,&lt;br/&gt;false when absolute joint encoders are valid&quot;]
-  a5 --&gt; back[&quot;TopLevel returns, KeepRunningUntilFailure restarts&lt;br/&gt;Mission runs HomeArmIfNeeded first&quot;]
-  hw[&quot;Hard-wired E-stop: cuts stepper and motor driver power,&lt;br/&gt;the lift keeps holding current&quot;]:::safe
-  hw -. &quot;independent of software&quot; .-&gt; trig
+  trig[&quot;Trigger&lt;br/&gt;safety supervisor: emergency stop, link lost,&lt;br/&gt;motor fault, clock; or any mission step fails&quot;]:::safe
+  trig --&gt; halt[&quot;Stop the running step at once&lt;br/&gt;cancel arm commands, pause fine alignment,&lt;br/&gt;never start a new motion&quot;]:::safe
+  halt --&gt; a1[&quot;Halt the arm&lt;br/&gt;and note whether it must be re-homed&quot;]:::motion
+  a1 --&gt; a2[&quot;Remove the shear&#x27;s map exception&quot;]:::motion
+  a2 --&gt; a3[&quot;Lock the wheels, zero speed&quot;]:::brain
+  a3 --&gt; a4[&quot;Close the sprayer valves&lt;br/&gt;future extension&quot;]:::future
+  a4 --&gt; a5[&quot;Tell the operator why&quot;]:::brain
+  a5 --&gt; a6[&quot;Wait for the operator to reset&quot;]:::brain
+  a6 --&gt; back[&quot;Resume the mission&lt;br/&gt;re-home the arm first if needed&quot;]:::brain
+  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift keeps holding its position&quot;]:::safe
+  wd[&quot;Microcontroller watchdog&lt;br/&gt;no command for 200 ms: stop&quot;]:::safe
+  hw -. &quot;works without any software&quot; .-&gt; trig
+  wd -. &quot;works even if the main computer hangs&quot; .-&gt; trig
 </pre></div>
-<pre class="src" hidden><code>%% SafeStop: what happens when SystemHealthy fails at any tick.
+<pre class="src" hidden><code>%% Safe stop: what happens when the safety check fails or any mission step fails.
 flowchart TD
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  trig[&quot;SystemHealthy fails&lt;br/&gt;/safety/status: E-stop, heartbeat lost, fault, battery&quot;]:::safe
-  trig --&gt; halt[&quot;ReactiveSequence halts Mission&lt;br/&gt;running action onHalted: stop_servo + cancel goals&lt;br/&gt;non-blocking, never starts a motion&quot;]:::new
-  halt --&gt; a1[&quot;HaltArmTrajectory&lt;br/&gt;cancel /arm_controller/follow_joint_trajectory goals,&lt;br/&gt;cancel move_group goals, /servo_node/stop_servo&quot;]:::new
-  a1 --&gt; a2[&quot;HoldChassis&lt;br/&gt;twist_mux lock, zero /cmd_vel&quot;]
-  a2 --&gt; a3[&quot;CloseAllValves, stub until the sprayer exists&quot;]:::pending
-  a3 --&gt; a4[&quot;NotifyFault reason to the operator&quot;]
-  a4 --&gt; a5[&quot;WaitForOperatorReset&lt;br/&gt;sets needs_homing true,&lt;br/&gt;false when absolute joint encoders are valid&quot;]
-  a5 --&gt; back[&quot;TopLevel returns, KeepRunningUntilFailure restarts&lt;br/&gt;Mission runs HomeArmIfNeeded first&quot;]
-  hw[&quot;Hard-wired E-stop: cuts stepper and motor driver power,&lt;br/&gt;the lift keeps holding current&quot;]:::safe
-  hw -. &quot;independent of software&quot; .-&gt; trig
+  trig[&quot;Trigger&lt;br/&gt;safety supervisor: emergency stop, link lost,&lt;br/&gt;motor fault, clock; or any mission step fails&quot;]:::safe
+  trig --&gt; halt[&quot;Stop the running step at once&lt;br/&gt;cancel arm commands, pause fine alignment,&lt;br/&gt;never start a new motion&quot;]:::safe
+  halt --&gt; a1[&quot;Halt the arm&lt;br/&gt;and note whether it must be re-homed&quot;]:::motion
+  a1 --&gt; a2[&quot;Remove the shear&#x27;s map exception&quot;]:::motion
+  a2 --&gt; a3[&quot;Lock the wheels, zero speed&quot;]:::brain
+  a3 --&gt; a4[&quot;Close the sprayer valves&lt;br/&gt;future extension&quot;]:::future
+  a4 --&gt; a5[&quot;Tell the operator why&quot;]:::brain
+  a5 --&gt; a6[&quot;Wait for the operator to reset&quot;]:::brain
+  a6 --&gt; back[&quot;Resume the mission&lt;br/&gt;re-home the arm first if needed&quot;]:::brain
+  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift keeps holding its position&quot;]:::safe
+  wd[&quot;Microcontroller watchdog&lt;br/&gt;no command for 200 ms: stop&quot;]:::safe
+  hw -. &quot;works without any software&quot; .-&gt; trig
+  wd -. &quot;works even if the main computer hangs&quot; .-&gt; trig
 </code></pre></div></section>
 <section class="band dia" id="base"><div class="wrap">
-<p class="num">Diagram 9 of 9 · <code>09_base_drive.mmd</code></p><h2>One Ackermann controller, one drive motor, one steering nut</h2><p class="cap">Driving between stations and the mapping inside GreenhouseRobotSystem (read from greenhouse_robot_system.cpp).</p>
+<p class="num">Diagram 9 of 9 · <code>09_base_drive.mmd</code></p><h2>One controller, one drive motor, one steering screw</h2><p class="cap">Driving between areas: car-like steering commands are turned into one drive speed and one steering-screw position.</p>
 <div class="bar"><button type="button" data-act="fit">Actual size</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
-<div class="view"><pre class="mermaid" id="m9">%% Base driving between stations and how one Ackermann controller maps onto one drive motor and one steering nut.
+<div class="view"><pre class="mermaid" id="m9">%% Driving between areas: one steering + drive controller, one drive motor, one steering screw.
 flowchart LR
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
 
-  bt[&quot;bt_executor&quot;]:::new
-  rd[&quot;row_drive&lt;br/&gt;stop on odometry&quot;]:::pending
-  tele[&quot;operator teleop&quot;]:::new
-  mux[&quot;twist_mux&lt;br/&gt;priority: hold lock, then teleop, then row_drive&quot;]:::new
-  ack[&quot;ackermann_steering_controller&lt;br/&gt;reference_unstamped&quot;]:::exist
-  subgraph GRS[&quot;GreenhouseRobotSystem hardware plugin&quot;]
-    c1[&quot;2 rear-wheel velocity commands&lt;br/&gt;mean, then one carrier stream&lt;br/&gt;open differential 2:1&quot;]:::exist
-    c2[&quot;2 kingpin angle commands&lt;br/&gt;single-track angle, then one nut position&lt;br/&gt;CAD linkage table, clamped to the soft limits&quot;]:::exist
+  mm[&quot;Mission manager&quot;]:::brain
+  rd[&quot;Row driving&lt;br/&gt;drives a measured distance,&lt;br/&gt;max 0.2 m/s, then stops&quot;]:::brain
+  joy[&quot;Operator joystick&quot;]:::op
+  arb[&quot;Speed arbiter&lt;br/&gt;wheel lock, then manual, then automatic&quot;]:::brain
+  ack[&quot;Steering + drive controller&lt;br/&gt;car-like Ackermann steering&quot;]:::rt
+  subgraph HWI[&quot;Hardware interface&quot;]
+    w[&quot;2 rear-wheel speeds&lt;br/&gt;averaged into one drive speed&lt;br/&gt;through the 2:1 differential&quot;]:::rt
+    s[&quot;2 front-wheel angles&lt;br/&gt;into one steering angle,&lt;br/&gt;then a steering-screw position,&lt;br/&gt;clamped to safe limits&quot;]:::rt
   end
-  fw1[&quot;ESP32 DriveLoop speed PID&lt;br/&gt;BTS7960, SG775&quot;]:::hw
-  fw2[&quot;ESP32 nut trapezoid + PD&lt;br/&gt;TB6600, NEMA 17 steering nut&quot;]:::hw
+  f1[&quot;Drive speed loop&lt;br/&gt;on the microcontroller&quot;]:::mcu
+  f2[&quot;Steering-screw motion profile&lt;br/&gt;on the microcontroller&quot;]:::mcu
+  m1[&quot;Drive motor + driver&quot;]:::hw
+  m2[&quot;Steering stepper motor&quot;]:::hw
 
-  bt --&gt;|&quot;DriveSegment action after WaitForOperatorAck&quot;| rd
-  bt --&gt;|&quot;/hold_chassis lock&quot;| mux
-  rd --&gt;|&quot;/cmd_vel_row&quot;| mux
-  tele --&gt;|&quot;/cmd_vel_teleop&quot;| mux
-  mux --&gt;|&quot;/cmd_vel&quot;| ack
-  ack --&gt;|&quot;rear_left, rear_right velocity&quot;| c1
-  ack --&gt;|&quot;front_left, front_right kingpin&quot;| c2
-  c1 --&gt;|&quot;serial, drive axis&quot;| fw1
-  c2 --&gt;|&quot;serial, nut axis&quot;| fw2
-  bt -.-&gt;|&quot;HandBackToOperator at row end or on fault&quot;| tele
+  mm --&gt;|&quot;drive to the next area,&lt;br/&gt;after the operator confirms&quot;| rd
+  mm --&gt;|&quot;wheel lock while the arm works&quot;| arb
+  rd --&gt;|&quot;automatic speed&quot;| arb
+  joy --&gt;|&quot;manual speed&quot;| arb
+  arb --&gt;|&quot;speed + turn rate&quot;| ack
+  ack --&gt; w
+  ack --&gt; s
+  w --&gt;|&quot;serial&quot;| f1 --&gt; m1
+  s --&gt;|&quot;serial&quot;| f2 --&gt; m2
+  mm -.-&gt;|&quot;if driving fails: the operator takes over&quot;| joy
 </pre></div>
-<pre class="src" hidden><code>%% Base driving between stations and how one Ackermann controller maps onto one drive motor and one steering nut.
+<pre class="src" hidden><code>%% Driving between areas: one steering + drive controller, one drive motor, one steering screw.
 flowchart LR
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
 
-  bt[&quot;bt_executor&quot;]:::new
-  rd[&quot;row_drive&lt;br/&gt;stop on odometry&quot;]:::pending
-  tele[&quot;operator teleop&quot;]:::new
-  mux[&quot;twist_mux&lt;br/&gt;priority: hold lock, then teleop, then row_drive&quot;]:::new
-  ack[&quot;ackermann_steering_controller&lt;br/&gt;reference_unstamped&quot;]:::exist
-  subgraph GRS[&quot;GreenhouseRobotSystem hardware plugin&quot;]
-    c1[&quot;2 rear-wheel velocity commands&lt;br/&gt;mean, then one carrier stream&lt;br/&gt;open differential 2:1&quot;]:::exist
-    c2[&quot;2 kingpin angle commands&lt;br/&gt;single-track angle, then one nut position&lt;br/&gt;CAD linkage table, clamped to the soft limits&quot;]:::exist
+  mm[&quot;Mission manager&quot;]:::brain
+  rd[&quot;Row driving&lt;br/&gt;drives a measured distance,&lt;br/&gt;max 0.2 m/s, then stops&quot;]:::brain
+  joy[&quot;Operator joystick&quot;]:::op
+  arb[&quot;Speed arbiter&lt;br/&gt;wheel lock, then manual, then automatic&quot;]:::brain
+  ack[&quot;Steering + drive controller&lt;br/&gt;car-like Ackermann steering&quot;]:::rt
+  subgraph HWI[&quot;Hardware interface&quot;]
+    w[&quot;2 rear-wheel speeds&lt;br/&gt;averaged into one drive speed&lt;br/&gt;through the 2:1 differential&quot;]:::rt
+    s[&quot;2 front-wheel angles&lt;br/&gt;into one steering angle,&lt;br/&gt;then a steering-screw position,&lt;br/&gt;clamped to safe limits&quot;]:::rt
   end
-  fw1[&quot;ESP32 DriveLoop speed PID&lt;br/&gt;BTS7960, SG775&quot;]:::hw
-  fw2[&quot;ESP32 nut trapezoid + PD&lt;br/&gt;TB6600, NEMA 17 steering nut&quot;]:::hw
+  f1[&quot;Drive speed loop&lt;br/&gt;on the microcontroller&quot;]:::mcu
+  f2[&quot;Steering-screw motion profile&lt;br/&gt;on the microcontroller&quot;]:::mcu
+  m1[&quot;Drive motor + driver&quot;]:::hw
+  m2[&quot;Steering stepper motor&quot;]:::hw
 
-  bt --&gt;|&quot;DriveSegment action after WaitForOperatorAck&quot;| rd
-  bt --&gt;|&quot;/hold_chassis lock&quot;| mux
-  rd --&gt;|&quot;/cmd_vel_row&quot;| mux
-  tele --&gt;|&quot;/cmd_vel_teleop&quot;| mux
-  mux --&gt;|&quot;/cmd_vel&quot;| ack
-  ack --&gt;|&quot;rear_left, rear_right velocity&quot;| c1
-  ack --&gt;|&quot;front_left, front_right kingpin&quot;| c2
-  c1 --&gt;|&quot;serial, drive axis&quot;| fw1
-  c2 --&gt;|&quot;serial, nut axis&quot;| fw2
-  bt -.-&gt;|&quot;HandBackToOperator at row end or on fault&quot;| tele
+  mm --&gt;|&quot;drive to the next area,&lt;br/&gt;after the operator confirms&quot;| rd
+  mm --&gt;|&quot;wheel lock while the arm works&quot;| arb
+  rd --&gt;|&quot;automatic speed&quot;| arb
+  joy --&gt;|&quot;manual speed&quot;| arb
+  arb --&gt;|&quot;speed + turn rate&quot;| ack
+  ack --&gt; w
+  ack --&gt; s
+  w --&gt;|&quot;serial&quot;| f1 --&gt; m1
+  s --&gt;|&quot;serial&quot;| f2 --&gt; m2
+  mm -.-&gt;|&quot;if driving fails: the operator takes over&quot;| joy
 </code></pre></div></section>
-<section class="band" id="decisions"><div class="wrap"><h2>The diagrams assume these defaults until you decide</h2>
-<p class="cap">Each default is the recommendation from the review; a different answer changes only the red dotted boxes.</p>
-<table class="stack"><thead><tr><th>Question</th><th>Default drawn</th></tr></thead><tbody><tr><td>Q1 Sprayer</td><td>Keep TargetedSpray, CloseAllValves and the tank check as disabled stubs (spray_enabled false); pump + 4 valves stay future hardware.</td></tr><tr><td>Q2 Driving</td><td>DriveSegment by row_drive after WaitForOperatorAck, HandBackToOperator as fallback; twist_mux priority hold lock, then teleop, then row_drive.</td></tr><tr><td>Q3 Look pose</td><td>Tilted low look pose with wrist pitch and band grouping; Servo alignment at the pre-cut pose (TCP 30 mm, camera depth about 150 mm).</td></tr><tr><td>Q4 Time rule</td><td>Dated RULES amendment: 4 s stays as the motor-only sub-gate, the camera-included leaf is gated at 10 s, hard maximum 15 s.</td></tr><tr><td>D4 Compute</td><td>Perception on the laptop with the NVIDIA RTX 3050 everywhere; Jetson and Pi 4 perception references removed.</td></tr></tbody></table></div></section>
-<section class="band" id="camera"><div class="wrap"><h2>The 70 mm depth floor is never reached; the image edge is the limit</h2>
-<p class="cap">Generated by <code>d405_geometry.py</code> from <code>ros2_ws/src/greenhouse_robot_description/urdf/greenhouse_robot_body.xacro</code>: the TCP sits 119.8 mm ahead of the D405 and 60.8 mm below its axis. Image 640×360, vertical field of view 58°.</p>
-<div class="scroll"><table><thead><tr><th>Point</th><th style="text-align:right">Depth mm</th><th style="text-align:right">Angle below axis °</th><th style="text-align:right">Image row</th><th>In view</th></tr></thead><tbody><tr><td>cut point, TCP standoff 120 mm</td><td class=n>239.8</td><td class=n>14.2</td><td class=n>262.4</td><td>yes</td></tr><tr><td>cut point, TCP standoff 80 mm</td><td class=n>199.8</td><td class=n>16.9</td><td class=n>278.9</td><td>yes</td></tr><tr><td>cut point, TCP standoff 30 mm</td><td class=n>149.8</td><td class=n>22.1</td><td class=n>311.9</td><td>yes</td></tr><tr><td>cut point, TCP standoff 20 mm</td><td class=n>139.8</td><td class=n>23.5</td><td class=n>321.3</td><td>yes</td></tr><tr><td>cut point, TCP standoff 10 mm</td><td class=n>129.8</td><td class=n>25.1</td><td class=n>332.2</td><td>yes</td></tr><tr><td>cut point, TCP standoff 0 mm</td><td class=n>119.8</td><td class=n>26.9</td><td class=n>344.9</td><td>yes</td></tr><tr><td>blade pivot</td><td class=n>90.9</td><td class=n>31.9</td><td class=n>382.5</td><td>no</td></tr><tr><td>blade tips (estimate)</td><td class=n>132.5</td><td class=n>24.9</td><td class=n>330.9</td><td>yes</td></tr></tbody></table></div></div></section>
-<section class="band" id="notes"><div class="wrap"><h2>Review notes that shaped the diagrams</h2><ul class="notes"><li><b>onHalted must not move the arm.</b> BehaviorTree.CPP calls halt() synchronously, and the same halt arrives from SafeStop when motor power may be off. So onHalted only calls stop_servo and cancels goals. The retract after a 30 s timeout is an explicit RecoverRetract node before BlacklistTarget, skipped when SystemHealthy failed.</li><li><b>80 to 120 mm cannot be a camera distance.</b> The cut point is never closer than 119.8 mm to the camera, even at contact. Servo therefore aligns at the pre-cut pose (TCP 30 mm, camera depth 149.8 mm); the 70 mm depth floor is never reached on the final stroke.</li><li><b>The image edge binds before the depth floor.</b> In the last 10 mm the cut point drops to image row 344.9 of 360, beside the jaw tips at row 330.9. Visual feedback there is unreliable, which is why the 30 mm stroke runs without the camera.</li><li><b>Self filter uses collision shapes.</b> The blade collision geometry is an 8 mm strip along the closing face; the rest of the visible blade could be stamped into the octomap. Needs padding_offset or a filter-only shape (geometry only, no new hardware). To verify in Phase 1.</li><li><b>Leaves inside 70 mm of the lens are invisible.</b> near_clipping_plane_distance 0.07 m; invalid depth must never clear voxels. The map built from earlier, farther views is what protects the wrist.</li><li><b>Humble Servo details.</b> Drift dimensions are set through the change_drift_dimensions service, not a parameter. In the TCP frame drift rx and rz keep x, y, z and pitch, the four task dimensions this P-R-R-R arm controls.</li><li><b>SafeStop order.</b> Groot2 runs CloseAllValves first; the proposal halts the arm first because it is the only part moving inside the canopy.</li><li><b>BT ROS wrappers.</b> behaviortree_cpp v4 is in Humble apt; the behaviortree_ros2 action and service wrappers are not and need a source build in the workspace.</li></ul></div></section>
-<section class="band" id="install"><div class="wrap"><h2>Packages to install before Phase 1 code</h2>
-<p class="cap">MoveIt packages match the installed MoveIt 2.5.10. Run it in Claude Code with a leading <code>!</code> so the output is visible.</p>
-<div class="cmd"><pre id="inst">sudo apt update &amp;&amp; sudo apt install -y ros-humble-behaviortree-cpp ros-humble-moveit-ros-perception ros-humble-moveit-servo ros-humble-twist-mux</pre><button type="button" id="copyInst">Copy command</button></div></div></section>
+<section class="band" id="decisions"><div class="wrap"><h2>Key design choices</h2>
+<p class="cap">The rules the diagrams follow.</p>
+<table class="stack"><thead><tr><th>Topic</th><th>Choice</th></tr></thead><tbody><tr><td>Computing</td><td>The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; the ESP32 runs the motors.</td></tr><tr><td>Base while cutting</td><td>The base is parked and the wheels are locked while the arm works an area.</td></tr><tr><td>Cutting order</td><td>Bands of 5 cm, from the top down, one side at a time.</td></tr><tr><td>Time per leaf</td><td>Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once.</td></tr><tr><td>Accuracy</td><td>Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut.</td></tr><tr><td>Driving</td><td>The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over.</td></tr><tr><td>Sprayer</td><td>Reserved in the design, switched off until the sprayer hardware exists.</td></tr></tbody></table></div></section>
+<section class="band" id="camera"><div class="wrap"><h2>Why the camera aligns from 30 mm away</h2>
+<p class="cap">Generated from the robot's geometry model by <code>d405_geometry.py</code>: the shear tip sits 119.8 mm ahead of the wrist camera and 60.8 mm below its axis. Image 640×360, vertical field of view 58°, depth valid from 70 mm.</p>
+<div class="scroll"><table><thead><tr><th>Point</th><th style="text-align:right">Depth mm</th><th style="text-align:right">Angle below axis °</th><th style="text-align:right">Image row</th><th>In view</th></tr></thead><tbody><tr><td>cut point, shear 120 mm away</td><td class=n>239.8</td><td class=n>14.2</td><td class=n>262.4</td><td>yes</td></tr><tr><td>cut point, shear 80 mm away</td><td class=n>199.8</td><td class=n>16.9</td><td class=n>278.9</td><td>yes</td></tr><tr><td>cut point, shear 30 mm away</td><td class=n>149.8</td><td class=n>22.1</td><td class=n>311.9</td><td>yes</td></tr><tr><td>cut point, shear 20 mm away</td><td class=n>139.8</td><td class=n>23.5</td><td class=n>321.3</td><td>yes</td></tr><tr><td>cut point, shear 10 mm away</td><td class=n>129.8</td><td class=n>25.1</td><td class=n>332.2</td><td>yes</td></tr><tr><td>cut point, shear at contact</td><td class=n>119.8</td><td class=n>26.9</td><td class=n>344.9</td><td>yes</td></tr><tr><td>shear pivot</td><td class=n>90.9</td><td class=n>31.9</td><td class=n>382.5</td><td>no</td></tr><tr><td>shear tips (estimate)</td><td class=n>132.5</td><td class=n>24.9</td><td class=n>330.9</td><td>yes</td></tr></tbody></table></div></div></section>
+<section class="band" id="notes"><div class="wrap"><h2>Engineering notes</h2><ul class="notes"><li><b>Stopping never moves the arm.</b> When a step is interrupted, the interrupt only cancels commands. Backing off is a separate, explicit step, and it is skipped when the system is not healthy, because the motors may have no power.</li><li><b>The camera cannot watch the last few centimetres.</b> The cut point is never closer than 119.8 mm to the camera, even at contact. So the robot aligns at the pre-cut point (shear 30 mm away, camera depth 149.8 mm), where the view is good.</li><li><b>The image edge is the real limit.</b> In the last 10 mm the cut point drops to image row 344.9 of 360, beside the shear tips at row 330.9. That is why the final 30 mm stroke runs on the measured position, not on live video.</li><li><b>The robot must not see itself as an obstacle.</b> Parts of the shear are visible to the camera. A self filter removes the robot&#x27;s own shape from the map with a 1 cm margin; without that margin, part of the blade would appear as an obstacle.</li><li><b>Leaves closer than 7 cm are invisible to depth.</b> Missing depth never erases the map. The map built from earlier, farther views is what protects the wrist up close.</li><li><b>Safe stop order.</b> The arm is halted first because it is the only part moving inside the plants.</li></ul></div></section>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <script>
 {
@@ -907,8 +840,6 @@ flowchart LR
       if (b.dataset.act === 'copy') { try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; } catch (e) { code.hidden = false; b.textContent = 'Select the code below'; } setTimeout(() => { b.textContent = 'Copy code'; }, 1600); }
     });
   });
-  const ci = document.getElementById('copyInst');
-  ci.addEventListener('click', async () => { try { await navigator.clipboard.writeText(document.getElementById('inst').textContent); ci.textContent = 'Copied'; } catch (e) { ci.textContent = 'Select it'; } setTimeout(() => { ci.textContent = 'Copy command'; }, 1600); });
   renderAll();
 }
 </script>

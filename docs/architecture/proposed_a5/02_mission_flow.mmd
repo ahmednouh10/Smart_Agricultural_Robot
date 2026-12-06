@@ -1,38 +1,38 @@
-%% System flow: one aisle, as the BehaviorTree runs it. Red dotted = waits for a student decision (Q1 sprayer, Q2 driving).
+%% Mission flow for one row, as the behaviour tree runs it. The safety check runs on every step.
 flowchart TD
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
   classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  start(["Power on, E-stop released"]) --> pre["Preflight<br/>safety_supervisor: link_ok, position_valid, heartbeats"]
-  pre --> opack{"WaitForOperatorAck"}
-  opack -- "not yet" --> pre
-  opack -- "ack" --> home["HomeArmIfNeeded<br/>reads blackboard needs_homing"]:::new
-  home --> drv["Drive to next station<br/>DriveSegment by row_drive, or operator teleop"]:::pending
-  drv --> hold["HoldChassis<br/>twist_mux lock, base parked for the whole station"]
-  hold --> clr["ClearOctomap<br/>move_group /clear_octomap, fresh map per station"]:::new
-  clr --> side["OrientArmToRow: side LEFT, then RIGHT"]
-  side --> lvl["MoveToLevel or StepUp<br/>height bands bottom to top, 5 cm"]
-  lvl --> insp["InspectWindow<br/>scan frames, YOLO, depth fits, /cut_targets"]
-  insp --> has{"HasInfectedLeaf in this band?"}
-  has -- "yes" --> cut["CutLeaf pipeline, Timeout 30 s<br/>see the leaf pipeline chart"]
-  cut --> ok{"leaf cut?"}
-  ok -- "yes" --> reinsp["InspectWindow again"]
-  reinsp --> has
-  ok -- "no or timeout" --> rec["RecoverRetract: stop_servo, RetractToSafe"]:::new
-  rec --> bl["BlacklistTarget"]
-  bl --> has
-  has -- "no" --> spr["TargetedSpray<br/>disabled stub until the sprayer exists"]:::pending
-  spr --> logw["LogWindowResult"]
-  logw --> moreb{"next band?"}
-  moreb -- "yes" --> lvl
-  moreb -- "no" --> mores{"other side?"}
-  mores -- "yes" --> side
-  mores -- "no" --> retry["Retry blacklisted leaves once<br/>leaves above are gone now"]:::new
-  retry --> stow["StowArm"]
-  stow --> rowend{"RowEndReached?"}
-  rowend -- "no" --> drv
-  rowend -- "yes" --> hand(["HandBackToOperator"])
+  start(["Power on, emergency stop released"]) --> chk["Self-check<br/>link, motors, positions, clock"]:::safe
+  chk --> ack{"Operator: start row?"}:::brain
+  ack -- "yes" --> home["Home the arm if its position is uncertain"]:::motion
+  home --> park["Park at the area and lock the wheels<br/>the base stays still while the arm works"]:::brain
+  park --> fresh["Start a fresh 3D obstacle map"]:::motion
+  fresh --> side["Next side: left, then right<br/>arm turns to face the plants"]:::motion
+  side --> top["Start at the top height band"]:::motion
+  top --> scan["Scan this 5 cm band<br/>5 camera frames, a leaf must appear in 3"]:::perc
+  scan --> has{"Diseased leaf here?"}:::brain
+  has -- "yes" --> cut["Cut the leaf, at most 15 s<br/>see the leaf pipeline"]:::motion
+  cut --> ok{"Leaf cut?"}:::brain
+  ok -- "yes" --> scan
+  ok -- "no" --> rec["Back off safely, mark the leaf<br/>to retry at the end of the area"]:::motion
+  rec --> has
+  has -- "no" --> spr["Spray the band<br/>future extension"]:::future
+  spr --> lower{"Lower band left?"}:::brain
+  lower -- "yes" --> step["Step one band down"]:::motion
+  step --> scan
+  lower -- "no" --> other{"Other side left?"}:::brain
+  other -- "yes" --> side
+  other -- "no" --> retry["Retry the marked leaves once<br/>the leaves above them are gone now"]:::motion
+  retry --> stow["Stow the arm"]:::motion
+  stow --> rowend{"Row finished?"}:::brain
+  rowend -- "no" --> clear["Check: arm stowed, steering homed,<br/>operator confirms the way is clear"]:::safe
+  clear --> unlock["Unlock the wheels and drive to the next area<br/>if driving fails: the operator takes over"]:::brain
+  unlock --> park
+  rowend -- "yes" --> done(["Hand back to the operator: row complete"])
 
-  guard["SystemHealthy is checked on every tick<br/>ReactiveSequence GuardedMission"]:::safe
-  guard -. "fails at any point" .-> ss(["SafeStop subtree"]):::safe
+  guard["Safety check on every step:<br/>emergency stop, link, faults, clock"]:::safe
+  guard -. "any failure, anywhere" .-> ss(["Safe stop"]):::safe

@@ -1,105 +1,91 @@
-%% Proposed system architecture (A5 + BT migration), 2026-12-05. Solid green = exists today; dashed amber = new (stock package or new code); dotted red = waits for a student decision.
-flowchart LR
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
+%% System architecture of the deployed robot: five layers, from the operator down to the motors.
+%% Arrows between layers carry the main data; arrows inside a layer show who drives whom.
+flowchart TB
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
+  classDef perc fill:#fde9f1,stroke:#c0507f,color:#40102a
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef motion fill:#fff3d1,stroke:#b7791f,color:#3a2800
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef safe fill:#ffe0e0,stroke:#c0392b,color:#4a0f0a
+  classDef future fill:#f6f6f6,stroke:#888888,stroke-dasharray:6 3,color:#555555
 
-  subgraph OPS["Operator station"]
-    groot["Groot2<br/>live BT monitor"]:::new
-    rviz["RViz2 + MoveIt panel"]:::exist
-    tele["teleop<br/>joystick or keyboard"]:::new
+  subgraph OPS["Layer 1 · Operator station: laptop or tablet"]
+    direction LR
+    cmd["Operator commands<br/>start, confirm, reset"]:::op
+    joy["Manual control<br/>joystick"]:::op
+    mon["Mission monitor<br/>live view of every decision"]:::op
+    viz["3D visualisation<br/>robot, camera, status"]:::op
+    cmd ~~~ joy ~~~ mon ~~~ viz
   end
 
-  subgraph PCL["Perception laptop: NVIDIA RTX 3050 (decision D4)"]
-    cam["realsense2_camera on the robot<br/>d405_sim_camera mirror in sim, NVIDIA EGL"]:::exist
-    det["leaf_detector<br/>YOLO26-L best.pt on CUDA, 57 ms"]:::exist
-    pet["petiole_estimator<br/>Option B: RANSAC stem + petiole cylinders"]:::exist
+  subgraph EYES["Layer 2 · Perception computer: NVIDIA GPU"]
+    direction LR
+    cam["Wrist depth camera<br/>colour + depth"]:::perc
+    det["AI leaf detector<br/>diseased leaves + leaflet base"]:::perc
+    est["Cut-point estimator<br/>3D stem and petiole:<br/>where to cut, from which direction"]:::perc
+    cam --> det --> est
   end
 
-  subgraph PI4["Raspberry Pi 4: ROS 2 Humble, CycloneDDS"]
-    bt["bt_executor<br/>BehaviorTree.CPP v4<br/>greenhouse_bt_nodes plugins"]:::new
-    safety["safety_supervisor<br/>heartbeats, position_valid, fault table"]:::new
-    m3d["M3d-cal motion client<br/>IK goal, plan only, calibrated DLS retime"]:::exist
-    subgraph MGP["move_group: MoveIt 2.5.10"]
-      ikp["AnalyticArmIK plugin<br/>closed-form 4-DOF, 36 to 41 us"]:::exist
-      plan["OMPL RRTConnect<br/>+ CHOMP OptimizerAdapter"]:::exist
-      pilz["Pilz CommandPlanner<br/>LIN 30 mm"]:::exist
-      upd["DepthImageOctomapUpdater<br/>stock moveit_ros_perception"]:::new
-      psm["PlanningSceneMonitor<br/>octomap, ACM, clear_octomap,<br/>apply_planning_scene"]:::exist
+  subgraph BRAIN["Layer 3 · Main controller: Raspberry Pi 4, ROS 2"]
+    direction TB
+    safety["Safety supervisor<br/>watches link, motors, faults, clock:<br/>any problem means safe stop"]:::safe
+    mission["Mission manager<br/>behaviour tree: row, area, band, leaf"]:::brain
+    subgraph ARM["Arm motion"]
+      direction LR
+      map["3D obstacle map<br/>from the wrist camera"]:::motion
+      plan["Motion planner<br/>collision-free paths"]:::motion
+      arm["Arm motion manager<br/>inverse kinematics, speed limits,<br/>straight cut strokes"]:::motion
+      align["Fine alignment<br/>last-millimetre correction"]:::motion
+      map --> plan --> arm
+      align ~~~ map
     end
-    servo["servo_node: moveit_servo<br/>TCP frame, drift rx and rz"]:::new
-    rowd["row_drive<br/>stop on odometry"]:::pending
-    mux["twist_mux<br/>lock HoldChassis above teleop above row_drive"]:::new
-    rsp["robot_state_publisher"]:::exist
-    ekf["robot_localization EKF<br/>roadmap step 6"]:::new
-    subgraph CMG["controller_manager at 100 Hz"]
-      jtc["arm_controller<br/>JointTrajectoryController, PID"]:::exist
-      blade["blade_controller<br/>GripperActionController"]:::exist
-      ack["ackermann_steering_controller"]:::exist
-      jsb["joint_state_broadcaster"]:::exist
-      imub["imu_sensor_broadcaster"]:::new
-      hwi["GreenhouseRobotSystem hardware plugin<br/>COBS + CRC-16, clock sync, t_exec = now + 30 ms"]:::exist
+    subgraph BASE["Base motion"]
+      direction LR
+      loc["Localisation<br/>wheel odometry + IMU"]:::brain
+      drive["Row driving<br/>measured distance, then stop"]:::brain
+      arb["Speed arbiter<br/>lock, then manual, then automatic"]:::brain
+      loc --> drive --> arb
     end
+    subgraph RT["Real-time control loop, 100 Hz"]
+      direction LR
+      armc["Arm controller"]:::rt
+      shear["Shear controller"]:::rt
+      basec["Steering + drive controller"]:::rt
+      hwi["Hardware interface<br/>joint commands to motor set-points,<br/>clock sync"]:::rt
+    end
+    safety -->|"safe / not safe, 50 Hz"| mission
+    mission -->|"move, align"| ARM
+    mission -->|"drive on, wheel lock"| BASE
+    mission -->|"cut"| shear
+    ARM -->|"timed trajectories, small corrections"| armc
+    BASE -->|"speed + turn rate"| basec
+    armc --> hwi
+    shear --> hwi
+    basec --> hwi
   end
 
-  subgraph ESP["ESP32 firmware, 1 kHz"]
-    core["firmware_core.hpp<br/>set-point queues + Hermite, v/a limiter,<br/>step-loss re-base, watchdog 200 ms"]:::exist
-    shell["hardware shell<br/>step pulses, PWM, encoders, IMU, E-stop ISR"]:::new
+  subgraph MCU["Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz"]
+    direction LR
+    link["Serial link<br/>checksummed frames"]:::mcu
+    core["Motion core<br/>smoothing, limits, 200 ms watchdog,<br/>missed-step correction"]:::mcu
+    io["I/O drivers<br/>pulses, PWM, encoders, IMU"]:::mcu
+    link <--> core <--> io
   end
 
-  subgraph HWB["Actuators and sensors"]
-    steppers["4x TB6600 + NEMA 17<br/>lift, shoulder, elbow, steering nut"]:::hw
-    servos["MG995 wrist pitch<br/>FT5835M shear"]:::hw
-    drive["BTS7960 + SG775<br/>open differential 2:1"]:::hw
-    sens["wheel + arm encoders, IMU,<br/>hard-wired E-stop"]:::hw
-    spray["pump + 4 valves, future"]:::pending
+  subgraph HW["Layer 5 · Motors and sensors"]
+    direction LR
+    estop["Emergency stop<br/>cuts motor power"]:::safe
+    step["4 stepper motors<br/>lift, shoulder, elbow, steering"]:::hw
+    servo["Wrist + shear servos"]:::hw
+    dc["Drive motor<br/>differential to the rear wheels"]:::hw
+    sens["Encoders, IMU,<br/>limit switches"]:::hw
+    spray["Sprayer<br/>future extension"]:::future
+    estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
-  cam -->|"/camera/color/image_raw"| det
-  cam -->|"aligned depth + camera_info"| pet
-  det -->|"/detections"| pet
-  pet -->|"/cut_targets Detection3DArray"| bt
-  cam -->|"aligned depth"| upd
-  rsp -->|"/tf at image stamp"| pet
-
-  bt -->|"in-process call"| m3d
-  m3d -->|"MoveGroup action, plan only"| plan
-  plan --- ikp
-  m3d -->|"FollowJointTrajectory"| jtc
-  bt -->|"MoveGroup action, Pilz LIN"| pilz
-  pilz -->|"FollowJointTrajectory via MoveIt controller manager"| jtc
-  upd --> psm
-  psm -->|"collision checks"| plan
-  bt -->|"clear_octomap, apply_planning_scene"| psm
-  bt -->|"start_servo, stop_servo, delta_twist_cmds"| servo
-  servo -->|"/arm_controller/joint_trajectory, 1 point"| jtc
-  bt -->|"GripperCommand action"| blade
-  bt -->|"DriveSegment action"| rowd
-  rowd -->|"/cmd_vel_row"| mux
-  tele -->|"/cmd_vel_teleop"| mux
-  bt -->|"/hold_chassis lock"| mux
-  mux -->|"/cmd_vel"| ack
-  ack -->|"/odom"| ekf
-  imub -->|"/imu/data"| ekf
-  ekf -->|"/odometry/filtered"| rowd
-  safety -->|"/safety/status"| bt
-  hwi -->|"esp32 GPIO states"| safety
-  bt -.->|"Groot2Publisher ZMQ"| groot
-  rsp -->|"/tf"| rviz
-
-  jtc -->|"position + velocity cmd"| hwi
-  blade -->|"blade position cmd"| hwi
-  ack -->|"2 wheel velocities, 2 kingpin angles"| hwi
-  hwi -->|"state"| jsb
-  jsb -->|"/joint_states 50 Hz"| rsp
-  jsb -->|"/joint_states"| servo
-  jsb -->|"/joint_states"| psm
-
-  hwi <-->|"USB serial 921.6 kbaud, 100 Hz each way"| core
-  core <-->|"1 kHz tick"| shell
-  shell --> steppers
-  shell --> servos
-  shell --> drive
-  sens --> shell
-  shell -.-> spray
+  OPS <-->|"Wi-Fi: commands down, live status and video up"| BRAIN
+  EYES -->|"cut targets, refined stem position, depth for the map"| BRAIN
+  BRAIN <-->|"USB serial: time-stamped set-points down,<br/>positions and faults up, 100 Hz each way"| MCU
+  MCU <-->|"step pulses, PWM, encoder and IMU readings"| HW

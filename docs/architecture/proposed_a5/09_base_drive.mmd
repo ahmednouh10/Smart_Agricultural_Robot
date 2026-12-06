@@ -1,29 +1,32 @@
-%% Base driving between stations and how one Ackermann controller maps onto one drive motor and one steering nut.
+%% Driving between areas: one steering + drive controller, one drive motor, one steering screw.
 flowchart LR
-  classDef new fill:#fff3d1,stroke:#b7791f,stroke-dasharray:6 3,color:#3a2800
-  classDef pending fill:#fde6e4,stroke:#c0392b,stroke-dasharray:2 3,color:#4a0f0a
-  classDef exist fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef brain fill:#ece9fb,stroke:#5b4bb7,color:#1f1747
+  classDef rt fill:#e6f2ec,stroke:#1d6b61,color:#0f2e28
+  classDef mcu fill:#e3ebfb,stroke:#3d62b5,color:#0e2552
   classDef hw fill:#eceff5,stroke:#55657f,color:#1b2433
+  classDef op fill:#f4f4f4,stroke:#888888,color:#1a1a1a
 
-  bt["bt_executor"]:::new
-  rd["row_drive<br/>stop on odometry"]:::pending
-  tele["operator teleop"]:::new
-  mux["twist_mux<br/>priority: hold lock, then teleop, then row_drive"]:::new
-  ack["ackermann_steering_controller<br/>reference_unstamped"]:::exist
-  subgraph GRS["GreenhouseRobotSystem hardware plugin"]
-    c1["2 rear-wheel velocity commands<br/>mean, then one carrier stream<br/>open differential 2:1"]:::exist
-    c2["2 kingpin angle commands<br/>single-track angle, then one nut position<br/>CAD linkage table, clamped to the soft limits"]:::exist
+  mm["Mission manager"]:::brain
+  rd["Row driving<br/>drives a measured distance,<br/>max 0.2 m/s, then stops"]:::brain
+  joy["Operator joystick"]:::op
+  arb["Speed arbiter<br/>wheel lock, then manual, then automatic"]:::brain
+  ack["Steering + drive controller<br/>car-like Ackermann steering"]:::rt
+  subgraph HWI["Hardware interface"]
+    w["2 rear-wheel speeds<br/>averaged into one drive speed<br/>through the 2:1 differential"]:::rt
+    s["2 front-wheel angles<br/>into one steering angle,<br/>then a steering-screw position,<br/>clamped to safe limits"]:::rt
   end
-  fw1["ESP32 DriveLoop speed PID<br/>BTS7960, SG775"]:::hw
-  fw2["ESP32 nut trapezoid + PD<br/>TB6600, NEMA 17 steering nut"]:::hw
+  f1["Drive speed loop<br/>on the microcontroller"]:::mcu
+  f2["Steering-screw motion profile<br/>on the microcontroller"]:::mcu
+  m1["Drive motor + driver"]:::hw
+  m2["Steering stepper motor"]:::hw
 
-  bt -->|"DriveSegment action after WaitForOperatorAck"| rd
-  bt -->|"/hold_chassis lock"| mux
-  rd -->|"/cmd_vel_row"| mux
-  tele -->|"/cmd_vel_teleop"| mux
-  mux -->|"/cmd_vel"| ack
-  ack -->|"rear_left, rear_right velocity"| c1
-  ack -->|"front_left, front_right kingpin"| c2
-  c1 -->|"serial, drive axis"| fw1
-  c2 -->|"serial, nut axis"| fw2
-  bt -.->|"HandBackToOperator at row end or on fault"| tele
+  mm -->|"drive to the next area,<br/>after the operator confirms"| rd
+  mm -->|"wheel lock while the arm works"| arb
+  rd -->|"automatic speed"| arb
+  joy -->|"manual speed"| arb
+  arb -->|"speed + turn rate"| ack
+  ack --> w
+  ack --> s
+  w -->|"serial"| f1 --> m1
+  s -->|"serial"| f2 --> m2
+  mm -.->|"if driving fails: the operator takes over"| joy
