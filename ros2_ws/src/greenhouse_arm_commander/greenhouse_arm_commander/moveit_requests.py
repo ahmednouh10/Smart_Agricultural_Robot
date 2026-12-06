@@ -140,6 +140,21 @@ def trajectory_msg(tr, names=ARM):
     return jt
 
 
+def thin_states(states, step):
+    """Fewest of `states` (consecutive states already <= `step` apart per joint, e.g. dense_states) such that consecutive KEPT states
+    are still <= `step` apart per joint; the first and the last state are always kept. Same coverage as checking every state of a finely
+    sampled trajectory (live run p3a_try17: a 30 mm DLS line gave ~190 states, one blocking service call each, 0.9 s per stroke)."""
+    st = [np.asarray(q, float) for q in states]
+    if len(st) <= 2:
+        return st
+    out = [st[0]]
+    for i in range(1, len(st) - 1):
+        if np.abs(st[i + 1] - out[-1]).max() > step + 1e-12:
+            out.append(st[i])
+    out.append(st[-1])
+    return out
+
+
 def dense_states(Q, step=0.02):
     """Joint states to validate between waypoints (port of tools/stage_b/common.py:dense_valid, without the service call):
     at most `step` (rad or m) per joint between two states; the first waypoint is included."""

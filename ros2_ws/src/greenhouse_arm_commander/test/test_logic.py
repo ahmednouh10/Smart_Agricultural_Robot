@@ -133,6 +133,22 @@ def test_U7_dense_states_spacing():
     assert max(np.abs(b - a).max() for a, b in zip(out[:-1], out[1:])) <= 0.02 + 1e-12
 
 
+def test_U7b_thin_states_keeps_coverage_with_fewer_states():
+    """Live run p3a_try17: a finely sampled 30 mm line (190 states) is thinned to the fewest states that are still <= step apart per joint."""
+    step = 0.005
+    t = np.linspace(0.0, 1.0, 190)
+    Q = np.stack([0.02 * t, 0.10 * t, -0.08 * t, 0.01 * np.sin(3 * t)], axis=1)       # smooth path, ~0.5 mrad per sample
+    dense = MR.dense_states(Q, step)
+    thin = MR.thin_states(dense, step)
+    assert np.allclose(thin[0], Q[0]) and np.allclose(thin[-1], Q[-1])                     # end points kept
+    assert max(np.abs(b - a).max() for a, b in zip(thin[:-1], thin[1:])) <= step + 1e-12   # coverage unchanged
+    assert len(thin) <= 25 < len(dense)                                                    # 0.10 rad / 5 mrad = 20 (+ ends)
+    # positive control: every kept state is one of the dense states, and dropping one more state would break the coverage
+    assert all(any(np.allclose(k, d) for d in dense) for k in thin)
+    worst = max(np.abs(thin[i + 1] - thin[i - 1]).max() for i in range(1, len(thin) - 1))
+    assert worst > step
+
+
 def test_U8_lift_limited_line_retimed_and_accepted(kin, cart, prm, limits):
     vmax, amax = limits
     pitch = math.radians(60)

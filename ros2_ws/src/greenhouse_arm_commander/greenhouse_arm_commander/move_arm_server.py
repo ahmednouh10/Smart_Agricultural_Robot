@@ -66,6 +66,9 @@ def goal_R(psi, theta):
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
 
 
+VALIDITY_WINDOW = 8   # /check_state_validity requests in flight (< default service queue depth 10)
+
+
 def ik_other_tool(kin, tool_tf, tool, xyz_bl, pitch, q0, branch, min_sin_phi, n_iter=12):
     """Target position given for another tool frame (flange tool0, a future sprayer): fixed-point iteration on the heading psi,
     converting with the FULL rotation of the tip (pitch + heading) to the group tip upstream (BT_DESIGN.md section 5). The pitch
@@ -391,11 +394,20 @@ class MoveArmServer(Node):
     def _check_path(self, gh, Q, deadline):
         if not self._val.wait_for_service(timeout_sec=float(self.get_parameter("server_wait_s").value)):
             raise ArmError(R.PLAN_FAILED, "collision check requested but /check_state_validity is not available")
-        for q in MR.dense_states(Q, float(self.get_parameter("validity_step").value)):
-            rq = GetStateValidity.Request()
-            rq.robot_state = MR.robot_state(q)
-            rq.group_name = "arm"
-            r = self._wait(self._val.call_async(rq), gh, deadline, "the state validity check")
+        step = float(self.get_parameter("validity_step").value)
+        # same coverage (<= validity_step per joint between checked states), fewer states, and up to VALIDITY_WINDOW requests in flight
+        # (live run p3a_try17: one blocking call per trajectory sample cost 0.9 s per 30 mm stroke). The window stays below the default
+        # service queue depth (10, rmw_qos_profile_services_default): more requests in flight than that are dropped by the server.
+        states = MR.thin_states(MR.dense_states(Q, step), step)
+        futs, i = [], 0
+        while i < len(states) or futs:
+            while i < len(states) and len(futs) < VALIDITY_WINDOW:
+                rq = GetStateValidity.Request()
+                rq.robot_state = MR.robot_state(states[i])
+                rq.group_name = "arm"
+                futs.append(self._val.call_async(rq))
+                i += 1
+            r = self._wait(futs.pop(0), gh, deadline, "the state validity check")
             if not r.valid:
                 raise ArmError(R.PLAN_FAILED, "the straight line collides (state validity check)")
 
