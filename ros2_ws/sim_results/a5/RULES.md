@@ -180,3 +180,11 @@ still-moving arm 54 ms after the previous trajectory and CHOMP refused the start
 because the latch is bypassed). Because any Mission failure (not only a guard) enters SafeStop, which waits for the operator, bypass runs also
 start `sim_operator auto --auto-reset 5`: 3 s after a SAFE STOP it sends `reset` and acks the next START ROW (the approved restart path,
 A5-CV2 edge `SafeStop -> OperatorAlign`), at most 5 times per run.
+
+**Note 5 (2026-12-06, after context run p3a_try19, the first headless run, student: "continue headless").** In p3a_try19 `arm_controller`
+latched the stow keyframe wrist angle (0.809 rad) before the arm settled with the blades resting on `base_link` (0.779 rad); the 0.031 rad
+hold error during ~90 s of start-up wound up the wrist integral (control_toolbox clamps only the integral output), and OrientArmToRow stopped
+0.092 rad short until it unwound (3 SafeStops, no contact at the stall: replayed in MuJoCo). The A5 `ready_gate` now restarts `arm_controller`
+once before the BT starts (JTC `on_activate` resets its PIDs and holds the current position; the gate fails if the controller is not active
+afterwards). Start-up procedure only: no gain, gate, tolerance or pass rule changes. p3a_try18 is void (move_group was crashed by a reviewer
+probe that sent the MuJoCo-only `steering_nut_joint`, not by the stack).

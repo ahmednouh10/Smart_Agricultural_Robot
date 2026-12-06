@@ -338,6 +338,12 @@ class MoveArmServer(Node):
         self._mg_handle = None
         code = r.result.error_code.val
         if code != EC.SUCCESS:
+            # diagnosis record (live p3a_try17: one StepDown refused with -27 GOAL_STATE_INVALID from a state that worked 26 s later)
+            rs = request.start_state.joint_state
+            goal = {jc.joint_name: round(jc.position, 6) for c in request.goal_constraints for jc in c.joint_constraints}
+            self.get_logger().warn(f"MoveGroup error {code}: start {dict(zip(rs.name, [round(v, 6) for v in rs.position]))}; "
+                                   f"joint goal {goal or '(pose goal)'}; live non-arm "
+                                   f"{ {n: round(v, 6) for n, v in sorted(js.items()) if n not in ARM and 'wheel' not in n} }")
             raise ArmError(R.START_STATE_INVALID if code in MR.START_STATE_CODES else R.PLAN_FAILED, f"MoveGroup error code {code}")
         return MR.traj_from_msg(r.result.planned_trajectory.joint_trajectory)
 
