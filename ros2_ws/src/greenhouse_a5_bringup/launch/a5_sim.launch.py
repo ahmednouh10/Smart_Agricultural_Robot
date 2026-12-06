@@ -3,6 +3,7 @@
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py                       # viewer on the NVIDIA GPU, Groot2 monitor on 127.0.0.1:1667
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py operator:=auto        # simulated operator: drives to area 1 and acks
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py aligner_mode:=servo   # Servo alignment (ground truth + noise target)
+  The live BT window (tools/a5_sim/bt_live_view.py) opens with the MuJoCo viewer; bt_view:=false turns it off, headless:=true has none.
 
 STAND-INS (RULES A5-P3, never perception or hardware evidence): sim_hw_status (/safety/status, homing ack) and gt_perception_gateway
 (perception services from the aisle manifest + /leaf_states, petiole target = ground truth + N(0, sigma)).
@@ -174,6 +175,17 @@ def launch_setup(context):
         acts.append(RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=lambda ev, ctx: (
             [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
             [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
+    # 7b. live BT window (tools/a5_sim/bt_live_view.py, tkinter, no ROS): follows bt_tree.xml + bt_events.jsonl in run_dir, waits until the
+    # executor writes them. Started with the simulation (not after the ready gate) so the window is there from the start.
+    # bt_view auto = on when the MuJoCo viewer is on (headless runs open no windows).
+    bt_view = lc("bt_view")
+    if bt_view == "true" or (bt_view == "auto" and lc("headless") != "true"):
+        ws_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup")))))
+        view_py = os.path.join(ws_root, "tools", "a5_sim", "bt_live_view.py")
+        if os.path.isfile(view_py):
+            sim_acts.append(ExecuteProcess(cmd=["python3", view_py, run_dir], output="screen", name="bt_live_view"))
+        else:
+            sim_acts.append(LogInfo(msg="[a5_sim] bt_view: %s not found, BT window not started (run it by hand: python3 <ws>/tools/a5_sim/bt_live_view.py %s)" % (view_py, run_dir)))
     if lc("operator") == "auto":
         acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest] + (["--auto-reset", "5"] if bypass else []),
                          output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr, prefix=NICE))
@@ -193,6 +205,7 @@ def generate_launch_description():
             ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + the sim operator auto-resets SafeStop (sim only; context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
+            ("bt_view", "auto", "live BT window (tools/a5_sim/bt_live_view.py): auto = on unless headless | true | false"),
             ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),
             ("servo_proxy", "true", "log every Servo service call (evidence for 'Servo paused before every goal')"),
             ("operator", "none", "none | auto (simulated operator: drive to the area, ack)"),
