@@ -7,6 +7,7 @@
   <license>BSD-3-Clause</license>
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
   <exec_depend>greenhouse_sim_relay</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>

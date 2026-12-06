@@ -39,6 +39,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from rclpy.serialization import deserialize_message
 from rosgraph_msgs.msg import Clock as ClockMsg
 from sensor_msgs.msg import JointState
+from control_msgs.msg import JointTrajectoryControllerState
 from std_msgs.msg import String
 from trajectory_msgs.msg import JointTrajectory
 from geometry_msgs.msg import Twist
@@ -136,6 +137,9 @@ class EventLogger(Node):
         self.create_subscription(ClockMsg, "/clock", self._on_clock, be)
         self.create_subscription(Odometry, "/ground_truth", self._on_gt, be, raw=True)
         self.create_subscription(JointState, "/joint_states", self._on_js, qos_profile_sensor_data)
+        # JTC tracking error per joint (live run p3a_try12: goal_time_tolerance aborts after fast transits): 20 Hz record
+        self._jtc_t = -1e9
+        self.create_subscription(JointTrajectoryControllerState, "/arm_controller/controller_state", self._on_jtc, qos_profile_sensor_data)
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd, be)
         self.create_subscription(Log, "/rosout", self._on_rosout, rel)
         try:
@@ -210,6 +214,14 @@ class EventLogger(Node):
         yaw = float(np.arctan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z)))
         self._gt = (np.array([p.x, p.y, p.z]), np.array([o.w, o.x, o.y, o.z]))
         self.rec("gt", x=p.x, y=p.y, z=p.z, yaw=yaw, v=float(np.hypot(v.x, v.y)), q=[o.w, o.x, o.y, o.z])
+
+    def _on_jtc(self, m):
+        t = self.now()
+        if t - self._jtc_t < 0.05:
+            return
+        self._jtc_t = t
+        self.rec("jtc", names=list(m.joint_names), ref=[round(v, 5) for v in m.reference.positions],
+                 err=[round(v, 5) for v in m.error.positions], vel=[round(v, 4) for v in m.feedback.velocities])
 
     def _on_js(self, m):
         t = self.now()
