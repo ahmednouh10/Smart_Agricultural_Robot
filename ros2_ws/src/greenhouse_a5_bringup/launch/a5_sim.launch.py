@@ -113,10 +113,10 @@ def launch_setup(context):
     # (SystemHealthy, fault latch, homing gate) into log-only and switches move_arm_server's Servo-silence gate off. Context runs only.
     bypass = lc("safety_bypass").lower() in ("true", "1", "yes")
     if bypass:
-        acts.append(LogInfo(msg="[a5_sim] DIAGNOSTIC SAFETY BYPASS: BT guards log-only, Servo-silence gate OFF (safety_bypass:=true) - not a valid Phase 3 run"))
+        acts.append(LogInfo(msg="[a5_sim] DIAGNOSTIC SAFETY BYPASS: BT guards log-only, sim operator auto-resets SafeStop (max 5) (safety_bypass:=true) - not a valid Phase 3 run"))
+    # The Servo-silence gate stays ON in bypass runs (live p3a_try16: with it off the next goal sampled a still-moving arm 54 ms after
+    # the previous trajectory and CHOMP refused the start state, MoveGroup -17). Its refusals no longer stop the run: the latch is bypassed.
     mas = {"ik_min_sin_phi": 0.05}
-    if bypass:
-        mas["servo_gate_enabled"] = False
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
                      parameters=[rd, mas, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
@@ -175,7 +175,7 @@ def launch_setup(context):
             [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
             [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
     if lc("operator") == "auto":
-        acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest],
+        acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest] + (["--auto-reset", "5"] if bypass else []),
                          output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr, prefix=NICE))
     st = float(lc("stagger_s"))
     return sim_acts + [TimerAction(period=st, actions=moveit_acts), TimerAction(period=2 * st, actions=acts)]
@@ -190,7 +190,7 @@ def generate_launch_description():
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
             ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),
-            ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + Servo-silence gate off (sim only; run is context only)"),
+            ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + the sim operator auto-resets SafeStop (sim only; context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
             ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),

@@ -175,3 +175,8 @@ from a BT guard reacting to an arm problem (jammed arm, cut timeout, refused or 
 the fault latch and the arm homing gate only LOG what they would have stopped; `move_arm_server` runs with `servo_gate_enabled` false; the
 run script's 105 C stop is off (`THERMAL_STOP=0`; k10temp still logged; the CPU's own throttling stays). **A run with `safety_bypass=true`
 (event-log `meta`) is DIAGNOSTIC: context only, never a Phase 3 result.** No pass rule, gate or limit changes; the 15 s cut timeout stays.
+*Revision (same day, after context run p3a_try16):* the Servo-silence gate stays ON in bypass runs (with it off the next goal sampled a
+still-moving arm 54 ms after the previous trajectory and CHOMP refused the start state, MoveGroup -17; its refusals no longer stop a run
+because the latch is bypassed). Because any Mission failure (not only a guard) enters SafeStop, which waits for the operator, bypass runs also
+start `sim_operator auto --auto-reset 5`: 3 s after a SAFE STOP it sends `reset` and acks the next START ROW (the approved restart path,
+A5-CV2 edge `SafeStop -> OperatorAlign`), at most 5 times per run.

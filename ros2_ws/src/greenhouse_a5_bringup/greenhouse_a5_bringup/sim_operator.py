@@ -109,10 +109,16 @@ class Operator(Node):
             if time.monotonic() - wall0 > 300:
                 raise RuntimeError("align timeout")
 
-    def auto(self, manifest=None):
+    def auto(self, manifest=None, auto_reset=0):
+        """auto_reset > 0 (DIAGNOSTIC, with a5_sim safety_bypass:=true only; student request 2026-12-06 "the simulation must not stop"):
+        after a SAFE STOP wait 3 s, send 'reset' and ack the following START ROW (the robot is still parked at the station), at most
+        auto_reset times per run. 0 (default) = the operator never resets a SafeStop."""
         seen = 0
         aligned = False
-        self.get_logger().info("sim_operator auto: align + ack at START ROW, ack at CLEAR TO DRIVE")
+        resets = 0
+        ack_after_reset = False
+        self.get_logger().info("sim_operator auto: align + ack at START ROW, ack at CLEAR TO DRIVE"
+                               + (f", DIAGNOSTIC auto-reset after SAFE STOP (max {auto_reset})" if auto_reset > 0 else ""))
         while rclpy.ok():
             self.spin_for(0.2)
             while seen < len(self.prompts):
@@ -122,9 +128,19 @@ class Operator(Node):
                     self.align(manifest=manifest)
                     aligned = True
                     self.say("ack")
+                elif t.startswith("START ROW") and ack_after_reset:
+                    ack_after_reset = False
+                    self.spin_for(1.0)
+                    self.say("ack")
                 elif t.startswith("CLEAR TO DRIVE"):
                     self.spin_for(1.0)
                     self.say("ack")
+                elif t.startswith("SAFE STOP") and resets < auto_reset:
+                    resets += 1
+                    self.get_logger().warn(f"sim_operator auto: {t[:100]} -> DIAGNOSTIC auto-reset {resets}/{auto_reset} in 3 s")
+                    self.spin_for(3.0)
+                    self.say("reset")
+                    ack_after_reset = True
                 elif t.startswith("SAFE STOP") or t.startswith("FAULT"):
                     self.get_logger().warn("sim_operator auto: " + t[:120] + " (never reset automatically)")
 
@@ -133,6 +149,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["ack", "reset", "aligned", "abort", "align", "auto"])
     ap.add_argument("--manifest", default="")
+    ap.add_argument("--auto-reset", type=int, default=0, help="DIAGNOSTIC (safety_bypass runs only): reset a SafeStop automatically, at most N times")
     a, _ = ap.parse_known_args(argv if argv is not None else sys.argv[1:])
     rclpy.init()
     node = Operator()
@@ -140,7 +157,7 @@ def main(argv=None):
         if a.what == "align":
             node.align(manifest=a.manifest or None)
         elif a.what == "auto":
-            node.auto(manifest=a.manifest or None)
+            node.auto(manifest=a.manifest or None, auto_reset=max(0, a.auto_reset))
         else:
             node.say(a.what)
     except (KeyboardInterrupt, ExternalShutdownException):     # launch shutdown (SIGINT) is a normal end
