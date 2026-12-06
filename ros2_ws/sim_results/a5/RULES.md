@@ -133,3 +133,12 @@ O's Phase 3 rules adopted (P3-b).
   of leaves; K = 3/s CANDIDATE confirmed if this holds on these (fresh) runs.
 **Validity.** A run is valid only if real-time factor >= 0.9 averaged over the run (reported per area), no thermal stop, and every process
 of the launch stayed up. Invalid runs are repeated, never reported as results. Results and SUMMARY.md are generated from the logs.
+
+#### A5-P3 amendment 1 (2026-12-06, student decision, BEFORE any valid Phase 3 run): thermal limit raised
+Student: "You can make the laptop [run] to its limits normally with a temperature [that] exceeds 100 C." The A5-P3 platform text above
+(start <= 65 C, stop >= 78 C) is kept visible and replaced for Phase 3 runs by: no start-temperature gate, no thermal pauses, full CPU (no
+core pinning); the watchdog stops the run only when the 10 s mean of k10temp reaches **>= 105 C** (safety margin above the stated normal
+range; the CPU also throttles itself). "No thermal stop" in **Validity** now means no stop at 105 C. Peak and mean temperature are recorded
+per run (`thermal.log`). Context, not results: bring-up attempts p3a_try1..8 (2026-12-05) all ended under the old 78 C rule or on
+integration bugs fixed since (servo_proxy name clash, BT first-tick race, Python 1 kHz topic load -> sim relay, CPU starvation, DDS lease
+broken by long SIGSTOP pauses); none produced a Phase 3 result. Unchanged: NVIDIA GPU only, viewer ON, one simulation at a time.
