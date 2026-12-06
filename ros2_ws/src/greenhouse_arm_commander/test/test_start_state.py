@@ -29,3 +29,20 @@ def test_upper_limit_side():
     q = np.array([0.4215, 0.5, -1.0, 0.2])
     out, ex = clamp_start_state(q, LIM, 0.002)
     assert out[0] == 0.42 and abs(ex - 0.0015) < 1e-12
+
+
+def test_urdf_limits_and_other_joint_clamp_live_values():
+    from greenhouse_arm_commander.start_state import clamped_other_joints, urdf_position_limits
+    urdf = """<robot name="r">
+      <joint name="lift_joint" type="prismatic"><limit lower="0" upper="0.42" effort="1" velocity="1"/></joint>
+      <joint name="right_blade_joint" type="revolute"><limit lower="0" upper="0.1745" effort="1" velocity="1"/></joint>
+      <joint name="front_right_steering_joint" type="revolute"><limit lower="-0.7" upper="0.7" effort="1" velocity="1"/></joint>
+      <joint name="rear_left_wheel_joint" type="continuous"/>
+    </robot>"""
+    lim = urdf_position_limits(urdf)
+    assert set(lim) == {"lift_joint", "right_blade_joint", "front_right_steering_joint"}
+    js = {"lift_joint": -0.000459, "right_blade_joint": -1e-9, "front_right_steering_joint": 0.000049, "rear_left_wheel_joint": 13.3}
+    names, pos = clamped_other_joints(js, lim, {"lift_joint"}, 0.002)   # p3a_try10 live values; the arm joint is excluded
+    assert names == ["right_blade_joint"] and pos == [0.0]
+    names, _ = clamped_other_joints({"right_blade_joint": -0.01}, lim, set(), 0.002)
+    assert names == []                                                    # a real excursion is not hidden

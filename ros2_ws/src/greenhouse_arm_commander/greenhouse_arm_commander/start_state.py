@@ -17,3 +17,30 @@ def clamp_start_state(q, limits, tol):
     if worst > tol:
         return q.copy(), worst
     return np.clip(q, lo, hi), worst
+
+
+def urdf_position_limits(urdf_xml):
+    """{joint: (lower, upper)} of every revolute/prismatic joint with a <limit> in the URDF."""
+    import xml.etree.ElementTree as ET
+    out = {}
+    for j in ET.fromstring(urdf_xml).findall("joint"):
+        lim = j.find("limit")
+        if j.get("type") in ("revolute", "prismatic") and lim is not None and lim.get("lower") is not None and lim.get("upper") is not None:
+            out[j.get("name")] = (float(lim.get("lower")), float(lim.get("upper")))
+    return out
+
+
+def clamped_other_joints(js, limits, exclude, tol):
+    """Joints NOT in `exclude` (the arm joints, set by the request) that are outside their limits by at most `tol`, clamped onto the limit.
+    MoveIt takes these joints from the live state, and CHOMP's start check covers the WHOLE robot state (live run p3a_try10: the right
+    blade read -1e-9 rad below 0 and every transit was refused). Larger excursions are left as they are (MoveIt reports them).
+    Returns (names, positions)."""
+    names, pos = [], []
+    for n, q in sorted(js.items()):
+        if n in exclude or n not in limits:
+            continue
+        lo, hi = limits[n]
+        if (q < lo and lo - q <= tol) or (q > hi and q - hi <= tol):
+            names.append(n)
+            pos.append(min(max(q, lo), hi))
+    return names, pos

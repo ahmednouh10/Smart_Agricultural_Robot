@@ -33,7 +33,7 @@ from . import moveit_requests as MR
 from . import params as P
 from .arm_gate import make_gate
 from .kinematics import ARM, ArmKinematics
-from .start_state import clamp_start_state
+from .start_state import clamp_start_state, clamped_other_joints, urdf_position_limits
 from .tool_transform import ToolTransform, make_T
 
 EC = MoveItErrorCodes
@@ -123,6 +123,7 @@ class MoveArmServer(Node):
         if not urdf:
             raise RuntimeError("move_arm_server: set parameter robot_description (or urdf_file)")
         self.kin = ArmKinematics(urdf)
+        self._all_limits = urdf_position_limits(urdf)   # every limited joint (start-state clamp of non-arm joints)
         self.tool = ToolTransform(self.kin)
         self.vmax, self.amax = P.load_joint_limits(gp("joint_limits_file"))
         self.cart = P.load_cartesian_limits(gp("cartesian_limits_file"))
@@ -309,6 +310,11 @@ class MoveArmServer(Node):
         return dict(method="m3d_cal", q_goal=q_goal, tr=tr, note=note)
 
     def _plan_with_move_group(self, gh, request, deadline):
+        with self._lock:
+            js = dict(self._js)
+        names, pos = clamped_other_joints(js, self._all_limits, set(ARM), float(self.get_parameter("start_bounds_tolerance").value))
+        request.start_state.joint_state.name = list(request.start_state.joint_state.name) + names
+        request.start_state.joint_state.position = list(request.start_state.joint_state.position) + [float(v) for v in pos]
         if not self._mg.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
             raise ArmError(R.PLAN_FAILED, "MoveGroup action server not available")
         fut = self._mg.send_goal_async(MR.move_group_goal(request))
