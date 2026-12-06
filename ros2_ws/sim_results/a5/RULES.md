@@ -142,3 +142,19 @@ range; the CPU also throttles itself). "No thermal stop" in **Validity** now mea
 per run (`thermal.log`). Context, not results: bring-up attempts p3a_try1..8 (2026-12-05) all ended under the old 78 C rule or on
 integration bugs fixed since (servo_proxy name clash, BT first-tick race, Python 1 kHz topic load -> sim relay, CPU starvation, DDS lease
 broken by long SIGSTOP pauses); none produced a Phase 3 result. Unchanged: NVIDIA GPU only, viewer ON, one simulation at a time.
+
+#### A5-P3 amendment 2 (2026-12-06, student decision, BEFORE any valid Phase 3 run): height bands are scanned TOP -> BOTTOM
+Student: "go with A" (bands top to bottom; "some leaves are overlapped or stay behind or below another leaf, making starting from top to
+bottom more reliable"). **Why (context runs p3a_try12 and p3a_try13, not results):** area 1 has stacked leaves on one stem point (a1_L2 cut
+point 133 mm above a1_L1). Scanning bottom -> top reached a1_L1 (band 1) while a1_L2 (band 4) was still attached; a kinematic replay of the
+recorded scene puts the wrist collision box (CAD, 129 mm tall) inside the a1_L2 petiole at the a1_L1 pre-cut AND cut poses (path
+independent). The arm stalled with the shoulder at its effort limit, `MoveToPreCut` aborted on the JTC goal time, `RecoverRetract` was
+refused (arm not at rest) and the tree went to SafeStop as designed. The proven area-1 cut test
+(`sim_results/tomato_aisle/cut_test_area1.json`: all pass, other leaves 0.0 mm drift) cut in the manifest order R2, L2, L1, R1 (upper leaf first).
+
+**Change:** `ProcessRow` starts each side at the top band (`z_level := @n_levels - 1`, `MoveToLevel` to it) and goes down one band per
+`StepDown` (skipped after band 0). `z_level` keeps its meaning (physical band index, 0 = lowest, lift = z_start + z_level * z_step), so the
+gateway, `LogWindowResult` and the band-change counts of A5-T1 are unchanged. Inside a band the order is unchanged (manifest suggested_order).
+**Chart (A5-CV2):** `StepDown` takes the place of `StepUp` with the same edges (`LogWindowResult -> StepDown`, `StepDown -> SettlePose`): the
+same transition renamed, not a new failure-path edge; `StepUp` edges no longer occur in A5 runs. No other rule, gate or limit changes.
+**Not changed:** `mission.py` (the earlier offline record, bottom -> top) and its results.

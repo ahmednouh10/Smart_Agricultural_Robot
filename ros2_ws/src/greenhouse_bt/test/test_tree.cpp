@@ -202,6 +202,23 @@ TEST(Tree, HappyPathOnMocks)
   EXPECT_FALSE(fx.ctx->latch.isSet());
   EXPECT_EQ(fx.ctx->arm.state(), ArmState::Idle);
   EXPECT_EQ(fx.world->count("blacklist:leaf0"), 0);
+  // student decision 2026-12-06: every side scans its bands top -> bottom (first band = n_levels - 1, never goes back up)
+  {
+    std::lock_guard<std::mutex> lk(fx.world->inspect->m);
+    const auto & ig = fx.world->inspect->goals;
+    ASSERT_FALSE(ig.empty());
+    std::vector<std::string> sides;
+    for (size_t i = 0; i < ig.size(); ++i) {
+      if (i == 0 || ig[i].side != ig[i - 1].side) {
+        sides.push_back(ig[i].side);
+        EXPECT_EQ(ig[i].z_level, 1) << "side " << ig[i].side << " must start at the top band";
+      } else {
+        EXPECT_LE(ig[i].z_level, ig[i - 1].z_level) << "band order went up at inspect goal " << i;
+      }
+    }
+    EXPECT_EQ(sides.size(), 2u);                                   // LEFT then RIGHT, each scanned once
+    EXPECT_EQ(ig.back().z_level, 0);                                // ends at the lowest band
+  }
   (void)original;
 }
 

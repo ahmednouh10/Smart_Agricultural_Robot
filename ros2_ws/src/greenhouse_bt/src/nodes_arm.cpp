@@ -44,7 +44,7 @@ void commandShear(const CtxPtr & ctx, bool open)
 
 enum class Kind
 {
-  OrientArmToRow, MoveToLevel, StepUp, StowArm, MoveToLookPose, MoveToBackupView, MoveToPreCut, CartesianApproach,
+  OrientArmToRow, MoveToLevel, StepUp, StepDown, StowArm, MoveToLookPose, MoveToBackupView, MoveToPreCut, CartesianApproach,
   LinearRetract, RetractToSafe, RecoverRetract
 };
 
@@ -65,6 +65,8 @@ public:
         return {BT::InputPort<std::string>("side"), BT::InputPort<int>("z_level")};
       case Kind::StepUp:
         return {BT::InputPort<std::string>("side"), BT::BidirectionalPort<int>("z_level", "incremented; clamped at z_max")};
+      case Kind::StepDown:
+        return {BT::InputPort<std::string>("side"), BT::BidirectionalPort<int>("z_level", "decremented; clamped at band 0 (z_start)")};
       case Kind::StowArm:
         return {};
       case Kind::MoveToLookPose: case Kind::MoveToBackupView:
@@ -175,6 +177,12 @@ protected:
           new_level_ = z + 1;
           return safePose(g, levelLift(z + 1));
         }
+      case Kind::StepDown: {   // student decision 2026-12-06: bands are scanned top -> bottom (an upper leaf is cut before the one below it)
+          int z = 0;
+          if (!getInput("z_level", z)) {return false;}
+          new_level_ = std::max(0, z - 1);
+          return safePose(g, levelLift(new_level_));
+        }
       case Kind::RetractToSafe: case Kind::RecoverRetract: return safePose(g, ctx_->current_lift_m.load());
       case Kind::StowArm:
         g.mode = MoveArm::Goal::NAMED;
@@ -241,13 +249,13 @@ protected:
     if (s == BT::NodeStatus::SUCCESS) {
       switch (kind_) {
         case Kind::MoveToPreCut: ctx_->arm.setAtPreCut(true); break;   // after release: Servo may now be granted
-        case Kind::MoveToLevel: case Kind::StepUp: ctx_->current_lift_m = levelLift(new_level_); break;
+        case Kind::MoveToLevel: case Kind::StepUp: case Kind::StepDown: ctx_->current_lift_m = levelLift(new_level_); break;
         case Kind::OrientArmToRow: ctx_->current_lift_m = ctx_->p.z_start; ctx_->emit("StationReady"); break;
         case Kind::MoveToLookPose: case Kind::MoveToBackupView: ctx_->emit("look_arrived"); break;
         case Kind::RetractToSafe: case Kind::RecoverRetract: commandShear(ctx_, true); break;
         default: break;
       }
-      if (kind_ == Kind::StepUp) {setOutput("z_level", new_level_);}
+      if (kind_ == Kind::StepUp || kind_ == Kind::StepDown) {setOutput("z_level", new_level_);}
     } else if (kind_ == Kind::RecoverRetract) {
       ctx_->latch.raise("RecoverRetract failed: the arm could not be retracted");   // an arm that cannot retract = SafeStop
     }
@@ -408,7 +416,7 @@ private:
 void registerArmNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<BtContext> & ctx)
 {
   const std::pair<const char *, Kind> kinds[] = {
-    {"OrientArmToRow", Kind::OrientArmToRow}, {"MoveToLevel", Kind::MoveToLevel}, {"StepUp", Kind::StepUp},
+    {"OrientArmToRow", Kind::OrientArmToRow}, {"MoveToLevel", Kind::MoveToLevel}, {"StepUp", Kind::StepUp}, {"StepDown", Kind::StepDown},
     {"StowArm", Kind::StowArm}, {"MoveToLookPose", Kind::MoveToLookPose}, {"MoveToBackupView", Kind::MoveToBackupView},
     {"MoveToPreCut", Kind::MoveToPreCut}, {"CartesianApproach", Kind::CartesianApproach}, {"LinearRetract", Kind::LinearRetract},
     {"RetractToSafe", Kind::RetractToSafe}, {"RecoverRetract", Kind::RecoverRetract}};

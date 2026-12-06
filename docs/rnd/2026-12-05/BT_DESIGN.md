@@ -53,8 +53,8 @@ Mission (Sequence): Script row_end:=false, WaitForOperatorAck, HomeArmIfNeeded,
       ScriptCondition row_end==true
    HandBackToOperator(row complete)
 Station (Sequence): HoldChassis, ClearOctomap, ProcessRow LEFT, ProcessRow RIGHT, RetryBlacklistedOnce, StowArm
-ProcessRow(side): OrientArmToRow, MoveToLevel, Repeat n_levels -> ProcessLevel
-ProcessLevel(side,z_level): SettlePose, Vantage, StepUp (skipped after the last band)
+ProcessRow(side): OrientArmToRow, MoveToLevel (TOP band, student 2026-12-06), Repeat n_levels -> ProcessLevel
+ProcessLevel(side,z_level): SettlePose, Vantage, StepDown (skipped after band 0; was StepUp bottom -> top until 2026-12-06, RULES A5-P3 amendment 2)
 Vantage(side,z_level): InspectWindow,
    ForceSuccess -> KeepRunningUntilFailure -> TrimLoopBody:
         HasInfectedLeaf, CutElseBlacklist (Fallback):

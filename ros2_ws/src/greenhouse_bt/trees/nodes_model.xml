@@ -119,6 +119,11 @@
       <input_port name="side" type="std::string"/>
       <inout_port name="z_level" type="int">incremented; lift = z_start + z_level * z_step, clamped at z_max</inout_port>
     </Action>
+    <!-- student decision 2026-12-06: the tree scans bands top -> bottom with StepDown; StepUp stays registered -->
+    <Action ID="StepDown" editable="true">
+      <input_port name="side" type="std::string"/>
+      <inout_port name="z_level" type="int">decremented; lift = z_start + z_level * z_step, clamped at band 0 (z_start)</inout_port>
+    </Action>
     <!-- perception gateway action /perception/inspect_window (PROPOSED) -->
     <Action ID="InspectWindow" editable="true">
       <input_port name="side" type="std::string"/>

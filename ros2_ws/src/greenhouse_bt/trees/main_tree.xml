@@ -73,7 +73,9 @@
   <!-- ===================== One side ===================== -->
   <BehaviorTree ID="ProcessRow">
     <Sequence name="ProcessRow">
-      <Script code="z_level := 0"/>
+      <!-- student decision 2026-12-06: bands top -> bottom (z_level stays the physical band index, 0 = lowest). Stacked leaves on one stem
+           (area 1: a1_L2 133 mm above a1_L1) block the lower cut while the upper leaf is attached; the proven cut test cut top-down. -->
+      <Script code="z_level := @n_levels - 1"/>
       <OrientArmToRow side="{side}"/>
       <MoveToLevel side="{side}" z_level="{z_level}"/>
       <Repeat num_cycles="{@n_levels}">
@@ -87,7 +89,7 @@
     <Sequence name="ProcessLevel">
       <SettlePose settle_ms="300"/>
       <SubTree ID="Vantage" side="{side}" z_level="{z_level}"/>
-      <StepUp side="{side}" z_level="{z_level}" _skipIf="z_level + 1 >= @n_levels"/>   <!-- E9: no step after the last band (Groot2: clamped no-op); keeps the chart edge LogWindowResult to SideDone -->
+      <StepDown side="{side}" z_level="{z_level}" _skipIf="z_level &lt;= 0"/>   <!-- E9: no step after the last (lowest) band; keeps the chart edge LogWindowResult to SideDone -->
     </Sequence>
   </BehaviorTree>
 

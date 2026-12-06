@@ -354,6 +354,32 @@ TEST(ArmGeometry, StepUpIsClampedAtZMax)
   EXPECT_NEAR(fx.world->move_arm->goals.at(0).tcp_position.point.z, 0.2151 + 0.35, 1e-9);
 }
 
+// student decision 2026-12-06: bands top -> bottom. StepDown goes one band lower (lift - z_step) and writes the new band index
+TEST(ArmGeometry, StepDownGoesOneBandLower)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = mk(fx, "<StepDown side=\"LEFT\" z_level=\"{zl}\"/>");
+  t.rootBlackboard()->set<int>("zl", 2);
+  EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(t.rootBlackboard()->get<int>("zl"), 1);
+  std::lock_guard<std::mutex> lk(fx.world->move_arm->m);
+  EXPECT_NEAR(fx.world->move_arm->goals.at(0).tcp_position.point.z, 0.2151 + 0.25, 1e-9);   // band 1 = lift 0.25
+  EXPECT_NEAR(fx.world->move_arm->goals.at(0).tcp_position.point.y, 0.26, 1e-9);
+}
+
+TEST(ArmGeometry, StepDownIsClampedAtBandZero)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = mk(fx, "<StepDown side=\"LEFT\" z_level=\"{zl}\"/>");
+  t.rootBlackboard()->set<int>("zl", 0);
+  EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(t.rootBlackboard()->get<int>("zl"), 0);
+  std::lock_guard<std::mutex> lk(fx.world->move_arm->m);
+  EXPECT_NEAR(fx.world->move_arm->goals.at(0).tcp_position.point.z, 0.2151 + 0.20, 1e-9);   // never below z_start
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- A10
 TEST(ArmNodes, RecoverRetractRefusesWhenUnhealthyAndLatchesOnFailure)
 {
