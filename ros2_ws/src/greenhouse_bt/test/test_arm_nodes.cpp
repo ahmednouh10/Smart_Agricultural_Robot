@@ -376,6 +376,20 @@ TEST(ArmNodes, RecoverRetractRefusesWhenUnhealthyAndLatchesOnFailure)
   EXPECT_TRUE(fx.ctx->latch.isSet());
 }
 
+// Phase 3 fix (live run p3a_try9 printed "FAULT: ."): an aborted MoveArm goal keeps move_arm_server's reason and writes it to @fault_reason
+TEST(ArmNodes, AbortedMoveArmReasonReachesFaultReason)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  fx.world->move_arm->mode = Mode::ABORT;
+  auto t = mk(fx, "<OrientArmToRow side=\"LEFT\"/>");
+  EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::FAILURE);
+  std::string reason;
+  ASSERT_TRUE(t.rootBlackboard()->get("fault_reason", reason));
+  EXPECT_NE(reason.find("OrientArmToRow"), std::string::npos) << reason;
+  EXPECT_NE(reason.find("mock abort"), std::string::npos) << reason;
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- A11
 TEST(ArmNodes, RefineTargetAtStandoffGoalAndServoStoppedCheck)
 {

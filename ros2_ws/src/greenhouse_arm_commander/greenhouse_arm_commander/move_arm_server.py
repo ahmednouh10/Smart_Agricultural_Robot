@@ -33,6 +33,7 @@ from . import moveit_requests as MR
 from . import params as P
 from .arm_gate import make_gate
 from .kinematics import ARM, ArmKinematics
+from .start_state import clamp_start_state
 from .tool_transform import ToolTransform, make_T
 
 EC = MoveItErrorCodes
@@ -113,6 +114,7 @@ class MoveArmServer(Node):
         d("servo_required", True)       # False: a missing servo_node does not refuse goals (bench without Servo)
         d("gate_timeout_s", 1.0)
         d("server_wait_s", 2.0)
+        d("start_bounds_tolerance", 0.002)   # m / rad: start state this far outside a limit is clamped onto it (start_state.py), more = refused
         gp = lambda n: self.get_parameter(n).value
 
         urdf = gp("robot_description")
@@ -213,6 +215,10 @@ class MoveArmServer(Node):
             q0 = self.current_q()
             if q0 is None:
                 raise ArmError(R.START_STATE_INVALID, "no fresh /joint_states for the four arm joints")
+            q0, excess = clamp_start_state(q0, self.kin.limits, float(self.get_parameter("start_bounds_tolerance").value))
+            if excess > float(self.get_parameter("start_bounds_tolerance").value):
+                raise ArmError(R.START_STATE_INVALID, f"start state {excess:.4f} outside the joint limits (tolerance "
+                               f"{self.get_parameter('start_bounds_tolerance').value})")
             plan = self._build(gh, goal, q0, deadline)
             method = plan["method"]
             q_end, msg = self._run(gh, plan, deadline)

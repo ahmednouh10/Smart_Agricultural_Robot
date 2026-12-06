@@ -208,10 +208,16 @@ protected:
   BT::NodeStatus mapResult(const Wrapped & w) override
   {
     if (w.code != rclcpp_action::ResultCode::SUCCEEDED || !w.result->success) {
-      const std::string msg = (w.code == rclcpp_action::ResultCode::SUCCEEDED) ?
-        "MoveArm error " + std::to_string(w.result->error_code) + ": " + w.result->message : "goal not succeeded";
+      // Phase 3 fix (live run p3a_try9): an ABORTED goal still carries move_arm_server's result (error code + reason): keep it,
+      // and hand it to SafeStop's NotifyFault through @fault_reason (it printed "FAULT: ." before)
+      std::string msg = "goal not succeeded";
+      if (w.result) {
+        msg = "MoveArm error " + std::to_string(w.result->error_code) + ": " + w.result->message;
+      }
+      if (w.code != rclcpp_action::ResultCode::SUCCEEDED) {msg += " (goal status " + std::to_string(static_cast<int>(w.code)) + ")";}
       RCLCPP_WARN(ctx_->node->get_logger(), "%s: %s", name().c_str(), msg.c_str());
       ctx_->emit("node_failure", name() + ": " + msg);
+      config().blackboard->set<std::string>("@fault_reason", name() + ": " + msg);
       return BT::NodeStatus::FAILURE;
     }
     ctx_->emit("arm_motion_done", name() + " " + w.result->method);
