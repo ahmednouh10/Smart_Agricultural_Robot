@@ -113,6 +113,11 @@ def launch_setup(context):
                      parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
+    # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
+    # 1.2 mm x 4 verification of the one-shot aligner (the correction move still runs). Runs with it are context only, never Phase 3 results.
+    if lc("align_verify").lower() in ("false", "0", "no"):
+        aligner["oneshot_verify"] = False
+        acts.append(LogInfo(msg="[a5_sim] DIAGNOSTIC BYPASS: standoff alignment verification OFF (align_verify:=false) - not a valid Phase 3 run"))
     acts.append(Node(package="greenhouse_arm_commander", executable="standoff_aligner", output="screen", parameters=[aligner, sim_time],
                      remappings=pyr, prefix=NICE))
     # 5. base executive (twist_mux + row_drive; NOT safety_supervisor: sim_hw_status replaces it in Track A)
@@ -130,7 +135,7 @@ def launch_setup(context):
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
-                                      "meta": "gl=%s aligner=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("octomap"), lc("relay")),
+                                      "meta": "gl=%s aligner=%s align_verify=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("octomap"), lc("relay")),
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
@@ -158,6 +163,7 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
             ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),
             ("servo_proxy", "true", "log every Servo service call (evidence for 'Servo paused before every goal')"),

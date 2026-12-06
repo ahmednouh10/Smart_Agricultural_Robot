@@ -158,3 +158,11 @@ gateway, `LogWindowResult` and the band-change counts of A5-T1 are unchanged. In
 **Chart (A5-CV2):** `StepDown` takes the place of `StepUp` with the same edges (`LogWindowResult -> StepDown`, `StepDown -> SettlePose`): the
 same transition renamed, not a new failure-path edge; `StepUp` edges no longer occur in A5 runs. No other rule, gate or limit changes.
 **Not changed:** `mission.py` (the earlier offline record, bottom -> top) and its results.
+
+#### A5-P3 note 3 (2026-12-06, student request, BEFORE any valid Phase 3 run): diagnostic bypass of the alignment verification
+Student: "can you bypass this guarded mission for now". Context run p3a_try14 (top -> bottom): a1_L2 failed at `RefineTargetAtStandoff`
+(one-shot aligner reason TIMEOUT, verification frames 0 in tolerance, last error 1.461 mm) although an offline recomputation from the
+recorded joints and the ground-truth cut point gives 0.142 mm after the correction (live TF tcp = FK to 0.00 mm); the cause of the
+difference is OPEN. Launch switch `align_verify:=false` (default true) sets `oneshot_verify` false: the correction move still runs, the
+1.2 mm x 4 verification is skipped. **A run with `align_verify=false` (recorded in the event-log `meta`) is DIAGNOSTIC: context only, never
+a Phase 3 result**; the alignment exit gate (A5-P2, 1.2 mm x 4) and every pass rule are unchanged.
