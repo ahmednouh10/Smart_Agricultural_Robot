@@ -166,3 +166,12 @@ recorded joints and the ground-truth cut point gives 0.142 mm after the correcti
 difference is OPEN. Launch switch `align_verify:=false` (default true) sets `oneshot_verify` false: the correction move still runs, the
 1.2 mm x 4 verification is skipped. **A run with `align_verify=false` (recorded in the event-log `meta`) is DIAGNOSTIC: context only, never
 a Phase 3 result**; the alignment exit gate (A5-P2, 1.2 mm x 4) and every pass rule are unchanged.
+
+#### A5-P3 note 4 (2026-12-06, student request, BEFORE any valid Phase 3 run): diagnostic bypass of every safety guard (simulation only)
+Student: "when the laptop is heated even a bit the system gives fault and the simulation stops, bypass that for now, every safety guard".
+Recorded fact (context runs p3a_try12..15): no run stopped on temperature (peak about 89 C against the 105 C stop); every SafeStop came
+from a BT guard reacting to an arm problem (jammed arm, cut timeout, refused or rejected retract). Launch switch `safety_bypass:=true`
+(default false; `a5_sim.launch.py` only, the BT parameter `sim_safety_bypass` defaults false and no real-robot launch sets it): SystemHealthy,
+the fault latch and the arm homing gate only LOG what they would have stopped; `move_arm_server` runs with `servo_gate_enabled` false; the
+run script's 105 C stop is off (`THERMAL_STOP=0`; k10temp still logged; the CPU's own throttling stays). **A run with `safety_bypass=true`
+(event-log `meta`) is DIAGNOSTIC: context only, never a Phase 3 result.** No pass rule, gate or limit changes; the 15 s cut timeout stays.

@@ -63,6 +63,29 @@ TEST(Startup, FirstInputsReadyNeedsSafetyStatusAndJointStates)
   EXPECT_TRUE(missing.empty());
 }
 
+// DIAGNOSTIC sim_safety_bypass (student request 2026-12-06): with it an E-stop / a raised fault only logs; WITHOUT it (default, positive
+// control) the same inputs still stop the mission.
+TEST(Startup, SimSafetyBypassOnlyLogsAndDefaultStillStops)
+{
+  greenhouse_interfaces::msg::SafetyStatus bad;
+  bad.estop = true;
+  for (const bool bypass : {false, true}) {
+    auto node = std::make_shared<rclcpp::Node>(std::string("bypass_test_") + (bypass ? "on" : "off"));
+    greenhouse_bt::BtParams bp;
+    bp.sim_safety_bypass = bypass;
+    greenhouse_bt::BtContext ctx(node, bp);
+    ctx.safety.set(bad);
+    std::string why;
+    EXPECT_EQ(ctx.systemHealthy(1e9, why), bypass) << why;
+    EXPECT_FALSE(ctx.systemHealthyRaw(1e9, why));                 // the guard itself still sees the E-stop
+    EXPECT_NE(why.find("E-stop"), std::string::npos);
+    ctx.latch.raise("RecoverRetract failed: the arm could not be retracted");
+    EXPECT_EQ(ctx.latch.isSet(), !bypass);
+    if (bypass) {EXPECT_NE(ctx.latch.lastBypassed().find("RecoverRetract"), std::string::npos);}
+  }
+  EXPECT_FALSE(greenhouse_bt::BtParams().sim_safety_bypass);    // default OFF
+}
+
 TEST(SafeStop, HaltArmCancelsAllGoalsOfAllClientsAndPausesServo)
 {
   Fixture fx;

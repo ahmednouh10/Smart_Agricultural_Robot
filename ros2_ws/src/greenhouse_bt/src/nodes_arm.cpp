@@ -92,7 +92,9 @@ protected:
       greenhouse_interfaces::msg::SafetyStatus s;
       double age = 0.0;
       const bool fresh = ctx_->safety.get(s, age) && age < ctx_->p.safety_max_age_ms;
-      if (nh || !fresh || !s.position_valid_arm) {
+      if ((nh || !fresh || !s.position_valid_arm) && ctx_->p.sim_safety_bypass) {
+        RCLCPP_WARN(ctx_->node->get_logger(), "%s: SAFETY GUARD BYPASSED (sim_safety_bypass): homing gate", name().c_str());
+      } else if (nh || !fresh || !s.position_valid_arm) {
         const std::string why = nh ? "needs_homing is set" : (!fresh ? "no fresh /safety/status" : "position_valid_arm is false");
         RCLCPP_ERROR(ctx_->node->get_logger(), "%s: arm motion refused: %s", name().c_str(), why.c_str());
         ctx_->emit("node_failure", name() + ": arm motion refused: " + why);

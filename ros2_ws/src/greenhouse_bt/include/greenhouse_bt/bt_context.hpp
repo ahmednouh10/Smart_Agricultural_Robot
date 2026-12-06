@@ -48,6 +48,10 @@ struct BtParams
   // student decisions 2026-12-05
   double band_height_m = 0.05;
   int cut_timeout_ms = 15000;
+  // DIAGNOSTIC, SIMULATION ONLY (student request 2026-12-06 "bypass every safety guard for now"): SystemHealthy / the fault latch / the
+  // homing gate log what they would have stopped and let the mission go on. Set only by a5_sim.launch.py safety_bypass:=true; never on
+  // the real robot (real launches do not declare it). A run with it is context only, never a result.
+  bool sim_safety_bypass = false;
   bool ack_before_drive = true;
   bool spray_enabled = false;
   // geometry (mission.yaml levels, safe_pose); lift in metres of lift travel
@@ -105,6 +109,8 @@ class FaultLatch
 {
 public:
   void raise(const std::string & reason);   // keeps the FIRST reason
+  void setBypass(bool on);                   // sim_safety_bypass: raise() only records the reason (lastBypassed), never latches
+  std::string lastBypassed() const;
   void clear();
   bool isSet() const;
   std::string reason() const;
@@ -114,6 +120,8 @@ private:
   bool set_ = false;
   std::string reason_;
   int count_ = 0;
+  bool bypass_ = false;
+  std::string last_bypassed_;
 };
 
 struct Event
@@ -190,7 +198,8 @@ public:
   // NOTE (board D3): D's `healthy` is also false while position_valid_* is false or homing runs, so the homing sweep must not be
   // guarded by it. systemHealthy() recomputes from the raw flags: link, enabled, no estop / watchdog / fault, controllers_ok,
   // clock_ok; position_valid_arm only counts while the arm is moving (PlannedMotion / ServoActive).
-  bool systemHealthy(double max_age_ms, std::string & reason) const;
+  bool systemHealthy(double max_age_ms, std::string & reason) const;      // with p.sim_safety_bypass: always true (logged)
+  bool systemHealthyRaw(double max_age_ms, std::string & reason) const;   // the guard itself, never bypassed
   // the same flags without the arm-state term (operator gates, homing): hardware is up and fault-free
   static bool hardwareOk(const greenhouse_interfaces::msg::SafetyStatus & s, std::string & reason);
   // max |joint speed| over the arm joints [rad/s, m/s]; negative when unknown (fail closed)
@@ -240,6 +249,8 @@ private:
   std::deque<std::pair<std::uint64_t, std::string>> cmds_;
 
   mutable std::mutex ev_m_;
+  mutable std::mutex bypass_m_;              // sim_safety_bypass log (once per new reason)
+  mutable std::string last_bypass_reason_;
   std::vector<Event> events_;
 
   struct Watch

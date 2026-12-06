@@ -11,10 +11,21 @@ void FaultLatch::raise(const std::string & reason)
 {
   std::lock_guard<std::mutex> lk(m_);
   ++count_;
+  if (bypass_) {last_bypassed_ = reason; return;}   // sim_safety_bypass (DIAGNOSTIC): recorded, not latched
   if (!set_) {
     set_ = true;
     reason_ = reason;
   }
+}
+void FaultLatch::setBypass(bool on)
+{
+  std::lock_guard<std::mutex> lk(m_);
+  bypass_ = on;
+}
+std::string FaultLatch::lastBypassed() const
+{
+  std::lock_guard<std::mutex> lk(m_);
+  return last_bypassed_;
 }
 void FaultLatch::clear()
 {
@@ -29,6 +40,11 @@ int FaultLatch::raiseCount() const {std::lock_guard<std::mutex> lk(m_); return c
 BtContext::BtContext(rclcpp::Node::SharedPtr n, const BtParams & params)
 : node(std::move(n)), p(params)
 {
+  latch.setBypass(p.sim_safety_bypass);
+  if (p.sim_safety_bypass && node) {
+    RCLCPP_WARN(node->get_logger(), "DIAGNOSTIC sim_safety_bypass = true: SystemHealthy, the fault latch and the homing gate only LOG "
+      "(simulation only, student request 2026-12-06); this run is context, not a result");
+  }
   cbg = node->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   rclcpp::SubscriptionOptions so;
   so.callback_group = cbg;
@@ -153,6 +169,22 @@ void BtContext::emit(const std::string & name, const std::string & detail)
 std::vector<Event> BtContext::events() const {std::lock_guard<std::mutex> lk(ev_m_); return events_;}
 
 bool BtContext::systemHealthy(double max_age_ms, std::string & reason) const
+{
+  if (systemHealthyRaw(max_age_ms, reason)) {return true;}
+  if (!p.sim_safety_bypass) {return false;}
+  // DIAGNOSTIC sim_safety_bypass: report what the guard would have stopped (once per new reason) and let the mission continue
+  {
+    std::lock_guard<std::mutex> lk(bypass_m_);
+    if (reason != last_bypass_reason_) {
+      last_bypass_reason_ = reason;
+      if (node) {RCLCPP_WARN(node->get_logger(), "SAFETY GUARD BYPASSED (sim_safety_bypass): %s", reason.c_str());}
+    }
+  }
+  reason = "BYPASSED: " + reason;
+  return true;
+}
+
+bool BtContext::systemHealthyRaw(double max_age_ms, std::string & reason) const
 {
   if (latch.isSet()) {reason = "fault latch: " + latch.reason(); return false;}
   greenhouse_interfaces::msg::SafetyStatus s;

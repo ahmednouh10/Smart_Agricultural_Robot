@@ -24,6 +24,7 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   b.cut_timeout_ms = param(n, "cut_timeout_ms", b.cut_timeout_ms);              // student decision 10: 15 s
   b.ack_before_drive = param(n, "ack_before_drive", b.ack_before_drive);        // student decision 9: before EVERY DriveSegment
   b.spray_enabled = param(n, "spray_enabled", b.spray_enabled);                 // Q1: sprayer = disabled stubs
+  b.sim_safety_bypass = param(n, "sim_safety_bypass", b.sim_safety_bypass);     // DIAGNOSTIC, sim launch only (student 2026-12-06)
   b.z_start = param(n, "z_start", b.z_start);
   b.z_max = param(n, "z_max", b.z_max);
   b.safe_x = param(n, "safe_pose.x", b.safe_x);

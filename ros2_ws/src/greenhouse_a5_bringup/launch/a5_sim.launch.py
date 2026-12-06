@@ -109,8 +109,16 @@ def launch_setup(context):
     acts.append(Node(package="greenhouse_a5_bringup", executable="servo_init", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
     moveit_acts, acts = acts, []
     # 4. arm commander + aligner
+    # DIAGNOSTIC (student request 2026-12-06 "bypass every safety guard for now"), SIMULATION ONLY: safety_bypass:=true turns the BT guards
+    # (SystemHealthy, fault latch, homing gate) into log-only and switches move_arm_server's Servo-silence gate off. Context runs only.
+    bypass = lc("safety_bypass").lower() in ("true", "1", "yes")
+    if bypass:
+        acts.append(LogInfo(msg="[a5_sim] DIAGNOSTIC SAFETY BYPASS: BT guards log-only, Servo-silence gate OFF (safety_bypass:=true) - not a valid Phase 3 run"))
+    mas = {"ik_min_sin_phi": 0.05}
+    if bypass:
+        mas["servo_gate_enabled"] = False
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
-                     parameters=[rd, {"ik_min_sin_phi": 0.05}, sim_time], remappings=pyr, prefix=NICE))
+                     parameters=[rd, mas, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
     # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
@@ -135,14 +143,15 @@ def launch_setup(context):
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
-                                      "meta": "gl=%s aligner=%s align_verify=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("octomap"), lc("relay")),
+                                      "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay")),
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
         tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
                                  lc("align_timeout"))
         bt_params = dict(BT_OVERRIDES)
-        bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree})
+        bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
+                          "sim_safety_bypass": lc("safety_bypass").lower() in ("true", "1", "yes")})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
                   parameters=[os.path.join(share("greenhouse_bt"), "config", "bt_executor.yaml"), bt_params, sim_time])
         gate = Node(package="greenhouse_a5_bringup", executable="ready_gate", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE)
@@ -163,6 +172,7 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + Servo-silence gate off (sim only; run is context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
             ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),
