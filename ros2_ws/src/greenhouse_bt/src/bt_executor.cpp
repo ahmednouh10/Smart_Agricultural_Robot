@@ -32,6 +32,7 @@ public:
          << std::chrono::duration_cast<std::chrono::milliseconds>(ts).count() << ",\"uid\":" << node.UID()
          << ",\"id\":\"" << node.registrationName() << "\",\"name\":\"" << node.name() << "\",\"prev\":\"" << BT::toStr(prev)
          << "\",\"status\":\"" << BT::toStr(st) << "\"}\n";
+    out_.flush();   // one line at a time: bt_live_view.py follows this file live (Groot2 free edition monitors <= 20 nodes only)
   }
   void flush() override {out_.flush();}
 private:
@@ -86,6 +87,8 @@ int main(int argc, char ** argv)
   std::string mk = "mkdir -p '" + dir + "'";
   if (std::system(mk.c_str()) != 0) {RCLCPP_WARN(node->get_logger(), "cannot create %s", dir.c_str());}
   JsonEventLogger logger(tree.rootNode(), dir + "/bt_events.jsonl", node);
+  // the instantiated tree with every node's _uid (= "uid" of bt_events.jsonl), for bt_live_view.py and offline analysis
+  std::ofstream(dir + "/bt_tree.xml") << BT::WriteTreeToXML(tree, true, false);
 
   RCLCPP_INFO(node->get_logger(), "bt_executor: %s, main tree %s, %.0f Hz, band %.3f m (%d bands), cut timeout %d ms",
     file.c_str(), params.main_tree.c_str(), params.tick_hz, params.bt.band_height_m, greenhouse_bt::levelCount(params.bt),
