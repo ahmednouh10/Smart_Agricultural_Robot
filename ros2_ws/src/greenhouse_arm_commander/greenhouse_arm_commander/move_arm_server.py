@@ -66,6 +66,22 @@ def goal_R(psi, theta):
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
 
 
+def tcp_levers(kin, q, h=1e-6):
+    """|d TCP / d q_j| for the four arm joints (m per rad; lift: m per m), central differences of kin.fk."""
+    q = np.asarray(q, float)
+    out = []
+    for j in range(4):
+        e = np.zeros(4)
+        e[j] = h
+        out.append(float(np.linalg.norm(kin.fk(q + e)[0] - kin.fk(q - e)[0]) / (2 * h)))
+    return np.array(out)
+
+
+def tcp_speed_bound(levers, speeds):
+    """Upper bound of the TCP speed from joint speed MAGNITUDES (triangle inequality): sum_j lever_j |qdot_j| >= |J qdot|."""
+    return float(np.dot(np.asarray(levers, float), np.abs(np.asarray(speeds, float))))
+
+
 VALIDITY_WINDOW = 8   # /check_state_validity requests in flight (< default service queue depth 10)
 
 
@@ -114,6 +130,7 @@ class MoveArmServer(Node):
         d("tool_frame", "tcp")
         d("ik_min_sin_phi", 0.0)
         d("servo_gate_enabled", True)
+        d("retract_rest_tcp_speed_m_s", 0.002)   # CANDIDATE, RULES A5-P3 amendment 3: retract-only at-rest test (<= 0: per-joint limits)
         d("servo_required", True)       # False: a missing servo_node does not refuse goals (bench without Servo)
         d("gate_timeout_s", 1.0)
         d("server_wait_s", 2.0)
@@ -215,7 +232,8 @@ class MoveArmServer(Node):
         try:
             self._fb(gh, "servo_pause", 0.0)
             t_ph = time.monotonic()
-            ok, why = self.gate.confirm_silent(min(float(self.get_parameter("gate_timeout_s").value), max(0.1, deadline - time.monotonic())))
+            ok, why = self.gate.confirm_silent(min(float(self.get_parameter("gate_timeout_s").value), max(0.1, deadline - time.monotonic())),
+                                               rest_fn=self._rest_fn(goal))
             tm["gate"] = time.monotonic() - t_ph
             if not ok:
                 raise ArmError(R.SERVO_NOT_SILENT, f"Servo not confirmed silent: {why}")
@@ -306,6 +324,19 @@ class MoveArmServer(Node):
         if sol is None:
             raise ArmError(R.IK_FAILED, "no analytic IK solution inside the joint limits for this target and pitch")
         return sol["q"]
+
+    def _rest_fn(self, goal):
+        """At-rest test for the Servo-silence gate. A RETRACT (LINE, line_length_m < 0) is at rest when the TCP speed bound
+        sum_j lever_j |qdot_j| <= retract_rest_tcp_speed_m_s (RULES A5-P3 amendment 3, CANDIDATE; live p3a_try20: the per-joint limits
+        held the shear-shaken wrist to 0.29 mm/s at the TCP and cost 0.65-0.99 s per cut). Every other goal: None = per-joint limits."""
+        v = float(self.get_parameter("retract_rest_tcp_speed_m_s").value)
+        if goal.mode != MoveArm.Goal.LINE or not goal.line_length_m < 0.0 or v <= 0.0:
+            return None
+
+        def rest(speeds):
+            q = self.current_q()
+            return q is not None and tcp_speed_bound(tcp_levers(self.kin, q), [speeds[j] for j in ARM]) <= v
+        return rest
 
     def _plan_transit(self, gh, q0, q_goal, deadline):
         if np.all(np.abs(q_goal - q0) < 1e-4):

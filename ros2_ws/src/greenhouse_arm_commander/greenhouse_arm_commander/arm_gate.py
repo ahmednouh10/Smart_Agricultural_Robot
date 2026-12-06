@@ -16,7 +16,7 @@ class StubServoGate:
     def __init__(self, node):
         node.get_logger().warn("servo gate DISABLED (servo_gate_enabled:=false): Servo silence is NOT confirmed")
 
-    def confirm_silent(self, timeout_s=1.0):
+    def confirm_silent(self, timeout_s=1.0, rest_fn=None):
         return True, ""
 
 
@@ -28,8 +28,8 @@ class RealGate:
         self._gate = ServoGate(node, callback_group=callback_group)
         self._require = require_servo
 
-    def confirm_silent(self, timeout_s=1.0):
-        return self._gate.confirm_silent(timeout_s, require_servo=self._require)
+    def confirm_silent(self, timeout_s=1.0, rest_fn=None):
+        return self._gate.confirm_silent(timeout_s, require_servo=self._require, rest_fn=rest_fn)
 
 
 def make_gate(node, enabled=True, callback_group=None, require_servo=True):

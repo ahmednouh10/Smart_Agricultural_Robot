@@ -164,3 +164,25 @@ def test_U8_lift_limited_line_retimed_and_accepted(kin, cart, prm, limits):
     print(f"\nU8 raw accepted={raw_ok} ({raw_failed}); retime x{s:.3f}; retimed accepted={ok}; duration {tr2['T'][-1]:.2f} s (S: 1.26 s, "
           f"{100 * (tr2['T'][-1] / 1.26 - 1):+.1f} %); line dev {det['line_dev_mm']:.2f} mm")
     assert not raw_ok and ok
+
+
+def test_U9_tcp_levers_and_speed_bound(kin):
+    """RULES A5-P3 amendment 3: lever_j = |dTCP/dq_j|; sum_j lever_j |qdot_j| bounds |J qdot| and equals it when one joint moves."""
+    from greenhouse_arm_commander.move_arm_server import tcp_levers, tcp_speed_bound
+    rng = np.random.default_rng(9)
+    worst_gap = np.inf
+    for q in random_q(kin, 50, 11):
+        lev = tcp_levers(kin, q)
+        J = np.stack([(kin.fk(q + 1e-6 * np.eye(4)[j])[0] - kin.fk(q - 1e-6 * np.eye(4)[j])[0]) / 2e-6 for j in range(4)], axis=1)
+        assert np.allclose(lev, np.linalg.norm(J, axis=0), rtol=1e-6, atol=1e-9) and abs(lev[0] - 1.0) < 1e-6   # lift moves the TCP 1:1
+        for _ in range(20):
+            qd = rng.normal(size=4) * np.array([0.002, 0.004, 0.004, 0.01])
+            true = float(np.linalg.norm(J @ qd))
+            b = tcp_speed_bound(lev, np.abs(qd))
+            assert b >= true - 1e-12
+            worst_gap = min(worst_gap, b - true)
+        for j in range(4):                                       # positive control: one joint moving -> bound == true speed
+            qd = np.zeros(4)
+            qd[j] = 0.01
+            assert tcp_speed_bound(lev, qd) == pytest.approx(float(np.linalg.norm(J @ qd)), rel=1e-6)
+    print(f"\nU9 bound - true speed, smallest gap over 1000 samples: {worst_gap:.2e} m/s")

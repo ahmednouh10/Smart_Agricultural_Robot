@@ -183,3 +183,17 @@ def test_module_level_helpers_cache_one_gate(rig):
     assert pause_and_confirm_silent(node, 1.0) == (True, "")
     assert unpause(node, 1.0) == (True, "")
     assert get_gate(node) is get_gate(node)
+
+
+def test_G2b_rest_fn_replaces_the_per_joint_limits_only():
+    """RULES A5-P3 amendment 3: a caller-supplied rest test (retract: TCP speed bound) replaces the per-joint limits; stale or missing
+    joint states still refuse."""
+    tr = SilenceTracker(t0=0.0)
+    _js(tr, 1.0, [0, 0, 0, 0], [0, 0, 0, 0.01])                  # wrist 0.01 rad/s: above the 0.002 per-joint limit
+    assert tr.joints_at_rest(1.0) == (False, "joints_moving")     # default rule unchanged
+    seen = []
+    assert tr.joints_at_rest(1.0, lambda sp: seen.append(sp) or True) == (True, "")
+    assert seen[0]["wrist_pitch_joint"] == pytest.approx(0.01)   # the rest test gets the speed magnitudes by joint name
+    assert tr.joints_at_rest(1.0, lambda sp: False) == (False, "joints_moving")   # positive control: a refusing test refuses
+    assert tr.joints_at_rest(2.0, lambda sp: True) == (False, "no_joint_states")  # freshness still applies
+    assert SilenceTracker(t0=0.0).joints_at_rest(1.0, lambda sp: True) == (False, "no_joint_states")

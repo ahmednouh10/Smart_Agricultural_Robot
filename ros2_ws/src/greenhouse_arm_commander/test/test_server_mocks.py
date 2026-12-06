@@ -42,9 +42,11 @@ class FakeGate:
 
     def __init__(self):
         self.ok, self.why, self.calls = True, "", 0
+        self.rest_fns = []
 
-    def confirm_silent(self, timeout_s=1.0):
+    def confirm_silent(self, timeout_s=1.0, rest_fn=None):
         self.calls += 1
+        self.rest_fns.append(rest_fn)
         return self.ok, self.why
 
 
@@ -481,3 +483,31 @@ def test_B5b_real_servo_gate_refusals_map_to_servo_not_silent(H):
         assert r3.success
     finally:
         H.server.gate = old
+
+
+def test_B11_retract_gets_the_tcp_speed_rest_test(H, kin):
+    """RULES A5-P3 amendment 3: only a retract (LINE, length < 0) passes a rest test to the gate; it accepts 1.5 mm/s of wrist motion at
+    the TCP and refuses 2.9 mm/s; approach lines and joint goals keep the per-joint limits (None)."""
+    q = start_pose(H, kin, 60.0, 0.40)
+    H.server.gate.rest_fns.clear()
+    H.send(line_goal(0.03))
+    H.mocks.q = q.copy()
+    time.sleep(0.2)
+    H.send(line_goal(-0.03))
+    H.send(joints_goal(Q_GOAL))
+    fns = H.server.gate.rest_fns
+    assert len(fns) == 3 and fns[0] is None and fns[2] is None and callable(fns[1])
+    H.mocks.q = q.copy()
+    time.sleep(0.2)
+    lev_w = float(np.linalg.norm(kin.fk(q + np.array([0, 0, 0, 1e-6]))[0] - kin.fk(q - np.array([0, 0, 0, 1e-6]))[0]) / 2e-6)
+    slow = {"lift_joint": 0.0, "shoulder_joint": 0.0, "elbow_joint": 0.0, "wrist_pitch_joint": 0.0015 / lev_w}
+    fast = dict(slow, wrist_pitch_joint=0.0029 / lev_w)
+    print(f"\nB11 wrist lever {lev_w:.3f} m: 1.5 mm/s -> {fns[1](slow)}, 2.9 mm/s -> {fns[1](fast)}")
+    assert fns[1](slow) and not fns[1](fast)
+    H.server.set_parameters([Parameter("retract_rest_tcp_speed_m_s", value=0.0)])
+    try:
+        H.server.gate.rest_fns.clear()
+        H.send(line_goal(-0.03))
+        assert H.server.gate.rest_fns == [None]                  # <= 0 restores the per-joint check
+    finally:
+        H.server.set_parameters([Parameter("retract_rest_tcp_speed_m_s", value=0.002)])

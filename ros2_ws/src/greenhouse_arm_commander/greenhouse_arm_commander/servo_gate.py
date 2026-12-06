@@ -81,16 +81,21 @@ class SilenceTracker:
     def silent(self, now: float) -> bool:
         return self.silent_for(now) >= self.silence_s - 1e-9   # float slack: 68 ms is an inclusive limit
 
-    def joints_at_rest(self, now: float):
-        """(True, '') or (False, 'joints_moving' | 'no_joint_states')."""
+    def joints_at_rest(self, now: float, rest_fn=None):
+        """(True, '') or (False, 'joints_moving' | 'no_joint_states').
+        rest_fn (optional): f({joint: |speed|}) -> bool replaces the per-joint limits (RULES A5-P3 amendment 3: the retract uses a TCP
+        speed bound); the freshness check of the joint states always applies."""
         with self._lock:
             for n in self.joint_names:
                 s = self._speed.get(n)
                 if s is None or now - s[0] > self.max_age_s:
                     return False, "no_joint_states"
-            for n in self.joint_names:
-                if self._speed[n][1] > self.eps[n]:
-                    return False, "joints_moving"
+            speeds = {n: self._speed[n][1] for n in self.joint_names}
+        if rest_fn is not None:
+            return (True, "") if rest_fn(speeds) else (False, "joints_moving")
+        for n in self.joint_names:
+            if speeds[n] > self.eps[n]:
+                return False, "joints_moving"
         return True, ""
 
     def max_speed_ratio(self) -> float:
@@ -146,7 +151,7 @@ class ServoGate:
         return bool(res.success), str(res.message)
 
     # --- public API -----------------------------------------------------------------------------------------------------------------
-    def confirm_silent(self, timeout_s: float = 1.0, require_servo: bool = True) -> tuple[bool, str]:
+    def confirm_silent(self, timeout_s: float = 1.0, require_servo: bool = True, rest_fn=None) -> tuple[bool, str]:
         """Pause Servo and confirm silence. BLOCKING. Returns (True, "") or (False, reason).
 
         reason: "no_servo_service" | "pause_failed" | "no_answer" | "not_silent" | "joints_moving" | "no_joint_states" | "timeout".
@@ -168,7 +173,7 @@ class ServoGate:
         while True:
             now = self._now()
             if self.tracker.silent(now):
-                at_rest, why = self.tracker.joints_at_rest(now)
+                at_rest, why = self.tracker.joints_at_rest(now, rest_fn)
                 if at_rest:
                     return True, ""
                 reason = why
