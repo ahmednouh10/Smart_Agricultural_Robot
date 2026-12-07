@@ -1,0 +1,266 @@
+{
+ "run": "p3_valid3",
+ "cutleaf_windows": 12,
+ "cutleaf_median_s": 13.564,
+ "step_median_s": {
+  "MoveToLookPose": 2.257,
+  "CloseUpConfirm": 0.02,
+  "MoveToPreCut": 2.008,
+  "RefineTargetAtStandoff": 1.206,
+  "ScopedAllowOctomap": 5.785,
+  "CartesianApproach": 2.038,
+  "ActuateShear": 1.608,
+  "LinearRetract": 2.106,
+  "VerifyDetached": 0.02,
+  "RetractToSafe": 2.527
+ },
+ "per_cut_median_s": {
+  "moveArm_goals": 5.5,
+  "before_first_plan_or_exec": 0.601,
+  "planning": 2.433,
+  "execution": 7.999,
+  "other_in_goals": 0.676
+ },
+ "leaves": [
+  {
+   "dur": 14.175,
+   "steps": {
+    "MoveToLookPose": 2.083,
+    "CloseUpConfirm": 0.021,
+    "MoveToPreCut": 2.046,
+    "RefineTargetAtStandoff": 1.551,
+    "CartesianApproach": 2.165,
+    "ActuateShear": 1.67,
+    "LinearRetract": 2.083,
+    "ScopedAllowOctomap": 5.979,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.471
+   },
+   "n_goals": 6,
+   "gate_like": 0.613,
+   "plan": 3.038,
+   "exec": 7.953,
+   "other": 0.659
+  },
+  {
+   "dur": 14.91,
+   "steps": {
+    "MoveToLookPose": 2.348,
+    "CloseUpConfirm": 0.023,
+    "MoveToPreCut": 2.134,
+    "RefineTargetAtStandoff": 1.695,
+    "CartesianApproach": 2.25,
+    "ActuateShear": 1.621,
+    "LinearRetract": 2.119,
+    "ScopedAllowOctomap": 6.052,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.638
+   },
+   "n_goals": 6,
+   "gate_like": 0.668,
+   "plan": 3.378,
+   "exec": 8.255,
+   "other": 0.743
+  },
+  {
+   "dur": 12.968,
+   "steps": {
+    "MoveToLookPose": 2.222,
+    "CloseUpConfirm": 0.021,
+    "MoveToPreCut": 2.041,
+    "RefineTargetAtStandoff": 0.57,
+    "CartesianApproach": 1.975,
+    "ActuateShear": 1.609,
+    "LinearRetract": 1.935,
+    "ScopedAllowOctomap": 5.583,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.51
+   },
+   "n_goals": 5,
+   "gate_like": 0.415,
+   "plan": 2.11,
+   "exec": 7.9,
+   "other": 0.465
+  },
+  {
+   "dur": 13.288,
+   "steps": {
+    "MoveToLookPose": 2.33,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 2.047,
+    "RefineTargetAtStandoff": 0.535,
+    "CartesianApproach": 2.0,
+    "ActuateShear": 1.552,
+    "LinearRetract": 2.145,
+    "ScopedAllowOctomap": 5.762,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.572
+   },
+   "n_goals": 5,
+   "gate_like": 0.642,
+   "plan": 2.147,
+   "exec": 8.049,
+   "other": 0.695
+  },
+  {
+   "dur": 13.781,
+   "steps": {
+    "MoveToLookPose": 2.04,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.881,
+    "RefineTargetAtStandoff": 1.515,
+    "CartesianApproach": 2.08,
+    "ActuateShear": 1.566,
+    "LinearRetract": 2.118,
+    "ScopedAllowOctomap": 5.825,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.478
+   },
+   "n_goals": 6,
+   "gate_like": 0.607,
+   "plan": 2.837,
+   "exec": 7.848,
+   "other": 0.683
+  },
+  {
+   "dur": 13.777,
+   "steps": {
+    "MoveToLookPose": 2.02,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.894,
+    "RefineTargetAtStandoff": 1.531,
+    "CartesianApproach": 2.08,
+    "ActuateShear": 1.551,
+    "LinearRetract": 2.162,
+    "ScopedAllowOctomap": 5.858,
+    "VerifyDetached": 0.021,
+    "RetractToSafe": 2.431
+   },
+   "n_goals": 6,
+   "gate_like": 0.677,
+   "plan": 2.72,
+   "exec": 7.847,
+   "other": 0.761
+  },
+  {
+   "dur": 13.186,
+   "steps": {
+    "MoveToLookPose": 2.325,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 2.017,
+    "RefineTargetAtStandoff": 0.571,
+    "CartesianApproach": 1.974,
+    "ActuateShear": 1.609,
+    "LinearRetract": 2.039,
+    "ScopedAllowOctomap": 5.684,
+    "VerifyDetached": 0.021,
+    "RetractToSafe": 2.544
+   },
+   "n_goals": 5,
+   "gate_like": 0.529,
+   "plan": 2.046,
+   "exec": 8.046,
+   "other": 0.611
+  },
+  {
+   "dur": 13.613,
+   "steps": {
+    "MoveToLookPose": 2.326,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 2.019,
+    "RefineTargetAtStandoff": 0.897,
+    "CartesianApproach": 1.975,
+    "ActuateShear": 1.608,
+    "LinearRetract": 2.14,
+    "ScopedAllowOctomap": 5.785,
+    "VerifyDetached": 0.019,
+    "RetractToSafe": 2.546
+   },
+   "n_goals": 5,
+   "gate_like": 0.652,
+   "plan": 2.044,
+   "exec": 8.055,
+   "other": 0.727
+  },
+  {
+   "dur": 13.882,
+   "steps": {
+    "MoveToLookPose": 2.253,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.949,
+    "RefineTargetAtStandoff": 1.537,
+    "CartesianApproach": 2.002,
+    "ActuateShear": 1.57,
+    "LinearRetract": 2.065,
+    "ScopedAllowOctomap": 5.698,
+    "VerifyDetached": 0.02,
+    "RetractToSafe": 2.403
+   },
+   "n_goals": 6,
+   "gate_like": 0.596,
+   "plan": 2.959,
+   "exec": 7.817,
+   "other": 0.669
+  },
+  {
+   "dur": 13.516,
+   "steps": {
+    "MoveToLookPose": 2.019,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.877,
+    "RefineTargetAtStandoff": 1.529,
+    "CartesianApproach": 1.953,
+    "ActuateShear": 1.569,
+    "LinearRetract": 2.095,
+    "ScopedAllowOctomap": 5.681,
+    "VerifyDetached": 0.021,
+    "RetractToSafe": 2.365
+   },
+   "n_goals": 6,
+   "gate_like": 0.582,
+   "plan": 2.773,
+   "exec": 7.649,
+   "other": 0.696
+  },
+  {
+   "dur": 13.248,
+   "steps": {
+    "MoveToLookPose": 2.263,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.999,
+    "RefineTargetAtStandoff": 0.609,
+    "CartesianApproach": 2.079,
+    "ActuateShear": 1.608,
+    "LinearRetract": 2.036,
+    "ScopedAllowOctomap": 5.786,
+    "VerifyDetached": 0.019,
+    "RetractToSafe": 2.55
+   },
+   "n_goals": 5,
+   "gate_like": 0.454,
+   "plan": 2.03,
+   "exec": 8.157,
+   "other": 0.542
+  },
+  {
+   "dur": 13.329,
+   "steps": {
+    "MoveToLookPose": 2.262,
+    "CloseUpConfirm": 0.02,
+    "MoveToPreCut": 1.961,
+    "RefineTargetAtStandoff": 0.57,
+    "CartesianApproach": 2.074,
+    "ActuateShear": 1.609,
+    "LinearRetract": 2.2,
+    "ScopedAllowOctomap": 5.945,
+    "VerifyDetached": 0.021,
+    "RetractToSafe": 2.548
+   },
+   "n_goals": 5,
+   "gate_like": 0.549,
+   "plan": 2.033,
+   "exec": 8.197,
+   "other": 0.658
+  }
+ ]
+}
