@@ -280,3 +280,17 @@ could not load the `greenhouse.leaf_cut` engine plugin ("plugin greenhouse.leaf_
 `~/Assem6_urdf/ros2_ws/install` through the inherited path. The simulation did not start, the controller spawner died and the ready gate
 timed out (`bt_executor` never started). Fix: `greenhouse_mujoco_plugins` built in the worktree in the clean environment; the ament index now
 resolves it from the worktree install. No rule, gate or limit changes.
+
+**Result p3_valid3 (2026-12-07; generated: `sim_results/a5/p3/p3_valid3/SUMMARY.md`): first valid Phase 3 run with every safety guard
+active that completed the row.** VALID (RTF 1.001 overall, 1.0 in each area; no thermal stop; no process died; stopped on request 20 s
+after "row complete", 525 s after launch). Verdicts as generated: **a2 PASS** (6 StationReady, 0 SafeStop, 3 areas stowed, row complete),
+**a3 PASS** (123 MoveArm goals, 123 JTC goals all inside a MoveArm goal, Servo paused before 100 % of goals, 0 halt violations, no octomap
+ACM entry at the end), **chart conformance (A5-CV2) PASS** (0 bad states, 0 bad edges; base parked 3/3, stowed while driving 2/2, left
+then right 3/3), **c1 PASS** (12 of 12 attempted and 12 of 12 targets cut, 0 collateral, 0 cuts closer than 26 mm to the stem, ACM
+restored after all 12 strokes). **a1:** as written FAIL (63.2 s from launch, by design of the staggered start), from stack start PASS
+(2.12 s): needs the student's decision (amendment 4 note 2). **c2:** gates NOT EVALUATED (no gated leaf in this scenario, amendment 4 note
+1); reported: repositioning `T_leaf` median 28.05 s, max 29.37 s; CutLeaf windows median 13.61 s, **max 14.91 s (a1_L1) against the
+tree's 15 s Timeout: margin 0.09 s** (reported, not a rule change; the context run p3a_try21 had max 14.07 s).
+Correction of an earlier statement (handoff and student summary of 2026-12-06): a full row takes about 7.5 min of simulated time, not
+about 25 min; the context runs lasted about 25 min because they idled after "row complete" until the run was stopped.
+Not covered by this run: P3-b (OctoMap) and c3 (Servo alignment mode), per amendment 4.
