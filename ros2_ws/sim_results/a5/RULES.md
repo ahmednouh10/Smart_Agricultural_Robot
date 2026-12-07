@@ -256,3 +256,20 @@ path tolerance; the 15 s cut timeout; the CANDIDATE values (retract rest 0.002 m
 3. **Chart mapping, Idle.** After `ReportRow` the tree waits at `WaitForOperatorAck(start_row)` for the next row; the mapping table of
    `migration_map.md` section 2 maps that wait to `Idle` ("end of the row, tree idle at WaitForOperatorAck"). `p3_report.py` maps it so; the
    first version mapped it to `OperatorAlign` (a generator bug, fixed before any p3_valid1 result, regression test `test_row_end_then_wait_is_idle`).
+
+**Result p3_valid1 (2026-12-07, first valid Phase 3 run; generated: `sim_results/a5/p3/p3_valid1/SUMMARY.md`).** VALID (RTF 0.999, no thermal
+stop, no process died). **a2 FAIL: the row never started** (the tree waited at `WaitForOperatorAck(start_row)` for the whole 40 min; 0
+StationReady, 0 MoveArm goals, 0 cuts; a3, c1, c2 consequently NOT EVALUATED or FAIL as generated). a1 as written FAIL (62.6 s from launch),
+a1 from stack start PASS (1.18 s). This verdict stays as recorded.
+**Classification: bug, fixed.** The START ROW prompt is published once on `/bt/status` (std_msgs/String, volatile, reliable) at the tree's
+first tick, 1.3 s after `bt_executor` started; the operator stand-in's subscription had not matched yet, so the only sample was lost and
+`sim_operator auto` never acked. In the bypass context runs the same race was won by chance. Fix: `WaitForOperatorAck` re-sends the pending
+prompt every 5 s while no ack has arrived (acks older than the node's start still never count); regression test
+`OperatorAck.PromptIsRepeatedWhileWaiting`; `greenhouse_bt` tests 76/76. This also matters on the robot: an operator screen that connects
+late would otherwise never see the prompt.
+**Run hygiene (found in the same analysis, not the cause):** p3_valid1 mixed two builds of the same source (the Python nodes and
+`greenhouse_interfaces` resolved from `~/Assem6_urdf/ros2_ws/install` through an inherited `AMENT_PREFIX_PATH`, `bt_executor` from the
+worktree install). It cannot explain the lost prompt (`std_msgs/String` from ROS Humble in both builds; the Python-to-C++ direction,
+`/safety/status`, worked). The run script now clears the inherited paths and sources only ROS Humble, `mujoco_ws` (local) and the worktree
+install; the worktree install was rebuilt in that clean environment (its setup chain: humble, mujoco_ws, itself). Next run: `p3_valid2`,
+same settings as amendment 4. No rule, gate or limit changes.

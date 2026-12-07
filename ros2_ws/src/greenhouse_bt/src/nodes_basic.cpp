@@ -325,12 +325,21 @@ public:
     ack_ = false;
     last_prompt_.reset();
     if (purpose_ == "start_row") {ctx_->releaseChassis();}   // the operator aligns the robot with teleop
-    prompt(ackPrompt(purpose_, nh));
+    text_ = ackPrompt(purpose_, nh);
+    prompt(text_);
     return onRunning();
   }
   BT::NodeStatus onRunning() override
   {
     if (!ack_ && ctx_->commandSince("ack", since_)) {ack_ = true;}
+    // /bt/status is volatile: a listener that was not yet matched when the prompt was sent (live run p3_valid1: the operator never saw
+    // START ROW and the row never started) would wait forever. Re-send the pending prompt every kRepromptS while no ack has arrived.
+    // Acks sent before this node started never count (since_), so a repeated prompt cannot confirm a later one.
+    if (!ack_ && last_prompt_ &&
+      std::chrono::duration<double>(SteadyClock::now() - *last_prompt_).count() >= kRepromptS)
+    {
+      prompt(text_);
+    }
     if (ack_) {
       greenhouse_interfaces::msg::SafetyStatus s;
       double age = 0.0;
@@ -352,8 +361,10 @@ private:
       last_prompt_ = now;
     }
   }
+  static constexpr double kRepromptS = 5.0;
   CtxPtr ctx_;
   std::string purpose_;
+  std::string text_;
   std::uint64_t since_ = 0;
   bool ack_ = false;
   std::optional<SteadyClock::time_point> last_prompt_;

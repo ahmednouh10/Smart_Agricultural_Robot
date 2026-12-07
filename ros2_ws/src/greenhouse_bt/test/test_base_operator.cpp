@@ -104,6 +104,21 @@ TEST(OperatorAck, StartRowReleasesTheLockAndNamesTheBlindSweep)
   EXPECT_TRUE(blind);
 }
 
+TEST(OperatorAck, PromptIsRepeatedWhileWaiting)
+{
+  // Regression (live run p3_valid1, 2026-12-07): the START ROW prompt was sent once on the volatile /bt/status before the operator's
+  // subscription had matched, so the operator never acked and the row never started. While waiting, the prompt is re-sent every 5 s.
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = fx.make("<WaitForOperatorAck purpose=\"clear_to_drive\" enabled=\"true\"/>");
+  EXPECT_EQ(fx.run(t, 6.5), BT::NodeStatus::RUNNING);
+  int n = 0;
+  for (const auto & s : fx.world->statusTexts()) {if (s.rfind("CLEAR TO DRIVE", 0) == 0) {++n;}}
+  EXPECT_GE(n, 2) << "the pending prompt must be re-sent while no ack has arrived";
+  fx.world->say("ack");
+  EXPECT_EQ(fx.run(t, 2.0), BT::NodeStatus::SUCCESS);
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- B3
 TEST(DriveSegmentNode, ResultMappingAndHalt)
 {
