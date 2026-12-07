@@ -1,0 +1,31 @@
+// Stop logic in three software layers + the hardware E-stop.
+// Sources: greenhouse_robot_hardware/include/greenhouse_robot_hardware/{hw_config.hpp:14, firmware_core.hpp:129,147,154,164},
+// greenhouse_base_executive/config/safety_supervisor.yaml:4-5, greenhouse_interfaces/msg/SafetyStatus.msg,
+// greenhouse_bt/src/bt_context.cpp:210-211, greenhouse_bt/trees/main_tree.xml:17-27 (Brain) and 195-214 (SafeStop),
+// docs/architecture/robot_architecture_deployment.png (E-stop button cuts motor power; the lift holds).
+digraph safety {
+  rankdir=BT; nodesep=0.3; ranksep=0.45; compound=true;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10.5, fillcolor="#ffffff", color="#555555"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  subgraph cluster_hw { label=<<B>Hardware</B>>; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#fbeaea"; color="#b04040";
+    estop [label="Emergency-stop button\ncuts motor power; the lift holds its position\n(ISO 13850)", fillcolor="#ffffff", color="#b04040"];
+  }
+  subgraph cluster_l1 { label=<<B>Layer 1: ESP32 firmware, 1 kHz</B>  (runs without the Pi)>; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#e8eefb"; color="#4060a0";
+    wd  [label="Watchdog: no valid command for 200 ms\n-> every axis decelerates to rest and holds\nhw_config.hpp:14, firmware_core.hpp:147,164\n(ISO 4254-1 / ISO 18497: stop on loss of signal)"];
+    es  [label="E-stop input latched: set_estop()\nblocks ENABLE / homing / clear fault\nfirmware_core.hpp:117-129"];
+  }
+  subgraph cluster_l2 { label=<<B>Layer 2: safety_supervisor on the Pi, 50 Hz</B>>; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#e6f4f2"; color="#2a8c80";
+    sup [label="/safety/status  (SafetyStatus.msg)\nhealthy = AND of 10 conditions: link_ok, NOT estop, NOT fault, NOT watchdog, enabled,\nposition_valid_arm, position_valid_steer, NOT homing, controllers_ok, clock_ok\ninputs older than 0.5 s or missing -> unhealthy (fail closed)\nsafety_logic.py:3-4, safety_supervisor.yaml:4-5"];
+  }
+  subgraph cluster_l3 { label=<<B>Layer 3: behavior tree (BehaviorTree.CPP v4)</B>>; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#fff6dc"; color="#c79a1e";
+    rs  [label="ReactiveSequence: SystemHealthy re-checked on EVERY tick\nmain_tree.xml:20-23, bt_context.cpp:210-211"];
+    ss  [label="SafeStop subtree  (main_tree.xml:195-214)\nHaltArmTrajectory -> HoldChassis -> CloseAllValves\n-> NotifyFault -> WaitForOperatorReset (re-home arm)\nonHalted only cancels, never starts a motion (ros_nodes.hpp:67)"];
+  }
+
+  estop -> es  [label="  E-stop state", color="#b04040", fontcolor="#b04040"];
+  es  -> sup [label="  GPIO state interfaces esp32/<flag>\n  over the CRC-checked serial link"];
+  wd  -> sup;
+  sup -> rs  [label="  /safety/status"];
+  rs  -> ss  [label="  any flag fails", color="#b04040", fontcolor="#b04040", penwidth=1.5];
+}
