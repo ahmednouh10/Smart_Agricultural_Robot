@@ -294,3 +294,14 @@ tree's 15 s Timeout: margin 0.09 s** (reported, not a rule change; the context r
 Correction of an earlier statement (handoff and student summary of 2026-12-06): a full row takes about 7.5 min of simulated time, not
 about 25 min; the context runs lasted about 25 min because they idled after "row complete" until the run was stopped.
 Not covered by this run: P3-b (OctoMap) and c3 (Servo alignment mode), per amendment 4.
+
+#### A5-P3 amendment 5 (2026-12-07, student decision "1 yes", made AFTER the p3_valid3 result; original verdicts stay visible)
+**a1 is measured from the start of the A5 stack**, i.e. the launch stage that starts it (`TimerAction` at 2 x `stagger_s`, the moment the
+event logger starts): every server must answer within 60 s of that moment. Reason: the staggered start (laptop thermal, added after A5-P3 was
+written) starts the stack 60 s after the launch, so the as-written reading (60 s from the launch) fails by design (amendment 4 note 2).
+`p3_report.py` keeps reporting both readings; the verdict that counts is the stack-start reading. **Recorded verdicts are not re-labelled:**
+p3_valid1 and p3_valid3 a1 as written FAIL (62.6 s, 63.2 s from launch) stay as generated; under this amendment their a1 verdict is PASS
+(1.18 s, 2.12 s from the stack start). Nothing else changes.
+**Student answer "2 b" on the c2 gates (recorded, not applied):** option (b) as offered ("count a one-band step as normal") would not make any
+leaf of the aisle scenario a gated leaf, because the second leaf of every side is 2-3 bands (0.12-0.16 m) below the first and the first leaf
+of a side always starts at StationReady. The reviewer framed the options wrongly; the question goes back to the student. No change to A5-T1.

@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WS = os.path.dirname(os.path.dirname(HERE))                       # ros2_ws
-RULES = "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-4, A5-T1, A5-CV2, A5-P2)"
+RULES = "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-5, A5-T1, A5-CV2, A5-P2)"
 
 # ----------------------------------------------------------------------------------------------------------- rules (numbers from RULES)
 A1_LIMIT_S = 60.0                       # A5-P3 a1
@@ -201,10 +201,9 @@ def check_a1(R):
     return dict(n_ready=len(rows), n_expected=n_expected, rows=rows,
                 verdict_as_written=verdict(a),
                 verdict_from_stack_start=verdict(b),
-                note="As written, 60 s counts from the launch; the launch starts MoveIt/Servo at stagger_s and the A5 stack at 2*stagger_s "
-                     "(laptop thermal, added after A5-P3 was written), so the as-written reading fails by design. The stack-start reading "
-                     "needs the student's approval; both verdicts are reported.",
-                verdict=verdict(a))
+                note="Amendment 5 (student, 2026-12-07): a1 counts from the stack start; the as-written reading (from the launch) is kept "
+                     "visible and fails by design of the staggered start.",
+                verdict=verdict(b))
 
 
 def tree_status(R, ids=None, names=None, status=None):
@@ -566,9 +565,9 @@ def summary_md(r):
     else:
         mx_l = max((x['since_launch_s'] for x in a1['rows'] if x['since_launch_s'] is not None), default=None)
         mx_s = max(x['since_stack_s'] for x in a1['rows'])
-        L.append(f"| a1 start-up, as written (from launch) | {a1['verdict_as_written']} | {a1['n_ready']}/{a1['n_expected']} servers; "
-                 f"latest {fmt(mx_l)} s after launch (limit {A1_LIMIT_S:g} s) |")
-        L.append(f"| a1 start-up, from stack start (needs student approval) | {a1['verdict_from_stack_start']} | latest {mx_s} s after the stack started |")
+        L.append(f"| a1 start-up, from stack start (amendment 5, counts) | {a1['verdict_from_stack_start']} | {a1['n_ready']}/{a1['n_expected']} "
+                 f"servers; latest {mx_s} s after the stack started (limit {A1_LIMIT_S:g} s) |")
+        L.append(f"| a1 as originally written (from launch; kept visible) | {a1['verdict_as_written']} | latest {fmt(mx_l)} s after launch |")
     L.append(f"| a2 no SafeStop, row finished | {a2.get('verdict')} | " + (a2.get('why') or
              f"StationReady {a2['station_ready']}, SafeStops {a2['safe_stops']}, areas stowed {a2['areas_stowed']}, row complete {a2['row_complete']}") + " |")
     L.append(f"| a3 arm ownership | {a3.get('verdict')} | " + (a3.get('why') or

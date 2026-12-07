@@ -1,6 +1,6 @@
 {
  "run": "p3_valid3",
- "rules": "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-4, A5-T1, A5-CV2, A5-P2)",
+ "rules": "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-5, A5-T1, A5-CV2, A5-P2)",
  "generator": "ros2_ws/tools/a5_sim/p3_report.py",
  "stand_ins": "sim_hw_status (/safety/status), gt_perception_gateway (ground-truth cut targets): never perception or hardware evidence",
  "validity": {
@@ -111,8 +111,8 @@
   ],
   "verdict_as_written": "FAIL",
   "verdict_from_stack_start": "PASS",
-  "note": "As written, 60 s counts from the launch; the launch starts MoveIt/Servo at stagger_s and the A5 stack at 2*stagger_s (laptop thermal, added after A5-P3 was written), so the as-written reading fails by design. The stack-start reading needs the student's approval; both verdicts are reported.",
-  "verdict": "FAIL"
+  "note": "Amendment 5 (student, 2026-12-07): a1 counts from the stack start; the as-written reading (from the launch) is kept visible and fails by design of the staggered start.",
+  "verdict": "PASS"
  },
  "a2": {
   "station_ready": 6,
