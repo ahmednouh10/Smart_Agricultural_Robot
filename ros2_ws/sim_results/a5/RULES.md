@@ -241,3 +241,18 @@ If a check's evidence is not in the logs, the check is reported **NOT EVALUATED*
 3. The intermittent MoveGroup -27 on StepDown (context run p3a_try17, not seen since) may recur; with safety on it would end the run in SafeStop.
 **Unchanged:** every pass rule and gate of A5-P3, A5-T1, A5-CV2 and A5-P2; gains; 1.5 rad/s, 2.0 rad/s^2; goal 2 mm / 1 deg; the 5 mm cut
 path tolerance; the 15 s cut timeout; the CANDIDATE values (retract rest 0.002 m/s, K 3/s).
+
+**Amendment 4 note (2026-12-07, BEFORE any p3_valid1 result; found by a dry run of `p3_report.py` on the context run p3a_try21).**
+1. **c2 gates are empty in this scenario.** In the tomato-aisle scenario every leaf is a repositioning step under A5-T1: the first leaf of
+   each side starts at `StationReady`, and the second leaf of each side is a band change (lift difference 0.12-0.16 m > 5 cm). So no leaf
+   falls under the 10 s / 15 s / 4.0 s gates. `p3_report.py` reports these gates as **NOT EVALUATED (no gated leaf)**, never as PASS, and
+   reports the repositioning leaves' `T_leaf` (they include scanning the bands between the two leaves of a side) and the CutLeaf windows
+   against the tree's 15 s Timeout (A5-P2). Expected weak points 1 and 2 of amendment 4 therefore cannot be tested by this scenario.
+   **Open for the student:** to evaluate the time gates, either a scenario with same-band leaves, or the band-change definition of the A5-T1
+   open point (">= one band" instead of "more than 5 cm"). No gate or definition is changed here.
+2. **a1 has two readings.** As written, 60 s counts from the launch; the launch starts the A5 stack at 2 x `stagger_s` = 60 s (laptop
+   thermal, added after A5-P3 was written), so a1-as-written fails by design (p3a_try21: 62.5 s). `p3_report.py` reports both the as-written
+   verdict and the verdict from the stack start; the second needs the student's approval to count.
+3. **Chart mapping, Idle.** After `ReportRow` the tree waits at `WaitForOperatorAck(start_row)` for the next row; the mapping table of
+   `migration_map.md` section 2 maps that wait to `Idle` ("end of the row, tree idle at WaitForOperatorAck"). `p3_report.py` maps it so; the
+   first version mapped it to `OperatorAlign` (a generator bug, fixed before any p3_valid1 result, regression test `test_row_end_then_wait_is_idle`).
