@@ -1,87 +1,49 @@
-# Software standards: talk script (~6.5 minutes, ~1,000 spoken words at 150 words/min)
+# Software standards: talk script (~3 minutes, ~450 spoken words)
 
-Spoken text in plain paragraphs; *[bracketed italics]* = what to show or point at. Every claim is backed by a file in the
-evidence table at the end. Wording rule used throughout: **"follows"** = visible in the code; **"guided by"** = used as a
-design reference, not verified or certified.
+Spoken text in plain paragraphs; *[bracketed italics]* = what to show. Every claim is backed by a file in the evidence
+table at the end. **"Follows"** = visible in the code; **"guided by"** = design reference, not verified or certified.
 
 ---
 
-**1. Opening (35 s)**
-Our software follows three groups of standards. First, the ROS Enhancement Proposals, called REPs: the conventions that let
-our nodes work with the rest of the ROS ecosystem. Second, one IEEE standard built into the serial protocol. Third, the ISO,
-IEC and IEEE safety and AI standards that guided the design of the stop logic and the perception model. I will go from the
-most concrete to the least, and I will say clearly which ones are implemented and which ones are design guidance.
+**1. Opening (20 s)**
+Our software follows three groups of standards: the ROS Enhancement Proposals, called REPs; IEEE 754 in our serial link;
+and ISO, IEC and IEEE standards that guided our safety and AI design. I will say clearly which ones are implemented and
+which are design guidance.
 
-**2. REP 103: units and axes (50 s)**
-*[show the URDF frame tree with base_link axes and the camera optical frame]*
-REP 103 is the standard we follow most closely. It has two parts.
-First, units. Every quantity is SI: metres, seconds, radians, volts. You can see it in our interface definitions, where the
-unit is written into the field name: `lift_z_m`, `timeout_s`, `battery_v`. Even our 1.2 millimetre alignment tolerance is
-stored as `0.0012` metres, never as millimetres.
-Second, axes. The robot body uses x forward, y left, z up. The camera has a separate optical frame where z points out of the
-lens, x right and y down, because that is how image pixels are laid out. Our URDF generator creates both frames for each
-camera stream, so the perception code can turn a pixel and a depth into a 3D point without any hand-made rotation.
+**2. ROS REPs (60 s)**
+*[show the TF tree: odom → base_footprint → base_link → arm → camera optical frame]*
+REP 103 sets units and axes. Every quantity is SI, and the unit is written into the field name, such as `lift_z_m` or
+`timeout_s`; even our 1.2 millimetre tolerance is stored in metres. The robot uses x forward, y left, z up, and each camera
+has an optical frame with z out of the lens, so a pixel and a depth become a 3D point without hand-made rotations.
+REP 105 names the mobile-base frames. Our Ackermann controller publishes `odom` to `base_footprint`, and the arm and camera
+hang from `base_link`. We follow it in part: there is no `map` frame yet; a per-row frame comes with the state estimator.
+Our seventeen packages follow REP 144 naming, sixteen use the REP 149 format 3 manifest, and REP 2000 fixes the platform:
+ROS 2 Humble on Ubuntu 22.04.
 
-**3. REP 105: frames for a mobile base (40 s)**
-*[show the TF chain odom → base_footprint → base_link → arm → camera]*
-REP 105 defines the names and the meaning of the frames on a mobile robot. Our Ackermann controller publishes the `odom`
-frame, which moves smoothly and never jumps, and attaches the robot at `base_footprint`, the point on the floor under the
-robot. `base_link` sits on the chassis, and the arm and camera hang from it.
-We follow REP 105 only in part: we have no `map` frame yet, because there is no global localisation. The plan is a `row`
-frame that plays the role of `map`, corrected once per station, which comes with the state estimator in step 6.
+**3. Interfaces and the serial link (35 s)**
+Long, cancellable tasks are actions, quick queries are services, and state is a topic. All motors go through ros2_control
+at 100 Hz, so the same nodes run on the robot and in MuJoCo.
+Between the Pi and the ESP32, every number is an IEEE 754 32-bit float, sent little-endian. Each packet carries a sequence
+number and a CRC-16 checksum, and COBS framing marks where it starts and ends, so a corrupted packet is dropped, never
+executed.
 
-**4. Packaging: REP 144, REP 149, REP 2000 (25 s)**
-Our seventeen packages follow REP 144 naming: lowercase, with underscores, all with the `greenhouse_` prefix. Sixteen use
-the format 3 package manifest of REP 149; the one exception is an auto-generated IKFast package that we do not use. And
-REP 2000 fixes our platform: ROS 2 Humble on Ubuntu 22.04 with Python 3.10, which we never change.
+**4. Safety standards (45 s)**
+*[show: ISO 12100 hazard → standard → code layer]*
+An ISO 12100 risk assessment identified the hazards: a person in the aisle, pinch points, and the blade. Following
+ISO 13849-1 and ISO 13850, and the safe stop on signal loss required by ISO 4254-1 and ISO 18497, we built three stop
+layers. The ESP32 watchdog brings every axis to rest if commands stop for 200 milliseconds. A safety supervisor publishes
+eleven health flags at 50 Hz. And the behavior tree re-checks them on every tick; a failure halts the mission and runs the
+safe stop. The halt may only cancel motions, never start one, and the arm must be re-homed before work continues.
 
-**5. ROS 2 interface conventions (35 s)**
-Beyond the REPs, we follow the ROS 2 design guidelines for choosing interfaces. Anything that takes time and can be
-cancelled is an action: moving the arm, driving a segment, inspecting a window, aligning at the standoff. Quick questions
-are services, such as asking for the next target. Continuous state is a topic, such as the safety status at 50 Hz. All
-motors go through ros2_control, the standard control framework, at 100 Hz. Because of this, the same nodes run unchanged
-on the real robot and in our MuJoCo simulation.
+**5. AI standards (20 s)**
+ISO/IEC 22989 and 25059 defined how we evaluate the leaf detector: per-class recall, not only the average, weighed against
+processing time on the robot. The IEEE 7000 series guided open reporting, including the configurations that failed.
 
-**6. IEEE 754 in the serial link (30 s)**
-*[show one frame layout: type | seq | payload | CRC16, COBS-framed]*
-Between the Raspberry Pi and the ESP32 we wrote our own serial protocol. Every number in it is an IEEE 754 32-bit float,
-sent little-endian, so the Pi and the ESP32 read exactly the same bits. Each packet carries a sequence number and a
-CRC-16 checksum using the standard CCITT polynomial, and COBS framing marks where each packet starts and ends. A corrupted
-or lost packet is detected and dropped, and is never executed.
-
-**7. Safety standards: from risk to code (95 s)**
-*[show the chain: ISO 12100 hazard → design measure → code]*
-For safety we started with ISO 12100, the general method for risk assessment. It identified the hazards: a person entering
-the aisle, pinch points at the arm joints, and the shear blade. The design answer to the first one is mechanical: a 50 cm
-wide robot leaves no room for a person to pass it.
-The software answer comes from ISO 13849-1 and ISO 13850, on safety functions and emergency stops, and from ISO 4254-1 and
-ISO 18497 for agricultural and highly automated agricultural machines, which ask for a safe stop on a fault or on loss of
-the control signal. We implemented this in three layers.
-First, the ESP32 firmware: if no valid command arrives for 200 milliseconds, the watchdog fires and every axis decelerates
-to rest and holds. That is the loss-of-signal stop, and it runs without the Pi.
-Second, the safety supervisor on the Pi publishes eleven health flags at 50 Hz: E-stop, link, watchdog, fault, controllers,
-clock, position valid, and others.
-Third, the behavior tree re-checks that status on every tick through a reactive sequence. If any flag fails, the mission is
-halted, and the halt is only allowed to cancel motions, never to start one. Then the safe-stop branch takes over and the arm
-must be re-homed before work continues.
-ISO 10218 for industrial robots was used as a reference only, because our arm is not an industrial robot cell.
-
-**8. AI standards for the perception model (40 s)**
-For the leaf detector we used ISO/IEC 22989 for shared AI terms and ISO/IEC 25059 for AI quality. These defined how we
-report the model: precision, recall and F1 per class, not only the average, because an average can hide a weak disease
-class. ISO/IEC 25059 also shaped the model choice: we picked the model with the best balance between recall and processing
-time on the robot, not the one with the highest score.
-The IEEE 7000 series, on ethics, transparency and algorithmic bias, guided how we report our results openly, including the
-training configurations that did not work.
-
-**9. Honest limits (20 s)**
-To be precise about our claims: the REPs and IEEE 754 are implemented and visible in the code. The ISO and IEC standards
-guided the design, but we did not calculate a Performance Level under ISO 13849-1, and nothing is certified. That would be
-the first task before a real greenhouse deployment.
-
-**Close (15 s)**
-In short: the REPs make our software a well-behaved part of the ROS ecosystem, IEEE 754 makes the serial link exact, and the
-safety standards gave us a stop logic in three independent layers, from the firmware up to the mission.
+**6. Limits and close (25 s)**
+The REPs and IEEE 754 are implemented in the code. The ISO standards guided the design, but we calculated no Performance
+Level and nothing is certified; that comes before a real deployment.
+In short, the REPs make our software a well-behaved part of ROS, and the safety standards gave us three independent stop
+layers, from the firmware up to the mission.
 
 ---
 
