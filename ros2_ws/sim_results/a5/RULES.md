@@ -273,3 +273,10 @@ worktree install). It cannot explain the lost prompt (`std_msgs/String` from ROS
 `/safety/status`, worked). The run script now clears the inherited paths and sources only ROS Humble, `mujoco_ws` (local) and the worktree
 install; the worktree install was rebuilt in that clean environment (its setup chain: humble, mujoco_ws, itself). Next run: `p3_valid2`,
 same settings as amendment 4. No rule, gate or limit changes.
+
+**p3_valid2 (2026-12-07): INVALID, setup error, repeated as p3_valid3; not a result.** With the clean run environment (p3_valid1 note) MuJoCo
+could not load the `greenhouse.leaf_cut` engine plugin ("plugin greenhouse.leaf_cut not found"): the worktree had never built
+`greenhouse_mujoco_plugins`, and every earlier worktree run (the context runs p3a_try* and p3_valid1) loaded the plugin built in
+`~/Assem6_urdf/ros2_ws/install` through the inherited path. The simulation did not start, the controller spawner died and the ready gate
+timed out (`bt_executor` never started). Fix: `greenhouse_mujoco_plugins` built in the worktree in the clean environment; the ament index now
+resolves it from the worktree install. No rule, gate or limit changes.
