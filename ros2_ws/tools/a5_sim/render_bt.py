@@ -37,6 +37,19 @@ class TreeState:
         self.typ = {n["uid"]: n["id"] for n in self.nodes}
         self.status, self.last, self.changed = {}, {}, {}
         self.log, self.n_ev, self.t0, self.top = [], 0, None, 0
+        self.guard_n, self.guard_last = 0, None
+        # pinned rows: the guard structure (ancestors of the first SystemHealthy, the guard itself, and the siblings along that path:
+        # the Mission subtree next to the guard, the SafeStop subtree next to GuardedMission)
+        guard = next((n["uid"] for n in self.nodes if n["id"] == V.GUARD_ID), None)
+        pin = set()
+        u = guard
+        while u is not None:
+            pin.add(u)
+            for sib in self.children.get(self.parent[u], []):
+                if self.parent[u] is not None:
+                    pin.add(sib)
+            u = self.parent[u]
+        self.pinned = [n["uid"] for n in self.nodes if n["uid"] in pin]
 
     def apply(self, e, t_rel):
         uid, st = e.get("uid"), e.get("status", "")
@@ -48,6 +61,9 @@ class TreeState:
         self.status[uid] = st
         self.changed[uid] = t_rel
         typ = self.typ[uid]
+        if typ == V.GUARD_ID and st in ("SUCCESS", "FAILURE"):
+            self.guard_n += 1
+            self.guard_last = (st, t_rel)
         if V.loggable(typ, st):
             self.log.append("%8.2f  %s %s" % (t_rel, self.label[uid], st))
 
@@ -84,6 +100,21 @@ def tag_colour(s, u):
     return V.COLOURS.get(tag, "#ffffff")
 
 
+def row(g, s, u, y, w, f):
+    g.rectangle([4, y, w - 5, y + ROW_H - 1], fill=tag_colour(s, u))
+    ind = 18 + INDENT * s.depth[u]
+    if s.children.get(u):
+        g.text((ind - 12, y + 3), "v" if s.open.get(u) else ">", font=f, fill="#555555")
+    vals = [s.label[u], s.typ[u], s.status.get(u, "IDLE"), s.last.get(u, ""), "%.2f" % s.changed[u] if u in s.changed else ""]
+    x = 4
+    for (name, cw), v in zip(COLS, vals):
+        tx = x + (ind if name == "node" else 6)
+        while v and g.textlength(v, font=f) > cw - (tx - x) - 4:
+            v = v[:-1]
+        g.text((tx, y + 3), v, font=f, fill="#000000")
+        x += cw
+
+
 def draw(s, run_name, w, h, fonts):
     f, fb, fm = fonts
     img = Image.new("RGB", (w, h), "#f0f0f0")
@@ -100,15 +131,25 @@ def draw(s, run_name, w, h, fonts):
     while path and g.textlength(path, font=f) > w - 16:
         path = "running: ... " + path[len("running: ... ") + 8:] if path.startswith("running: ...") else "running: ... " + path[9:]
     g.text((8, 30), path, font=f, fill="#444444")
-    y0, log_h = 54, 8 * 17 + 10
+    if s.guard_last is not None:
+        ok = s.guard_last[0] == "SUCCESS"
+        g.text((8, 50), "guard (GuardedMission > %s, re-checked every tick): %s  |  checks: %d  |  last at %.2f s"
+               % (V.GUARD_ID, s.guard_last[0], s.guard_n, s.guard_last[1]), font=f, fill="#1d6b2f" if ok else "#b00020")
+    y0, log_h = 74, 10 * 17 + 10
     x = 4
     for name, cw in COLS:                                      # column headings
         g.rectangle([x, y0, x + cw - 1, y0 + ROW_H], fill="#e4e4e4", outline="#c8c8c8")
         g.text((x + 6, y0 + 3), name, font=f, fill="#000000")
         x += cw
-    list_top, list_bot = y0 + ROW_H + 1, h - log_h - 4
+    # pinned guard rows, then a separator, then the scrolling tree (without the pinned rows)
+    pin_top = y0 + ROW_H + 1
+    for k, u in enumerate(s.pinned):
+        row(g, s, u, pin_top + k * ROW_H, w, f)
+    sep = pin_top + len(s.pinned) * ROW_H + 2
+    g.line([4, sep, w - 5, sep], fill="#555555", width=2)
+    list_top, list_bot = sep + 4, h - log_h - 4
     n_rows = (list_bot - list_top) // ROW_H
-    vis = s.visible()
+    vis = [u for u in s.visible() if u not in set(s.pinned)]
     if d is not None and d in vis:                             # Treeview.see(): scroll only as far as needed
         i = vis.index(d)
         if i < s.top:
@@ -118,22 +159,9 @@ def draw(s, run_name, w, h, fonts):
     s.top = max(0, min(s.top, max(0, len(vis) - n_rows)))
     g.rectangle([4, list_top, w - 5, list_bot], fill="#ffffff")
     for k, u in enumerate(vis[s.top:s.top + n_rows]):
-        y = list_top + k * ROW_H
-        g.rectangle([4, y, w - 5, y + ROW_H - 1], fill=tag_colour(s, u))
-        ind = 6 + INDENT * s.depth[u]
-        if s.children.get(u):
-            g.text((ind - 12, y + 3), "v" if s.open.get(u) else ">", font=f, fill="#555555")
-        vals = [s.label[u], s.typ[u], s.status.get(u, "IDLE"), s.last.get(u, ""),
-                "%.2f" % s.changed[u] if u in s.changed else ""]
-        x = 4
-        for (name, cw), v in zip(COLS, vals):
-            tx = x + (ind if name == "node" else 6)
-            while v and g.textlength(v, font=f) > cw - (tx - x) - 4:
-                v = v[:-1]
-            g.text((tx, y + 3), v, font=f, fill="#000000")
-            x += cw
+        row(g, s, u, list_top + k * ROW_H, w, f)
     g.rectangle([4, h - log_h, w - 5, h - 5], fill="#ffffff", outline="#c8c8c8")
-    for k, line in enumerate(s.log[-8:]):
+    for k, line in enumerate(s.log[-10:]):
         g.text((10, h - log_h + 5 + k * 17), line, font=fm, fill="#000000")
     return np.asarray(img)
 
