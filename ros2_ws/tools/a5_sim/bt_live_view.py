@@ -56,6 +56,17 @@ def parse_tree(xml_text):
     return out
 
 
+# conditions re-ticked every cycle by a ReactiveSequence (SystemHealthy, 50 Hz) would flood the result log: log them only when they fail
+REACTIVE_CONDITIONS = {"SystemHealthy"}
+
+
+def loggable(typ, st):
+    """A status change that goes into the result log: every FAILURE; SUCCESS of action/condition nodes, except reactive conditions."""
+    if st == "FAILURE":
+        return True
+    return st == "SUCCESS" and not typ.startswith("SubTree") and typ not in CONTROL_IDS and typ not in REACTIVE_CONDITIONS
+
+
 def read_new_events(f):
     """Complete JSON lines appended since the last call (a partial last line is left for the next call)."""
     evs = []
@@ -174,7 +185,7 @@ class Viewer:
         tag = st if st != "IDLE" else {"SUCCESS": "IDLE_S", "FAILURE": "IDLE_F"}.get(self.last.get(uid), "IDLE")
         typ = self.tv.set(iid, "type")
         self.tv.item(iid, values=(typ, st, self.last.get(uid, ""), "%.2f" % t), tags=(tag,))
-        if st == "FAILURE" or (st == "SUCCESS" and not typ.startswith("SubTree") and typ not in CONTROL_IDS):
+        if loggable(typ, st):
             leaf = "%s %s" % (self.tv.item(iid, "text"), st)
             self.log.insert("end", "%8.2f  %s\n" % (t, leaf))
             self.log.see("end")

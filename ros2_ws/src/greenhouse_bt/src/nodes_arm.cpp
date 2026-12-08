@@ -209,6 +209,15 @@ protected:
           getInput("length_mm", mm);
           g.mode = MoveArm::Goal::LINE;
           g.line_length_m = (kind_ == Kind::CartesianApproach ? 1.0 : -1.0) * mm / 1000.0;
+          if (kind_ == Kind::LinearRetract && ctx_->p.transit_prefetch && !ctx_->current_side.empty()) {
+            // CANDIDATE (amendment 6, speed-up B): the next arm goal of CutLeaf is RetractToSafe = the safe pose of this side at the
+            // current lift; announce it so move_arm_server can plan it while this retract runs (it re-checks the path before use)
+            Goal pg;
+            pg.collision_check = true;
+            pg.timeout_s = 15.0f;
+            safePoseFor(pg, ctx_->current_side, ctx_->current_lift_m.load());
+            ctx_->prefetch(pg);
+          }
           return true;
         }
     }
@@ -280,6 +289,12 @@ private:
   {
     std::string side;
     if (!getInput("side", side)) {return false;}
+    ctx_->current_side = side;
+    safePoseFor(g, side, lift);
+    return true;
+  }
+  void safePoseFor(Goal & g, const std::string & side, double lift)
+  {
     const double sg = (upper(side) == "LEFT") ? 1.0 : -1.0;
     g.mode = MoveArm::Goal::POSE;
     g.tcp_position.header.frame_id = "base_link";
@@ -288,7 +303,6 @@ private:
     g.tcp_position.point.z = ctx_->p.tcp_z_at_lift0 + lift;
     g.pitch = ctx_->p.safe_pitch_rad;
     g.ik_branch = -1;
-    return true;
   }
   void mark() {if (!marked_) {marked_ = true; t_mark_ = SteadyClock::now();}}
   void clearMark() {marked_ = false;}

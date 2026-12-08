@@ -15,6 +15,7 @@
 #include "geometry_msgs/msg/twist.hpp"
 #include "greenhouse_bt/arm_ownership.hpp"
 #include "greenhouse_bt/async_call.hpp"
+#include "greenhouse_interfaces/action/move_arm.hpp"
 #include "greenhouse_interfaces/msg/safety_status.hpp"
 #include "moveit_msgs/srv/apply_planning_scene.hpp"
 #include "nav_msgs/msg/odometry.hpp"
@@ -63,6 +64,9 @@ struct BtParams
   double cut_pitch_rad = -1.0471976;   // ASSUMED -60 deg (nose down), sign convention to be agreed with M
   double precut_standoff_m = 0.030;
   double safe_pitch_rad = 0.0;
+  // CANDIDATE (RULES A5-P3 amendment 6, speed-up B): announce the RetractToSafe target to move_arm_server when the 30 mm retract starts,
+  // so it can plan that transit while the retract runs. false = no announcement (the earlier behaviour).
+  bool transit_prefetch = false;
   double shear_open_rad = 0.1745;       // mission.py BLADE_OPEN / controllers.yaml
   double shear_closed_rad = 0.0;
   double shear_effort = 1.566;          // mission.py BLADE_EFF
@@ -146,6 +150,8 @@ public:
   FaultLatch latch;
   std::atomic<int> halt_violations{0};
   std::atomic<double> current_lift_m{0.0};   // lift of the last MoveToLevel / StepUp (RetractToSafe goes back to this level)
+  std::string current_side;                  // side of the last safe-pose goal (tick thread only; RetractToSafe prefetch target)
+  void prefetch(const greenhouse_interfaces::action::MoveArm::Goal & g) {if (prefetch_pub_) {prefetch_pub_->publish(g);}}
 
   // ---- caches (filled by callbacks) ----
   Cached<greenhouse_interfaces::msg::SafetyStatus> safety;
@@ -231,6 +237,7 @@ private:
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr mode_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr events_pub_;
+  rclcpp::Publisher<greenhouse_interfaces::action::MoveArm::Goal>::SharedPtr prefetch_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
   std::vector<rclcpp::SubscriptionBase::SharedPtr> subs_;
 

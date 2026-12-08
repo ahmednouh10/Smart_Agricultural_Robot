@@ -96,6 +96,9 @@ BtContext::BtContext(rclcpp::Node::SharedPtr n, const BtParams & params)
   mode_pub_ = node->create_publisher<std_msgs::msg::Float64MultiArray>(p.mode_command_topic, rclcpp::QoS(10).reliable());
   status_pub_ = node->create_publisher<std_msgs::msg::String>("/bt/status", rclcpp::QoS(10).reliable());
   events_pub_ = node->create_publisher<std_msgs::msg::String>("/bt/events", rclcpp::QoS(100).reliable());
+  if (p.transit_prefetch) {   // CANDIDATE, amendment 6 (speed-up B)
+    prefetch_pub_ = node->create_publisher<greenhouse_interfaces::action::MoveArm::Goal>("/arm_commander/prefetch", rclcpp::QoS(1).reliable());
+  }
 
   const auto period = std::chrono::duration<double>(1.0 / p.chassis_rate_hz);
   timer_ = node->create_wall_timer(

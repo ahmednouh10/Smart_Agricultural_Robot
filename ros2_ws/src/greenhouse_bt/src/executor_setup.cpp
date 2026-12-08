@@ -32,6 +32,7 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   b.tcp_z_at_lift0 = param(n, "tcp_z_at_lift0", b.tcp_z_at_lift0);
   b.cut_pitch_rad = param(n, "cut_pitch_rad", b.cut_pitch_rad);
   b.precut_standoff_m = param(n, "precut_standoff_m", b.precut_standoff_m);
+  b.transit_prefetch = param(n, "transit_prefetch", b.transit_prefetch);   // CANDIDATE, RULES A5-P3 amendment 6
   b.mode_command_topic = param(n, "mode_command_topic", b.mode_command_topic);
   b.octomap_links = param(n, "octomap_links", b.octomap_links);
   b.arm_joint_names = param(n, "arm_joint_names", b.arm_joint_names);
