@@ -74,17 +74,27 @@ def render_frames(m, h, rows, t0, t1, fps, out, w, hgt, cam):
     c = camera(cam)
     b = base_body(m)
     off = np.array(cam.get("lookat_offset", (0.0, 0.0, 0.45)))
-    os.makedirs(out, exist_ok=True)
+    mp4 = out.endswith(".mp4")
+    if mp4:
+        from video_io import Mp4Writer
+        wr = Mp4Writer(out, w, hgt, fps)
+    else:
+        os.makedirs(out, exist_ok=True)
+        from PIL import Image
     ts = rows[:, 0]
     n = int(round((t1 - t0) * fps))
-    from PIL import Image
     for k in range(n + 1):
         t = t0 + k / fps
         i = max(0, int(np.searchsorted(ts, t, side="right")) - 1)
         set_state(m, d, h, rows[i])
         c.lookat[:] = d.xpos[b] + off          # follows the base; the viewing angle itself never changes
         r.update_scene(d, camera=c)
-        Image.fromarray(r.render()).save(os.path.join(out, "frame_%06d.png" % k))
+        if mp4:
+            wr.write(r.render())
+        else:
+            Image.fromarray(r.render()).save(os.path.join(out, "frame_%06d.png" % k))
+    if mp4:
+        wr.close()
     return n + 1
 
 
