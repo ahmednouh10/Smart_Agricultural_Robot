@@ -45,7 +45,8 @@ void commandShear(const CtxPtr & ctx, bool open)
 enum class Kind
 {
   OrientArmToRow, MoveToLevel, StepUp, StepDown, StowArm, MoveToLookPose, MoveToBackupView, MoveToPreCut, CartesianApproach,
-  LinearRetract, RetractToSafe, RecoverRetract
+  LinearRetract, RetractToSafe, RecoverRetract,
+  MoveToScanView   // camera mode (step 6, design D1): scan view <index> of (side, z_level) from the gateway; FAILURE = no more views
 };
 
 class ArmMoveNode : public RosActionNode<MoveArm>
@@ -78,6 +79,8 @@ public:
           BT::InputPort<std::string>("tool", "tcp", "tool frame")};
       case Kind::LinearRetract:
         return {BT::InputPort<double>("length_mm", 30.0, "straight stroke length")};
+      case Kind::MoveToScanView:
+        return {BT::InputPort<std::string>("side"), BT::InputPort<int>("z_level"), BT::InputPort<int>("index", "scan view index")};
     }
     return {};
   }
@@ -104,13 +107,21 @@ protected:
       homing_checked_ = true;
     }
     // ---- 0. look pose from the gateway (joint goal)
-    if (kind_ == Kind::MoveToLookPose || kind_ == Kind::MoveToBackupView) {
+    if (kind_ == Kind::MoveToLookPose || kind_ == Kind::MoveToBackupView || kind_ == Kind::MoveToScanView) {
       if (!look_done_) {
         if (!look_sent_) {
           if (!look_.serviceReady()) {return timedOut() ? BT::NodeStatus::FAILURE : BT::NodeStatus::RUNNING;}
           auto req = std::make_shared<gi::srv::GetLookPose::Request>();
-          getInput("leaf", req->leaf_id);
-          req->mode = (kind_ == Kind::MoveToBackupView) ? gi::srv::GetLookPose::Request::BACKUP : gi::srv::GetLookPose::Request::PRIMARY;
+          if (kind_ == Kind::MoveToScanView) {
+            std::string side;
+            int z = 0, k = 0;
+            if (!getInput("side", side) || !getInput("z_level", z) || !getInput("index", k)) {return BT::NodeStatus::FAILURE;}
+            req->leaf_id = side + ":" + std::to_string(z) + ":" + std::to_string(k);
+            req->mode = gi::srv::GetLookPose::Request::SCAN;
+          } else {
+            getInput("leaf", req->leaf_id);
+            req->mode = (kind_ == Kind::MoveToBackupView) ? gi::srv::GetLookPose::Request::BACKUP : gi::srv::GetLookPose::Request::PRIMARY;
+          }
           look_.send(req);
           look_sent_ = true;
           mark();
@@ -190,7 +201,7 @@ protected:
         g.mode = MoveArm::Goal::NAMED;
         g.named_target = "stow";
         return true;
-      case Kind::MoveToLookPose: case Kind::MoveToBackupView:
+      case Kind::MoveToLookPose: case Kind::MoveToBackupView: case Kind::MoveToScanView:
         g.mode = MoveArm::Goal::JOINTS;
         g.joint_goal = look_joints_;
         return !look_joints_.empty();
@@ -263,6 +274,7 @@ protected:
         case Kind::MoveToLevel: case Kind::StepUp: case Kind::StepDown: ctx_->current_lift_m = levelLift(new_level_); break;
         case Kind::OrientArmToRow: ctx_->current_lift_m = ctx_->p.z_start; ctx_->emit("StationReady"); break;
         case Kind::MoveToLookPose: case Kind::MoveToBackupView: ctx_->emit("look_arrived"); break;
+        case Kind::MoveToScanView: ctx_->emit("scan_view_arrived"); break;
         case Kind::RetractToSafe: case Kind::RecoverRetract: commandShear(ctx_, true); break;
         default: break;
       }
@@ -435,7 +447,7 @@ void registerArmNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<BtConte
     {"OrientArmToRow", Kind::OrientArmToRow}, {"MoveToLevel", Kind::MoveToLevel}, {"StepUp", Kind::StepUp}, {"StepDown", Kind::StepDown},
     {"StowArm", Kind::StowArm}, {"MoveToLookPose", Kind::MoveToLookPose}, {"MoveToBackupView", Kind::MoveToBackupView},
     {"MoveToPreCut", Kind::MoveToPreCut}, {"CartesianApproach", Kind::CartesianApproach}, {"LinearRetract", Kind::LinearRetract},
-    {"RetractToSafe", Kind::RetractToSafe}, {"RecoverRetract", Kind::RecoverRetract}};
+    {"RetractToSafe", Kind::RetractToSafe}, {"RecoverRetract", Kind::RecoverRetract}, {"MoveToScanView", Kind::MoveToScanView}};
   for (const auto & k : kinds) {f.registerNodeType<ArmMoveNode>(k.first, ArmMoveNode::portsFor(k.second), ctx, k.second);}
   f.registerNodeType<HaltArmTrajectory>("HaltArmTrajectory", ctx);
 }
