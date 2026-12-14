@@ -1,0 +1,42 @@
+# Camera-guided mission (roadmap step 6, perception half): pass rules
+
+Written 2026-12-14, BEFORE any code or run of this campaign. Design: `docs/rnd/2026-12-14/CAMERA_MISSION_DESIGN.md`.
+Student decisions 2026-12-14: **D1 (a)** ScanSide (scan the whole side once after OrientArmToRow); **D2** "bypass the cutting time now,
+don't turn failure for time limit, just let the robot take as much time as it wants to perform the action successfully and report
+the time it takes for each target to be improved later"; **D3** base pose from `/odom`, not `/ground_truth`; **D4** rules K1-K8
+approved; **D5** the open A5 Phase 3 items (OctoMap P3-b, Servo c3, same-band scene) come after this step.
+Later changes are dated amendments at the end; original verdicts stay visible.
+
+## Platform
+A5 stack of Phase 3 (`a5_sim.launch.py`), headless, every safety guard active (`safety_bypass=false`, `align_verify=true`), aligner
+oneshot, OctoMap off, `perception:=camera` (the new camera perception gateway instead of `gt_perception_gateway`). Approved gains,
+joint limits and tolerances unchanged. Remaining stand-in, labelled in every result: `sim_hw_status` (no ESP32 in Track A).
+The D405 renderer (`d405_sim_camera`) is the camera model; it is the only process of the loop that reads the simulator state (as a
+real camera sees the real scene).
+
+## Time (D2)
+In camera mode the CutLeaf `Timeout` does not end a cut: `cut_timeout_ms` is set to 600000 (10 min, a hang guard only, not a time
+rule). Per-goal motion timeouts of the arm commander, the aligner and the service timeouts are safety / hang guards and are
+unchanged. **No time gate in this campaign**: every leaf's times are reported (scan time per side, CutLeaf window, perception
+time inside it, A5-T1 T_leaf/T_cam/T_motor) for later improvement. A5-T stays the rule of record for the ground-truth campaign.
+
+## Rules
+| ID | Check | Rule | Label |
+|---|---|---|---|
+| K1 | No ground truth in the loop | the camera gateway gets no manifest path and has no `/ground_truth` or `/leaf_states` subscription; a unit test fails when it does (positive control: a gateway built with a manifest path is flagged) | by construction |
+| K2 | Leaf selection | >= 10 of 12 target leaves become cut targets (`NextTarget` returns them, matched after the run to the manifest within 5 cm); 0 cut targets on distractor leaves | [REC] B1, B5 |
+| K3 | Coarse cut point | median error of the scan cut points <= 15 mm vs `cut_point_world` (matched targets) | [REC] B3 |
+| K4 | Refined cut point | >= 10 of 12 refined cut points within 2.39 mm of the physical petiole capsule axis (A-B4 reference) | [REC] B4 |
+| K5 | End to end | >= 10 of 12 target leaves cut; 0 collateral cuts; 0 cut points closer than 26 mm (horizontal) to the true stem axis | [REC] B7, B8, A5-P3 c1 |
+| K6 | Mission integrity | A5-P3 a2 (no SafeStop, row finished), a3 (arm ownership, Servo paused) and A5-CV2 chart conformance; ScanSide nodes are transparent to the chart (no chart state) | [REC] A5-P3 |
+| K7 | Time | reported only (D2): per side scan time; per leaf CutLeaf window, perception time in it, A5-T1 times | reported |
+| K8 | Validity | RTF >= 0.9 over the run, no thermal stop (105 C mean), no process died; else the run is INVALID and repeated | [REC] A5-P3 |
+
+Scoring against ground truth (K2-K5) is done only by the evaluator after the run, never by a process of the loop.
+**Expected weak points (stated now, not rule changes):** K4 in simulation is an upper bound (ideal depth, cylinder petioles);
+K2 on the left side (A4 found no good left views in its quick search); view planning without ground-truth plant geometry (the
+offline A4 view search also used the true plant geometry for collision checks; the live gateway may use only the depth-built
+occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO running.
+
+## Amendments
+(none)
