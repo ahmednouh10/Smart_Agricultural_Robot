@@ -1,0 +1,362 @@
+"""Camera perception gateway core (roadmap step 6, perception half; design docs/rnd/2026-12-14/CAMERA_MISSION_DESIGN.md). No ROS.
+
+Option B ("the model decides WHICH leaf, depth geometry decides WHERE", PERCEPTION_DESIGN.md 15 + A4) on live frames:
+  camera_in_wrist / make_camera_fk   camera optical frame from the URDF only (no MuJoCo mirror, no plant geometry)
+  scan_targets / scan_views          ScanSide views (design D1) from the robot and the row geometry only (stem-line distance, band lifts)
+  analyse_scan                       YOLO detections + depth -> not-healthy leaf candidates -> stem / petiole fit -> coarse cut (odom frame)
+  LeafTracker                        incremental fusion with STABLE ids; candidates -> gateway_core.Leaf records (odom = "world" of Planner)
+  refine_cut                         one close-up frame -> local re-fit -> cut point 4-5 cm from the stem axis with the B8 clearance
+  petiole_points_beyond              VERIFY_DETACHED evidence: petiole points on the leaf side of the cut
+Nothing here reads the aisle manifest, /ground_truth or /leaf_states (RULES a5_camera K1). Coordinates: odom frame, z up, metres."""
+from __future__ import annotations
+
+import math
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from greenhouse_arm_commander.kinematics import ArmKinematics, rpy_matrix
+from greenhouse_perception.estimator_core import find_stems
+from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
+                                                leaf_candidates, refit_local)
+from greenhouse_perception.viewsearch import ArmCameraFK, solve_views
+
+from .gateway_core import Leaf
+
+OPTICAL_FRAME = "camera_color_optical_frame"
+COARSE_CUT_DIST = 0.045          # m along the petiole from the junction: middle of the 4-5 cm cut window (student decision 2026-12-04)
+
+
+@dataclass
+class CamConfig:
+    cut_pitch: float = 1.0471976             # rad, 60 deg nose down: the cut-pitch design rule (the manifest has this one value for every leaf)
+    stem_line_y: float = 0.50                # m, |y| of the plant stems from the aisle centre line (row layout, not a leaf position)
+    scan_y_inset: float = 0.0                # m, scan targets this far in front of the stem line (towards the aisle, where leaves hang)
+    scan_x: tuple = (0.10, 0.35)             # m, base_link x of the scan targets (in front of the shoulder, covering the arm's reach)
+    scan_lifts: tuple = (0.10, 0.24, 0.38)   # m, lift values whose cut height is scanned (inside z_start..z_max)
+    scan_standoff: tuple = (0.30, 0.26, 0.34)
+    scan_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0)
+    fuse_dist: float = 0.03                  # m, coarse cuts closer than this are one leaf (A3 fuse)
+    centre_fuse: float = 0.08                # m, candidate centres without a cut
+    cloud_stride: int = 2
+    max_range: float = 0.50                  # m, depth beyond this is not used (D405 model range)
+    min_reach_margin: float = 0.0
+
+
+# ------------------------------------------------------------------------------------------------ camera kinematics (URDF only)
+def camera_in_wrist(urdf_xml, frame=OPTICAL_FRAME):
+    """(R, p) of `frame` in the wrist_link frame, composed along its chain of fixed joints."""
+    root = ET.fromstring(urdf_xml)
+    by_child = {j.find("child").get("link"): j for j in root.findall("joint")}
+    chain, link = [], frame
+    while link != "wrist_link":
+        j = by_child.get(link)
+        if j is None:
+            raise ValueError(f"{frame}: no fixed chain to wrist_link (stopped at {link})")
+        if j.get("type") != "fixed":
+            raise ValueError(f"{j.get('name')}: not a fixed joint")
+        chain.append(j)
+        link = j.find("parent").get("link")
+    R, p = np.eye(3), np.zeros(3)
+    for j in reversed(chain):
+        o = j.find("origin")
+        xyz = np.array([float(v) for v in (o.get("xyz") or "0 0 0").split()])
+        rpy = [float(v) for v in (o.get("rpy") or "0 0 0").split()]
+        p = p + R @ xyz
+        R = R @ rpy_matrix(*rpy)
+    return R, p
+
+
+def make_camera_fk(urdf_xml):
+    kin = ArmKinematics(urdf_xml)
+    R_c, p_c = camera_in_wrist(urdf_xml)
+    return kin, ArmCameraFK(kin, R_c, p_c)
+
+
+# ------------------------------------------------------------------------------------------------ scan views (design D1)
+def side_sign(side):
+    return 1.0 if str(side).lower() == "left" else -1.0
+
+
+def scan_targets(kin, side, cfg: CamConfig):
+    """Scan target points (base_link) on the stem line of `side`: x in cfg.scan_x, z = the cut height of each lift in cfg.scan_lifts at the
+    cut pitch (TCP z does not depend on the yaw joints). Robot + row geometry only."""
+    sg = side_sign(side)
+    y = sg * (cfg.stem_line_y - cfg.scan_y_inset) - kin.bf_bl[1]
+    out = []
+    for lift in cfg.scan_lifts:
+        z = float(kin.fk(np.array([lift, 0.0, 0.0, cfg.cut_pitch]))[0][2])
+        for x in cfg.scan_x:
+            out.append(np.array([x, y, z]))
+    return out
+
+
+def scan_views(kin, fk, side, cfg: CamConfig, rng_seed=0):
+    """One camera view per scan target that has the target on its optical axis at one of the standoffs, looking towards the row from the
+    aisle side. Returns [dict(q, target, cam_pos, standoff, pitch)] ordered top-down then front-to-back (the arm sweeps once)."""
+    sg = side_sign(side)
+    views = []
+    for tgt in scan_targets(kin, side, cfg):
+        sol = solve_views(fk, tgt, np.radians(cfg.scan_pitches_deg), cfg.scan_standoff, [sg * math.pi / 2], seeds=8, iters=40,
+                          rng=np.random.default_rng(rng_seed))
+        if len(sol["q"]) == 0:
+            continue
+        # camera on the aisle side of the target (|y| smaller than the target's) and as level as possible
+        ok = (sg * sol["pos"][:, 1] < sg * tgt[1] - 0.10)
+        if not ok.any():
+            continue
+        cost = sol["residual"][ok] * 1e3 + np.abs(sol["pitch"][ok]) * 0.2 + np.abs(sol["standoff"][ok] - cfg.scan_standoff[0])
+        i = np.nonzero(ok)[0][int(np.argmin(cost))]
+        views.append(dict(q=sol["q"][i].copy(), target=tgt, cam_pos=sol["pos"][i].copy(), standoff=float(sol["standoff"][i]),
+                          pitch=float(sol["pitch"][i])))
+    views.sort(key=lambda v: (-v["target"][2], v["target"][0]))
+    return views
+
+
+# ------------------------------------------------------------------------------------------------ two-stage scan: wide views -> stems -> aimed views
+WIDE = dict(scan_pitches_deg=(0.0,), scan_lifts=(0.24,), scan_x=(-0.10, 0.15, 0.40), scan_standoff=(0.34, 0.30))
+
+
+def wide_views(kin, fk, side, cfg: CamConfig):
+    """Stage 1: level views along the stem line (they show the stems; the leaves are found by the aimed views of stage 2)."""
+    wc = CamConfig(**{**cfg.__dict__, **WIDE, "scan_y_inset": 0.0})
+    return scan_views(kin, fk, side, wc)
+
+
+def find_row_stems(cloud, side, cfg: CamConfig, line_tol=0.02, min_n=400, sep=0.10):
+    """Stage 1 result: plant stems of `side` from the fused depth cloud (odom), as find_stems' strongest vertical strips that lie on the stem
+    line (|y| within line_tol of the row layout) and are farther than `sep` apart. Returns [np.array([x, y])] sorted by x."""
+    sg = side_sign(side)
+    P = np.asarray(cloud, float)
+    band = P[(np.abs(P[:, 1] - sg * cfg.stem_line_y) < 0.08) & (P[:, 2] > 0.25)] if len(P) else P
+    out = []
+    for s in (find_stems(band, max_stems=8) if len(band) > 100 else []):
+        xy = np.asarray(s["xy"], float)
+        if s["n"] < min_n or abs(xy[1] - sg * cfg.stem_line_y) > line_tol:
+            continue
+        if any(abs(xy[0] - o[0]) < sep for o in out):
+            continue
+        out.append(xy)
+    return sorted(out, key=lambda p: p[0])
+
+
+def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, below=0.04):
+    """Stage 2: per found stem (odom) and per scanned height, a view of the point `inset` in front of the stem towards the aisle and `below`
+    the height (where the petioles leave the stem), camera on the aisle side looking slightly down. Only stems the camera can reach."""
+    sg = side_sign(side)
+    R = _quat_R(base["quat"])
+    views = []
+    for s in stems_odom:
+        for lift in cfg.scan_lifts:
+            z = float(kin.fk(np.array([lift, 0.0, 0.0, cfg.cut_pitch]))[0][2])
+            p_odom = np.array([s[0], s[1] - sg * inset, 0.0])
+            tgt = R.T @ (p_odom - np.asarray(base["p"], float))        # base = base_LINK pose in odom (same convention as gateway_core.Planner)
+            tgt[2] = z - below
+            sol = solve_views(fk, tgt, np.radians(cfg.scan_pitches_deg), cfg.scan_standoff, [sg * math.pi / 2], seeds=8, iters=40,
+                              rng=np.random.default_rng(0))
+            if len(sol["q"]) == 0:
+                continue
+            ok = (sg * sol["pos"][:, 1] < sg * tgt[1] - 0.05)
+            if not ok.any():
+                continue
+            cost = sol["residual"][ok] * 1e3 + np.abs(sol["pitch"][ok] - math.radians(20.0)) * 0.3
+            i = np.nonzero(ok)[0][int(np.argmin(cost))]
+            views.append(dict(q=sol["q"][i].copy(), target=tgt, cam_pos=sol["pos"][i].copy(), standoff=float(sol["standoff"][i]),
+                              pitch=float(sol["pitch"][i]), stem=np.asarray(s, float)))
+    views.sort(key=lambda v: (v["target"][0], -v["target"][2]))
+    return views
+
+
+def _quat_R(q_wxyz):
+    w, x, y, z = q_wxyz
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+# ------------------------------------------------------------------------------------------------ frames and clouds
+def cloud_from_depth(depth_m, intr, T_frame_cam, stride=2, max_range=0.5):
+    """Depth image (metres, NaN/0 = invalid) -> points (N, 3) in the frame of T_frame_cam (4x4, optical -> frame)."""
+    d = np.asarray(depth_m, float)[::stride, ::stride]
+    h, w = d.shape
+    v, u = np.mgrid[0:h, 0:w]
+    u = u * stride
+    v = v * stride
+    ok = np.isfinite(d) & (d > 0) & (d <= max_range)
+    pc = intr.unproject(u[ok].astype(float), v[ok].astype(float), d[ok])
+    return pc @ T_frame_cam[:3, :3].T + T_frame_cam[:3, 3]
+
+
+def stem_and_petiole(cloud, centre, zr=(0.12, 0.12), z_hint=None, stem_hint=None):
+    """Stem nearest the candidate (cloud only: find_stems; a stem hint from an earlier fit is tried first), then the petiole towards it.
+    Returns (stem, pet, note). Same fits as the offline option B pipeline (optionb_run.stem_and_petiole) without the row-map prior."""
+    z0, z1 = centre[2] - zr[0], centre[2] + zr[1]
+    stem = None
+    if stem_hint is not None:
+        stem = fit_stem(cloud, np.asarray(stem_hint, float), (z0, z1), search=0.04)
+    if stem is None:
+        near = cloud[np.hypot(*(cloud[:, :2] - centre[:2]).T) <= 0.30]
+        cands = find_stems(near) if len(near) > 60 else []
+        if not cands:
+            return None, None, "no stem strip in the cloud"
+        c = min(cands, key=lambda s_: float(np.hypot(*(s_["xy"] - centre[:2]))))
+        stem = fit_stem(cloud, c["xy"], (z0, z1))
+        if stem is None:
+            return None, None, "stem cylinder fit failed"
+    pet = fit_petiole(cloud, stem, centre, z_hint=z_hint if z_hint is not None else centre[2] + 0.03, region=0.03)
+    return stem, pet, ("" if pet is not None else "petiole not found")
+
+
+def analyse_scan(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=()):
+    """Leaf candidates (rule Q4) of one frame; for every NOT HEALTHY one the stem + petiole fit and the coarse cut point. Odom frame.
+    stems: stem positions measured in stage 1 (find_row_stems); the nearest one seeds the stem fit (as the row map did offline in A3/A4)."""
+    cloud = cloud_from_depth(depth_m, intr, T_odom_cam, cfg.cloud_stride, cfg.max_range)
+    out = []
+    for c in leaf_candidates(dets, depth_m, intr, T_odom_cam):
+        ce = dict(centre=np.asarray(c["centre"], float), not_healthy=bool(c["not_healthy"]), classes=list(c["classes"]),
+                  scores=list(c["scores"]))
+        if c["not_healthy"] and len(cloud):
+            hint = min(stems, key=lambda s: float(np.hypot(*(np.asarray(s)[:2] - ce["centre"][:2]))), default=None)
+            if hint is not None and float(np.hypot(*(np.asarray(hint)[:2] - ce["centre"][:2]))) > 0.30:
+                hint = None
+            stem, pet, note = stem_and_petiole(cloud, ce["centre"], stem_hint=hint)
+            ce["note"] = note
+            if stem is not None and pet is not None:
+                cut, J, d = cut_from_axes(stem, pet, COARSE_CUT_DIST)
+                ce.update(coarse_cut=cut, junction=J, petiole_dir=d / np.linalg.norm(d), stem_xy=np.asarray(stem["xy_at"](J[2]), float),
+                          stem_r=float(stem["r"]), petiole_r=float(pet["r"]), plausible=bool(stem["diameter_ok"] and pet["diameter_ok"]))
+        out.append(ce)
+    return out, cloud
+
+
+# ------------------------------------------------------------------------------------------------ fusion with stable ids
+@dataclass
+class Track:
+    id: str
+    side: str
+    cut: np.ndarray
+    junction: np.ndarray
+    dir: np.ndarray
+    stem_xy: np.ndarray
+    n: int = 1
+    classes: list = field(default_factory=list)
+    scores: list = field(default_factory=list)
+    plausible: bool = False
+    refined: bool = False
+
+    def add(self, ce):
+        w = self.n
+        self.cut = (self.cut * w + ce["coarse_cut"]) / (w + 1)
+        self.junction = (self.junction * w + ce["junction"]) / (w + 1)
+        d = self.dir * w + ce["petiole_dir"]
+        self.dir = d / np.linalg.norm(d)
+        self.stem_xy = (self.stem_xy * w + ce["stem_xy"]) / (w + 1)
+        self.n += 1
+        self.classes += ce["classes"]
+        self.scores += ce["scores"]
+        self.plausible = self.plausible or ce.get("plausible", False)
+
+
+class LeafTracker:
+    """Not-healthy leaf candidates of one station, fused across scan frames. Ids are stable: cam_<side>_<k>. A refined track keeps its
+    refined estimate (later coarse frames do not move it)."""
+
+    def __init__(self, cfg: CamConfig):
+        self.cfg = cfg
+        self.tracks: dict[str, Track] = {}
+        self._k = {"left": 0, "right": 0}
+
+    def reset_side(self, side):
+        side = side.lower()
+        for tid in [t for t, tr in self.tracks.items() if tr.side == side and not tr.refined]:
+            del self.tracks[tid]
+
+    def add(self, side, cands):
+        side = side.lower()
+        n_new = 0
+        for ce in cands:
+            if not ce.get("not_healthy") or "coarse_cut" not in ce:
+                continue
+            best, bd = None, self.cfg.fuse_dist
+            for tr in self.tracks.values():
+                d = float(np.linalg.norm(tr.cut - ce["coarse_cut"]))
+                if tr.side == side and d < bd:
+                    best, bd = tr, d
+            if best is not None:
+                if not best.refined:
+                    best.add(ce)
+                continue
+            tid = f"cam_{side}_{self._k[side]}"
+            self._k[side] += 1
+            self.tracks[tid] = Track(tid, side, np.array(ce["coarse_cut"], float), np.array(ce["junction"], float),
+                                     np.array(ce["petiole_dir"], float), np.array(ce["stem_xy"], float), 1, list(ce["classes"]),
+                                     list(ce["scores"]), bool(ce.get("plausible", False)))
+            n_new += 1
+        return n_new
+
+    def leaves(self, cfg: CamConfig, area=0):
+        """gateway_core.Leaf records (cut_world = odom), top-down order (upper leaves first, student decision 2026-12-06)."""
+        out = []
+        for k, tr in enumerate(sorted(self.tracks.values(), key=lambda t: -float(t.cut[2]))):
+            out.append(Leaf(id=tr.id, area=area, side=tr.side, leaf_body="", cut_world=tr.cut.copy(), pitch=cfg.cut_pitch,
+                            ref_q=np.zeros(4), petiole_dir_world=tr.dir.copy(), stem_xy=tr.stem_xy.copy(),
+                            photo_class=majority_class(tr.classes, tr.scores), order=k))
+        return out
+
+
+def majority_class(classes, scores):
+    w = {}
+    for c, s in zip(classes, scores):
+        w[c] = w.get(c, 0.0) + float(s)
+    return max(w, key=w.get) if w else ""
+
+
+# ------------------------------------------------------------------------------------------------ close-up refinement
+def refine_cut(cloud, track: Track, cam_pos, cfg: CamConfig, crop=0.14):
+    """One close-up cloud (odom) -> refined cut point. Local re-fit around the tracked petiole first (no neighbour can be picked up), a full
+    stem + petiole fit as fallback; cut = clearest visible point 4-5 cm from the stem axis with the B8 clearance (choose_cut_distance).
+    Returns (dict(cut, dir, junction, stem_xy, inliers, clearance, d) | None, reason_name, note)."""
+    P = np.asarray(cloud, float)
+    if len(P):
+        P = P[np.linalg.norm(P - track.cut, axis=1) <= crop]
+    if len(P) < 60:
+        return None, "BLIND_ZONE_OR_OUT_OF_FOV", f"{len(P)} depth points within {crop} m of the coarse cut point"
+    stem = fit_stem(P, track.stem_xy, (track.junction[2] - 0.06, track.junction[2] + 0.06), search=0.03)
+    if stem is None:
+        stem, pet, note = stem_and_petiole(P, track.cut, (0.06, 0.06), z_hint=track.junction[2], stem_hint=track.stem_xy)
+        if stem is None:
+            return None, "PETIOLE_NOT_FOUND", "stem not found in the close-up: " + note
+    else:
+        loc = refit_local(P, track.junction, track.dir)
+        pet = dict(loc, diameter_ok=True) if loc is not None else fit_petiole(P, stem, track.cut, z_hint=track.junction[2], region=0.03)
+    if pet is None:
+        return None, "PETIOLE_NOT_FOUND", "petiole not found in the close-up"
+    ch = choose_cut_distance(P, stem, pet, cam_pos)
+    if ch is None:
+        return None, "WINDOW_OR_B8_VIOLATION", f"no visible petiole point {CUT_WINDOW[0] * 100:.0f}-{CUT_WINDOW[1] * 100:.0f} cm from the stem with >= {CLEARANCE_B8 * 1e3:.0f} mm clearance"
+    d = pet["d"] / np.linalg.norm(pet["d"])
+    if d[:2] @ (track.dir[:2]) < 0:
+        d = -d
+    clearance = float(np.hypot(*(ch["cut"][:2] - np.asarray(stem["xy_at"](ch["cut"][2]), float))))
+    return dict(cut=np.asarray(ch["cut"], float), dir=d, junction=np.asarray(ch["junction"], float),
+                stem_xy=np.asarray(stem["xy_at"](ch["junction"][2]), float), inliers=int(ch["inliers"]), clearance=clearance,
+                d=float(ch["d"])), "OK", ""
+
+
+def petiole_points_beyond(cloud, cut, d, r=0.004, lo=0.008, hi=0.035):
+    """Points of the petiole on the LEAF side of the cut (between lo and hi metres beyond it along d, within r of the axis). After a cut the
+    leaf falls and this count drops (VERIFY_DETACHED evidence; the stub between the stem and the cut stays)."""
+    P = np.asarray(cloud, float)
+    if not len(P):
+        return 0
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    rel = P - np.asarray(cut, float)
+    t = rel @ d
+    rad = np.linalg.norm(rel - np.outer(t, d), axis=1)
+    return int(np.sum((t >= lo) & (t <= hi) & (rad <= r)))
+
+
+def nearest_point_on_axis(p0, d, p):
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    return np.asarray(p0, float) + float((np.asarray(p, float) - p0) @ d) * d
