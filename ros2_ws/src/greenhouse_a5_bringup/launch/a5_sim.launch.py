@@ -185,7 +185,7 @@ def launch_setup(context):
         # step 6 (RULES a5_camera): the CAMERA perception gateway - best.pt + depth; no manifest, no ground truth (K1). Yolo venv (torch).
         gw_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_a5_bringup.cam_perception_gateway",
                   "--ros-args", "-p", "use_sim_time:=true", "-p", "urdf_file:=" + os.path.join(model_dir, "robot_mission.urdf"),
-                  "-p", "model_path:=" + os.path.expanduser(lc("model_path"))]
+                  "-p", "model_path:=" + os.path.expanduser(lc("model_path")), "-p", "debug_dir:=" + run_dir]
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",

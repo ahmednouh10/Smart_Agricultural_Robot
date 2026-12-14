@@ -89,6 +89,7 @@ class CamPerceptionGateway(Node):
         d("verify_wait_s", 1.0)
         d("band_cover_m", 0.06)
         d("target_rate_hz", 4.0)
+        d("debug_dir", "")                       # non-empty: save every close-up input (cloud, estimate, image) here as .npz
         gp = lambda n: self.get_parameter(n).value
         uf = gp("urdf_file")
         t_end = time.monotonic() + 180.0
@@ -127,6 +128,8 @@ class CamPerceptionGateway(Node):
         self._pub_req = self.create_publisher(Int32, "/camera/depth_request", 10)
         self._pub_target = self.create_publisher(PointStamped, "/perception/petiole_target", 10)
         self._pub_ev = self.create_publisher(String, "/a5_sim/gateway_events", 50)
+        from moveit_msgs.srv import GetStateValidity
+        self._val = self.create_client(GetStateValidity, "/check_state_validity", callback_group=self._cb)
         self.create_service(NextTarget, "/perception/next_target", self._srv_next, callback_group=self._cb)
         self.create_service(Blacklist, "/perception/blacklist", self._srv_blacklist, callback_group=self._cb)
         self.create_service(RequeueBlacklisted, "/perception/requeue_blacklisted", self._srv_requeue, callback_group=self._cb)
@@ -278,13 +281,39 @@ class CamPerceptionGateway(Node):
         lift = self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))]
         return float(self.kin.fk(np.array([lift, 0.0, 0.0, self.cfg.cut_pitch]))[0][2])
 
+    def valid(self, q):
+        """MoveIt state validity of an arm configuration (self-collision + planning scene), ARM JOINTS ONLY in the request (live run 18:
+        a joint unknown to MoveIt in a request crashed move_group). True when the service is not there (bench / unit test)."""
+        if not self._val.service_is_ready():
+            return True
+        from greenhouse_arm_commander import moveit_requests as MR
+        from moveit_msgs.srv import GetStateValidity
+        rq = GetStateValidity.Request()
+        rq.robot_state = MR.robot_state(np.asarray(q, float))
+        rq.group_name = "arm"
+        fut = self._val.call_async(rq)
+        t_end = time.monotonic() + 2.0
+        while not fut.done() and time.monotonic() < t_end:
+            time.sleep(0.005)
+        return bool(fut.done() and fut.result() is not None and fut.result().valid)
+
+    def _valid_views(self, views, side, kind):
+        out = [v for v in views if self.valid(v["q"])]
+        if len(out) < len(views):
+            self._event("views_invalid", side=side, view=kind, dropped=len(views) - len(out), kept=len(out))
+        return out
+
     def _scan_plan(self, side, z_level):
         key = (side, int(z_level))
         pl = self.scan_plans.get(key)
         if pl is None:
             views, kinds = [], []
+            if self.stems[side] is None and self.wide_clouds[side]:
+                # an earlier band's wide views ended early (a refused or failed view): use the stems of the views that did succeed
+                self.stems[side] = C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
+                self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], partial=True)
             if self.stems[side] is None:
-                for v in C.wide_views(self.kin, self.fk, side, self.cfg):
+                for v in self._valid_views(C.wide_views(self.kin, self.fk, side, self.cfg), side, "wide"):
                     views.append(v)
                     kinds.append("wide")
             covered = any(abs(h - self.band_height(z_level)) <= float(self.get_parameter("band_cover_m").value) for h in self.covered[side])
@@ -300,7 +329,7 @@ class CamPerceptionGateway(Node):
         if base is None or not self.stems[side]:
             return
         cfg = C.CamConfig(**{**self.cfg.__dict__, "scan_lifts": (self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))],)})
-        for v in C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg):
+        for v in self._valid_views(C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg), side, "aimed"):
             pl["views"].append(v)
             pl["kinds"].append("aimed")
 
@@ -456,6 +485,14 @@ class CamPerceptionGateway(Node):
         rgb, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
         r, reason, note = C.refine_cut(cloud, tr, T[:3, 3], self.cfg)
+        dbg = self.get_parameter("debug_dir").value
+        if dbg:                                          # every close-up input, for offline diagnosis (never read by the loop)
+            try:
+                np.savez_compressed(os.path.join(dbg, f"refine_{lid}_{int(req.mode)}_{int(t * 1000)}.npz"), cloud=cloud.astype(np.float32),
+                                    cam=T, cut=tr.cut, junction=tr.junction, dir=tr.dir, stem_xy=tr.stem_xy, ok=r is not None,
+                                    reason=reason, rgb=rgb)
+            except OSError:
+                pass
         if r is None:
             res.reason, res.message = getattr(RC, reason), f"{LABEL}: {note}"
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note=note, dt=time.monotonic() - t0)
