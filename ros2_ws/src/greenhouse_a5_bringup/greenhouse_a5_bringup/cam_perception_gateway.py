@@ -75,8 +75,8 @@ class History:
 
 
 class CamPerceptionGateway(Node):
-    def __init__(self):
-        super().__init__("cam_perception_gateway")
+    def __init__(self, **kwargs):
+        super().__init__("cam_perception_gateway", **kwargs)
         d = self.declare_parameter
         d("robot_description", "")
         d("urdf_file", "")
@@ -326,7 +326,7 @@ class CamPerceptionGateway(Node):
         fr = self.capture()
         if fr is None:
             res.message = f"{LABEL}: no camera frame"
-            self._event("capture", side=side, z_level=z, index=k, kind=kind, ok=False)
+            self._event("capture", side=side, z_level=z, index=k, view=kind, ok=False)
             return res
         rgb, depth, T, t = fr
         n_new, n_det = 0, 0
@@ -345,7 +345,7 @@ class CamPerceptionGateway(Node):
             res.n_candidates = sum(1 for tr in self.tracker.tracks.values() if tr.side == side)
         res.success = True
         res.message = f"{LABEL}: {kind} view {k}: {n_det} detections, {n_new} new leaves, {res.n_candidates} on this side"
-        self._event("capture", side=side, z_level=z, index=k, kind=kind, ok=True, detections=n_det, new=n_new,
+        self._event("capture", side=side, z_level=z, index=k, view=kind, ok=True, detections=n_det, new=n_new,
                     n_side=int(res.n_candidates), dt=time.monotonic() - t0)
         return res
 
@@ -417,7 +417,7 @@ class CamPerceptionGateway(Node):
                     return res
                 res.success, res.joint_goal, res.pitch = True, [float(x) for x in v["q"]], float(v["q"][3])
                 res.message = f"{LABEL}: {kind} scan view {req.leaf_id}"
-                self._event("scan_view", id=req.leaf_id, ok=True, kind=kind)
+                self._event("scan_view", id=req.leaf_id, ok=True, view=kind)
                 return res
             plans, base = self.plans()
             pl = plans.get(req.leaf_id)
