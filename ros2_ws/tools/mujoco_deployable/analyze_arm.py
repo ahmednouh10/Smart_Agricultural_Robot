@@ -48,7 +48,8 @@ class Run:
         self.T = D.Truth(d, self.diag, z["clock_ref"]); T = self.T; self.t = T.t
         self.tq = np.column_stack([T["q_lift"], T["q_shoulder"], T["q_elbow"], T["q_pitch"]])
         self.status = T["status"].astype(int)
-        ix = {k: i + 1 for i, k in enumerate(D.Rec.ESP)}; self.off_t = self.dyn[:, 0]; self.off_est = self.dyn[:, ix["clock_offset_us"]] * 1e-6
+        ix = {k: i + 1 for i, k in enumerate(json.loads(str(z["esp_names"])))}; self.off_t = self.dyn[:, 0]
+        self.off_est = self.dyn[:, ix.get("esp32_arm/clock_offset_us", ix["clock_offset_us"])] * 1e-6         # the arm board executes the arm (A10)
         # the Pi stamps setpoints with its own clock-offset estimate: the real execution delay is LEAD + (estimate - true offset), 25-30 ms in these runs
         self.valid = D.validity(d)
 

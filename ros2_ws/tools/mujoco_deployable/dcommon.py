@@ -9,7 +9,8 @@ import glob, json, math, os, signal, subprocess, sys, threading, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); WS = os.path.dirname(TOOLS)
-OUT = os.path.join(WS, "sim_results", "mujoco_deployable")
+RULES = os.path.join(WS, "sim_results", "mujoco_deployable", "RULES.md")
+OUT = os.path.join(WS, "sim_results", os.environ.get("GH_CAMPAIGN", "mujoco_two_boards"))    # A10: the 2026-11-27 one-board record stays in mujoco_deployable
 DOMAIN = 80
 os.environ["ROS_DOMAIN_ID"] = str(DOMAIN)
 CFG = os.path.join(WS, "src", "greenhouse_robot_bringup", "config")
@@ -56,7 +57,7 @@ def cpu_temp():
 
 
 class Thermal:
-    HOT, OK, COOL_S = 85.0, 70.0, 30.0
+    HOT, OK, COOL_S = 105.0, 95.0, 30.0        # A10: student 2026-12-06 (was 85 / 70); HOT = mean over 10 s
     last_end = 0.0
 
     @classmethod
@@ -106,7 +107,7 @@ class SimRun:
             T = cpu_temp()
             if T is not None:
                 self.temps.append(T)
-                if T >= Thermal.HOT: self.heat_abort = True
+                if len(self.temps) >= 2 and sum(self.temps[-2:]) / 2 >= Thermal.HOT: self.heat_abort = True
 
     def stop(self):
         self._stop_temp.set()
@@ -150,6 +151,9 @@ class Rec:
     ackermann controller_state, /ground_truth, /sim_truth/joint_states and /sim_truth/diag. Also the arm action client and /cmd_vel publisher."""
     ESP = ["enabled", "battery_v", "link_ok", "homing", "link_delay_us", "fault", "clamp_axes", "clock_offset_us", "clamp_count",
            "queue_depth", "position_valid_arm", "position_valid_steer", "watchdog", "fault_code", "estop"]
+    # A10: each board has its own clock; the combined esp32/clock_offset_us follows the worse link, so it can switch boards
+    BOARD = [f"{b}/{k}" for b in ("esp32_arm", "esp32_base") for k in ("clock_offset_us", "link_delay_us", "clamp_count", "fault_code")]
+    COLS = ESP + BOARD
 
     def __init__(self, base=False):
         import rclpy
@@ -219,10 +223,11 @@ class Rec:
 
     def _dyn(self, m):
         self._count += 1
-        if self._esp is None and "esp32" in m.joint_names: self._esp = m.joint_names.index("esp32")
-        if self._esp is None: return
-        iv = m.interface_values[self._esp]; d = dict(zip(iv.interface_names, iv.values))
-        self.dyn.append((time.time(), *[d.get(k, math.nan) for k in self.ESP]))
+        d = {}
+        for g, iv in zip(m.joint_names, m.interface_values):
+            if g.startswith("esp32"): d.update({(k if g == "esp32" else f"{g}/{k}"): v for k, v in zip(iv.interface_names, iv.values)})
+        if "link_ok" not in d: return
+        self.dyn.append((time.time(), *[d.get(k, math.nan) for k in self.COLS]))
 
     def _gt(self, m):
         self._count += 1; p, o, v, w = m.pose.pose.position, m.pose.pose.orientation, m.twist.twist.linear, m.twist.twist.angular
@@ -286,7 +291,7 @@ class Rec:
         arr = lambda L: np.array(L, float) if L else np.zeros((0, 1))
         np.savez_compressed(path, js=arr(self.js), cs=arr(self.cs), dyn=arr(self.dyn), gt=arr(self.gt), tjs=arr(self.tjs), diag=arr(self.diag),
                             odom=arr(self.odom), ack=arr(self.ack), cmd=arr(self.cmd), js_names=json.dumps(self.js_names), tjs_names=json.dumps(self.tjs_names),
-                            esp_names=json.dumps(self.ESP), clock_ref=np.array([self.clock_ref0, time.time() - time.monotonic()]))
+                            esp_names=json.dumps(self.COLS), clock_ref=np.array([self.clock_ref0, time.time() - time.monotonic()]))
 
     def close(self):
         self.stop_ev.set(); self.th.join(timeout=2.0); self.ex.shutdown(); self.n.destroy_node(); self.rclpy.shutdown()
@@ -321,8 +326,8 @@ class Truth:
 def validity(run_dir, induced=()):
     """V6: bad frames, Pi read() ERRORs, watchdog events, firmware faults all 0 (except tests that induce them: `induced`).
     V7: clock_offset_us within +-2 ms of its value after the first 2 s; link_delay p99 reported."""
-    z = np.load(os.path.join(run_dir, "rec.npz")); dyn, diag = z["dyn"], z["diag"]; ix = {k: i + 1 for i, k in enumerate(Rec.ESP)}
-    t = dyn[:, 0]; s = t > t[0] + 2.0; off = dyn[s, ix["clock_offset_us"]]; ld = dyn[s, ix["link_delay_us"]]
+    z = np.load(os.path.join(run_dir, "rec.npz")); dyn, diag = z["dyn"], z["diag"]; ix = {k: i + 1 for i, k in enumerate(json.loads(str(z["esp_names"])))}
+    t = dyn[:, 0]; s = t > t[0] + 2.0; B = [b for b in ("esp32_arm/", "esp32_base/") if b + "clock_offset_us" in ix] or [""]    # "" = a one-board record
     txt = open(os.path.join(run_dir, "launch.log"), errors="ignore").read().split("\n")
     # real errors only: the SIGINT teardown prints "process has died ... exit code -2" for every node, which is not a read() error
     # (the JTC's "[tolerances] State tolerances failed" errors are goal aborts, not link errors: only the hardware plugin's read()/write() errors count)
@@ -331,7 +336,11 @@ def validity(run_dir, induced=()):
               watchdog_seen=bool(np.nanmax(dyn[:, ix["watchdog"]]) > 0), fault_seen=bool(np.nanmax(dyn[:, ix["fault"]]) > 0),
               fault_codes=sorted({int(x) for x in dyn[:, ix["fault_code"]] if x == x and x != 0}), link_ok_min=float(np.nanmin(dyn[:, ix["link_ok"]])))
     v6["PASS"] = bool(v6["bad_frames"] == 0 and v6["read_errors"] == 0 and not v6["watchdog_seen"] and not v6["fault_seen"] and v6["link_ok_min"] == 1.0) or bool(induced)
-    v7 = dict(offset_dev_us=float(np.max(np.abs(off - off[0]))), link_delay_p99_us=float(np.percentile(ld, 99)), link_delay_median_us=float(np.median(ld)))
+    per = {}
+    for b in B:
+        off, ld = dyn[s, ix[b + "clock_offset_us"]], dyn[s, ix[b + "link_delay_us"]]
+        per[b.strip("/") or "esp32"] = dict(offset_dev_us=float(np.max(np.abs(off - off[0]))), link_delay_p99_us=float(np.percentile(ld, 99)), link_delay_median_us=float(np.median(ld)))
+    v7 = {k: max(p[k] for p in per.values()) for k in ("offset_dev_us", "link_delay_p99_us", "link_delay_median_us")}; v7["per_board"] = per      # the worse board
     v7["PASS"] = bool(v7["offset_dev_us"] <= 2000.0)
     return dict(V6=v6, V7=v7, induced=list(induced), resync_total=float(diag[-1, 1 + 12] - diag[0, 1 + 12]),
                 clamp_total=float(dyn[-1, ix["clamp_count"]] - dyn[0, ix["clamp_count"]]))

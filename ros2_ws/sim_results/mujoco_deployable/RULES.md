@@ -289,3 +289,19 @@ shoulder/elbow parameters only).
 (link delay quantised by the 10 ms cadences). The analysis compares the truth with the JTC reference delayed by 30 ms + (the Pi's `clock_offset_us` estimate at that time - the true offset
 1.234567 s); the range of that delay is printed per run. The truth log is mapped to wall time exactly (CLOCK_MONOTONIC + 1.234567 s, `<log>.t0` and the recorder's clock reference).
 V6 counts only hardware read/write errors of `GreenhouseRobotSystem` (the JTC's "State tolerances failed" lines are goal aborts, not link errors).
+
+**A10 (2026-12-16, BEFORE any two-board campaign result): the whole campaign is repeated on two ESP32s with a wrist encoder.**
+*Why:* the student's hardware update of 2026-12-15 (two boards, an encoder on every arm motor). The 2026-11-27 arm record used one board and an
+open-loop wrist, and its base campaign was interrupted (the second run was cut by a shutdown signal; `base_drive_empty` had completed, valid).
+- **Record kept.** This folder (`mujoco_deployable`) stays as it is. The new runs go to `sim_results/mujoco_two_boards/`. Every run is repeated; none is mixed in from the old record.
+- **No pass limit changes.** §4, §5, §6, A6 (P3 split), A8 (T5np and the sensitivity subset) and A9 (alignment) apply as written.
+- **V7 and A9 per board.** Each board has its own clock. V7 must hold on both boards. The arm alignment uses the arm board's offset. The combined
+  `esp32/clock_offset_us` follows the worse link and may switch boards, so it is not used.
+- **The wrist's reported position is now a measurement** (it was the command echo in §4 "Measurement" and in expected weak point 1). P1 can therefore fail on the wrist.
+- **Thermal guard (A4):** stop at a 10 s mean of 105 C, start below 95 C (student 2026-12-06). The 30 s between runs stays.
+- **V8 replay part:** not possible, the log holds no joint forces. Only the first half of V8 (published truth = log) is checked, and it is reported that way.
+- **V1 base commit:** the commit just before the step 3 work on this branch (`0203559`'s parent), so that later, intended generator changes are not counted.
+- **Predictions, written before the runs:** (a) T5 still fails on P1 and P4, because the 30 ms lead is unchanged; (b) the wrist truth error at rest falls from
+  0.69-0.83 deg to at most 0.365 deg (B7); (c) T4 and the two T2 "all" moves, which failed on the wrist, pass; (d) the base results do not change with the second board.
+  A wrong prediction is a finding, not a reason to change a limit.
+- **Review of A8 and A9 (written after the 2026-11-27 results):** both keep the original verdicts and only add a diagnostic next to them. A9 uses the simulator's true clock offset, not a fitted delay. No limit was relaxed. Final acceptance is the student's.
