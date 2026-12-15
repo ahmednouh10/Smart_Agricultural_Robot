@@ -1,7 +1,7 @@
 # Software and control: 3-minute talk
 
 **1. The stack (15 s)**
-Our software runs on ROS 2 Humble, split across three computers. A GPU computer runs perception, a Raspberry Pi 4 runs decisions, planning and control, and an ESP32 microcontroller runs the motors.
+Our software runs on ROS 2 Humble, split across three computers. A GPU computer runs perception, a Raspberry Pi 4 runs decisions, planning and control, and two ESP32 microcontrollers run the motors, one for the arm and one for the base.
 
 **2. Perception (20 s)**
 The wrist depth camera feeds a YOLO pose node that finds diseased leaflets. A cut-point estimator fits the stem and the leaf stalk as cylinders with RANSAC on the depth data, and publishes 3D cut targets with their approach direction.
@@ -25,7 +25,7 @@ Everything ends in the controller manager at 100 Hz:
 - a gripper controller for the shear;
 - an Ackermann controller for the base, fed through twist_mux, which ranks wheel lock, then joystick, then automatic driving.
 
-Our hardware plugin sends each set-point over serial with a CRC check, time-stamped to execute 30 ms later on a synchronised clock. The ESP32's 1 kHz loop interpolates the set-points, limits speed and acceleration, corrects lost stepper steps from the encoders, and stops everything if commands stop for 200 ms.
+Our hardware plugin sends each set-point over serial with a CRC check, time-stamped to execute 30 ms later on a synchronised clock. Each ESP32's 1 kHz loop interpolates the set-points, limits speed and acceleration, corrects lost stepper steps from the encoders, and stops everything if commands stop for 200 ms.
 
 **Close (10 s)**
 The same nodes and controllers run unchanged against our MuJoCo simulation, where the latest full run cut 12 of 12 leaves with no safe stops.

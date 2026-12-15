@@ -187,6 +187,34 @@ int main(int argc, char ** argv)
     check(std::fabs(v_end - 0.2) < 0.02 && r.esp->core().fault_code() == 0, "reaches and holds 0.2 m/s", b);
   }
 
+  // two_esp32 RULES B7 / B8 (2026-12-15): the wrist encoder closes the loop on the servo's sag. First three step-3 T3 poses.
+  std::printf("B7/B8 wrist sag at the T3 poses (truth - plan) with the encoder trim, and without it as the positive control\n");
+  {
+    const double pose[3][4] = {{0.05, 0.6, 0.9, -1.0}, {0.05, -0.4, 1.2, 0.0}, {0.05, 0.3, -1.0, 1.0}};
+    double worst_off = 0.0;
+    for (bool trim : {true, false}) {
+      for (int k = 0; k < 3; ++k) {
+        Rig r(xml, motors); r.esp->core_mut().set_trim_enabled(trim); hold_pose(r); r.next_mode = ModeRequest::ENABLE; r.run(0.3);
+        const double t0 = r.now() + 0.1, T = 4.0; const int ax[4] = {LIFT, SHOULDER, ELBOW, WRIST_PITCH};
+        double q0[4]; for (int j = 0; j < 4; ++j) {q0[j] = r.esp->q_true(ax[j]);}
+        r.ref = [&](int i, double te, double & p, double & v) {
+          p = v = 0; const double x = std::min(T, std::max(0.0, te - t0));
+          for (int j = 0; j < 4; ++j) {if (ax[j] == i) {const double d = pose[k][j] - q0[j]; p = q0[j] + d * 0.5 * (1 - std::cos(M_PI * x / T)); v = x > 0 && x < T ? d * 0.5 * M_PI / T * std::sin(M_PI * x / T) : 0.0;}}};
+        r.run(0.1 + kLeadTime + T + 0.5);                                         // 0.5 s after the plan stops
+        double lo = 1e9, hi = -1e9, worst = 0.0;
+        r.run(5.0, [&](double) {const double e = (r.esp->q_true(WRIST_PITCH) - r.esp->core().axis(WRIST_PITCH).lim.p) * 180.0 / M_PI; lo = std::min(lo, e); hi = std::max(hi, e); worst = std::max(worst, std::fabs(e));});
+        const double rep = std::fabs(r.last.axis[WRIST_PITCH].pos - r.esp->q_true(WRIST_PITCH)) * 180.0 / M_PI;
+        char b[220]; std::snprintf(b, sizeof(b), "(pose %d: error %.3f..%.3f deg, peak-to-peak %.3f, reported - truth %.3f deg, trim %.3f deg, fault %d)", k + 1, lo, hi, hi - lo, rep,
+          r.esp->core().axis(WRIST_PITCH).trim * 180.0 / M_PI, r.esp->fault_code());
+        if (trim) {
+          check(worst <= 0.365 && hi - lo <= 0.2 && r.esp->fault_code() == 0, "with the trim: <= 0.365 deg, no hunting", b);
+          check(rep <= 0.088 * 1.01, "reported = truth within one encoder count");
+        } else {worst_off = std::max(worst_off, worst); std::printf("  [info] without the trim %s\n", b);}
+      }
+    }
+    char b[80]; std::snprintf(b, sizeof(b), "(worst %.3f deg)", worst_off); check(worst_off > 0.365, "positive control: without the trim the limit is exceeded", b);
+  }
+
   std::printf("%s\n", g_fail == 0 ? "ALL PASS" : "FAILURES");
   return g_fail == 0 ? 0 : 1;
 }

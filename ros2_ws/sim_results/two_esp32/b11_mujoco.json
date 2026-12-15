@@ -1,0 +1,67 @@
+{
+ "controllers": {
+  "arm_controller": "active",
+  "joint_state_broadcaster": "active",
+  "blade_controller": "active",
+  "ackermann_steering_controller": "active"
+ },
+ "arm_goal_code": 0,
+ "reported_minus_goal": {
+  "lift_joint": -0.0,
+  "shoulder_joint": -0.00087,
+  "elbow_joint": -0.00014,
+  "wrist_pitch_joint": -8e-05
+ },
+ "odom_moved_m": 0.5432,
+ "esp32": {
+  "esp32": {
+   "enabled": 1.0,
+   "battery_v": 12.600000381469727,
+   "link_ok": 1.0,
+   "homing": 0.0,
+   "link_delay_us": 2754.0,
+   "fault": 0.0,
+   "clamp_axes": 64.0,
+   "clock_offset_us": 7653021.0,
+   "clamp_count": 4271.0,
+   "queue_depth": 4.0,
+   "position_valid_arm": 1.0,
+   "position_valid_steer": 1.0,
+   "watchdog": 0.0,
+   "fault_code": 0.0,
+   "estop": 0.0
+  },
+  "esp32_arm": {
+   "link_ok": 1.0,
+   "estop": 0.0,
+   "watchdog": 0.0,
+   "fault": 0.0,
+   "fault_code": 0.0,
+   "enabled": 1.0,
+   "clamp_count": 261.0,
+   "clock_offset_us": 1233250.0,
+   "clamp_axes": 0.0,
+   "link_delay_us": 2722.0
+  },
+  "esp32_base": {
+   "link_ok": 1.0,
+   "estop": 0.0,
+   "watchdog": 0.0,
+   "fault": 0.0,
+   "fault_code": 0.0,
+   "enabled": 1.0,
+   "clamp_count": 4010.0,
+   "clock_offset_us": 7653021.0,
+   "clamp_axes": 64.0,
+   "link_delay_us": 2754.0
+  }
+ },
+ "sim": {
+  "rtf": 1.0007,
+  "bad_frames": 0.0,
+  "cmd_rx": 2240.0,
+  "state_tx": 2564.0,
+  "fault": 0.0
+ },
+ "PASS": true
+}

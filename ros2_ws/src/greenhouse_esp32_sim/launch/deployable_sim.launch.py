@@ -1,6 +1,6 @@
 """The deployable stack in MuJoCo (roadmap step 3): the REAL Pi side (real.launch.py, unchanged: GreenhouseRobotSystem, JTC with
-position + velocity, ackermann controller, blade controller) connected with transport:=serial to a simulated ESP32
-(mujoco_esp32_sim: the same firmware core + honest stepper / servo / DC-drive models + MuJoCo behind a pseudo-terminal).
+position + velocity, ackermann controller, blade controller) connected with transport:=serial to the two simulated ESP32s
+(mujoco_esp32_sim: the same firmware core + honest stepper / servo / DC-drive models + MuJoCo behind two pseudo-terminals).
 
   ros2 launch greenhouse_esp32_sim deployable_sim.launch.py [world:=flat|greenhouse|tomato_aisle] [tank_fill:=0|1] [keyframe:=home]
         [log:=<run.bin>] [sets:="stepper.pullout_zero_speed=41.9;..."]   (sets: sim_plant overrides, ';'-separated dotted paths)
@@ -51,12 +51,12 @@ def setup(context):
             extra.append(TimerAction(period=3.0, actions=[ExecuteProcess(cmd=["nice", "-n", "10", "/usr/bin/python3", mon], output="screen")]))
     return [
         LogInfo(msg=f"ROS_DOMAIN_ID={dom} (campaign runs use 80)"),
-        LogInfo(msg=f"simulated ESP32: {mjcf} on {link}"),
+        LogInfo(msg=f"simulated ESP32s: {mjcf} on {link}_arm and {link}_base"),
         *extra,
         ExecuteProcess(cmd=sim, output="screen", on_exit=Shutdown()),
         TimerAction(period=2.0, actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_bringup"), "launch", "real.launch.py")),
-            launch_arguments={"transport": "serial", "port": link, "camera": "false"}.items())]),
+            launch_arguments={"transport": "serial", "port_arm": link + "_arm", "port_base": link + "_base", "camera": "false"}.items())]),
     ]
 
 

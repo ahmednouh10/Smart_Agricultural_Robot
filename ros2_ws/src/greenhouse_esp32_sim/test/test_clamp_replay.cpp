@@ -85,6 +85,7 @@ int main(int argc, char ** argv)
         core.on_command(m, t);
       }
       for (int i = LIFT; i <= ELBOW; ++i) {core.set_encoder(i, static_cast<int32_t>(std::llround(core.axis(i).step_pos() * kAxes[i].counts_per_unit)));}
+      core.set_encoder(WRIST_PITCH, static_cast<int32_t>(std::lround(core.axis(WRIST_PITCH).servo_target() * kAxes[WRIST_PITCH].counts_per_unit)));   // wrist encoder, student 2026-12-15
       t += 1000; core.tick(t, 1e-3); if (ms > static_cast<int>(t_traj0 * 1000) - 50) {axes_mask |= core.state(t).clamp_axes;}
       if (std::getenv("GH_DEBUG") && tr.name == std::getenv("GH_DEBUG") && core.axis(ELBOW).lim.clamped) {std::printf("ms %d lim.p %.9f v %.7f x %.3f\n", ms, core.axis(ELBOW).lim.p, core.axis(ELBOW).lim.v, ms * 1e-3 - 2.0);}
       if (ms == static_cast<int>(t_traj0 * 1000) - 50) {clamp0 = core.clamp_count(); resync0 = core.resync_count(); t_start = t;}

@@ -22,8 +22,6 @@ static const std::map<std::string, std::pair<int, int>> kJointMap = {   // name 
   {"rear_right_wheel_joint", {5, gh_hw::DRIVE}}, {"rear_left_wheel_joint", {6, gh_hw::DRIVE}},
   {"front_right_wheel_joint", {7, -1}}, {"front_left_wheel_joint", {7, -1}},
 };
-static const char * kGpioStates[] = {"link_ok", "enabled", "estop", "watchdog", "fault", "fault_code", "position_valid_arm",
-  "position_valid_steer", "homing", "queue_depth", "clamp_count", "clamp_axes", "clock_offset_us", "link_delay_us", "battery_v"};
 
 static std::string param(const hi::HardwareInfo & info, const std::string & k, const std::string & dflt)
 {
@@ -34,7 +32,10 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
 {
   if (SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {return CallbackReturn::ERROR;}
   try {
-    transport_kind_ = param(info, "transport", "serial"); port_ = param(info, "port", "/dev/ttyUSB0");
+    transport_kind_ = param(info, "transport", "serial"); 
+    for (int b = 0; b < gh_hw::kNumBoards; ++b) {
+      Link & l = link_[b]; l.board = static_cast<uint8_t>(b); l.name = gh_hw::kBoardName[b]; l.port = param(info, std::string("port_") + l.name, std::string("/dev/esp32_") + l.name);
+    }
     baud_ = static_cast<uint32_t>(std::stoul(param(info, "baud", std::to_string(gh_hw::kBaud))));
     lead_time_ = std::stod(param(info, "lead_time", std::to_string(gh_hw::kLeadTime)));
     link_timeout_ = std::stod(param(info, "link_timeout", std::to_string(gh_hw::kWatchdog)));
@@ -45,6 +46,9 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
   }
   if (transport_kind_ != "serial" && transport_kind_ != "fake") {
     RCLCPP_FATAL(log_, "transport must be serial or fake, got '%s'", transport_kind_.c_str()); return CallbackReturn::ERROR;
+  }
+  if (transport_kind_ == "serial" && link_[0].port == link_[1].port) {
+    RCLCPP_FATAL(log_, "port_arm and port_base are both '%s': each ESP32 needs its own port", link_[0].port.c_str()); return CallbackReturn::ERROR;
   }
   if (lead_time_ * gh_hw::kRateHz < 2.0) {RCLCPP_WARN(log_, "lead_time %.3f s covers < 2 command periods", lead_time_);}
 
@@ -77,7 +81,7 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
     for (const auto & c : g.command_interfaces) {gpio_cmd_[g.name + "/" + c.name] = 0.0;}
   }
   RCLCPP_INFO(log_, "%zu joints, transport %s%s, protocol %u, config 0x%08X, lead %.0f ms", joints_.size(), transport_kind_.c_str(),
-    transport_kind_ == "serial" ? (" " + port_ + " @" + std::to_string(baud_)).c_str() : "", gh_hw::kProtocolVersion, gh_hw::kConfigHash,
+    transport_kind_ == "serial" ? (" arm " + link_[0].port + ", base " + link_[1].port + " @" + std::to_string(baud_)).c_str() : " (two fake boards)", gh_hw::kProtocolVersion, gh_hw::kConfigHash,
     lead_time_ * 1e3);
   return CallbackReturn::SUCCESS;
 }
@@ -126,66 +130,125 @@ int GreenhouseRobotSystem::find(Role r) const
   return -1;
 }
 
-void GreenhouseRobotSystem::poll_link()
+void GreenhouseRobotSystem::poll_link(Link & l)
 {
   uint8_t buf[4096], pkt[gh_hw::kMaxPacket];
   for (int it = 0; it < 64; ++it) {
-    const size_t n = transport_->read(buf, sizeof(buf));
+    const size_t n = l.transport->read(buf, sizeof(buf));
     if (n == 0) {break;}
     const uint64_t t4 = host_now_us();
-    split_.feed(buf, n, [&](const uint8_t * f, size_t k) {
+    l.split.feed(buf, n, [&](const uint8_t * f, size_t k) {
       gh_hw::Packet p;
-      if (!gh_hw::decode_frame(f, k, pkt, p)) {throttled("frame", "dropped a corrupt frame from the ESP32", false); return;}
+      if (!gh_hw::decode_frame(f, k, pkt, p)) {throttled(l.name, std::string("dropped a corrupt frame from the ") + l.name + " ESP32", false); return;}
       gh_hw::StateMsg s; gh_hw::HelloAckMsg a;
       if (gh_hw::parse(p, s)) {
-        st_ = s; have_state_ = true; st_host_us_ = t4;
-        sync_.add(s.echo_host_us, s.echo_rx_esp_us, s.esp_time_us, t4);
-      } else if (gh_hw::parse(p, a)) {ack_ = a; have_ack_ = true;}
+        if (s.board != l.board) {throttled("board", std::string("STATE of another board on the ") + l.name + " port"); return;}
+        if (l.have_state && s.esp_time_us < l.st.esp_time_us) {l.rebooted = true;}   // its clock went back: the board restarted
+        l.st = s; l.have_state = true; l.st_host_us = t4;
+        l.sync.add(s.echo_host_us, s.echo_rx_esp_us, s.esp_time_us, t4);
+      } else if (gh_hw::parse(p, a)) {l.ack = a; l.have_ack = true;}
     });
   }
 }
 
+void GreenhouseRobotSystem::merge_states()
+{
+  for (int i = 0; i < gh_hw::kNumAxes; ++i) {st_.axis[i] = link_[gh_hw::kAxisBoard[i]].st.axis[i];}
+  const gh_hw::StateMsg & drive = link_[gh_hw::kAxisBoard[gh_hw::DRIVE]].st;
+  for (int k = 0; k < 2; ++k) {st_.wheel_counts[k] = drive.wheel_counts[k]; st_.wheel_vel[k] = drive.wheel_vel[k];}
+  const gh_hw::StateMsg & base = link_[gh_hw::BOARD_BASE].st;           // IMU and battery are wired to the base board
+  for (int k = 0; k < 3; ++k) {st_.gyro[k] = base.gyro[k]; st_.accel[k] = base.accel[k];}
+  st_.drive_duty = drive.drive_duty; st_.battery_v = base.battery_v;
+  uint16_t any = 0, all = 0xFFFF; st_.fault_code = 0; st_.clamp_count = 0; st_.clamp_axes = 0; st_.queue_depth = 0;
+  for (const Link & l : link_) {
+    any |= l.st.status; all &= l.st.status;
+    if (st_.fault_code == 0) {st_.fault_code = l.st.fault_code;}
+    st_.clamp_count = static_cast<uint16_t>(st_.clamp_count + l.st.clamp_count); st_.clamp_axes |= l.st.clamp_axes;
+    st_.queue_depth = std::max(st_.queue_depth, l.st.queue_depth);
+  }
+  // enabled only if both are; position_valid comes from the one board that homes that group (the other never sets it); the rest: any
+  st_.status = static_cast<uint16_t>((any & ~gh_hw::ST_ENABLED) | (all & gh_hw::ST_ENABLED));
+}
+
+bool GreenhouseRobotSystem::send_hold(Link & l)
+{
+  gh_hw::CommandMsg c; c.host_time_us = host_now_us(); c.mode = ModeRequest::HOLD;
+  c.t_exec_us = static_cast<uint64_t>(static_cast<double>(c.host_time_us) + (active_ ? l.stamp_off : l.sync.offset_us()) + lead_time_ * 1e6);
+  for (auto & a : c.axis) {a.cmd = AxisCmd::HOLD;}
+  uint8_t f[gh_hw::kMaxFrame]; const size_t n = gh_hw::encode_frame(c, l.seq++, f);
+  return n && l.transport->write(f, n);
+}
+
+// One board stopped, so the robot stops. E-stop and fault count at once; "only one is enabled" and "only one tripped its watchdog" count
+// after kDifferUs, because the two STATE streams are not in phase (a Pi hiccup trips both watchdogs and both recover by themselves).
+bool GreenhouseRobotSystem::stop_both(uint64_t now)
+{
+  for (const Link & l : link_) {if (l.has(gh_hw::ST_ESTOP) || l.has(gh_hw::ST_FAULT)) {return true;}}
+  bool differ = link_[0].has(gh_hw::ST_WATCHDOG) != link_[1].has(gh_hw::ST_WATCHDOG);
+  if (enable_frames_ == 0 && now - enable_us_ > kEnableGraceUs) {differ |= link_[0].has(gh_hw::ST_ENABLED) != link_[1].has(gh_hw::ST_ENABLED);}
+  if (!differ) {differ_since_us_ = 0; return false;}
+  if (differ_since_us_ == 0) {differ_since_us_ = now;}
+  return now - differ_since_us_ >= kDifferUs;
+}
+
 CallbackReturn GreenhouseRobotSystem::on_configure(const rclcpp_lifecycle::State &)
 {
-  if (transport_kind_ == "fake") {transport_ = std::make_unique<FakeTransport>(1234567, fake_homed_);}
-  else {transport_ = std::make_unique<SerialTransport>(port_, baud_);}
-  std::string err;
-  if (!transport_->open(err)) {RCLCPP_FATAL(log_, "%s", err.c_str()); return CallbackReturn::ERROR;}
-  have_ack_ = have_state_ = false; sync_.reset();
-  // HELLO until HELLO_ACK (2 s), then wait for the first STATE frames (clock offset)
-  const uint64_t t0 = host_now_us(); uint64_t last_hello = 0;
+  for (Link & l : link_) {
+    // the two fake boards get clocks several seconds apart, as two real boards that booted at different times
+    if (transport_kind_ == "fake") {l.transport = std::make_unique<FakeTransport>(1234567 + 6419754 * static_cast<int64_t>(l.board), fake_homed_, l.board);}
+    else {l.transport = std::make_unique<SerialTransport>(l.port, baud_);}
+    std::string err;
+    if (!l.transport->open(err)) {RCLCPP_FATAL(log_, "%s ESP32: %s", l.name, err.c_str()); return CallbackReturn::ERROR;}
+    l.have_ack = l.have_state = l.rebooted = false; l.sync.reset(); l.split = gh_hw::FrameSplitter();
+  }
+  // HELLO until HELLO_ACK (2 s), then wait for the first STATE frames (clock offset) of both boards
   // >= 30 round trips (~0.3 s) so the minimum-delay offset is good before the stamps start
-  while (host_now_us() - t0 < 2000000 && !(have_ack_ && have_state_ && sync_.samples() >= 30)) {
-    if (!have_ack_ && host_now_us() - last_hello > 200000) {
-      gh_hw::HelloMsg h; h.host_time_us = host_now_us(); uint8_t f[gh_hw::kMaxFrame];
-      transport_->write(f, gh_hw::encode_frame(h, seq_++, f)); last_hello = host_now_us();
+  const uint64_t t0 = host_now_us(); uint64_t last_hello = 0;
+  auto ready = [](const Link & l) {return l.have_ack && (l.ack.board != l.board || (l.have_state && l.sync.samples() >= 30));};
+  while (host_now_us() - t0 < 2000000 && !(ready(link_[0]) && ready(link_[1]))) {
+    const bool hello = host_now_us() - last_hello > 200000; if (hello) {last_hello = host_now_us();}
+    for (Link & l : link_) {
+      if (!l.have_ack && hello) {
+        gh_hw::HelloMsg h; h.host_time_us = host_now_us(); h.board = l.board; uint8_t f[gh_hw::kMaxFrame];
+        l.transport->write(f, gh_hw::encode_frame(h, l.seq++, f));
+      }
+      if (l.have_ack && l.ack.board == l.board) {send_hold(l);}   // HOLD frames: their echoes give the clock offset
     }
-    if (have_ack_) {send_mode(ModeRequest::NONE, true);}   // HOLD frames: their echoes give the clock offset
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    poll_link();
+    for (Link & l : link_) {poll_link(l);}
   }
-  if (!have_ack_) {RCLCPP_FATAL(log_, "no HELLO_ACK from the ESP32 within 2 s"); return CallbackReturn::ERROR;}
-  if (ack_.protocol_version != gh_hw::kProtocolVersion || ack_.config_hash != gh_hw::kConfigHash) {
-    RCLCPP_FATAL(log_, "ESP32 protocol %u / config 0x%08X, host protocol %u / config 0x%08X: regenerate hw_config.hpp and "
-      "reflash the firmware from the same motors.yaml", ack_.protocol_version, ack_.config_hash, gh_hw::kProtocolVersion, gh_hw::kConfigHash);
-    return CallbackReturn::ERROR;
+  for (const Link & l : link_) {
+    if (!l.have_ack) {RCLCPP_FATAL(log_, "no HELLO_ACK from the %s ESP32 within 2 s", l.name); return CallbackReturn::ERROR;}
+    if (l.ack.protocol_version != gh_hw::kProtocolVersion || l.ack.config_hash != gh_hw::kConfigHash) {
+      RCLCPP_FATAL(log_, "%s ESP32: protocol %u / config 0x%08X, host protocol %u / config 0x%08X: regenerate hw_config.hpp and "
+        "reflash BOTH boards from the same motors.yaml", l.name, l.ack.protocol_version, l.ack.config_hash, gh_hw::kProtocolVersion, gh_hw::kConfigHash);
+      return CallbackReturn::ERROR;
+    }
+    if (l.ack.board != l.board) {
+      RCLCPP_FATAL(log_, "the port of the '%s' ESP32 answers as board '%s': swap port_arm and port_base (or the USB cables)", l.name,
+        l.ack.board < gh_hw::kNumBoards ? gh_hw::kBoardName[l.ack.board] : "unknown");
+      return CallbackReturn::ERROR;
+    }
+    if (!l.have_state) {RCLCPP_FATAL(log_, "no STATE frames from the %s ESP32", l.name); return CallbackReturn::ERROR;}
+    RCLCPP_INFO(log_, "%s ESP32: firmware 0x%08X, clock offset %.0f us, round trip %.0f us", l.name, l.ack.firmware_version,
+      l.sync.offset_us(), l.sync.delay_us());
   }
-  if (!have_state_) {RCLCPP_FATAL(log_, "no STATE frames from the ESP32"); return CallbackReturn::ERROR;}
-  RCLCPP_INFO(log_, "ESP32 firmware 0x%08X, clock offset %.0f us, round trip %.0f us", ack_.firmware_version,
-    sync_.offset_us(), sync_.delay_us());
   return CallbackReturn::SUCCESS;
 }
 
 CallbackReturn GreenhouseRobotSystem::on_cleanup(const rclcpp_lifecycle::State &)
 {
-  if (transport_) {transport_->close(); transport_.reset();}
+  for (Link & l : link_) {if (l.transport) {l.transport->close(); l.transport.reset();}}
   return CallbackReturn::SUCCESS;
 }
 
 CallbackReturn GreenhouseRobotSystem::on_activate(const rclcpp_lifecycle::State &)
 {
-  poll_link();
-  if (!have_state_ || host_now_us() - st_host_us_ > link_timeout_ * 1e6) {RCLCPP_FATAL(log_, "no recent STATE from the ESP32"); return CallbackReturn::ERROR;}
+  for (Link & l : link_) {
+    poll_link(l);
+    if (!fresh(l, host_now_us())) {RCLCPP_FATAL(log_, "no recent STATE from the %s ESP32", l.name); return CallbackReturn::ERROR;}
+    l.stamp_off = l.sync.offset_us();
+  }
   read(rclcpp::Time(0, 0, RCL_STEADY_TIME), rclcpp::Duration(0, 0));
   for (auto & J : joints_) {                          // hold where we are: commands = states (no jump on activation)
     J.cmd_pos = J.pos; J.cmd_vel = 0.0; J.last_ref = J.pos;
@@ -193,24 +256,31 @@ CallbackReturn GreenhouseRobotSystem::on_activate(const rclcpp_lifecycle::State 
   nut_ref_ = st_.axis[gh_hw::STEER_NUT].pos; carrier_ = st_.axis[gh_hw::DRIVE].pos;
   if (!(st_.status & gh_hw::ST_POS_VALID_ARM)) {RCLCPP_WARN(log_, "arm position not valid: request homing (gpio mode_request = 3)");}
   if (!(st_.status & gh_hw::ST_POS_VALID_STEER)) {RCLCPP_WARN(log_, "steering position not valid: request homing (gpio mode_request = 4)");}
-  enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; stamp_off_ = sync_.offset_us();
+  enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
   return CallbackReturn::SUCCESS;
 }
 
 CallbackReturn GreenhouseRobotSystem::on_deactivate(const rclcpp_lifecycle::State &)
 {
   active_ = false;
-  for (int k = 0; k < 3; ++k) {send_mode(ModeRequest::HOLD, true);}
+  for (int k = 0; k < 3; ++k) {for (Link & l : link_) {send_hold(l);}}
   return CallbackReturn::SUCCESS;
 }
 
 return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
   cycle_us_ = host_now_us();   // the controllers sample their references for this instant (read -> update -> write)
-  poll_link();
-  const uint64_t now = host_now_us();
-  const bool link_ok = have_state_ && now - st_host_us_ <= link_timeout_ * 1e6;
-  if (!link_ok && active_) {throttled("link", "ESP32 link lost (no STATE frame for > link_timeout)"); return return_type::ERROR;}
+  bool link_ok = true, rebooted = false; std::string bad;
+  for (Link & l : link_) {
+    poll_link(l); const bool ok = fresh(l, host_now_us()); link_ok &= ok; rebooted |= l.rebooted;
+    if (!ok) {bad += std::string(" no STATE from the ") + l.name + " ESP32;";}
+    if (l.rebooted) {bad += std::string(" the ") + l.name + " ESP32 restarted;";}
+  }
+  if ((!link_ok || rebooted) && active_) {   // the robot never runs on one board: hold both (three frames, one may be lost), then report the error
+    for (int k = 0; k < 3; ++k) {for (Link & l : link_) {send_hold(l);}}
+    throttled("link", "stopping both ESP32s:" + bad); return return_type::ERROR;
+  }
+  merge_states();
   const gh_hw::StateMsg & s = st_;
   const double dt_state = 1.0 / gh_hw::kRateHz;
   const double s_nut = s.axis[gh_hw::STEER_NUT].pos - nut_zero_;
@@ -238,23 +308,23 @@ return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Dura
   }
   if (s.status & gh_hw::ST_FAULT) {throttled("fault", "ESP32 fault code " + std::to_string(s.fault_code) + " (holding; see PROTOCOL.md)");}
   if (s.status & gh_hw::ST_ESTOP) {throttled("estop", "E-stop pressed", false);}
-  auto set = [&](const char * name, double v) {for (auto & [k, val] : gpio_state_) {if (k.size() > std::strlen(name) &&
-    k.compare(k.size() - std::strlen(name), std::string::npos, name) == 0 && k[k.size() - std::strlen(name) - 1] == '/') {val = v;}}};
-  set("link_ok", link_ok); set("enabled", (s.status & gh_hw::ST_ENABLED) != 0); set("estop", (s.status & gh_hw::ST_ESTOP) != 0);
-  set("watchdog", (s.status & gh_hw::ST_WATCHDOG) != 0); set("fault", (s.status & gh_hw::ST_FAULT) != 0); set("fault_code", s.fault_code);
-  set("position_valid_arm", (s.status & gh_hw::ST_POS_VALID_ARM) != 0); set("position_valid_steer", (s.status & gh_hw::ST_POS_VALID_STEER) != 0);
-  set("homing", (s.status & gh_hw::ST_HOMING) != 0); set("queue_depth", s.queue_depth); set("clamp_count", s.clamp_count); set("clamp_axes", s.clamp_axes);
-  set("clock_offset_us", sync_.offset_us()); set("link_delay_us", sync_.delay_us()); set("battery_v", s.battery_v);
+  auto flag = [](const gh_hw::StateMsg & m, uint16_t bit) {return (m.status & bit) != 0 ? 1.0 : 0.0;};
+  auto status = [&](const std::string & g, const gh_hw::StateMsg & m, bool ok, double off_us, double delay_us) {
+    set_gpio(g, "link_ok", ok); set_gpio(g, "enabled", flag(m, gh_hw::ST_ENABLED)); set_gpio(g, "estop", flag(m, gh_hw::ST_ESTOP));
+    set_gpio(g, "watchdog", flag(m, gh_hw::ST_WATCHDOG)); set_gpio(g, "fault", flag(m, gh_hw::ST_FAULT)); set_gpio(g, "fault_code", m.fault_code);
+    set_gpio(g, "clock_offset_us", off_us); set_gpio(g, "link_delay_us", delay_us); set_gpio(g, "clamp_count", m.clamp_count); set_gpio(g, "clamp_axes", m.clamp_axes);
+  };
+  const Link * worst = &link_[0]; for (const Link & l : link_) {if (l.sync.delay_us() > worst->sync.delay_us()) {worst = &l;}}
+  status("esp32", s, link_ok, worst->sync.offset_us(), worst->sync.delay_us());             // the robot as a whole: what the supervisor reads
+  for (const Link & l : link_) {status(std::string("esp32_") + l.name, l.st, fresh(l, host_now_us()), l.sync.offset_us(), l.sync.delay_us());}
+  set_gpio("esp32", "position_valid_arm", flag(s, gh_hw::ST_POS_VALID_ARM)); set_gpio("esp32", "position_valid_steer", flag(s, gh_hw::ST_POS_VALID_STEER));
+  set_gpio("esp32", "homing", flag(s, gh_hw::ST_HOMING)); set_gpio("esp32", "queue_depth", s.queue_depth); set_gpio("esp32", "battery_v", s.battery_v);
   return return_type::OK;
 }
 
-bool GreenhouseRobotSystem::send_mode(ModeRequest m, bool hold_all)
+void GreenhouseRobotSystem::set_gpio(const std::string & gpio, const char * name, double v)
 {
-  gh_hw::CommandMsg c; c.host_time_us = host_now_us(); c.mode = m;
-  c.t_exec_us = static_cast<uint64_t>(static_cast<double>(c.host_time_us) + (active_ ? stamp_off_ : sync_.offset_us()) + lead_time_ * 1e6);
-  for (auto & a : c.axis) {a.cmd = hold_all ? AxisCmd::HOLD : AxisCmd::TRACK;}
-  uint8_t f[gh_hw::kMaxFrame]; const size_t n = gh_hw::encode_frame(c, seq_++, f);
-  return n && transport_->write(f, n);
+  auto it = gpio_state_.find(gpio + "/" + name); if (it != gpio_state_.end()) {it->second = v;}
 }
 
 return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Duration & period)
@@ -266,9 +336,7 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   double dt = last_cycle_us_ && tc > last_cycle_us_ ? (tc - last_cycle_us_) * 1e-6 : period.seconds();
   if (!(dt > 1e-4 && dt < 0.2)) {dt = 1.0 / gh_hw::kRateHz;}
   last_cycle_us_ = tc;
-  gh_hw::CommandMsg c; c.host_time_us = host_now_us();
-  stamp_off_ += std::clamp(sync_.offset_us() - stamp_off_, -kSlewUs, kSlewUs);
-  c.t_exec_us = static_cast<uint64_t>(static_cast<double>(tc) + stamp_off_ + lead_time_ * 1e6);
+  gh_hw::CommandMsg c;
   // global mode: ENABLE for the first frames after activation (never automatically after an E-stop or fault), then
   // the one-shot request from the gpio command interface mode_request (1 enable, 2 hold, 3 home arm, 4 home steering,
   // 5 clear fault); the writer resets it to 0.
@@ -304,8 +372,22 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   for (int k : {rr, rl}) {if (k >= 0 && std::isfinite(joints_[k].cmd_vel)) {v += joints_[k].cmd_vel; ++nv;}}
   v = nv ? v / nv : 0.0; carrier_ += v * dt;
   c.axis[gh_hw::DRIVE].ref = static_cast<float>(carrier_); c.axis[gh_hw::DRIVE].ref_dot = static_cast<float>(v);
-  uint8_t f[gh_hw::kMaxFrame]; const size_t n = gh_hw::encode_frame(c, seq_++, f);
-  if (!n || !transport_->write(f, n)) {throttled("write", "serial write to the ESP32 failed"); return return_type::ERROR;}
+  // stop rule: while one board is stopped, both get HOLD; only requests that help to recover pass (clear fault, homing)
+  const uint64_t now = host_now_us();
+  if (c.mode == ModeRequest::ENABLE) {enable_us_ = now;}
+  if (stop_both(now) && (c.mode == ModeRequest::NONE || c.mode == ModeRequest::ENABLE)) {
+    if (c.mode == ModeRequest::ENABLE) {throttled("refused", "ENABLE refused: an ESP32 reports an E-stop or a fault", false);}
+    c.mode = ModeRequest::HOLD; enable_frames_ = 0;
+  }
+  // the same cycle time on both boards' clocks, so the arm and the base execute the cycle together
+  bool ok = true;
+  for (Link & l : link_) {
+    l.stamp_off += std::clamp(l.sync.offset_us() - l.stamp_off, -kSlewUs, kSlewUs);
+    c.host_time_us = host_now_us(); c.t_exec_us = static_cast<uint64_t>(static_cast<double>(tc) + l.stamp_off + lead_time_ * 1e6);
+    uint8_t f[gh_hw::kMaxFrame]; const size_t n = gh_hw::encode_frame(c, l.seq++, f);
+    if (!n || !l.transport->write(f, n)) {throttled("write", std::string("serial write to the ") + l.name + " ESP32 failed"); ok = false;}
+  }
+  if (!ok) {for (Link & l : link_) {send_hold(l);} return return_type::ERROR;}
   return return_type::OK;
 }
 

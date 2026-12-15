@@ -177,3 +177,5 @@ Still open in item 1: the thesis corrections in non-R&D chapters (lift back-driv
 - The step-loss correction band was 0.5 full step, which is less than the normal load angle and would have caused runaway resyncs. It is now 2 full steps and corrects in whole 4-step cycles.
 
 **Next:** step 3, the MuJoCo actuator models running `firmware_core.hpp`.
+
+**Interface update (2026-12-16): two ESP32s and an encoder on every arm motor** (student, 2026-12-15). Protocol version 2: one link per board, swapped ports refused, one stops = both stop, wrist sag corrected from its encoder (CANDIDATE values). Design: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; rules and results: `ros2_ws/sim_results/two_esp32/RULES.md`. Software level only.

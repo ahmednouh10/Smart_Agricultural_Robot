@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DIAGRAMS = [  # (file, anchor, heading that states the point, caption)
     ("01_system_architecture.mmd", "architecture", "Five layers, from the operator down to the motors",
      "The deployed robot. An AI computer with an NVIDIA GPU sees the leaves, a Raspberry Pi 4 decides and plans, "
-     "an ESP32 microcontroller turns plans into motor pulses, and a hard-wired emergency stop sits underneath it all."),
+     "two ESP32 microcontrollers (arm and base) turn plans into motor pulses, and a hard-wired emergency stop sits underneath it all."),
     ("02_mission_flow.mmd", "mission", "Park, map, then trim band by band from the top down",
      "One row as the robot works it. The base stays still while the arm works an area; the safety check runs on every step."),
     ("03_behavior_tree.mmd", "tree", "A behaviour tree makes every decision",
@@ -33,7 +33,7 @@ DIAGRAMS = [  # (file, anchor, heading that states the point, caption)
 ]
 
 DECISIONS = [
-    ("Computing", "The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; the ESP32 runs the motors."),
+    ("Computing", "The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; two ESP32s run the motors, one for the arm and one for the base."),
     ("Base while cutting", "The base is parked and the wheels are locked while the arm works an area."),
     ("Cutting order", "Bands of 5 cm, from the top down, one side at a time."),
     ("Time per leaf", "Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once."),

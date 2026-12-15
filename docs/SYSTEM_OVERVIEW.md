@@ -17,9 +17,9 @@ Labels used below: **verified** = read from code or a script in this repo; **inf
 | **Mobile base** | Ackermann (car-like, front-steered). Wheelbase 0.39 m, wheel radius 0.103 m, 35.6–47.9 kg. One SG775 DC gearmotor drives the rear wheels via an open 2:1 differential. Steering: one NEMA 17 stepper turns an M8 lead screw; the nut drives the CAD steering linkage. |
 | **Manipulator (4-DOF, P-R-R-R)** | Lift (T8 screw, 0–0.42 m, **0.04 m/s**) · shoulder and elbow (vertical axes, NEMA 17 + GT2 belt 3:1, ±90° / ±143°) · wrist pitch (MG995 servo, ±90°) · shear (FT5835M servo, two blades). Reach 0.51–0.56 m, cut height 0.44–0.86 m. |
 | **Sensor** | Intel RealSense D405 depth camera on the wrist, above the shear (simulated: 640×360, 87×58° FOV, depth 0.07–0.50 m). |
-| **Computers** | Raspberry Pi 4 (all ROS 2 control, MoveIt, Servo, OctoMap) · ESP32 (1 kHz motor firmware) · **perception laptop with an NVIDIA GeForce RTX 3050** running the AI model on CUDA (student decision D4; the Jetson Orin Nano and the "YOLO on the Pi 4" ideas are dropped, see 8.4 and the history in 7.2). |
+| **Computers** | Raspberry Pi 4 (all ROS 2 control, MoveIt, Servo, OctoMap) · **two ESP32s**, arm and base (1 kHz motor firmware, same code; student 2026-12-15) · **perception laptop with an NVIDIA GeForce RTX 3050** running the AI model on CUDA (student decision D4; the Jetson Orin Nano and the "YOLO on the Pi 4" ideas are dropped, see 8.4 and the history in 7.2). |
 | **Sprayer (future)** | Four tanks, a diaphragm pump and four solenoid valves are **future hardware** (student decision Q1, 2026-12-05). The spray steps stay in the mission as **disabled stubs** (`spray_enabled = false`: the stub returns SUCCESS and logs "sprayer disabled"). |
-| **Actuator electronics** | 4× TB6600 → NEMA 17 (lift, shoulder, elbow, steering nut) · BTS7960 → SG775 · servo PWM · wheel and arm encoders · IMU (I²C) · hard-wired E-stop. |
+| **Actuator electronics** | 4× TB6600 → NEMA 17 (lift, shoulder, elbow, steering nut) · BTS7960 → SG775 · servo PWM · magnetic encoder on every arm motor (wrist included), wheel encoders · IMU (I²C) · hard-wired E-stop. |
 
 ---
 
@@ -53,8 +53,8 @@ Labels used below: **verified** = read from code or a script in this repo; **inf
 │    resource manager ◄──read()/write() every 10 ms──► GreenhouseRobotSystem (hardware plugin, see 2.4)            │
 │ robot_state_publisher (URDF → /tf) · robot_localization EKF [planned]                                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-                     USB serial 921.6 kbaud · COBS + CRC-16 · 100 Hz each way · clock sync, t_exec = now + 30 ms
-┌────────────────────────────────────────── ESP32 FIRMWARE (1 kHz core) ───────────────────────────────────────────┐
+                 2 × USB serial 921.6 kbaud · COBS + CRC-16 · 100 Hz each way · clock sync, t_exec = now + 30 ms
+┌────────────────────────────────────────── 2 × ESP32 (ARM, BASE): SAME FIRMWARE, 1 kHz ───────────────────────────┐
 │ firmware_core.hpp (shared with sim + fake ESP32): set-point queues + Hermite interpolation ·                     │
 │ v/a limiter + clamp counter · drive speed PID + feed-forward · step-loss re-base from encoders ·                 │
 │ watchdog 200 ms · E-stop rules          hardware shell (step pulses, PWM, encoders) [not written]                │
@@ -107,7 +107,7 @@ Mirror renderer (separate process, same MJCF): poses itself from /joint_states, 
 ### 2.4 How `GreenhouseRobotSystem` maps `ackermann_steering_controller` onto the hardware
 
 The standard Ackermann controller expects **four** drive-and-steer actuators: two rear-wheel **velocity** commands and two front **kingpin position** commands.
-This robot has **one** drive motor and **one** steering stepper. The hardware plugin therefore collapses the four commands to two ESP32 axes.
+This robot has **one** drive motor and **one** steering stepper. The hardware plugin therefore collapses the four commands to two axes of the base ESP32.
 Verified by reading `ros2_ws/src/greenhouse_robot_hardware/src/greenhouse_robot_system.cpp` (`write()` lines 290-306, `read()` lines 207-240),
 `include/greenhouse_robot_hardware/greenhouse_robot_system.hpp` (header comment lines 4-9) and `kinematics.hpp` (lines 11-31). Not run in this phase.
 
@@ -309,7 +309,8 @@ Results: rise time 0.37 s, settling 0.51 s, 0 % overshoot, 230/242 base checks p
 - **Motion planning M3d-cal** (selected from 7 methods): analytic IK goals + OMPL/CHOMP path + 30 mm straight approach + calibrated DLS.
 - Cut cycle without camera: 21/24 leaf cycles ≤ 4 s (median 2.84 s); lift speed is the limit for band changes. (This verdict used the original rule: transit + 0.5 s look + approach + 0.4 s cut ≤ 4 s. It stays visible. From 2026-12-05 the 4 s gate applies to the motor-only part and the camera-included leaf has a 10 s / 15 s gate, Amendment A5-T.)
 
-### 6.3 Firmware (ESP32, 1 kHz)
+### 6.3 Firmware (two ESP32s, 1 kHz)
+One firmware, two boards: `arm` (lift, shoulder, elbow, wrist, shear) and `base` (steering, drive, wheel encoders, IMU); the split is ASSUMED. If one stops, both stop (`PROTOCOL.md` rule 8). The wrist encoder corrects the servo's sag (rule 9, CANDIDATE values).
 Set-point queue + Hermite interpolation · velocity/acceleration limiter · step-loss re-base from encoders · position-error clamp 0.1 rad · 200 ms watchdog.
 
 ---

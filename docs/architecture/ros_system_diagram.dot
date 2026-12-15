@@ -50,21 +50,21 @@ digraph G {
       blade  [label="blade_controller\nGripperActionController", shape=ellipse];
       imub   [label="imu_sensor_broadcaster [4]", shape=ellipse, style="dashed,filled"];
       ri     [label=<<B>resource manager: state / command interfaces</B><BR/>joint/position · joint/velocity · esp32/* GPIO>, shape=box, style="rounded,filled", fillcolor="#ffffff"];
-      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>clock sync · 30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
+      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>one link + clock sync per ESP32 · one stops, both stop<BR/>30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
     }
   }
 
   // ---------------------------------------------------------------- ESP32
-  subgraph cluster_esp { label=<<B>ESP32 firmware</B>>; style="rounded,filled"; fillcolor="#e8eefb"; color="#3d62b5";
-    uart     [label="USB serial driver\nCOBS + CRC-16 frames", shape=box, style="rounded,filled", fillcolor="#ffffff"];
-    core     [label=<<B>firmware_core.hpp</B> (shared with sim + fake, tested)<BR/>setpoint queues + Hermite · v/a limiter + clamp counter<BR/>watchdog 200 ms · E-stop rules · step-loss re-base<BR/>DriveLoop (speed PI, CANDIDATE gains) · servo PWM 50 Hz>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
+  subgraph cluster_esp { label=<<B>Two ESP32s, same firmware: ARM board (lift, shoulder, elbow, wrist, shear) + BASE board (steering, drive, IMU)</B>>; style="rounded,filled"; fillcolor="#e8eefb"; color="#3d62b5";
+    uart     [label="USB serial driver (one per board)\nCOBS + CRC-16 frames + board id", shape=box, style="rounded,filled", fillcolor="#ffffff"];
+    core     [label=<<B>firmware_core.hpp</B> (shared with sim + fake, tested)<BR/>setpoint queues + Hermite · v/a limiter + clamp counter<BR/>watchdog 200 ms · E-stop rules · step-loss re-base<BR/>wrist trim on its encoder (CANDIDATE) · runs only its board's axes<BR/>DriveLoop (speed PI, CANDIDATE gains) · servo PWM 50 Hz>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
     shell    [label=<<B>hardware shell</B> (NOT written yet)<BR/>RMT/MCPWM step pulses · PCNT encoder counters<BR/>LEDC PWM · I2C IMU · E-stop ISR · homing / limit ISRs>, shape=box, style="dashed,rounded,filled", fillcolor="#ffffff"];
   }
 
   // ---------------------------------------------------------------- hardware
   subgraph cluster_hw { label=<<B>Actuators and sensors</B>>; style="rounded,filled"; fillcolor="#f1f1f1"; color="#777777";
     tb       [label="4× TB6600 → NEMA 17\nlift · shoulder · elbow · steering nut", shape=box];
-    enc      [label="arm encoders (motor shaft, ASSUMED)\nrear wheel encoders", shape=box];
+    enc      [label="magnetic encoder on every arm motor\n(steppers: shaft, wrist: joint, ASSUMED)\nrear wheel encoders", shape=box];
     servo    [label="MG995 wrist pitch\nFT5835M shear", shape=box];
     bts      [label="BTS7960 → SG775\n(one motor, open differential 2:1)", shape=box];
     imu      [label="IMU (I2C)", shape=box];
@@ -125,7 +125,7 @@ digraph G {
   ri -> hw   [label="read() / write()\nevery 10 ms", dir=both, color="#1d6b61", fontcolor="#1d6b61", penwidth=2];
 
   // Pi ↔ ESP32
-  hw -> uart [label=<<B>USB serial 921 600 baud, 100 Hz each way</B><BR/>COMMAND: t_exec, (q, q̇) per axis, mode<BR/>STATE: steps, encoder counts, pos, vel, IMU,<BR/>status, faults, clamp/clock echo>, dir=both, color="#c0392b", fontcolor="#c0392b", penwidth=3];
+  hw -> uart [label=<<B>2 × USB serial 921 600 baud, 100 Hz each way</B><BR/>COMMAND: t_exec, (q, q̇) per axis, mode<BR/>STATE: steps, encoder counts, pos, vel, IMU,<BR/>status, faults, clamp/clock echo>, dir=both, color="#c0392b", fontcolor="#c0392b", penwidth=3];
 
   // inside the ESP32
   uart -> core  [label="decoded frames", dir=both, color="#3d62b5", fontcolor="#3d62b5"];

@@ -23,6 +23,7 @@ struct Clock
   void encoders()
   {
     for (int i = LIFT; i <= ELBOW; ++i) {core.set_encoder(i, static_cast<int32_t>(std::llround(core.axis(i).step_pos() * kAxes[i].counts_per_unit)));}
+    core.set_encoder(WRIST_PITCH, static_cast<int32_t>(std::lround(core.axis(WRIST_PITCH).servo_target() * kAxes[WRIST_PITCH].counts_per_unit)));   // student 2026-12-15
   }
   void enable()
   {

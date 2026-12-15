@@ -150,14 +150,18 @@ struct AxisCore
   int gap_ticks = 0;           // ticks the planned position and the encoder are further apart than the fault threshold
   uint64_t resync_t[8] = {};   // ticks of the last re-bases (rate rule)
   int resync_n = 0;
+  double trim = 0.0;           // servo with encoder: correction added to the pulse target [rad]
+  int track_ticks = 0;         // servo with encoder: ticks beyond the tracking-fault error
 
   void init(const AxisConfig & c, double pos)
   {
-    cfg = &c; lim.reset(pos); q.clear(); offset = 0; enc_prev = pos; enc_vel = 0.0; err_prev = 0.0; gap_ticks = 0; resync_n = 0;
+    cfg = &c; lim.reset(pos); q.clear(); offset = 0; enc_prev = pos; enc_vel = 0.0; err_prev = 0.0; gap_ticks = 0; resync_n = 0; trim = 0.0; track_ticks = 0;
     counts = static_cast<int32_t>(std::lround(pos * c.counts_per_unit));
   }
   bool stepper() const {return cfg->mode == AxisMode::STEP_STREAM;}
   bool has_encoder() const {return cfg->counts_per_unit > 0.0;}
+  bool servo_with_encoder() const {return cfg->mode == AxisMode::SERVO_PWM && has_encoder();}
+  double servo_target() const {return lim.p + trim;}   // what the pulse width asks for
   // emitted-step target for the step generator (it emits target - emitted steps each tick)
   int32_t step_target() const {return static_cast<int32_t>(std::llround(lim.p * cfg->steps_per_unit) - offset);}
   double step_pos() const {return (static_cast<double>(step_target()) + offset) / cfg->steps_per_unit;}
@@ -168,7 +172,8 @@ struct AxisCore
 class FirmwareCore
 {
 public:
-  FirmwareCore() {for (int i = 0; i < kNumAxes; ++i) {ax_[i].init(kAxes[i], clampd(0.0, kAxes[i].lower, kAxes[i].upper));}}
+  // board: which of the two ESP32s this is; it runs only the axes hw_config.hpp gives to that board (BOARD_ALL: every axis, unit tests)
+  explicit FirmwareCore(uint8_t board = BOARD_ALL) : board_(board) {for (int i = 0; i < kNumAxes; ++i) {ax_[i].init(kAxes[i], clampd(0.0, kAxes[i].lower, kAxes[i].upper));}}
 
   // ---- inputs -------------------------------------------------------------------------------------------------------
   void on_command(const CommandMsg & m, uint64_t now_us)
@@ -178,11 +183,12 @@ public:
       case ModeRequest::ENABLE: if (!estop_ && !fault_) {enabled_ = true;} break;
       case ModeRequest::HOLD: enabled_ = false; break;
       case ModeRequest::CLEAR_FAULT: if (!estop_) {fault_ = false; fault_code_ = F_NONE;} break;
-      case ModeRequest::HOME_ARM: if (!estop_) {homing_arm_ = true;} break;
-      case ModeRequest::HOME_STEER: if (!estop_) {homing_steer_ = true;} break;
+      case ModeRequest::HOME_ARM: if (!estop_ && owns(LIFT)) {homing_arm_ = true;} break;
+      case ModeRequest::HOME_STEER: if (!estop_ && owns(STEER_NUT)) {homing_steer_ = true;} break;
       default: break;
     }
     for (int i = 0; i < kNumAxes; ++i) {
+      if (!owns(i)) {continue;}
       ax_[i].cmd = m.axis[i].cmd;
       if (m.axis[i].cmd == AxisCmd::TRACK) {ax_[i].q.push(m.t_exec_us, m.axis[i].ref, m.axis[i].ref_dot);} else {ax_[i].q.clear();}
     }
@@ -209,8 +215,13 @@ public:
     if (enabled_ && now_us > last_cmd_us_ + static_cast<uint64_t>(kWatchdog * 1e6)) {watchdog_ = true;}
     underrun_any_ = false;
     for (int i = 0; i < kNumAxes; ++i) {
+      if (!owns(i)) {continue;}
       AxisCore & a = ax_[i]; const AxisConfig & c = kAxes[i];
-      if (estop_ || (a.has_encoder() && !enabled_)) {a.lim.reset(a.measured_pos());}   // track the real joint while idle
+      if (a.servo_with_encoder()) {
+        // a powered servo sags under load: following its encoder every tick would command the sag, sag again and walk down. Follow only
+        // a wrist that was really moved (E-stop, by hand), so it never jumps back either.
+        if ((estop_ || !enabled_) && std::fabs(a.encoder_pos() - a.lim.p) > kServoTrim.rebase_error) {a.lim.reset(clampd(a.encoder_pos(), c.lower, c.upper)); a.trim = 0.0;}
+      } else if (estop_ || (a.has_encoder() && !enabled_)) {a.lim.reset(a.measured_pos());}   // track the real joint while idle
       double r = a.lim.p, rd = 0.0;
       SetpointQueue::Sample s = SetpointQueue::Sample::EMPTY;
       const bool live = enabled_ && !watchdog_ && !estop_ && !fault_ && a.cmd == AxisCmd::TRACK && valid(i);
@@ -226,6 +237,7 @@ public:
         a.lim.brake(dt, c.a_max);   // wait / underrun / hold / watchdog / fault: decelerate to rest, then hold
       }
       if (a.stepper() && a.has_encoder() && enabled_ && !estop_) {check_step_loss(i);}
+      if (a.servo_with_encoder() && enabled_ && !estop_ && !fault_) {servo_trim(a, dt);}
       if (a.has_encoder()) {const double e = a.encoder_pos(); a.enc_vel += 0.1 * ((e - a.enc_prev) / dt - a.enc_vel); a.enc_prev = e;}   // 10 ms filter, AFTER the check: a jump does not pollute the re-base velocity
     }
     drive_tick(now_us, dt);
@@ -246,10 +258,12 @@ public:
   // PWM pulse width [us] of a servo axis (WRIST_PITCH, SHEAR) as latched at the last 50 Hz frame: 1 us resolution, 500..2500
   double servo_pwm_us(int axis) const {return servo_us_[axis == WRIST_PITCH ? 0 : 1];}
 
+  void set_trim_enabled(bool on) {trim_on_ = on;}   // tests only (two_esp32 RULES B8: the sag without the correction)
+
   // ---- outputs ------------------------------------------------------------------------------------------------------
   StateMsg state(uint64_t now_us) const
   {
-    StateMsg s; s.esp_time_us = now_us; s.echo_host_us = echo_host_; s.echo_rx_esp_us = echo_rx_;
+    StateMsg s; s.board = board_; s.esp_time_us = now_us; s.echo_host_us = echo_host_; s.echo_rx_esp_us = echo_rx_;
     s.status = static_cast<uint16_t>((enabled_ ? ST_ENABLED : 0) | (estop_ ? ST_ESTOP : 0) | (watchdog_ ? ST_WATCHDOG : 0) |
       (fault_ ? ST_FAULT : 0) | (pos_valid_arm_ ? ST_POS_VALID_ARM : 0) | (pos_valid_steer_ ? ST_POS_VALID_STEER : 0) |
       ((homing_arm_ || homing_steer_) ? ST_HOMING : 0) | (underrun_any_ ? ST_QUEUE_UNDERRUN : 0));
@@ -257,17 +271,20 @@ public:
     int depth = 0; for (const auto & a : ax_) {depth = a.q.size() > depth ? a.q.size() : depth;}
     s.queue_depth = static_cast<uint8_t>(depth);
     for (int i = 0; i < kNumAxes; ++i) {
+      if (!owns(i)) {continue;}
       const AxisCore & a = ax_[i];
       s.axis[i].steps = a.stepper() ? a.step_target() : 0; s.axis[i].counts = a.counts;
       s.axis[i].pos = static_cast<float>(a.measured_pos()); s.axis[i].vel = static_cast<float>(a.lim.v);
     }
-    if (wheels_set_) {
+    if (wheels_set_ && owns(DRIVE)) {
       for (int k = 0; k < 2; ++k) {s.wheel_counts[k] = drive_.wheel_counts(k); s.wheel_vel[k] = static_cast<float>(drive_.wheel_vel(k));}
     }
-    s.drive_duty = static_cast<float>(drive_.duty()); s.battery_v = static_cast<float>(battery_v_);
+    s.drive_duty = static_cast<float>(drive_.duty()); s.battery_v = owns(DRIVE) ? static_cast<float>(battery_v_) : 0.f;   // measured on the base board
     return s;
   }
   const AxisCore & axis(int i) const {return ax_[i];}
+  uint8_t board() const {return board_;}
+  bool owns(int i) const {return board_ == BOARD_ALL || kAxisBoard[i] == board_;}
   bool enabled() const {return enabled_;}
   bool fault() const {return fault_;}
   bool watchdog() const {return watchdog_;}
@@ -279,8 +296,8 @@ public:
   bool homing_steer() const {return homing_steer_;}
   bool valid(int i) const {return i == STEER_NUT ? pos_valid_steer_ : (i <= ELBOW ? pos_valid_arm_ : true);}
   // Homing finished for the arm group or the steering nut (real firmware: switch edge + step-phase snap).
-  void homed_arm(const double pos[3]) {for (int i = 0; i <= ELBOW; ++i) {ax_[i].init(kAxes[i], pos[i]);} pos_valid_arm_ = true; homing_arm_ = false;}
-  void homed_steer(double pos) {ax_[STEER_NUT].init(kAxes[STEER_NUT], pos); pos_valid_steer_ = true; homing_steer_ = false;}
+  void homed_arm(const double pos[3]) {if (!owns(LIFT)) {return;} for (int i = 0; i <= ELBOW; ++i) {ax_[i].init(kAxes[i], pos[i]);} pos_valid_arm_ = true; homing_arm_ = false;}
+  void homed_steer(double pos) {if (!owns(STEER_NUT)) {return;} ax_[STEER_NUT].init(kAxes[STEER_NUT], pos); pos_valid_steer_ = true; homing_steer_ = false;}
 
 private:
   void invalidate(int i) {if (i == STEER_NUT) {pos_valid_steer_ = false;} else if (i <= ELBOW) {pos_valid_arm_ = false;}}
@@ -316,10 +333,22 @@ private:
     }
   }
 
+  // Servo with its own encoder: integrate the standing error into the pulse target, and fault when the joint does not follow at all.
+  void servo_trim(AxisCore & a, double dt)
+  {
+    const ServoTrimConfig & c = kServoTrim; const double e = a.lim.p - a.encoder_pos();
+    a.track_ticks = std::fabs(e) > c.fault_error ? a.track_ticks + 1 : 0;
+    if (a.track_ticks > static_cast<int>(c.fault_time / dt)) {
+      fault_ = true; fault_code_ = F_SERVO_TRACKING; for (auto & b : ax_) {b.q.clear();}
+      a.lim.reset(a.encoder_pos()); a.trim = 0.0; a.track_ticks = 0; return;      // stop pushing: the target becomes where the joint is
+    }
+    if (trim_on_ && std::fabs(a.lim.v) <= c.rest_speed && std::fabs(e) > c.band) {a.trim = clampd(a.trim + c.ki * e * dt, -c.limit, c.limit);}
+  }
+
   void drive_tick(uint64_t, double dt)
   {
     AxisCore & a = ax_[DRIVE];
-    if (!wheels_set_) {return;}                                    // no wheel encoders wired (ideal fake): loop idle
+    if (!wheels_set_ || !owns(DRIVE)) {return;}                                    // no wheel encoders wired (ideal fake): loop idle
     if (!drive_primed_) {drive_.reset(wheel_c_[0], wheel_c_[1]); drive_primed_ = true;}
     drive_.sample(wheel_c_[0], wheel_c_[1], dt);
     const bool active = enabled_ && !estop_ && !fault_ && a.cmd == AxisCmd::TRACK;
@@ -334,12 +363,12 @@ private:
     if (next_servo_us_ <= now_us) {next_servo_us_ = now_us + period;}
     for (int k = 0; k < 2; ++k) {
       const AxisConfig & c = kAxes[k == 0 ? WRIST_PITCH : SHEAR];
-      const double us = c.pwm_center_us + c.dir * c.pwm_us_per_rad * ax_[k == 0 ? WRIST_PITCH : SHEAR].lim.p;
+      const double us = c.pwm_center_us + c.dir * c.pwm_us_per_rad * ax_[k == 0 ? WRIST_PITCH : SHEAR].servo_target();
       servo_us_[k] = clampd(std::floor(us / kPwmResolutionUs + 0.5) * kPwmResolutionUs, 500.0, 2500.0);
     }
   }
 
-  AxisCore ax_[kNumAxes];
+  uint8_t board_; bool trim_on_ = true; AxisCore ax_[kNumAxes];
   DriveLoop drive_; int32_t wheel_c_[2] = {0, 0}; bool wheels_set_ = false, drive_primed_ = false; double battery_v_ = 12.6;
   double servo_us_[2] = {1500.0, 1500.0}; uint64_t next_servo_us_ = 0;
   bool enabled_ = false, estop_ = false, watchdog_ = false, fault_ = false, homing_arm_ = false, homing_steer_ = false;

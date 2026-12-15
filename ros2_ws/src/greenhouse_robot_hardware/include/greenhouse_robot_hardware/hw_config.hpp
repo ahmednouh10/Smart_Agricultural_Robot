@@ -6,8 +6,8 @@
 
 namespace gh_hw {
 
-constexpr uint16_t kProtocolVersion = 1;
-constexpr uint32_t kConfigHash = 0xD99B946Fu;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint16_t kProtocolVersion = 2;
+constexpr uint32_t kConfigHash = 0x7206E3BCu;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -35,6 +35,10 @@ struct DriveLoopConfig {
 };
 constexpr DriveLoopConfig kDriveLoop = {3.29, 6.59, 0.319, 0.133, 0.09, 0.5, 0.1, 4.34882704, 12.0, 20};
 
+// Servo trim on the servo's own encoder (firmware ServoTrim). CANDIDATE until the student approves it (motors.yaml).
+struct ServoTrimConfig {double ki, band, limit, rest_speed, rebase_error, fault_error, fault_time;};
+constexpr ServoTrimConfig kServoTrim = {8.0, 0.0026, 0.0524, 0.05, 0.0873, 0.2, 0.3};
+
 enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };
 
 // Units per axis: lift m; revolute joints rad; steering nut m from straight ahead; drive = carrier angle [rad of
@@ -61,10 +65,15 @@ constexpr AxisConfig kAxes[kNumAxes] = {
   {"shoulder_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -1.57, 1.57, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
   {"elbow_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -2.5, 2.5, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
   {"steering_nut", AxisMode::STEP_STREAM, 2560000.0, 0.0, false, -0.013, 0.03680351654, 0.009169314159, 1.255100562, 1, 1, false, 16, 0.0, 0.0},
-  {"wrist_pitch_joint", AxisMode::SERVO_PWM, 0.0, 0.0, false, -1.57, 1.57, 2.2, 3.3, 1, 0, false, 0, 1500.0, 636.6},
+  {"wrist_pitch_joint", AxisMode::SERVO_PWM, 0.0, 651.8986469, true, -1.57, 1.57, 2.2, 3.3, 1, 0, false, 0, 1500.0, 636.6},
   {"right_blade_joint", AxisMode::SERVO_PWM, 0.0, 0.0, false, 0.0, 0.1745, 3.3, 0.0, 1, 0, false, 0, 1500.0, 636.6},
   {"drive", AxisMode::VEL_LOOP, 0.0, 325.9493235, false, -1000000000.0, 1000000000.0, 4.7795, 4.27184466, 1, 0, false, 0, 0.0, 0.0},
 };
+
+// The two ESP32s and the axes each one drives. BOARD_ALL = one board with every axis (unit tests only).
+enum Board : uint8_t { BOARD_ARM = 0, BOARD_BASE = 1, kNumBoards = 2, BOARD_ALL = 255 };
+constexpr const char * kBoardName[kNumBoards] = {"arm", "base"};
+constexpr uint8_t kAxisBoard[kNumAxes] = {BOARD_ARM, BOARD_ARM, BOARD_ARM, BOARD_BASE, BOARD_ARM, BOARD_ARM, BOARD_BASE};
 
 constexpr double kWheelRadius = 0.103;   // m (controllers.yaml)
 constexpr double kSteerDeadPoint = -0.0161050889;   // m, coupler-crank dead point (right turns)

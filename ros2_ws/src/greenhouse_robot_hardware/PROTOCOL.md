@@ -1,6 +1,9 @@
-# Pi ↔ ESP32 interface: protocol version 1
+# Pi ↔ ESP32 interface: protocol version 2
 
-This is the normative description of the link between the Raspberry Pi 4 (ROS 2, ros2_control) and the ESP32 (step generation, PWM, encoders, IMU, E-stop). It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).
+This is the normative description of the links between the Raspberry Pi 4 (ROS 2, ros2_control) and the **two ESP32s** (step generation, PWM, encoders, IMU, E-stop).
+
+**Version 2 (2026-12-15):** two boards because of the pin count, and a magnetic encoder on every arm motor including the wrist (student). Design and assumptions: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; test results: `ros2_ws/sim_results/two_esp32/`.
+ It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).
 
 **Code that implements this document**
 
@@ -51,6 +54,19 @@ Verified:
 
 ## 2. Transport and framing
 
+**Two boards.** Each ESP32 has its own USB serial port, HELLO, clock, sequence numbers and watchdog. Both run the same firmware; `motors.yaml` `hardware.boards` says which axes each one runs (the split is ASSUMED).
+
+| Board | Axes | Also wired to it |
+|---|---|---|
+| `arm` (0) | lift, shoulder, elbow, wrist pitch, shear | the arm encoders |
+| `base` (1) | steering nut, drive | rear wheel encoders, IMU, battery voltage; later pump and valves |
+
+- Frames carry all 7 axes on both links. A board ignores the axes it does not own and reports them as 0.
+- **Ports:** `port_arm` and `port_base`, default `/dev/esp32_arm` and `/dev/esp32_base`. These are udev names: `ttyUSB0/1` can swap between boots. Example rule, one line per board, with the USB socket path from `udevadm info -a /dev/ttyUSB0`:
+  `SUBSYSTEM=="tty", KERNELS=="1-1.2", SYMLINK+="esp32_arm"`
+- **Swapped ports are refused.** `HELLO_ACK` says which board answers; a mismatch fails the configuration and names both boards.
+
+
 - **Link:** USB serial, 921600 baud, 8N1. Every frame is `COBS(packet) 0x00`.
 - **Packet:** `type u8 | seq u16 | payload | crc16 u16`.
   - The CRC is CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over `type..payload`.
@@ -64,10 +80,10 @@ Verified:
 
 | Type | Direction | Payload |
 |---|---|---|
-| `HELLO` 0x01 | Pi → ESP32 | `protocol_version u16, config_hash u32, host_time_us u64` |
-| `HELLO_ACK` 0x81 | ESP32 → Pi | `protocol_version u16, config_hash u32, firmware_version u32, esp_time_us u64` (`config_hash = 0` means refused) |
+| `HELLO` 0x01 | Pi → ESP32 | `protocol_version u16, config_hash u32, host_time_us u64, board u8` (the board the Pi expects) |
+| `HELLO_ACK` 0x81 | ESP32 → Pi | `protocol_version u16, config_hash u32, firmware_version u32, esp_time_us u64, board u8` (`config_hash = 0` means refused) |
 | `COMMAND` 0x02 | Pi → ESP32 | `host_time_us u64, t_exec_us u64, mode u8, outputs u8, 7 × {ref f32, ref_dot f32, cmd u8}` |
-| `STATE` 0x82 | ESP32 → Pi | `esp_time_us u64, echo_host_us u64, echo_rx_esp_us u64, status u16, fault_code u16, clamp_count u16, switches u16, queue_depth u8, clamp_axes u8, 7 × {steps i32, counts i32, pos f32, vel f32}, wheel_counts 2 × i32, wheel_vel 2 × f32, gyro 3 × f32, accel 3 × f32, drive_duty f32, battery_v f32` |
+| `STATE` 0x82 | ESP32 → Pi | `esp_time_us u64, echo_host_us u64, echo_rx_esp_us u64, status u16, fault_code u16, clamp_count u16, switches u16, queue_depth u8, clamp_axes u8, 7 × {steps i32, counts i32, pos f32, vel f32}, wheel_counts 2 × i32, wheel_vel 2 × f32, gyro 3 × f32, accel 3 × f32, drive_duty f32, battery_v f32, board u8` |
 
 ## 3. Axes, units and modes
 
@@ -87,13 +103,16 @@ Verified:
   - `pos` = the encoder if one is fitted, else the executed steps.
 - **SERVO_PWM:**
   - The ESP32 converts the angle to µs: `pwm_center_us + dir · pwm_us_per_rad · q` at 50 Hz. The calibration values are ASSUMED; calibrate them on the bench.
-  - There is no feedback: `pos` is the planned (commanded) position, never a measurement. The cut is confirmed by vision, never by a "stall" flag (R&D finding A-6).
+  - **Wrist:** it has an encoder on the joint, so `pos` is a measurement. A slow integrator (the trim, CANDIDATE values) shifts the pulse until the encoder reads the plan; see rule 9.
+  - **Shear:** no encoder. `pos` is the planned (commanded) position, never a measurement. The cut is confirmed by vision, never by a "stall" flag (R&D finding A-6).
 - **VEL_LOOP:**
   - The ESP32 runs the speed PI on the wheel encoders at 0.5–1 kHz, with feed-forward, dead-band and battery-voltage compensation. It follows the integrated carrier position, so a velocity profile that integrates to the goal stops on the goal count.
   - The position error it keeps is bounded, so a blocked robot does not lunge when it is freed.
   - The PI gains need the student's approval (R&D finding B-1) and are not set yet.
 
 ## 4. Time
+
+**Two clocks.** The boards boot at different times, so the Pi runs one clock sync per board and converts the same cycle time to each. The arm and the base then execute a cycle together.
 
 **Clock offset**
 - Every STATE echoes the `host_time_us` of the last COMMAND and the ESP32 time it arrived.
@@ -154,7 +173,17 @@ Verified:
 
    - The Pi sends ENABLE in its first 5 frames after `on_activate`.
    - Any later request goes through the GPIO command `esp32/mode_request`, which the writer resets to 0.
-8. **Per-axis `cmd`:** TRACK follows the stream; HOLD, COAST and BRAKE clear the queue and decelerate to rest.
+8. **One stops, both stop** (Pi side, `stop_both()`). The robot never runs on one board.
+   - E-stop or fault on either board: both get HOLD in the same control cycle. ENABLE is refused until it is cleared.
+   - One board enabled and the other not, or only one watchdog tripped, for more than 30 ms: both get HOLD. A short Pi hiccup trips both watchdogs, and both recover as before.
+   - No STATE from one board for `link_timeout`, or its clock goes back (it restarted): both get HOLD and `read()` returns ERROR.
+   - Nothing re-enables by itself. The Pi must send ENABLE.
+   - The E-stop button must be wired to both boards (ASSUMED). The Pi rule is the second layer, not the first.
+9. **Wrist servo with encoder.**
+   - Trim: `offset += ki · (plan − encoder)` while the plan is nearly at rest and the error is outside `band`, limited to ±`limit`.
+   - While disabled or in an E-stop the servo keeps its last command. Only if the joint was moved by more than `rebase_error` does the plan restart from the encoder, so it neither creeps nor jumps back.
+   - Plan and encoder further apart than `fault_error` for `fault_time`: FAULT `F_SERVO_TRACKING` (12). The plan stops where the joint is.
+10. **Per-axis `cmd`:** TRACK follows the stream; HOLD, COAST and BRAKE clear the queue and decelerate to rest.
 
 ## 6. Pi side (GreenhouseRobotSystem)
 
@@ -168,11 +197,11 @@ Verified:
 - A firmware fault or E-stop is reported through the GPIO states and a throttled log. The controllers then see the joints not following, and their tolerances abort the goals.
 - `write()` sends one COMMAND per cycle. A non-finite position command keeps the last reference. A missing velocity command is replaced by the finite difference of the position commands.
 
-**GPIO** (`<gpio name="esp32">` in the URDF)
+**GPIO** (in the URDF). `esp32/*` is the robot as a whole: `link_ok` and `enabled` need both boards; `estop`, `watchdog`, `fault` and `homing` come from either; the clock values are the worse link. `esp32_arm/*` and `esp32_base/*` give each board's own status.
 - State interfaces: `link_ok`, `enabled`, `estop`, `watchdog`, `fault`, `fault_code`, `position_valid_arm`, `position_valid_steer`, `homing`, `queue_depth`, `clamp_count`, `clamp_axes`, `clock_offset_us`, `link_delay_us`, `battery_v`.
 - Command interface: `mode_request`.
 
-**Parameters** (`<hardware><param>`): `transport` (serial | fake), `port`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.
+**Parameters** (`<hardware><param>`): `transport` (serial | fake), `port_arm`, `port_base`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.
 
 **Effort state** is exported as 0 because it is not measured on this robot. The IMU is in STATE, but it is not exported yet: it waits for the IMU link in the URDF (step 4).
 
@@ -182,8 +211,8 @@ Verified:
 # fake ESP32 in-process (no hardware), the full real-robot bringup
 ros2 launch greenhouse_robot_bringup real.launch.py transport:=fake
 # the real serial path against a fake ESP32 behind a pseudo-terminal
-ros2 run greenhouse_robot_hardware fake_esp32_pty /tmp/gh_fake_esp32 &
-ros2 launch greenhouse_robot_bringup real.launch.py port:=/tmp/gh_fake_esp32
+ros2 run greenhouse_robot_hardware fake_esp32_pty /tmp/gh_fake_esp32 &      # makes ..._arm and ..._base
+ros2 launch greenhouse_robot_bringup real.launch.py port_arm:=/tmp/gh_fake_esp32_arm port_base:=/tmp/gh_fake_esp32_base
 # after editing motors.yaml (or the URDF / joint_limits.yaml / linkage)
 python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build --packages-select greenhouse_robot_hardware
 ```
@@ -200,7 +229,8 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 
 **Bench measurements** that replace the ASSUMED values:
 - microsteps (TB6600 DIP switches);
-- encoder type, placement and counts;
+- encoder type, placement and counts (now also the wrist), and how they are read: several AS5600s share one I2C address;
+- the wrist trim values;
 - servo PWM calibration;
 - the Pi 4 jitter, which sets lead_time;
 - the step-loss thresholds;

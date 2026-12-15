@@ -1,6 +1,6 @@
 # greenhouse_esp32_sim
 
-The simulated ESP32 for roadmap step 3: the shared firmware core, honest stepper / servo / DC-drive models and MuJoCo behind a
+The two simulated ESP32s (arm, base) for roadmap step 3: the shared firmware core, honest stepper / servo / DC-drive models and MuJoCo behind a
 pseudo-terminal that speaks the real serial protocol. Design and rules: `docs/rnd/2026-11-26/STEP3_DESIGN.md`,
 `ros2_ws/sim_results/mujoco_deployable/RULES.md`.
 

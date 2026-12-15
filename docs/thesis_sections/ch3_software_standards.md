@@ -10,7 +10,7 @@
 The software of the robot comprises:
 - the mission logic on the main controller (Raspberry Pi 4, ROS 2);
 - the motion planning and control layers;
-- the motor-controller firmware (ESP32).
+- the motor-controller firmware (two ESP32 boards, one for the arm and one for the base).
 
 It is the part of the system that carries out most of the safety measures required by the standards in Table 3.1. Table 3.3 lists the standards that shaped the software, the requirement each one places on it, how the software meets that requirement, and how far that has been verified so far. As in Section 3.1, the standards are used as design guidance and are cited by designation.
 

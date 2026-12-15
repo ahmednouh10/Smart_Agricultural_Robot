@@ -49,8 +49,8 @@ Every number in this script is traced to its evidence file in the table at the e
 > The perception computer runs the neural network on an NVIDIA GPU and produces cut targets in 3D.
 > The main controller, a Raspberry Pi 4 running ROS 2, holds the mission manager, the motion planner and a 100 Hz
 > real-time control loop.
-> Below it, an ESP32 microcontroller runs the motor-level loop at 1 kHz, and at the bottom are the motors and sensors.
-> The key design choice is the split between the Pi and the ESP32: the Pi decides *what* to do, and the ESP32 guarantees
+> Below it, two ESP32 microcontrollers, one for the arm and one for the base, run the motor-level loops at 1 kHz, and at the bottom are the motors and sensors.
+> The key design choice is the split between the Pi and the ESP32s: the Pi decides *what* to do, and the ESP32s guarantee
 > *how* the motors move, with hard timing that does not depend on a busy Linux computer.
 
 ## Slide 4. Mechanical design and actuator sizing (1 min 15 s)
@@ -114,8 +114,8 @@ planner → 100 Hz joint control → 100 Hz serial link → 1 kHz firmware.
 > On the Pi, the joint trajectory controller samples that trajectory at 100 Hz and sends position and velocity
 > set-points to our hardware interface.
 > Each set-point crosses the USB link at 100 Hz in a framed, CRC-16-checked packet, time-stamped to execute 30 ms in the
-> future. The Pi and ESP32 clocks are synchronised continuously, so jitter on the Linux side does not reach the motors.
-> On the ESP32, a 1 kHz loop interpolates between set-points with Hermite splines, limits velocity and acceleration so
+> future. The Pi and both ESP32 clocks are synchronised continuously, so jitter on the Linux side does not reach the motors.
+> On each ESP32, a 1 kHz loop interpolates between set-points with Hermite splines, limits velocity and acceleration so
 > it never overshoots, and compares the commanded steps with the encoders. If a stepper loses steps, the firmware
 > re-bases the position in whole step cycles. If no valid command arrives for 200 ms, the watchdog brings every axis
 > to a controlled stop on its own.
@@ -253,7 +253,7 @@ planner → 100 Hz joint control → 100 Hz serial link → 1 kHz firmware.
 | Why a behaviour tree and not a state machine? | Every failure has an explicit, readable answer (retry, skip and mark, safe stop), and the safety check can halt any branch on any tick without adding transitions everywhere. |
 | Why not just use MoveIt for everything? | A generic planner cannot hold the cutting pitch on a 4-DOF arm: 14 of 30 targets. Closed-form IK plus planning for the path only plus damped least squares for timing gave 27 of 30. |
 | What happens if a stepper loses steps? | The arm encoders let the firmware detect it and re-base the position in whole step cycles; the correction band is 2 full steps to avoid false corrections under normal load. |
-| What if the Pi freezes? | The ESP32 watchdog stops every axis after 200 ms without a valid command; the emergency stop cuts motor power independently of all software. |
+| What if the Pi freezes? | Each ESP32's own watchdog stops its axes after 200 ms without a valid command; the emergency stop cuts motor power independently of all software. |
 | Why does the lift keep power on emergency stop? | Its T8 lead screw is not self-locking; without holding current the arm would fall. |
 | Why is the cut done without the camera? | The cut point is never closer than 120 mm to the camera, and it reaches the image edge in the last centimetre; aligning at 30 mm and then cutting on the measured position is more reliable. |
 | How accurate is the alignment? | Within 1.2 mm for 4 consecutive frames before the stroke; the planned path is checked to 5 mm during the approach. |

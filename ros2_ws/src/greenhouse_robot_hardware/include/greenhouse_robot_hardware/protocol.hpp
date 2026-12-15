@@ -92,14 +92,15 @@ enum StatusBit : uint16_t
 enum FaultCode : uint16_t
 {
   F_NONE = 0, F_STEP_LOSS_LIFT = 1, F_STEP_LOSS_SHOULDER = 2, F_STEP_LOSS_ELBOW = 3, F_LIMIT_SWITCH = 10,
-  F_STEER_SOFT_LIMIT = 11, F_CONFIG_MISMATCH = 20, F_LINK_TIMEOUT = 21,
+  F_STEER_SOFT_LIMIT = 11, F_SERVO_TRACKING = 12, F_CONFIG_MISMATCH = 20, F_LINK_TIMEOUT = 21,
 };
 
-struct HelloMsg {uint16_t protocol_version = kProtocolVersion; uint32_t config_hash = kConfigHash; uint64_t host_time_us = 0;};
+// board: the id the Pi expects on this port (HELLO) / the id of the board that answers (HELLO_ACK, STATE)
+struct HelloMsg {uint16_t protocol_version = kProtocolVersion; uint32_t config_hash = kConfigHash; uint64_t host_time_us = 0; uint8_t board = BOARD_ALL;};
 struct HelloAckMsg
 {
   uint16_t protocol_version = kProtocolVersion; uint32_t config_hash = kConfigHash; uint32_t firmware_version = 0;
-  uint64_t esp_time_us = 0;
+  uint64_t esp_time_us = 0; uint8_t board = BOARD_ALL;
 };
 
 struct AxisSetpoint {float ref = 0.f; float ref_dot = 0.f; AxisCmd cmd = AxisCmd::HOLD;};
@@ -133,16 +134,17 @@ struct StateMsg
   float gyro[3] = {0.f, 0.f, 0.f};    // rad/s (IMU on the ESP32 clock)
   float accel[3] = {0.f, 0.f, 0.f};   // m/s^2
   float drive_duty = 0.f, battery_v = 0.f;
+  uint8_t board = BOARD_ALL;     // sender; the fields of axes it does not own are 0
 };
 
 constexpr size_t kMaxPacket = 512;
 constexpr size_t kMaxFrame = kMaxPacket + kMaxPacket / 254 + 2;
 
 // ------------------------------------------------------------------ (de)serialisation
-inline void put_body(Writer & w, const HelloMsg & m) {w.put(m.protocol_version); w.put(m.config_hash); w.put(m.host_time_us);}
+inline void put_body(Writer & w, const HelloMsg & m) {w.put(m.protocol_version); w.put(m.config_hash); w.put(m.host_time_us); w.put(m.board);}
 inline void put_body(Writer & w, const HelloAckMsg & m)
 {
-  w.put(m.protocol_version); w.put(m.config_hash); w.put(m.firmware_version); w.put(m.esp_time_us);
+  w.put(m.protocol_version); w.put(m.config_hash); w.put(m.firmware_version); w.put(m.esp_time_us); w.put(m.board);
 }
 inline void put_body(Writer & w, const CommandMsg & m)
 {
@@ -158,16 +160,16 @@ inline void put_body(Writer & w, const StateMsg & m)
   for (int k = 0; k < 2; ++k) {w.put(m.wheel_vel[k]);}
   for (int k = 0; k < 3; ++k) {w.put(m.gyro[k]);}
   for (int k = 0; k < 3; ++k) {w.put(m.accel[k]);}
-  w.put(m.drive_duty); w.put(m.battery_v);
+  w.put(m.drive_duty); w.put(m.battery_v); w.put(m.board);
 }
 inline bool get_body(Reader & r, HelloMsg & m)
 {
-  m.protocol_version = r.get<uint16_t>(); m.config_hash = r.get<uint32_t>(); m.host_time_us = r.get<uint64_t>(); return r.good;
+  m.protocol_version = r.get<uint16_t>(); m.config_hash = r.get<uint32_t>(); m.host_time_us = r.get<uint64_t>(); m.board = r.get<uint8_t>(); return r.good;
 }
 inline bool get_body(Reader & r, HelloAckMsg & m)
 {
   m.protocol_version = r.get<uint16_t>(); m.config_hash = r.get<uint32_t>(); m.firmware_version = r.get<uint32_t>();
-  m.esp_time_us = r.get<uint64_t>(); return r.good;
+  m.esp_time_us = r.get<uint64_t>(); m.board = r.get<uint8_t>(); return r.good;
 }
 inline bool get_body(Reader & r, CommandMsg & m)
 {
@@ -186,7 +188,7 @@ inline bool get_body(Reader & r, StateMsg & m)
   for (int k = 0; k < 2; ++k) {m.wheel_vel[k] = r.get<float>();}
   for (int k = 0; k < 3; ++k) {m.gyro[k] = r.get<float>();}
   for (int k = 0; k < 3; ++k) {m.accel[k] = r.get<float>();}
-  m.drive_duty = r.get<float>(); m.battery_v = r.get<float>();
+  m.drive_duty = r.get<float>(); m.battery_v = r.get<float>(); m.board = r.get<uint8_t>();
   return r.good;
 }
 

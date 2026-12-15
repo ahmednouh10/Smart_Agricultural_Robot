@@ -164,3 +164,79 @@ TEST(FirmwareCore, BlockedRotorIsRebasedAndRecoversThroughTheLimiter)
   EXPECT_LE(t_rec, bound) << "recovery time " << t_rec << " s, gap at release " << gap0 << " rad";
   EXPECT_NEAR(r.last.axis[ELBOW].pos, ref_now(), 2 * full_step) << "on the reference at the end";
 }
+
+// ---- two boards and the wrist encoder (sim_results/two_esp32/RULES.md, 2026-12-15) --------------------------------------------------
+namespace
+{
+constexpr double kDeg = M_PI / 180.0;
+const double kWristCount = 1.0 / kAxes[WRIST_PITCH].counts_per_unit;
+void wrist_to(CommandMsg & c, double q) {hold_all(c, 0); c.axis[WRIST_PITCH].ref = static_cast<float>(q);}
+}  // namespace
+
+TEST(TwoBoards, B1_EachBoardRunsOnlyItsOwnAxes)
+{
+  for (uint8_t b : {BOARD_ARM, BOARD_BASE}) {
+    Rig r; r.esp = FakeEsp32(0, true, b); r.run(0.2, hold_all, ModeRequest::ENABLE);
+    ASSERT_TRUE(r.last.status & ST_ENABLED); EXPECT_EQ(r.last.board, b);
+    const double target[kNumAxes] = {0.02, 0.2, 0.2, 0.005, 0.2, 0.1, 0.5};
+    r.run(3.0, [&](CommandMsg & c, double) {hold_all(c, 0); for (int i = 0; i < kNumAxes; ++i) {c.axis[i].ref = static_cast<float>(target[i]);}});
+    for (int i = 0; i < kNumAxes; ++i) {
+      if (kAxisBoard[i] == b) {EXPECT_NEAR(r.last.axis[i].pos, target[i], 4e-3) << kAxes[i].name << " on its board";}
+      else {
+        EXPECT_EQ(r.last.axis[i].pos, 0.f) << kAxes[i].name << " reported by the other board"; EXPECT_EQ(r.last.axis[i].steps, 0);
+        EXPECT_EQ(r.esp.core().axis(i).lim.p, 0.0) << kAxes[i].name << " must not move on the other board";
+      }
+    }
+    EXPECT_EQ((r.last.status & ST_POS_VALID_ARM) != 0, b == BOARD_ARM); EXPECT_EQ((r.last.status & ST_POS_VALID_STEER) != 0, b == BOARD_BASE);
+    r.run(0.1, hold_all, b == BOARD_ARM ? ModeRequest::HOME_STEER : ModeRequest::HOME_ARM);
+    EXPECT_FALSE(r.last.status & ST_HOMING) << "the other board's homing request is ignored";
+  }
+}
+
+TEST(WristEncoder, B6_ReportsThePlantAndTheTrimRemovesTheSag)
+{
+  Rig r; r.run(0.2, hold_all, ModeRequest::ENABLE);
+  r.run(1.5, [](CommandMsg & c, double) {wrist_to(c, 0.5);});
+  r.esp.set_servo_sag(WRIST_PITCH, 0.8 * kDeg);                       // the load appears
+  r.run(0.02, [](CommandMsg & c, double) {wrist_to(c, 0.5);});
+  EXPECT_LT(r.last.axis[WRIST_PITCH].pos, 0.5 - 0.6 * kDeg) << "the sag is visible to the Pi";
+  const double plant = r.esp.core().axis(WRIST_PITCH).servo_target() - 0.8 * kDeg;
+  EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, plant, 1.5 * kWristCount);   // 1 count + one STATE period of trim motion
+  r.run(0.5, [](CommandMsg & c, double) {wrist_to(c, 0.5);});
+  EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, 0.5, kServoTrim.band + kWristCount) << "the trim removed it";
+  EXPECT_EQ(r.last.fault_code, F_NONE);
+}
+
+TEST(WristEncoder, B9_NoCreepWhileDisabledAndNoJumpAfterAnEstop)
+{
+  Rig r; r.esp.set_servo_sag(WRIST_PITCH, 0.8 * kDeg); r.run(0.2, hold_all, ModeRequest::ENABLE);
+  r.run(2.0, [](CommandMsg & c, double) {wrist_to(c, 0.5);});
+  auto hold = [](CommandMsg & c, double) {wrist_to(c, 0.5);};
+  const double q0 = r.last.axis[WRIST_PITCH].pos;
+  r.run(10.0, hold, ModeRequest::HOLD);
+  EXPECT_FALSE(r.last.status & ST_ENABLED); EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, q0, 0.1 * kDeg) << "10 s disabled";
+  r.run(0.1, hold, ModeRequest::ENABLE); r.esp.set_estop(true); r.run(2.0, hold); r.esp.set_estop(false); r.run(8.0, hold);
+  EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, q0, 0.1 * kDeg) << "through an E-stop";
+  // moved by hand by 20 deg while stopped: the command follows the joint, so enabling does not snap it back at full speed
+  const double q1 = q0 - 20.0 * kDeg; const AxisCore & a = r.esp.core().axis(WRIST_PITCH);
+  r.esp.set_estop(true); r.esp.place(WRIST_PITCH, q1); r.run(0.1, hold);
+  EXPECT_NEAR(a.lim.p, q1, kWristCount) << "the plan restarted from the encoder";
+  r.esp.block(WRIST_PITCH, false); r.esp.set_estop(false); r.run(1.0, hold);
+  EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, q1, 1.0 * kDeg) << "released: it stays there until ENABLE";
+  r.run(0.01, hold, ModeRequest::ENABLE); double v = 0.0;
+  for (int k = 0; k < 100; ++k) {r.run(0.01, hold); v = std::max(v, std::fabs(a.lim.v));}
+  EXPECT_LE(v, kAxes[WRIST_PITCH].v_max + 1e-9); EXPECT_EQ(r.last.fault_code, F_NONE);
+  EXPECT_NEAR(r.last.axis[WRIST_PITCH].pos, 0.5, kServoTrim.band + kWristCount) << "ENABLE brings it back through the limiter";
+}
+
+TEST(WristEncoder, B10_BlockedWristFaultsAndAFastMoveDoesNot)
+{
+  Rig r; r.run(0.2, hold_all, ModeRequest::ENABLE);
+  // a full swing at the planning limits, with the servo lag of the honest model (about 0.08 rad) as a standing error
+  r.esp.set_servo_sag(WRIST_PITCH, 0.08); r.run(2.0, [](CommandMsg & c, double) {wrist_to(c, 1.2);});
+  EXPECT_EQ(r.last.fault_code, F_NONE);
+  r.esp.set_servo_sag(WRIST_PITCH, 0.0); r.run(0.5, [](CommandMsg & c, double) {wrist_to(c, 1.2);});
+  r.esp.block(WRIST_PITCH, true); r.run(1.5, [](CommandMsg & c, double) {wrist_to(c, 0.0);});
+  EXPECT_TRUE(r.last.status & ST_FAULT); EXPECT_EQ(r.last.fault_code, F_SERVO_TRACKING);
+  EXPECT_NEAR(r.esp.core().axis(WRIST_PITCH).servo_target(), r.last.axis[WRIST_PITCH].pos, 1e-3) << "it stops pushing against the block";
+}

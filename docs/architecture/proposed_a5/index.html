@@ -56,7 +56,7 @@ code{overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,monosp
 </div></header>
 <nav class="scroll" aria-label="Sections"><a href="#architecture">1 Layers</a><a href="#mission">2 Mission</a><a href="#tree">3 Decision tree</a><a href="#pipeline">4 One leaf</a><a href="#sequence">5 One cut</a><a href="#ownership">6 Arm commander</a><a href="#octomap">7 Obstacle map</a><a href="#safestop">8 Safe stop</a><a href="#base">9 Driving</a><a href="#decisions">Design choices</a><a href="#camera">Camera geometry</a><a href="#notes">Engineering notes</a></nav>
 <section class="band dia" id="architecture"><div class="wrap">
-<p class="num">Diagram 1 of 9 · <code>01_system_architecture.mmd</code></p><h2>Five layers, from the operator down to the motors</h2><p class="cap">The deployed robot. An AI computer with an NVIDIA GPU sees the leaves, a Raspberry Pi 4 decides and plans, an ESP32 microcontroller turns plans into motor pulses, and a hard-wired emergency stop sits underneath it all.</p>
+<p class="num">Diagram 1 of 9 · <code>01_system_architecture.mmd</code></p><h2>Five layers, from the operator down to the motors</h2><p class="cap">The deployed robot. An AI computer with an NVIDIA GPU sees the leaves, a Raspberry Pi 4 decides and plans, two ESP32 microcontrollers (arm and base) turn plans into motor pulses, and a hard-wired emergency stop sits underneath it all.</p>
 <div class="bar"><button type="button" data-act="fit">Fit to width</button><button type="button" data-act="code">Show Mermaid code</button><button type="button" data-act="copy">Copy code</button></div>
 <div class="view actual"><pre class="mermaid" id="m1">%% System architecture of the deployed robot: five layers, from the operator down to the motors.
 %% Arrows between layers carry the main data; arrows inside a layer show who drives whom.
@@ -126,12 +126,12 @@ flowchart TB
     basec --&gt; hwi
   end
 
-  subgraph MCU[&quot;Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz&quot;]
+  subgraph MCU[&quot;Layer 4 · Motor controllers: two ESP32 microcontrollers, same firmware, 1 kHz&quot;]
     direction LR
-    link[&quot;Serial link&lt;br/&gt;checksummed frames&quot;]:::mcu
-    core[&quot;Motion core&lt;br/&gt;smoothing, limits, 200 ms watchdog,&lt;br/&gt;missed-step correction&quot;]:::mcu
-    io[&quot;I/O drivers&lt;br/&gt;pulses, PWM, encoders, IMU&quot;]:::mcu
-    link &lt;--&gt; core &lt;--&gt; io
+    espa[&quot;Arm board&lt;br/&gt;lift, shoulder, elbow, wrist, shear&lt;br/&gt;position correction from the encoders&quot;]:::mcu
+    espb[&quot;Base board&lt;br/&gt;steering, drive speed loop,&lt;br/&gt;wheel encoders, IMU&quot;]:::mcu
+    rule[&quot;On each board: smoothing, limits,&lt;br/&gt;200 ms watchdog.&lt;br/&gt;If one stops, both stop&quot;]:::mcu
+    espa ~~~ rule ~~~ espb
   end
 
   subgraph HW[&quot;Layer 5 · Motors and sensors&quot;]
@@ -140,14 +140,14 @@ flowchart TB
     step[&quot;4 stepper motors&lt;br/&gt;lift, shoulder, elbow, steering&quot;]:::hw
     servo[&quot;Wrist + shear servos&quot;]:::hw
     dc[&quot;Drive motor&lt;br/&gt;differential to the rear wheels&quot;]:::hw
-    sens[&quot;Encoders, IMU,&lt;br/&gt;limit switches&quot;]:::hw
+    sens[&quot;Magnetic encoders on every arm motor,&lt;br/&gt;wheel encoders, IMU, limit switches&quot;]:::hw
     spray[&quot;Sprayer&lt;br/&gt;future extension&quot;]:::future
     estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
   OPS &lt;--&gt;|&quot;Wi-Fi: commands down, live status and video up&quot;| BRAIN
   EYES --&gt;|&quot;cut targets, refined stem position, depth for the map&quot;| BRAIN
-  BRAIN &lt;--&gt;|&quot;USB serial: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
+  BRAIN &lt;--&gt;|&quot;Two USB serial links: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
   MCU &lt;--&gt;|&quot;step pulses, PWM, encoder and IMU readings&quot;| HW
 </pre></div>
 <pre class="src" hidden><code>%% System architecture of the deployed robot: five layers, from the operator down to the motors.
@@ -218,12 +218,12 @@ flowchart TB
     basec --&gt; hwi
   end
 
-  subgraph MCU[&quot;Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz&quot;]
+  subgraph MCU[&quot;Layer 4 · Motor controllers: two ESP32 microcontrollers, same firmware, 1 kHz&quot;]
     direction LR
-    link[&quot;Serial link&lt;br/&gt;checksummed frames&quot;]:::mcu
-    core[&quot;Motion core&lt;br/&gt;smoothing, limits, 200 ms watchdog,&lt;br/&gt;missed-step correction&quot;]:::mcu
-    io[&quot;I/O drivers&lt;br/&gt;pulses, PWM, encoders, IMU&quot;]:::mcu
-    link &lt;--&gt; core &lt;--&gt; io
+    espa[&quot;Arm board&lt;br/&gt;lift, shoulder, elbow, wrist, shear&lt;br/&gt;position correction from the encoders&quot;]:::mcu
+    espb[&quot;Base board&lt;br/&gt;steering, drive speed loop,&lt;br/&gt;wheel encoders, IMU&quot;]:::mcu
+    rule[&quot;On each board: smoothing, limits,&lt;br/&gt;200 ms watchdog.&lt;br/&gt;If one stops, both stop&quot;]:::mcu
+    espa ~~~ rule ~~~ espb
   end
 
   subgraph HW[&quot;Layer 5 · Motors and sensors&quot;]
@@ -232,14 +232,14 @@ flowchart TB
     step[&quot;4 stepper motors&lt;br/&gt;lift, shoulder, elbow, steering&quot;]:::hw
     servo[&quot;Wrist + shear servos&quot;]:::hw
     dc[&quot;Drive motor&lt;br/&gt;differential to the rear wheels&quot;]:::hw
-    sens[&quot;Encoders, IMU,&lt;br/&gt;limit switches&quot;]:::hw
+    sens[&quot;Magnetic encoders on every arm motor,&lt;br/&gt;wheel encoders, IMU, limit switches&quot;]:::hw
     spray[&quot;Sprayer&lt;br/&gt;future extension&quot;]:::future
     estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
   OPS &lt;--&gt;|&quot;Wi-Fi: commands down, live status and video up&quot;| BRAIN
   EYES --&gt;|&quot;cut targets, refined stem position, depth for the map&quot;| BRAIN
-  BRAIN &lt;--&gt;|&quot;USB serial: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
+  BRAIN &lt;--&gt;|&quot;Two USB serial links: time-stamped set-points down,&lt;br/&gt;positions and faults up, 100 Hz each way&quot;| MCU
   MCU &lt;--&gt;|&quot;step pulses, PWM, encoder and IMU readings&quot;| HW
 </code></pre></div></section>
 <section class="band dia" id="mission"><div class="wrap">
@@ -810,7 +810,7 @@ flowchart LR
 </code></pre></div></section>
 <section class="band" id="decisions"><div class="wrap"><h2>Key design choices</h2>
 <p class="cap">The rules the diagrams follow.</p>
-<table class="stack"><thead><tr><th>Topic</th><th>Choice</th></tr></thead><tbody><tr><td>Computing</td><td>The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; the ESP32 runs the motors.</td></tr><tr><td>Base while cutting</td><td>The base is parked and the wheels are locked while the arm works an area.</td></tr><tr><td>Cutting order</td><td>Bands of 5 cm, from the top down, one side at a time.</td></tr><tr><td>Time per leaf</td><td>Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once.</td></tr><tr><td>Accuracy</td><td>Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut.</td></tr><tr><td>Driving</td><td>The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over.</td></tr><tr><td>Sprayer</td><td>Reserved in the design, switched off until the sprayer hardware exists.</td></tr></tbody></table></div></section>
+<table class="stack"><thead><tr><th>Topic</th><th>Choice</th></tr></thead><tbody><tr><td>Computing</td><td>The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; two ESP32s run the motors, one for the arm and one for the base.</td></tr><tr><td>Base while cutting</td><td>The base is parked and the wheels are locked while the arm works an area.</td></tr><tr><td>Cutting order</td><td>Bands of 5 cm, from the top down, one side at a time.</td></tr><tr><td>Time per leaf</td><td>Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once.</td></tr><tr><td>Accuracy</td><td>Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut.</td></tr><tr><td>Driving</td><td>The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over.</td></tr><tr><td>Sprayer</td><td>Reserved in the design, switched off until the sprayer hardware exists.</td></tr></tbody></table></div></section>
 <section class="band" id="camera"><div class="wrap"><h2>Why the camera aligns from 30 mm away</h2>
 <p class="cap">Generated from the robot's geometry model by <code>d405_geometry.py</code>: the shear tip sits 119.8 mm ahead of the wrist camera and 60.8 mm below its axis. Image 640×360, vertical field of view 58°, depth valid from 70 mm.</p>
 <div class="scroll"><table><thead><tr><th>Point</th><th style="text-align:right">Depth mm</th><th style="text-align:right">Angle below axis °</th><th style="text-align:right">Image row</th><th>In view</th></tr></thead><tbody><tr><td>cut point, shear 120 mm away</td><td class=n>239.8</td><td class=n>14.2</td><td class=n>262.4</td><td>yes</td></tr><tr><td>cut point, shear 80 mm away</td><td class=n>199.8</td><td class=n>16.9</td><td class=n>278.9</td><td>yes</td></tr><tr><td>cut point, shear 30 mm away</td><td class=n>149.8</td><td class=n>22.1</td><td class=n>311.9</td><td>yes</td></tr><tr><td>cut point, shear 20 mm away</td><td class=n>139.8</td><td class=n>23.5</td><td class=n>321.3</td><td>yes</td></tr><tr><td>cut point, shear 10 mm away</td><td class=n>129.8</td><td class=n>25.1</td><td class=n>332.2</td><td>yes</td></tr><tr><td>cut point, shear at contact</td><td class=n>119.8</td><td class=n>26.9</td><td class=n>344.9</td><td>yes</td></tr><tr><td>shear pivot</td><td class=n>90.9</td><td class=n>31.9</td><td class=n>382.5</td><td>no</td></tr><tr><td>shear tips (estimate)</td><td class=n>132.5</td><td class=n>24.9</td><td class=n>330.9</td><td>yes</td></tr></tbody></table></div></div></section>

@@ -23,6 +23,7 @@ from steering_linkage import Linkage, bicycle, nut_transmission          # noqa:
 AXES = ["lift_joint", "shoulder_joint", "elbow_joint", "steering_nut", "wrist_pitch_joint", "right_blade_joint", "drive"]
 ENUM = ["LIFT", "SHOULDER", "ELBOW", "STEER_NUT", "WRIST_PITCH", "SHEAR", "DRIVE"]
 MODES = {"STEP_STREAM": 0, "SERVO_PWM": 1, "VEL_LOOP": 2}
+BOARDS = ["arm", "base"]      # the two ESP32s (enum Board)
 
 
 def load(*p): return yaml.safe_load(open(os.path.join(SRC, *p)))
@@ -46,6 +47,11 @@ def build():
     SC = load("greenhouse_robot_mujoco", "config", "steering_controller.yaml")
     U = urdf_limits(); errs = []; margin = float(HW["link"]["limit_margin"]); FS = int(HW["stepper_full_steps"])
     check = lambda ok, msg: ok or errs.append(msg)
+
+    owners = {n: [b for b in BOARDS if n in HW["boards"][b]] for n in AXES}
+    check(sorted(HW["boards"]) == sorted(BOARDS), f"hardware.boards must be exactly {BOARDS}")
+    check(sorted(n for b in HW["boards"].values() for n in b) == sorted(AXES), "hardware.boards: every axis on exactly one board, no unknown names")
+    check(len({tuple(owners[n]) for n in ("lift_joint", "shoulder_joint", "elbow_joint")}) == 1, "hardware.boards: lift, shoulder and elbow home together, so they must share a board")
 
     axes = []
     for name in AXES:
@@ -87,6 +93,8 @@ def build():
         elif mode == "SERVO_PWM":
             r.update(lower=U[name]["lower"], upper=U[name]["upper"]); v_plan = JL[name]["max_velocity"]
             a_plan = JL[name]["max_acceleration"] if JL[name]["has_acceleration_limits"] else 0.0
+            check(enc["placement"] in ("none", "joint"), f"{name}: a servo encoder sits on the joint (the servo output)")
+            r["counts_per_unit"] = cpr / (2 * math.pi)
             check(r["pwm_us_per_rad"] > 0 and 500 <= r["pwm_center_us"] <= 2500, f"{name}: PWM calibration out of range")
             check(v_plan <= U[name]["velocity"] * 1.001, f"{name}: planning velocity above the URDF limit")
         else:                                                                    # VEL_LOOP: carrier = mean rear wheel [rad]
@@ -108,6 +116,9 @@ def build():
     check(float(sv["frame_hz"]) > 0 and float(sv["pwm_resolution_us"]) > 0, "servo: frame_hz and pwm_resolution_us must be > 0")
     for sname in ("wrist_pitch_joint", "right_blade_joint"):
         check(abs(float(HW["axes"][sname].get("frame_hz", sv["frame_hz"])) - float(sv["frame_hz"])) < 1e-9, f"{sname}: frame_hz differs from hardware.servo.frame_hz")
+    tr = sv["trim"]; trim = {k: float(tr[k]) for k in ("ki", "band", "limit", "rest_speed", "rebase_error", "fault_error", "fault_time")}
+    check(tr.get("status") in ("CANDIDATE", "APPROVED"), "servo.trim: status must be CANDIDATE or APPROVED")
+    check(trim["ki"] >= 0 and 0 < trim["band"] < trim["limit"] < trim["rebase_error"] < trim["fault_error"] and trim["fault_time"] > 0, "servo.trim: need ki >= 0 and band < limit < rebase_error < fault_error")
     sp = M["sim_plant"]
     for ax in ("lift_joint", "shoulder_joint", "elbow_joint", "steering_nut"):
         pa = sp["axes"][ax]; check(pa["rotor_inertia"] > 0 and pa["coupling_stiffness"] >= 0 and pa["backlash"] >= 0 and (pa["backlash"] == 0 or pa["coupling_stiffness"] > 0), f"sim_plant.axes.{ax}: inertia > 0, stiffness >= 0 (0 = rigid), backlash >= 0 only with an elastic coupling")
@@ -119,7 +130,8 @@ def build():
     cfg = dict(protocol_version=int(HW["protocol_version"]), baud=int(link["baud"]), rate_hz=float(link["rate_hz"]),
                lead_time=float(link["lead_time"]), watchdog=float(link["watchdog"]), limit_margin=margin, full_steps=FS,
                resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), max_resyncs=int(sl["max_resyncs"]), resync_window=float(sl["resync_window"]), fault_time=float(sl["fault_time"]), axes=axes, steer_table=table,
-               servo_frame_hz=float(sv["frame_hz"]), pwm_resolution_us=float(sv["pwm_resolution_us"]), drive_loop=drive_loop)
+               servo_frame_hz=float(sv["frame_hz"]), pwm_resolution_us=float(sv["pwm_resolution_us"]), drive_loop=drive_loop,
+               axis_board=[BOARDS.index(owners[n][0]) if owners[n] else 0 for n in AXES], servo_trim=trim)
     canon = json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=float)
     cfg["hash"] = zlib.crc32(round_floats(canon).encode()) & 0xFFFFFFFF
     return cfg, errs
@@ -166,6 +178,9 @@ def render(c):
          "  int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window",
          "};",
          "constexpr DriveLoopConfig kDriveLoop = {" + ", ".join(g(c['drive_loop'][k]) for k in ("kp", "ki", "kd", "tau_ff", "deadband", "i_limit", "err_limit", "w_c0", "v_nominal")) + f", {c['drive_loop']['vel_window_ticks']}}};", "",
+         "// Servo trim on the servo's own encoder (firmware ServoTrim). CANDIDATE until the student approves it (motors.yaml).",
+         "struct ServoTrimConfig {double ki, band, limit, rest_speed, rebase_error, fault_error, fault_time;};",
+         "constexpr ServoTrimConfig kServoTrim = {" + ", ".join(g(c["servo_trim"][k]) for k in ("ki", "band", "limit", "rest_speed", "rebase_error", "fault_error", "fault_time")) + "};", "",
          "enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };", "",
          "// Units per axis: lift m; revolute joints rad; steering nut m from straight ahead; drive = carrier angle [rad of",
          "// wheel] (mean of the two rear wheels). v_max / a_max = firmware clamps = limit_margin x planning limits.",
@@ -182,7 +197,11 @@ def render(c):
         L.append(f"  {{\"{a['name']}\", AxisMode::{a['mode']}, {g(a['steps_per_unit'])}, {g(a['counts_per_unit'])}, "
                  f"{'true' if a['encoder_on_joint'] else 'false'}, {g(a['lower'])}, {g(a['upper'])}, {g(a['v_max'])}, {g(a['a_max'])}, "
                  f"{a['dir']}, {a['home_dir']}, {'true' if a['hold_on_estop'] else 'false'}, {a.get('microsteps', 0)}, {g(a['pwm_center_us'])}, {g(a['pwm_us_per_rad'])}}},")
-    L.append("};")
+    L += ["};", "",
+          "// The two ESP32s and the axes each one drives. BOARD_ALL = one board with every axis (unit tests only).",
+          "enum Board : uint8_t { " + ", ".join(f"BOARD_{b.upper()} = {i}" for i, b in enumerate(BOARDS)) + f", kNumBoards = {len(BOARDS)}, BOARD_ALL = 255 }};",
+          "constexpr const char * kBoardName[kNumBoards] = {" + ", ".join(f'"{b}"' for b in BOARDS) + "};",
+          "constexpr uint8_t kAxisBoard[kNumAxes] = {" + ", ".join("BOARD_" + BOARDS[b].upper() for b in c["axis_board"]) + "};"]
     drv = c["axes"][ENUM.index("DRIVE")]; nut = c["axes"][ENUM.index("STEER_NUT")]
     L += ["", f"constexpr double kWheelRadius = {g(drv['wheel_radius'])};   // m (controllers.yaml)",
           f"constexpr double kSteerDeadPoint = {g(nut['dead_point'])};   // m, coupler-crank dead point (right turns)", "",

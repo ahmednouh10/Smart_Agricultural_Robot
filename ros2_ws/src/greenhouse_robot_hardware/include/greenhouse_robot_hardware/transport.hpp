@@ -46,15 +46,16 @@ private:
 class FakeTransport : public Transport
 {
 public:
-  FakeTransport(int64_t clock_offset_us, bool start_homed) : esp_(clock_offset_us, start_homed) {}
+  FakeTransport(int64_t clock_offset_us, bool start_homed, uint8_t board) : esp_(clock_offset_us, start_homed, board) {}
+  void set_silent(bool s) {silent_ = s;}   // tests: cable unplugged (nothing arrives in either direction)
   bool open(std::string &) override {return true;}
   void close() override {}
-  bool write(const uint8_t * d, size_t n) override {esp_.receive(d, n, host_now_us()); return true;}
-  size_t read(uint8_t * d, size_t cap) override {return esp_.poll(host_now_us(), d, cap);}
+  bool write(const uint8_t * d, size_t n) override {if (!silent_) {esp_.receive(d, n, host_now_us());} return true;}
+  size_t read(uint8_t * d, size_t cap) override {const size_t n = esp_.poll(host_now_us(), d, cap); return silent_ ? 0 : n;}
   gh_hw::FakeEsp32 & esp() {return esp_;}
 
 private:
-  gh_hw::FakeEsp32 esp_;
+  gh_hw::FakeEsp32 esp_; bool silent_ = false;
 };
 
 }  // namespace greenhouse_robot_hardware

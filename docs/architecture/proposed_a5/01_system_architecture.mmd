@@ -66,12 +66,12 @@ flowchart TB
     basec --> hwi
   end
 
-  subgraph MCU["Layer 4 · Motor controller: ESP32 microcontroller, 1 kHz"]
+  subgraph MCU["Layer 4 · Motor controllers: two ESP32 microcontrollers, same firmware, 1 kHz"]
     direction LR
-    link["Serial link<br/>checksummed frames"]:::mcu
-    core["Motion core<br/>smoothing, limits, 200 ms watchdog,<br/>missed-step correction"]:::mcu
-    io["I/O drivers<br/>pulses, PWM, encoders, IMU"]:::mcu
-    link <--> core <--> io
+    espa["Arm board<br/>lift, shoulder, elbow, wrist, shear<br/>position correction from the encoders"]:::mcu
+    espb["Base board<br/>steering, drive speed loop,<br/>wheel encoders, IMU"]:::mcu
+    rule["On each board: smoothing, limits,<br/>200 ms watchdog.<br/>If one stops, both stop"]:::mcu
+    espa ~~~ rule ~~~ espb
   end
 
   subgraph HW["Layer 5 · Motors and sensors"]
@@ -80,12 +80,12 @@ flowchart TB
     step["4 stepper motors<br/>lift, shoulder, elbow, steering"]:::hw
     servo["Wrist + shear servos"]:::hw
     dc["Drive motor<br/>differential to the rear wheels"]:::hw
-    sens["Encoders, IMU,<br/>limit switches"]:::hw
+    sens["Magnetic encoders on every arm motor,<br/>wheel encoders, IMU, limit switches"]:::hw
     spray["Sprayer<br/>future extension"]:::future
     estop ~~~ step ~~~ servo ~~~ dc ~~~ sens ~~~ spray
   end
 
   OPS <-->|"Wi-Fi: commands down, live status and video up"| BRAIN
   EYES -->|"cut targets, refined stem position, depth for the map"| BRAIN
-  BRAIN <-->|"USB serial: time-stamped set-points down,<br/>positions and faults up, 100 Hz each way"| MCU
+  BRAIN <-->|"Two USB serial links: time-stamped set-points down,<br/>positions and faults up, 100 Hz each way"| MCU
   MCU <-->|"step pulses, PWM, encoder and IMU readings"| HW

@@ -143,7 +143,11 @@ right_blade_joint:      # shear; left blade mimics it. ONE servo drives BOTH bla
 #   - right steering soft limit: nut >= -13 mm from straight ahead (single-track -17.8 deg, R_min ~ 1.21 m).
 # ASSUMED = not measured yet; replace from the bench, the driver DIP switches or the datasheet, then regenerate.
 hardware:
-  protocol_version: 1
+  protocol_version: 2       # 2 (2026-12-15): two boards, board id in HELLO / HELLO_ACK / STATE
+  boards:                   # TWO ESP32s because of the pin count (student 2026-12-15). Which axis is on which board is ASSUMED: move a name to
+                            #   the other list and regenerate. The base board also has the wheel encoders, the IMU and the battery voltage
+    arm: [lift_joint, shoulder_joint, elbow_joint, wrist_pitch_joint, right_blade_joint]
+    base: [steering_nut, drive]
   link:
     baud: 921600            # USB serial to the ESP32 (architecture review H-1)
     rate_hz: 100            # command and state frames, both directions (controller_manager update_rate)
@@ -166,6 +170,16 @@ hardware:
   servo:
     frame_hz: 50            # PWM frame rate of both hobby servos (standard RC servo). The firmware latches one pulse width per frame
     pwm_resolution_us: 1.0  # ASSUMED: ESP32 LEDC timer resolution at 50 Hz (14 bit = 1.22 us); 1 us used
+    trim:                   # closes the loop on the servo's own encoder: a slow integrator shifts the pulse until the encoder reads the plan.
+                            #   ALL VALUES CANDIDATE (not approved by the student). docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md section 3
+      status: CANDIDATE
+      ki: 8.0               # 1/s: integrator rate (time constant 0.125 s)
+      band: 0.0026          # rad (0.15 deg): no integration inside it, so it does not hunt in the servo's dead band (0.22 deg)
+      limit: 0.0524         # rad (3 deg): largest correction
+      rest_speed: 0.05      # rad/s: integrate only while the plan is slower than this
+      rebase_error: 0.0873  # rad (5 deg): while not enabled, a wrist moved further than this from its command makes the command follow it
+      fault_error: 0.20     # rad: plan and encoder further apart than this for fault_time = F_SERVO_TRACKING (jammed or unplugged)
+      fault_time: 0.30      # s
   axes:
     lift_joint:        {mode: STEP_STREAM, microsteps: 16, dir: 1, home: lower, hold_on_estop: true,
                         encoder: {placement: motor, cpr: 4096}}        # microsteps: TB6600 DIP ASSUMED; encoder ASSUMED
@@ -177,7 +191,8 @@ hardware:
                         encoder: {placement: none, cpr: 0},            # no encoder: state = executed steps
                         soft_limit_right: -0.013}                      # m from straight ahead (student 2026-11-26); home
                                                                        #   only toward the left end (upper)
-    wrist_pitch_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50}
+    wrist_pitch_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50,
+                        encoder: {placement: joint, cpr: 4096}}        # magnetic encoder on every arm motor (student 2026-12-15); on the servo output, 12 bit ASSUMED
                                                                        # 500-2500 us = +-90 deg (636.6 us/rad), ASSUMED: bench-calibrate
     right_blade_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50}
     drive:             {mode: VEL_LOOP, pwm_hz: 20000, encoder: {placement: rear_wheels, cpr: 2048},

@@ -9,10 +9,11 @@
     gazebo_effort  -> gazebo_ros2_control, PHYSICAL actuators: every actuated joint takes an EFFORT command
                       (torque/force, clamped by the URDF <limit effort> from motors.yaml) and the controllers close
                       the loop with PID gains. Use this mode to see real joint torques.
-    real           -> ${hardware_plugin}, default greenhouse_robot_hardware/GreenhouseRobotSystem: one serial link to the
-                      ESP32 (greenhouse_robot_hardware/PROTOCOL.md). hw_transport:=fake runs the firmware core in-process.
+    real           -> ${hardware_plugin}, default greenhouse_robot_hardware/GreenhouseRobotSystem: one serial link to each
+                      of the two ESP32s, arm and base (greenhouse_robot_hardware/PROTOCOL.md). hw_transport:=fake runs the firmware core in-process.
                       Arm steppers take position + velocity commands (timestamped (q, qdot) stream); no effort state
-                      (not measured); <gpio name="esp32"> carries the link/firmware status and the mode request.
+                      (not measured); <gpio name="esp32"> carries the status of both boards combined and the mode request,
+                      <gpio name="esp32_arm"> / "esp32_base" the status of each board.
 
   Every joint exports position and velocity state interfaces, and effort in the simulation modes.
   Shear: right_blade_joint is driven; left_blade_joint mimics it (multiplier 1).
@@ -43,7 +44,7 @@
     </xacro:if>
   </xacro:macro>
 
-  <xacro:macro name="greenhouse_robot_ros2_control" params="sim_mode hardware_plugin lift_upper:=0.42 hw_transport:=serial hw_port:=/dev/ttyUSB0">
+  <xacro:macro name="greenhouse_robot_ros2_control" params="sim_mode hardware_plugin lift_upper:=0.42 hw_transport:=serial hw_port_arm:=/dev/esp32_arm hw_port_base:=/dev/esp32_base">
     <!-- command interface per joint group -->
     <xacro:property name="effort_mode" value="${sim_mode == 'gazebo_effort'}"/>
     <xacro:property name="arm_cmd" value="${'effort' if effort_mode else 'position'}"/>
@@ -63,7 +64,8 @@
         <xacro:if value="${sim_mode == 'real'}">
           <plugin>${hardware_plugin}</plugin>
           <param name="transport">${hw_transport}</param>
-          <param name="port">${hw_port}</param>
+          <param name="port_arm">${hw_port_arm}</param>
+          <param name="port_base">${hw_port_base}</param>
         </xacro:if>
       </hardware>
 
@@ -102,6 +104,14 @@
             'position_valid_arm', 'position_valid_steer', 'homing', 'queue_depth', 'clamp_count', 'clamp_axes', 'clock_offset_us',
             'link_delay_us', 'battery_v']}"/>
           <xacro:gpio_states names="${gpio_states}"/>
+        </gpio>
+        <xacro:property name="board_states" value="${['link_ok', 'enabled', 'estop', 'watchdog', 'fault', 'fault_code', 'clamp_count',
+          'clamp_axes', 'clock_offset_us', 'link_delay_us']}"/>
+        <gpio name="esp32_arm">
+          <xacro:gpio_states names="${board_states}"/>
+        </gpio>
+        <gpio name="esp32_base">
+          <xacro:gpio_states names="${board_states}"/>
         </gpio>
       </xacro:if>
     </ros2_control>

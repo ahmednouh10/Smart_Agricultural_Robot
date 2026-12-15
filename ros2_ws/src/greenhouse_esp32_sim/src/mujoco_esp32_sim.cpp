@@ -1,15 +1,11 @@
-// mujoco_esp32_sim: the simulated ESP32 process (roadmap step 3). The portable firmware core + honest actuator models + MuJoCo,
-// behind a pseudo-terminal that speaks the real serial protocol. Start the robot with
-//   ros2 launch greenhouse_robot_bringup real.launch.py transport:=serial port:=<link>
+// mujoco_esp32_sim: the two simulated ESP32s (arm, base) in one process (roadmap step 3; two boards since 2026-12-15). The portable firmware core + honest actuator models + MuJoCo,
+// behind two pseudo-terminals, <link>_arm and <link>_base, that speak the real serial protocol. Start the robot with
+//   ros2 launch greenhouse_robot_bringup real.launch.py transport:=serial port_arm:=<link>_arm port_base:=<link>_base
 // Usage:
 //   mujoco_esp32_sim --model robot.xml --motors motors.yaml --link /path/to/pty [--set a.b.c=v ...] [--keyframe home]
 //       [--log run.bin --log-dec 1] [--rtf-log run.rtf.csv] [--leaf-bodies a,b] [--no-ros] [--unhomed]
 //   mujoco_esp32_sim --selftest --model robot.xml --motors motors.yaml        (no pty, no ROS: smoke test, exit code)
 // Wall-clock paced: the physics catches up to the host steady clock (as FakeEsp32); the lag is logged every second.
-#include <fcntl.h>
-#include <termios.h>
-#include <unistd.h>
-
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -27,6 +23,7 @@
 
 #include "ament_index_cpp/get_resource.hpp"
 #include "greenhouse_esp32_sim/mujoco_esp32.hpp"
+#include "greenhouse_robot_hardware/pty_port.hpp"
 #include "greenhouse_robot_hardware/transport.hpp"
 #include "mujoco_ros2_control_msgs/msg/free_joint_state_array.hpp"
 #include "nav_msgs/msg/odometry.hpp"
@@ -189,10 +186,10 @@ void fill_snapshot(Snapshot & s, MujocoEsp32 & esp, const std::vector<int> & lea
   s.duty_sq = esp.stats().duty_sq_sum; s.base_disp = esp.stats().max_base_disp;
   s.bad_frames = esp.bad_frames(); s.cmd_rx = esp.cmd_frames_rx(); s.state_tx = esp.state_frames_tx();
   for (int i = 0; i < 4; ++i) {s.t_po[i] = esp.stepper(i).T_po;}
-  s.duty = esp.core().drive_duty(); s.motor_torque = esp.dc().T_m;
+  s.duty = esp.owner(DRIVE).drive_duty(); s.motor_torque = esp.dc().T_m;
   { static const int kp[2] = {mj_name2id(m, mjOBJ_JOINT, "front_right_steering_joint"), mj_name2id(m, mjOBJ_JOINT, "front_left_steering_joint")};
     for (int k = 0; k < 2; ++k) {s.kingpin[k] = kp[k] >= 0 ? d->qpos[m->jnt_qposadr[kp[k]]] : 0.0;} }
-  s.clamp = esp.core().clamp_count(); s.resync = esp.core().resync_count(); s.fault = esp.core().fault_code();
+  s.clamp = esp.clamp_count(); s.resync = esp.resync_count(); s.fault = esp.fault_code();
   s.leaf.clear();
   for (int b : leaf_bodies) {
     const int ja = m->body_jntadr[b], q0 = m->jnt_qposadr[ja], d0 = m->jnt_dofadr[ja];
@@ -235,7 +232,7 @@ int main(int argc, char ** argv)
   Args a = parse(argc, argv);
   if (a.selftest) {return selftest(a);}
   mjModel * m = load_model(a); gh_sim::Params params = load_params(a);
-  MujocoEsp32::Options opt; opt.keyframe = a.keyframe; opt.start_homed = a.homed; opt.battery_v = a.battery;
+  MujocoEsp32::Options opt; opt.keyframe = a.keyframe; opt.start_homed = a.homed; opt.battery_v = a.battery; opt.two_boards = true;
   opt.drive_brake = std::getenv("GH_SIM_DRIVE_BRAKE") != nullptr;   // RULES S9
   if (const char * e = std::getenv("GH_SIM_ENC_JOINT_CPR")) {opt.enc_joint_cpr = std::atoi(e); std::printf("S8 test hook: shoulder/elbow encoders on the joint, %d counts/rev\n", opt.enc_joint_cpr);}
   if (opt.drive_brake) {std::printf("S9 test hook: the drive axis is forced to BRAKE\n");}
@@ -251,14 +248,12 @@ int main(int argc, char ** argv)
   std::vector<std::string> leaf_names; std::vector<int> leaf_ids;
   { std::stringstream ss(a.leaf_bodies); std::string n; while (std::getline(ss, n, ',')) {const int b = mj_name2id(m, mjOBJ_BODY, n.c_str()); if (b >= 0 && m->body_jntnum[b] > 0) {leaf_names.push_back(n); leaf_ids.push_back(b);} else if (!n.empty()) {std::fprintf(stderr, "leaf body %s not found\n", n.c_str());}} }
 
-  int mst = posix_openpt(O_RDWR | O_NOCTTY);
-  if (mst < 0 || grantpt(mst) || unlockpt(mst)) {std::perror("pty"); return 1;}
-  termios t{}; const char * slave = ptsname(mst); int sfd = open(slave, O_RDWR | O_NOCTTY);
-  if (sfd >= 0 && tcgetattr(sfd, &t) == 0) {cfmakeraw(&t); tcsetattr(sfd, TCSANOW, &t);}
-  fcntl(mst, F_SETFL, O_NONBLOCK); unlink(a.link.c_str());
-  if (symlink(slave, a.link.c_str()) != 0) {std::perror("symlink"); return 1;}
+  greenhouse_robot_hardware::PtyPort port[gh_hw::kNumBoards];
+  for (int b = 0; b < gh_hw::kNumBoards; ++b) {
+    const std::string link = a.link + "_" + gh_hw::kBoardName[b]; if (!port[b].open(link)) {std::perror(link.c_str()); return 1;}
+  }
   std::signal(SIGINT, [](int) {g_stop = 1;}); std::signal(SIGTERM, [](int) {g_stop = 1;});
-  std::printf("mujoco_esp32_sim on %s -> %s (config 0x%08X, dt %.2f ms, %s, model %s)\n", a.link.c_str(), slave, gh_hw::kConfigHash, esp.dt() * 1e3,
+  std::printf("mujoco_esp32_sim on %s_arm and %s_base (config 0x%08X, dt %.2f ms, %s, model %s)\n", a.link.c_str(), a.link.c_str(), gh_hw::kConfigHash, esp.dt() * 1e3,
     a.homed ? "homed" : "unhomed", a.model.c_str());
   std::fflush(stdout);
 
@@ -272,10 +267,10 @@ int main(int argc, char ** argv)
   double rtf_now = 1.0, lag_now = 0.0; long snap_cnt = 0;
   while (!g_stop) {
     const auto c0 = clk::now();
-    const ssize_t n = read(mst, buf, sizeof(buf));
-    if (n > 0) {esp.receive(buf, static_cast<size_t>(n), host_now_us());}
-    const size_t k = esp.poll(host_now_us(), buf, sizeof(buf));
-    if (k > 0 && write(mst, buf, k) < 0) {/* nobody connected yet */}
+    for (int b = 0; b < gh_hw::kNumBoards; ++b) {
+      const size_t n = port[b].read(buf, sizeof(buf)); if (n > 0) {esp.receive(buf, n, host_now_us(), b);}
+      const size_t k = esp.poll(host_now_us(), buf, sizeof(buf), b); if (k > 0) {port[b].write(buf, k);}
+    }
     const auto c1 = clk::now(); win_compute += std::chrono::duration<double, std::micro>(c1 - c0).count();
     lag_now = (static_cast<int64_t>(host_now_us()) - esp.sim_host_time_us()) * 1e-3; win_lag_max = std::max(win_lag_max, lag_now);
     if (pub && (++snap_cnt % 10) == 0) {fill_snapshot(snap, esp, leaf_ids, rtf_now, lag_now); pub->offer(snap);}
@@ -289,6 +284,6 @@ int main(int argc, char ** argv)
     std::this_thread::sleep_for(std::chrono::microseconds(300));
   }
   pub.reset(); if (a.ros) {rclcpp::shutdown();}
-  esp.close_log(); unlink(a.link.c_str()); close(mst); if (sfd >= 0) {close(sfd);} mj_deleteModel(m);
+  esp.close_log(); mj_deleteModel(m);
   return 0;
 }

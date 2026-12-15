@@ -458,7 +458,7 @@ def build(sc):
     box("ack", 45, 60, 29, 15, "ackermann_steering_ctrl", "2 wheel vel + 2 kingpins", fc="#e8f3ef")
     box("jsb", 76, 60, 23, 15, "joint_state_broadcaster", fc="#e8f3ef", live=True)
     box("cm", 1, 39, 98, 15, "controller_manager @100 Hz  +  GreenhouseRobotSystem (hardware plugin)", fc="#d4ebe6", ec="#1c5c52", lw=2.0, live=True)
-    box("serial", 19, 28, 62, 7.5, "serial link  (USB 921600 on the robot, pty in the simulation)", fc="#fbeaea", ec=RED, lw=1.6, live=True)
+    box("serial", 19, 28, 62, 7.5, "2 serial links, arm + base ESP32  (USB 921600 on the robot, pty in the simulation)", fc="#fbeaea", ec=RED, lw=1.6, live=True)
     box("core", 19, 15.5, 62, 9, "ESP32 firmware core (firmware_core.hpp)", fc="#e8edfb", ec=BLUE, lw=2.0, live=True)
     mx = {}
     for i, a in enumerate(AXES):
