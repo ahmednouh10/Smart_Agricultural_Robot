@@ -1,0 +1,10 @@
+run,id,valid,RTF min,lag max ms,V6,V7,offset dev us,link delay p99 us,T max C,wall s
+arm_a1,arm_a1,PASS,0.9996,1.00,ok,ok,24,8818,66,55
+arm_a2,arm_a2,PASS,0.9997,2.02,ok,ok,28,8920,69,109
+arm_steps,arm_steps,PASS,0.9996,1.17,ok,ok,40,7614,70,104
+arm_a3,arm_a3,PASS,0.9997,2.86,ok,FAIL,4640,9873,74,107
+arm_s2,arm_s2,PASS,0.9996,1.91,ok,ok,86,286,74,150
+arm_task_M2b.2,arm_task_M2b.2,PASS,0.9996,19.37,ok,ok,36,1584,72,317
+arm_task_M3d-cal,arm_task_M3d-cal,PASS,0.9996,14.22,ok,ok,35,9479,76,395
+arm_task_M2b.2_nopath,arm_task_M2b.2_nopath,PASS,0.9996,2.98,ok,ok,54,6847,77,317
+arm_task_M3d-cal_nopath,arm_task_M3d-cal_nopath,PASS,0.9995,1.35,ok,FAIL,3496,9596,73,372

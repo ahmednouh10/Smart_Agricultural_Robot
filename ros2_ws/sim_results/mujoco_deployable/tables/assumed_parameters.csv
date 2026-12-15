@@ -1,0 +1,20 @@
+motors.yaml line,text
+140,"# - encoders WILL be added to the arm steppers; placement not decided yet -> motor shaft, 4096 counts/rev ASSUMED;"
+144,"# ASSUMED = not measured yet; replace from the bench, the driver DIP switches or the datasheet, then regenerate."
+150,lead_time: 0.030 # s: every setpoint executes this long after it is sent (jitter buffer). ASSUMED: set it to
+163,resync_window: 1.0 # or overloaded rotor re-bases again and again). ASSUMED
+164,fault_time: 0.100 # s: planned position and encoder further apart than `fault` full steps for this long = FAULT. ASSUMED
+165,"fault: 16.0 # above (4 cycles): hold, position_valid = false, re-home required. ASSUMED"
+168,pwm_resolution_us: 1.0 # ASSUMED: ESP32 LEDC timer resolution at 50 Hz (14 bit = 1.22 us); 1 us used
+171,"encoder: {placement: motor, cpr: 4096}} # microsteps: TB6600 DIP ASSUMED; encoder ASSUMED"
+181,"# 500-2500 us = +-90 deg (636.6 us/rad), ASSUMED: bench-calibrate"
+191,"error_limit: 0.1}} # rad of wheel (1 cm): the position error the PI acts on is clamped, so a blocked robot does not lunge when freed (PROTOCOL 3). ASSUMED # m/s2 clamp = "
+192,# carrier = mean of the two rear wheels; encoders ASSUMED
+198,# Every value is ASSUMED unless a source is named. Design and equations: docs/rnd/2026-11-26/STEP3_DESIGN.md section 4.
+215,"shoulder_joint: {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0} # N m/rad: GT2 6 mm, 2 EA r^2 / L, EA ~1.5e5 N, r 19.1 mm, L 0.1 m. ASSUMED"
+220,proportional_band: 0.0873 # rad (5 deg): error for full motor voltage. ASSUMED
+221,gear_friction: 0.05 # N m Coulomb friction of the gear train. ASSUMED
+225,"wrist_pitch_joint: {output_inertia: 3.0e-4} # kg m^2 at the output shaft, ASSUMED (J_rotor 3e-8 x (motor/output speed ~ 96)^2)"
+228,battery_voltage: 12.6 # V. ASSUMED (the fake ESP32's value)
+229,"inductance: 1.0e-3 # H, winding. ASSUMED -> 1.2 ms current lag with R = 12 V / 14 A"
+230,"rotor_inertia: 1.1e-5 # kg m^2 ASSUMED (775 rotor ~100 g, 15 mm radius); applied as armature of the differential tendon (x gear^2)"

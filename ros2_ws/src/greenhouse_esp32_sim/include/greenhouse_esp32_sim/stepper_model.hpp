@@ -79,6 +79,7 @@ public:
     return p.cpr > 0.0 ? static_cast<int32_t>(std::floor(p.dir * th * p.cpr / (2.0 * M_PI))) : 0;
   }
   double joint_pos_from_rotor() const {return th / p.K;}
+  double load_estimate() const {return load_est_;}   // |force of the rest of the system on the joint| used by the friction law of the last rigid step (diagnostic)
 
   // ---- rigid coupling: one call per physics step ---------------------------------------------------------------------
   struct Rigid {double force; double damping;};

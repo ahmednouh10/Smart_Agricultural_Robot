@@ -1,0 +1,268 @@
+{
+ "arm_a1": {
+  "spec": {
+   "id": "arm_a1",
+   "kind": "arm",
+   "group": "a1"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a1",
+    "rc": 0,
+    "wall_s": 54.89836120605469,
+    "date": "2026-11-27 01:21:29",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999641,
+    "lag_max_ms": 1.0,
+    "temp_max": 66.375,
+    "valid": true
+   }
+  ],
+  "final": "arm_a1"
+ },
+ "arm_a2": {
+  "spec": {
+   "id": "arm_a2",
+   "kind": "arm",
+   "group": "a2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a2",
+    "rc": 0,
+    "wall_s": 108.52816796302795,
+    "date": "2026-11-27 01:23:18",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999656,
+    "lag_max_ms": 2.024,
+    "temp_max": 68.625,
+    "valid": true
+   }
+  ],
+  "final": "arm_a2"
+ },
+ "arm_steps": {
+  "spec": {
+   "id": "arm_steps",
+   "kind": "arm",
+   "group": "steps"
+  },
+  "attempts": [
+   {
+    "tag": "arm_steps",
+    "rc": 0,
+    "wall_s": 104.24630379676819,
+    "date": "2026-11-27 01:25:02",
+    "V4": true,
+    "heat_abort": false,
+    "V6": false,
+    "V7": true,
+    "rtf_min": 0.999632,
+    "lag_max_ms": 1.174,
+    "temp_max": 69.875,
+    "valid": true
+   }
+  ],
+  "final": "arm_steps"
+ },
+ "arm_a3": {
+  "spec": {
+   "id": "arm_a3",
+   "kind": "arm",
+   "group": "a3"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a3",
+    "rc": 0,
+    "wall_s": 106.80951261520386,
+    "date": "2026-11-27 01:26:49",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": false,
+    "rtf_min": 0.999653,
+    "lag_max_ms": 2.861,
+    "temp_max": 74.5,
+    "valid": true
+   }
+  ],
+  "final": "arm_a3"
+ },
+ "arm_s2": {
+  "spec": {
+   "id": "arm_s2",
+   "kind": "arm",
+   "group": "s2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_s2",
+    "rc": 0,
+    "wall_s": 149.83930230140686,
+    "date": "2026-11-27 01:29:18",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999642,
+    "lag_max_ms": 1.908,
+    "temp_max": 73.5,
+    "valid": true
+   }
+  ],
+  "final": "arm_s2"
+ },
+ "arm_task_M2b.2": {
+  "spec": {
+   "id": "arm_task_M2b.2",
+   "kind": "arm",
+   "group": "task_M2b.2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M2b.2",
+    "rc": 0,
+    "wall_s": 317.3627886772156,
+    "date": "2026-11-27 01:34:36",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999627,
+    "lag_max_ms": 19.373,
+    "temp_max": 72.125,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M2b.2"
+ },
+ "arm_task_M3d-cal": {
+  "spec": {
+   "id": "arm_task_M3d-cal",
+   "kind": "arm",
+   "group": "task_M3d-cal"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M3d-cal",
+    "rc": 0,
+    "wall_s": 395.36072397232056,
+    "date": "2026-11-27 01:41:11",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999634,
+    "lag_max_ms": 14.219,
+    "temp_max": 76.0,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M3d-cal"
+ },
+ "arm_task_M2b.2_nopath": {
+  "spec": {
+   "id": "arm_task_M2b.2_nopath",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M2b.2_nopath",
+    "rc": 0,
+    "wall_s": 317.47271037101746,
+    "date": "2026-11-27 01:46:34",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999642,
+    "lag_max_ms": 2.977,
+    "temp_max": 77.125,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M2b.2_nopath"
+ },
+ "arm_task_M3d-cal_nopath": {
+  "spec": {
+   "id": "arm_task_M3d-cal_nopath",
+   "kind": "arm",
+   "group": "task_M3d-cal_nopath"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M3d-cal_nopath",
+    "rc": 0,
+    "wall_s": 372.39793276786804,
+    "date": "2026-11-27 01:52:47",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": false,
+    "rtf_min": 0.999464,
+    "lag_max_ms": 1.355,
+    "temp_max": 72.875,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M3d-cal_nopath"
+ },
+ "base_drive_empty": {
+  "spec": {
+   "id": "base_drive_empty",
+   "kind": "base",
+   "scen": "drive",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_drive_empty",
+    "rc": 0,
+    "wall_s": 135.52331018447876,
+    "date": "2026-11-27 01:55:07",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999495,
+    "lag_max_ms": 1.011,
+    "temp_max": 79.25,
+    "valid": true
+   }
+  ],
+  "final": "base_drive_empty"
+ },
+ "base_steer_empty": {
+  "spec": {
+   "id": "base_steer_empty",
+   "kind": "base",
+   "scen": "steer",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_steer_empty",
+    "rc": 0,
+    "wall_s": 235.2966947555542,
+    "date": "2026-11-27 01:59:02",
+    "V4": false,
+    "heat_abort": false,
+    "V6": false,
+    "V7": true,
+    "rtf_min": 0.999643,
+    "lag_max_ms": 22.594,
+    "temp_max": 73.625,
+    "valid": false
+   }
+  ],
+  "final": null
+ }
+}

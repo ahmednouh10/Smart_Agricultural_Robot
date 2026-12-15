@@ -152,6 +152,7 @@ public:
     for (const char * s : {"delta", "tau_el", "T_po", "slip", "rotor_err"}) {for (const char * a : {"lift", "shoulder", "elbow", "nut"}) {c.push_back(std::string(s) + "_" + a);}}
     for (const char * s : {"servo_T_pitch", "servo_T_blade", "duty", "wheel_T", "w_wheel_r", "w_wheel_l", "bx", "by", "bz", "bqw", "bqx", "bqy", "bqz",
                            "clamp_count", "resync_count", "fault", "status", "carrier_err"}) {c.push_back(s);}
+    for (const char * a : {"lift", "shoulder", "elbow", "nut"}) {c.push_back(std::string("load_") + a);}    // friction-law load estimate of the rigid steppers [joint units] (appended 2026-11-27)
     return c;
   }
   bool open_log(const std::string & path, int decimation = 1)
@@ -279,6 +280,7 @@ private:
     const StateMsg s = core_.state(t_);
     r.push_back(s.clamp_count); r.push_back(static_cast<float>(core_.resync_count())); r.push_back(s.fault_code); r.push_back(s.status);
     r.push_back(static_cast<float>(core_.axis(DRIVE).lim.p - core_.drive_loop().carrier_pos()));
+    for (int i = 0; i < 4; ++i) {r.push_back(static_cast<float>(st_[i].load_estimate()));}
     std::fwrite(r.data(), sizeof(float), r.size(), log_);
   }
 

@@ -1,0 +1,4 @@
+method,targets,pass with P3b,pass without P3b,T5 verdict (P3b graded),T5 verdict (P3b reported),P1,P2 truth gates,P3a,P4,P5,R3 (reported),targets with clamp > 0 (P3b)
+M2b.2,25,0/25,0/25,FAIL,FAIL,0/25,0/25,25/25,0/25,18/25,0/25,24/25
+M3d-cal,29,0/29,0/29,FAIL,FAIL,0/29,0/29,29/29,0/29,25/29,0/29,27/29
+all,54,0/54,0/54,FAIL,FAIL,0/54,0/54,54/54,0/54,43/54,0/54,51/54
