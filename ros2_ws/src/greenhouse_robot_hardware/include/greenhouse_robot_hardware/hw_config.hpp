@@ -35,7 +35,7 @@ struct DriveLoopConfig {
 };
 constexpr DriveLoopConfig kDriveLoop = {3.29, 6.59, 0.319, 0.133, 0.09, 0.5, 0.1, 4.34882704, 12.0, 20};
 
-// Servo trim on the servo's own encoder (firmware ServoTrim). CANDIDATE until the student approves it (motors.yaml).
+// Servo trim on the servo's own encoder (firmware ServoTrim). Values approved by the student 2026-12-16 (motors.yaml).
 struct ServoTrimConfig {double ki, band, limit, rest_speed, rebase_error, fault_error, fault_time;};
 constexpr ServoTrimConfig kServoTrim = {8.0, 0.0026, 0.0524, 0.05, 0.0873, 0.2, 0.3};
 

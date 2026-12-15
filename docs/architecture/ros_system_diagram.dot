@@ -57,7 +57,7 @@ digraph G {
   // ---------------------------------------------------------------- ESP32
   subgraph cluster_esp { label=<<B>Two ESP32s, same firmware: ARM board (lift, shoulder, elbow, wrist, shear) + BASE board (steering, drive, IMU)</B>>; style="rounded,filled"; fillcolor="#e8eefb"; color="#3d62b5";
     uart     [label="USB serial driver (one per board)\nCOBS + CRC-16 frames + board id", shape=box, style="rounded,filled", fillcolor="#ffffff"];
-    core     [label=<<B>firmware_core.hpp</B> (shared with sim + fake, tested)<BR/>setpoint queues + Hermite · v/a limiter + clamp counter<BR/>watchdog 200 ms · E-stop rules · step-loss re-base<BR/>wrist trim on its encoder (CANDIDATE) · runs only its board's axes<BR/>DriveLoop (speed PI, CANDIDATE gains) · servo PWM 50 Hz>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
+    core     [label=<<B>firmware_core.hpp</B> (shared with sim + fake, tested)<BR/>setpoint queues + Hermite · v/a limiter + clamp counter<BR/>watchdog 200 ms · E-stop rules · step-loss re-base<BR/>wrist trim on its encoder · runs only its board's axes<BR/>DriveLoop (speed PI, CANDIDATE gains) · servo PWM 50 Hz>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
     shell    [label=<<B>hardware shell</B> (NOT written yet)<BR/>RMT/MCPWM step pulses · PCNT encoder counters<BR/>LEDC PWM · I2C IMU · E-stop ISR · homing / limit ISRs>, shape=box, style="dashed,rounded,filled", fillcolor="#ffffff"];
   }
 
@@ -68,7 +68,7 @@ digraph G {
     servo    [label="MG995 wrist pitch\nFT5835M shear", shape=box];
     bts      [label="BTS7960 → SG775\n(one motor, open differential 2:1)", shape=box];
     imu      [label="IMU (I2C)", shape=box];
-    estop    [label="hard-wired E-stop\n(lift keeps holding current)", shape=box, fillcolor="#ffe0e0"];
+    estop    [label="hard-wired E-stop\n(lift and servos keep holding)", shape=box, fillcolor="#ffe0e0"];
     sw       [label="limit / home switches", shape=box, style="dashed,filled"];
     valves   [label="pump + 4 valves\n(future hardware; sprayer = disabled stubs)", shape=box, style="dashed,filled"];
   }
@@ -140,7 +140,7 @@ digraph G {
   shell -> estop [label="contact state (ISR)", style=dashed, color="#c0392b", dir=back];
   shell -> sw [label="switch edges", style=dashed, dir=back];
   shell -> valves[label="valve / pump outputs", style=dashed];
-  estop -> tb    [label="cuts driver power\n(not the lift)", color="#c0392b", fontcolor="#c0392b", constraint=false];
+  estop -> tb    [label="cuts driver power\n(not the lift, not the servos)", color="#c0392b", fontcolor="#c0392b", constraint=false];
 
   // layers, top to bottom: operator + camera | perception | mission | planning + estimation | controllers |
   // resource manager | hardware interface | serial | firmware core | firmware shell | hardware

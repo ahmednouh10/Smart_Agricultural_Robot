@@ -713,7 +713,7 @@ flowchart TD
   a4 --&gt; a5[&quot;Tell the operator why&quot;]:::brain
   a5 --&gt; a6[&quot;Wait for the operator to reset&quot;]:::brain
   a6 --&gt; back[&quot;Resume the mission&lt;br/&gt;re-home the arm first if needed&quot;]:::brain
-  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift keeps holding its position&quot;]:::safe
+  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift, wrist and shear keep holding&quot;]:::safe
   wd[&quot;Microcontroller watchdog&lt;br/&gt;no command for 200 ms: stop&quot;]:::safe
   hw -. &quot;works without any software&quot; .-&gt; trig
   wd -. &quot;works even if the main computer hangs&quot; .-&gt; trig
@@ -734,7 +734,7 @@ flowchart TD
   a4 --&gt; a5[&quot;Tell the operator why&quot;]:::brain
   a5 --&gt; a6[&quot;Wait for the operator to reset&quot;]:::brain
   a6 --&gt; back[&quot;Resume the mission&lt;br/&gt;re-home the arm first if needed&quot;]:::brain
-  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift keeps holding its position&quot;]:::safe
+  hw[&quot;Emergency stop button&lt;br/&gt;cuts motor driver power;&lt;br/&gt;the lift, wrist and shear keep holding&quot;]:::safe
   wd[&quot;Microcontroller watchdog&lt;br/&gt;no command for 200 ms: stop&quot;]:::safe
   hw -. &quot;works without any software&quot; .-&gt; trig
   wd -. &quot;works even if the main computer hangs&quot; .-&gt; trig

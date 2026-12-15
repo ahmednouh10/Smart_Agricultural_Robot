@@ -53,7 +53,7 @@ digraph G {
 
   // ---------------------------------------------------------------- 5. hardware
   subgraph cluster_hw { label=<<B>5. Motors and sensors</B>>; style="rounded,filled"; fillcolor="#f1f1f1"; color="#777777";
-    estop    [label="Emergency stop button\n(cuts motor power;\nthe lift holds its position)", shape=box, fillcolor="#ffe0e0"];
+    estop    [label="Emergency stop button\n(cuts motor power; the lift,\nwrist and shear hold)", shape=box, fillcolor="#ffe0e0"];
     steppers [label="4 stepper motors + drivers\n(lift, shoulder, elbow, steering)", shape=box];
     servos   [label="Wrist servo\n+ shear servo", shape=box];
     dc       [label="Drive motor + driver\n(one motor, differential to the rear wheels)", shape=box];

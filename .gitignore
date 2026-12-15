@@ -57,3 +57,4 @@ Teleoperated Mobile Robot for Pesticide Spraying and Greenhouse N.pdf
 # step 3 phase 3: raw run directories (truth logs, recordings, launch logs; regenerate with ros2_ws/tools/mujoco_deployable/campaign.py)
 ros2_ws/sim_results/mujoco_deployable/runs/
 ros2_ws/sim_results/mujoco_two_boards/runs/
+ros2_ws/sim_results/mujoco_two_boards/runs_before_A11/

@@ -14,7 +14,7 @@ flowchart TD
   a4 --> a5["Tell the operator why"]:::brain
   a5 --> a6["Wait for the operator to reset"]:::brain
   a6 --> back["Resume the mission<br/>re-home the arm first if needed"]:::brain
-  hw["Emergency stop button<br/>cuts motor driver power;<br/>the lift keeps holding its position"]:::safe
+  hw["Emergency stop button<br/>cuts motor driver power;<br/>the lift, wrist and shear keep holding"]:::safe
   wd["Microcontroller watchdog<br/>no command for 200 ms: stop"]:::safe
   hw -. "works without any software" .-> trig
   wd -. "works even if the main computer hangs" .-> trig

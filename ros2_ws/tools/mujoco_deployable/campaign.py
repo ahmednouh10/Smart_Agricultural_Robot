@@ -96,11 +96,12 @@ def run_one(sp, monitor, tries=3):
         try:
             meta = json.load(open(seg))["meta"]; att.update(V4=meta["V4"]["PASS"], heat_abort=meta["heat_abort"], V6=meta["valid"]["V6"]["PASS"], V7=meta["valid"]["V7"]["PASS"],
                                                               rtf_min=meta["V4"].get("rtf_min"), lag_max_ms=meta["V4"].get("lag_max_ms"), temp_max=meta.get("temp_max"))
-            att["valid"] = bool(rc == 0 and att["V4"] and not att["heat_abort"])
+            att["V9"] = "physics diverged" not in open(os.path.join(d, "launch.log"), errors="ignore").read()
+            att["valid"] = bool(rc == 0 and att["V4"] and att["V6"] and att["V9"] and not att["heat_abort"])      # A11: V6 and V9 count
         except Exception as e:      # noqa: BLE001
             att.update(valid=False, error=str(e)[:200])
         rec["attempts"].append(att); rec["final"] = tag if att["valid"] else None; m = load(); m[sp["id"]] = rec; save(m)
-        print(f"[campaign] {sp['id']} attempt {len(rec['attempts'])}: {'VALID' if att['valid'] else 'INVALID'} {json.dumps({k: v for k, v in att.items() if k in ('rc', 'V4', 'heat_abort', 'rtf_min', 'lag_max_ms', 'V6', 'V7', 'error')})}", flush=True)
+        print(f"[campaign] {sp['id']} attempt {len(rec['attempts'])}: {'VALID' if att['valid'] else 'INVALID'} {json.dumps({k: v for k, v in att.items() if k in ('rc', 'V4', 'heat_abort', 'rtf_min', 'lag_max_ms', 'V6', 'V7', 'V9', 'error')})}", flush=True)
         if att["valid"]: return True
     return False
 

@@ -132,7 +132,7 @@ if tt:
     import numpy as np
     d = np.array([x["tcp_err_mm"] - x["tcp_err_reported_mm"] for x in tt]); wr = np.array([x["wrist_truth_minus_cmd_deg"] for x in tt])
     W(f"T5 ({len(tt)} targets): TCP error on the truth mean {f(np.mean([x['tcp_err_mm'] for x in tt]))} mm (max {f(max(x['tcp_err_mm'] for x in tt))}), the Pi's own estimate mean {f(np.mean([x['tcp_err_reported_mm'] for x in tt]))} mm (max {f(max(x['tcp_err_reported_mm'] for x in tt))}); "
-      f"the Pi under-reports by {f(float(d.mean()))} mm on average (max {f(float(d.max()))}). Wrist, corrected by the trim on its own encoder (CANDIDATE): truth minus command {f(float(wr.mean()), 3)} deg mean ({f(float(wr.min()), 3)} to {f(float(wr.max()), 3)}), the Pi reads 0 by construction. "
+      f"the Pi under-reports by {f(float(d.mean()))} mm on average (max {f(float(d.max()))}). Wrist, corrected by the trim on its own encoder: truth minus command {f(float(wr.mean()), 3)} deg mean ({f(float(wr.min()), 3)} to {f(float(wr.max()), 3)}), the Pi reads 0 by construction. "
       f"Targets where the Pi's gates are met but the truth gates fail: {sum(1 for x in tt if x['tcp_err_reported_mm'] <= 2 and x['pitch_err_reported_deg'] <= 1 and not x['P2'])}/{len(tt)}.")
     W("")
     rows = []
@@ -141,7 +141,7 @@ if tt:
         rows.append((D.ARM[j], f"{u}", f(float(np.mean(np.abs(e))) * sc, 4), f(float(np.max(np.abs(e))) * sc, 4)))
     table(["joint", "unit", "mean |reported - truth| at the end of T5", "max"], rows, "reported_vs_truth_joints")
 if A.get("T4"):
-    W("T4/T3/T5 all show the same: for lift, shoulder and elbow the motor-shaft encoder makes reported = truth within the quantisation; the wrist has a joint encoder (its trim is CANDIDATE); the belt compliance is visible only in the truth.")
+    W("T4/T3/T5 all show the same: for lift, shoulder and elbow the motor-shaft encoder makes reported = truth within the quantisation; the wrist has an encoder on the servo output; the belt compliance is visible only in the truth.")
 W("")
 
 # ---------------------------------------------------------------- comparison with the record

@@ -219,7 +219,7 @@ int selftest(const Args & a)
   std::printf("  drift lift %.3g m, shoulder %.3g, elbow %.3g, nut %.3g, pitch %.3g, blade %.3g\n", drift[0], drift[1], drift[2], drift[3], drift[4], drift[5]);
   std::printf("  fault %d, clamp %d, resync %d, bad frames %u, slips %ld/%ld/%ld/%ld, base displacement %.3g m, enabled %d\n", esp.core().fault_code(),
     esp.core().clamp_count(), esp.core().resync_count(), esp.bad_frames(), s.slip_events[0], s.slip_events[1], s.slip_events[2], s.slip_events[3], s.max_base_disp, esp.core().enabled());
-  bool ok = esp.core().enabled() && !esp.core().fault() && esp.core().clamp_count() == 0 && esp.core().resync_count() == 0 && esp.bad_frames() == 0;
+  bool ok = esp.core().enabled() && !esp.core().fault() && esp.core().clamp_count() == 0 && esp.core().resync_count() == 0 && esp.bad_frames() == 0 && !esp.diverged();
   for (int i = 0; i < 4; ++i) {ok = ok && s.slip_events[i] == 0;}
   ok = ok && std::fabs(drift[0]) < 2e-4 && std::fabs(drift[1]) < 2e-3 && std::fabs(drift[2]) < 2e-3 && std::fabs(drift[3]) < 5e-5 && s.max_base_disp < 2e-3 && 5.0 / wall > 1.0;
   std::printf("selftest %s\n", ok ? "PASS" : "FAIL"); mj_deleteModel(m); return ok ? 0 : 1;
@@ -261,7 +261,7 @@ int main(int argc, char ** argv)
   if (a.ros) {rclcpp::init(argc, argv); pub = std::make_unique<Publisher>(leaf_names);}
   std::ofstream rtf; if (!a.rtf_log.empty()) {rtf.open(a.rtf_log); rtf << "wall_s,sim_s,rtf,lag_max_ms,compute_us_per_tick,ticks\n";}
 
-  uint8_t buf[4096]; Snapshot snap;
+  uint8_t buf[4096]; Snapshot snap; int rc = 0;
   using clk = std::chrono::steady_clock;
   auto win_start = clk::now(); long win_ticks0 = 0; double win_lag_max = 0.0; double win_compute = 0.0; const auto wall0 = win_start;
   double rtf_now = 1.0, lag_now = 0.0; long snap_cnt = 0;
@@ -271,6 +271,7 @@ int main(int argc, char ** argv)
       const size_t n = port[b].read(buf, sizeof(buf)); if (n > 0) {esp.receive(buf, n, host_now_us(), b);}
       const size_t k = esp.poll(host_now_us(), buf, sizeof(buf), b); if (k > 0) {port[b].write(buf, k);}
     }
+    if (esp.diverged()) {std::fprintf(stderr, "[ERROR] physics diverged: MuJoCo reset the state; the run is invalid (RULES V9)\n"); rc = 3; break;}
     const auto c1 = clk::now(); win_compute += std::chrono::duration<double, std::micro>(c1 - c0).count();
     lag_now = (static_cast<int64_t>(host_now_us()) - esp.sim_host_time_us()) * 1e-3; win_lag_max = std::max(win_lag_max, lag_now);
     if (pub && (++snap_cnt % 10) == 0) {fill_snapshot(snap, esp, leaf_ids, rtf_now, lag_now); pub->offer(snap);}
@@ -285,5 +286,5 @@ int main(int argc, char ** argv)
   }
   pub.reset(); if (a.ros) {rclcpp::shutdown();}
   esp.close_log(); mj_deleteModel(m);
-  return 0;
+  return rc;
 }

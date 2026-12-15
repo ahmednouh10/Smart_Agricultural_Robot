@@ -53,8 +53,8 @@
 </g>
 <g id="clust7" class="cluster">
 <title>cluster_hw</title>
-<path fill="#f1f1f1" stroke="#777777" d="M1041.58,-8C1041.58,-8 2600.58,-8 2600.58,-8 2606.58,-8 2612.58,-14 2612.58,-20 2612.58,-20 2612.58,-100 2612.58,-100 2612.58,-106 2606.58,-112 2600.58,-112 2600.58,-112 1041.58,-112 1041.58,-112 1035.58,-112 1029.58,-106 1029.58,-100 1029.58,-100 1029.58,-20 1029.58,-20 1029.58,-14 1035.58,-8 1041.58,-8"/>
-<text text-anchor="start" x="1739.58" y="-98.6" font-family="DejaVu Sans" font-weight="bold" font-size="13.00">Actuators and sensors</text>
+<path fill="#f1f1f1" stroke="#777777" d="M1017.58,-8C1017.58,-8 2590.58,-8 2590.58,-8 2596.58,-8 2602.58,-14 2602.58,-20 2602.58,-20 2602.58,-100 2602.58,-100 2602.58,-106 2596.58,-112 2590.58,-112 2590.58,-112 1017.58,-112 1017.58,-112 1011.58,-112 1005.58,-106 1005.58,-100 1005.58,-100 1005.58,-20 1005.58,-20 1005.58,-14 1011.58,-8 1017.58,-8"/>
+<text text-anchor="start" x="1722.58" y="-98.6" font-family="DejaVu Sans" font-weight="bold" font-size="13.00">Actuators and sensors</text>
 </g>
 <g id="clust6" class="cluster">
 <title>cluster_esp</title>
@@ -600,12 +600,12 @@
 <!-- core -->
 <g id="node26" class="node">
 <title>core</title>
-<path fill="#cfdcf7" stroke="#444444" stroke-width="2" d="M2037.08,-334C2037.08,-334 1680.08,-334 1680.08,-334 1674.08,-334 1668.08,-328 1668.08,-322 1668.08,-322 1668.08,-283 1668.08,-283 1668.08,-277 1674.08,-271 1680.08,-271 1680.08,-271 2037.08,-271 2037.08,-271 2043.08,-271 2049.08,-277 2049.08,-283 2049.08,-283 2049.08,-322 2049.08,-322 2049.08,-328 2043.08,-334 2037.08,-334"/>
+<path fill="#cfdcf7" stroke="#444444" stroke-width="2" d="M2018.58,-334C2018.58,-334 1698.58,-334 1698.58,-334 1692.58,-334 1686.58,-328 1686.58,-322 1686.58,-322 1686.58,-283 1686.58,-283 1686.58,-277 1692.58,-271 1698.58,-271 1698.58,-271 2018.58,-271 2018.58,-271 2024.58,-271 2030.58,-277 2030.58,-283 2030.58,-283 2030.58,-322 2030.58,-322 2030.58,-328 2024.58,-334 2018.58,-334"/>
 <text text-anchor="start" x="1709.08" y="-322.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00">firmware_core.hpp</text>
 <text text-anchor="start" x="1824.08" y="-322.2" font-family="DejaVu Sans" font-size="11.00"> (shared with sim + fake, tested)</text>
 <text text-anchor="start" x="1702.08" y="-311.2" font-family="DejaVu Sans" font-size="11.00">setpoint queues + Hermite · v/a limiter + clamp counter</text>
 <text text-anchor="start" x="1718.58" y="-300.2" font-family="DejaVu Sans" font-size="11.00">watchdog 200 ms · E&#45;stop rules · step&#45;loss re&#45;base</text>
-<text text-anchor="start" x="1676.08" y="-289.2" font-family="DejaVu Sans" font-size="11.00">wrist trim on its encoder (CANDIDATE) · runs only its board&#39;s axes</text>
+<text text-anchor="start" x="1714.08" y="-289.2" font-family="DejaVu Sans" font-size="11.00">wrist trim on its encoder · runs only its board&#39;s axes</text>
 <text text-anchor="start" x="1694.58" y="-278.2" font-family="DejaVu Sans" font-size="11.00">DriveLoop (speed PI, CANDIDATE gains) · servo PWM 50 Hz</text>
 </g>
 <!-- uart&#45;&gt;core -->
@@ -638,121 +638,121 @@
 <!-- tb -->
 <g id="node28" class="node">
 <title>tb</title>
-<polygon fill="white" stroke="#444444" points="1249.08,-56 1038.08,-56 1038.08,-20 1249.08,-20 1249.08,-56"/>
-<text text-anchor="middle" x="1143.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">4× TB6600 → NEMA 17</text>
-<text text-anchor="middle" x="1143.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">lift · shoulder · elbow · steering nut</text>
+<polygon fill="white" stroke="#444444" points="1225.08,-56 1014.08,-56 1014.08,-20 1225.08,-20 1225.08,-56"/>
+<text text-anchor="middle" x="1119.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">4× TB6600 → NEMA 17</text>
+<text text-anchor="middle" x="1119.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">lift · shoulder · elbow · steering nut</text>
 </g>
 <!-- shell&#45;&gt;tb -->
 <g id="edge46" class="edge">
 <title>shell&#45;&gt;tb</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1702.99,-171.19C1553.76,-161.55 1340.02,-142.9 1262.58,-112 1229.52,-98.81 1195.22,-76.72 1171.99,-60.29"/>
-<polygon fill="#555555" stroke="#555555" points="1173.16,-58.11 1166.04,-56.03 1170.3,-62.1 1173.16,-58.11"/>
-<text text-anchor="middle" x="1409.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">STEP / DIR / ENA</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1702.74,-172.37C1547.16,-163.5 1319.86,-145.3 1238.58,-112 1205.84,-98.59 1171.75,-76.74 1148.49,-60.44"/>
+<polygon fill="#555555" stroke="#555555" points="1149.66,-58.26 1142.53,-56.21 1146.82,-62.25 1149.66,-58.26"/>
+<text text-anchor="middle" x="1389.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">STEP / DIR / ENA</text>
 </g>
 <!-- enc -->
 <g id="node29" class="node">
 <title>enc</title>
-<polygon fill="white" stroke="#444444" points="1510.58,-60 1274.58,-60 1274.58,-16 1510.58,-16 1510.58,-60"/>
-<text text-anchor="middle" x="1392.58" y="-47.2" font-family="DejaVu Sans" font-size="11.00">magnetic encoder on every arm motor</text>
-<text text-anchor="middle" x="1392.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">(steppers: shaft, wrist: joint, ASSUMED)</text>
-<text text-anchor="middle" x="1392.58" y="-23.2" font-family="DejaVu Sans" font-size="11.00">rear wheel encoders</text>
+<polygon fill="white" stroke="#444444" points="1486.58,-60 1250.58,-60 1250.58,-16 1486.58,-16 1486.58,-60"/>
+<text text-anchor="middle" x="1368.58" y="-47.2" font-family="DejaVu Sans" font-size="11.00">magnetic encoder on every arm motor</text>
+<text text-anchor="middle" x="1368.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">(steppers: shaft, wrist: joint, ASSUMED)</text>
+<text text-anchor="middle" x="1368.58" y="-23.2" font-family="DejaVu Sans" font-size="11.00">rear wheel encoders</text>
 </g>
 <!-- shell&#45;&gt;enc -->
 <g id="edge47" class="edge">
 <title>shell&#45;&gt;enc</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1695.9,-170.3C1621.72,-164.24 1543.07,-154.65 1509.58,-140 1468.28,-121.93 1430.8,-84.08 1409.91,-60.19"/>
-<polygon fill="#555555" stroke="#555555" points="1695.89,-172.76 1703.07,-170.87 1696.28,-167.87 1695.89,-172.76"/>
-<text text-anchor="middle" x="1544.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">quadrature A/B</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1695.94,-173.48C1608.94,-168.18 1511.81,-158.3 1472.58,-140 1434.26,-122.13 1401.44,-84.22 1383.41,-60.26"/>
+<polygon fill="#555555" stroke="#555555" points="1695.85,-175.93 1702.98,-173.9 1696.14,-171.04 1695.85,-175.93"/>
+<text text-anchor="middle" x="1507.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">quadrature A/B</text>
 </g>
 <!-- servo -->
 <g id="node30" class="node">
 <title>servo</title>
-<polygon fill="white" stroke="#444444" points="1651.58,-56 1535.58,-56 1535.58,-20 1651.58,-20 1651.58,-56"/>
-<text text-anchor="middle" x="1593.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">MG995 wrist pitch</text>
-<text text-anchor="middle" x="1593.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">FT5835M shear</text>
+<polygon fill="white" stroke="#444444" points="1627.58,-56 1511.58,-56 1511.58,-20 1627.58,-20 1627.58,-56"/>
+<text text-anchor="middle" x="1569.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">MG995 wrist pitch</text>
+<text text-anchor="middle" x="1569.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">FT5835M shear</text>
 </g>
 <!-- shell&#45;&gt;servo -->
 <g id="edge48" class="edge">
 <title>shell&#45;&gt;servo</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1702.99,-172.63C1655.59,-167.1 1611.92,-157.3 1596.58,-140 1578.2,-119.27 1581.35,-85.69 1586.47,-62.99"/>
-<polygon fill="#555555" stroke="#555555" points="1588.89,-63.42 1588.17,-56.04 1584.13,-62.25 1588.89,-63.42"/>
-<text text-anchor="middle" x="1633.08" y="-127.8" font-family="DejaVu Sans" font-size="9.00">PWM 50 Hz (µs)</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1702.91,-167.89C1635.26,-161.23 1568.95,-151.82 1558.58,-140 1540.24,-119.09 1548.67,-85.62 1557.84,-62.99"/>
+<polygon fill="#555555" stroke="#555555" points="1560.19,-63.75 1560.69,-56.35 1555.68,-61.82 1560.19,-63.75"/>
+<text text-anchor="middle" x="1595.08" y="-127.8" font-family="DejaVu Sans" font-size="9.00">PWM 50 Hz (µs)</text>
 </g>
 <!-- bts -->
 <g id="node31" class="node">
 <title>bts</title>
-<polygon fill="white" stroke="#444444" points="1878.08,-56 1677.08,-56 1677.08,-20 1878.08,-20 1878.08,-56"/>
-<text text-anchor="middle" x="1777.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">BTS7960 → SG775</text>
-<text text-anchor="middle" x="1777.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(one motor, open differential 2:1)</text>
+<polygon fill="white" stroke="#444444" points="1854.08,-56 1653.08,-56 1653.08,-20 1854.08,-20 1854.08,-56"/>
+<text text-anchor="middle" x="1753.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">BTS7960 → SG775</text>
+<text text-anchor="middle" x="1753.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(one motor, open differential 2:1)</text>
 </g>
 <!-- shell&#45;&gt;bts -->
 <g id="edge49" class="edge">
 <title>shell&#45;&gt;bts</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1810.33,-159.78C1802.27,-154.47 1794.84,-147.94 1789.58,-140 1774.52,-117.24 1773.27,-85.16 1774.64,-63.3"/>
-<polygon fill="#555555" stroke="#555555" points="1777.09,-63.48 1775.19,-56.31 1772.2,-63.09 1777.09,-63.48"/>
-<text text-anchor="middle" x="1839.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">PWM duty + direction</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1812.41,-159.79C1803.6,-154.39 1795.11,-147.82 1788.58,-140 1770.1,-117.85 1761.16,-85.37 1756.98,-63.26"/>
+<polygon fill="#555555" stroke="#555555" points="1759.37,-62.66 1755.75,-56.19 1754.54,-63.51 1759.37,-62.66"/>
+<text text-anchor="middle" x="1838.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">PWM duty + direction</text>
 </g>
 <!-- imu -->
 <g id="node32" class="node">
 <title>imu</title>
-<polygon fill="white" stroke="#444444" points="1971.58,-56 1903.58,-56 1903.58,-20 1971.58,-20 1971.58,-56"/>
-<text text-anchor="middle" x="1937.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">IMU (I2C)</text>
+<polygon fill="white" stroke="#444444" points="1947.58,-56 1879.58,-56 1879.58,-20 1947.58,-20 1947.58,-56"/>
+<text text-anchor="middle" x="1913.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">IMU (I2C)</text>
 </g>
 <!-- shell&#45;&gt;imu -->
 <g id="edge50" class="edge">
 <title>shell&#45;&gt;imu</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1884.44,-154.53C1888.47,-149.93 1892.36,-144.99 1895.58,-140 1913.09,-112.88 1925.87,-77.24 1932.47,-56.35"/>
-<polygon fill="#555555" stroke="#555555" points="1882.57,-152.94 1879.67,-159.77 1886.2,-156.24 1882.57,-152.94"/>
-<text text-anchor="middle" x="1913.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">I2C</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M1885.12,-154.36C1888.75,-149.87 1892.08,-145.02 1894.58,-140 1908.11,-112.85 1912.05,-77.22 1913.17,-56.35"/>
+<polygon fill="#555555" stroke="#555555" points="1883.12,-152.92 1880.41,-159.83 1886.84,-156.12 1883.12,-152.92"/>
+<text text-anchor="middle" x="1909.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">I2C</text>
 </g>
 <!-- estop -->
 <g id="node33" class="node">
 <title>estop</title>
-<polygon fill="#ffe0e0" stroke="#444444" points="2160.08,-56 1997.08,-56 1997.08,-20 2160.08,-20 2160.08,-56"/>
-<text text-anchor="middle" x="2078.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">hard&#45;wired E&#45;stop</text>
-<text text-anchor="middle" x="2078.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(lift keeps holding current)</text>
+<polygon fill="#ffe0e0" stroke="#444444" points="2150.58,-56 1972.58,-56 1972.58,-20 2150.58,-20 2150.58,-56"/>
+<text text-anchor="middle" x="2061.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">hard&#45;wired E&#45;stop</text>
+<text text-anchor="middle" x="2061.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(lift and servos keep holding)</text>
 </g>
 <!-- shell&#45;&gt;estop -->
 <g id="edge51" class="edge">
 <title>shell&#45;&gt;estop</title>
-<path fill="none" stroke="#c0392b" stroke-dasharray="5,2" d="M1905.63,-156.68C1929.79,-144.38 1959.36,-128.38 1984.58,-112 2011.26,-94.67 2039.86,-71.77 2058.41,-56.28"/>
-<polygon fill="#c0392b" stroke="#c0392b" points="1904.43,-154.54 1899.29,-159.89 1906.64,-158.92 1904.43,-154.54"/>
-<text text-anchor="middle" x="2013.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">contact state (ISR)</text>
+<path fill="none" stroke="#c0392b" stroke-dasharray="5,2" d="M1898.34,-156.08C1906.76,-150.91 1915.53,-145.38 1923.58,-140 1965.55,-111.96 2012.63,-76.62 2039.53,-56.04"/>
+<polygon fill="#c0392b" stroke="#c0392b" points="1896.7,-154.21 1891.99,-159.95 1899.24,-158.4 1896.7,-154.21"/>
+<text text-anchor="middle" x="1992.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">contact state (ISR)</text>
 </g>
 <!-- sw -->
 <g id="node34" class="node">
 <title>sw</title>
-<polygon fill="white" stroke="#444444" stroke-dasharray="5,2" points="2319.58,-56 2185.58,-56 2185.58,-20 2319.58,-20 2319.58,-56"/>
-<text text-anchor="middle" x="2252.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">limit / home switches</text>
+<polygon fill="white" stroke="#444444" stroke-dasharray="5,2" points="2309.58,-56 2175.58,-56 2175.58,-20 2309.58,-20 2309.58,-56"/>
+<text text-anchor="middle" x="2242.58" y="-35.2" font-family="DejaVu Sans" font-size="11.00">limit / home switches</text>
 </g>
 <!-- shell&#45;&gt;sw -->
 <g id="edge52" class="edge">
 <title>shell&#45;&gt;sw</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M2021.5,-162.45C2072.04,-152.53 2126.52,-136.83 2172.58,-112 2199.06,-97.72 2223.69,-72.78 2238.44,-56.07"/>
-<polygon fill="#555555" stroke="#555555" points="2020.81,-160.09 2014.4,-163.81 2021.73,-164.9 2020.81,-160.09"/>
-<text text-anchor="middle" x="2178.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">switch edges</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M2021.31,-160.17C2069.02,-150.16 2120.04,-134.99 2163.58,-112 2190,-98.05 2214.26,-73.02 2228.73,-56.21"/>
+<polygon fill="#555555" stroke="#555555" points="2020.66,-157.8 2014.29,-161.61 2021.64,-162.6 2020.66,-157.8"/>
+<text text-anchor="middle" x="2170.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">switch edges</text>
 </g>
 <!-- valves -->
 <g id="node35" class="node">
 <title>valves</title>
-<polygon fill="white" stroke="#444444" stroke-dasharray="5,2" points="2604.58,-56 2344.58,-56 2344.58,-20 2604.58,-20 2604.58,-56"/>
-<text text-anchor="middle" x="2474.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">pump + 4 valves</text>
-<text text-anchor="middle" x="2474.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(future hardware; sprayer = disabled stubs)</text>
+<polygon fill="white" stroke="#444444" stroke-dasharray="5,2" points="2594.58,-56 2334.58,-56 2334.58,-20 2594.58,-20 2594.58,-56"/>
+<text text-anchor="middle" x="2464.58" y="-41.2" font-family="DejaVu Sans" font-size="11.00">pump + 4 valves</text>
+<text text-anchor="middle" x="2464.58" y="-29.2" font-family="DejaVu Sans" font-size="11.00">(future hardware; sprayer = disabled stubs)</text>
 </g>
 <!-- shell&#45;&gt;valves -->
 <g id="edge53" class="edge">
 <title>shell&#45;&gt;valves</title>
-<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M2014.19,-173.93C2108.71,-166.53 2230.44,-149.74 2332.58,-112 2370.89,-97.84 2412.15,-75.8 2440.26,-59.64"/>
-<polygon fill="#555555" stroke="#555555" points="2441.58,-61.7 2446.41,-56.07 2439.12,-57.46 2441.58,-61.7"/>
-<text text-anchor="middle" x="2356.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">valve / pump outputs</text>
+<path fill="none" stroke="#555555" stroke-dasharray="5,2" d="M2014.12,-173.25C2106.19,-165.57 2223.77,-148.73 2322.58,-112 2360.87,-97.77 2402.13,-75.73 2430.25,-59.6"/>
+<polygon fill="#555555" stroke="#555555" points="2431.56,-61.66 2436.4,-56.04 2429.11,-57.42 2431.56,-61.66"/>
+<text text-anchor="middle" x="2347.58" y="-127.8" font-family="DejaVu Sans" font-size="9.00">valve / pump outputs</text>
 </g>
 <!-- estop&#45;&gt;tb -->
 <g id="edge54" class="edge">
 <title>estop&#45;&gt;tb</title>
-<path fill="none" stroke="#c0392b" d="M2062.35,-56.32C2045.1,-74.3 2016.03,-100.64 1984.58,-112 1909.13,-139.25 1339.56,-134.59 1262.58,-112 1227.72,-101.77 1193.03,-78.29 1170.18,-60.5"/>
-<polygon fill="#c0392b" stroke="#c0392b" points="1171.64,-58.54 1164.63,-56.12 1168.6,-62.38 1171.64,-58.54"/>
-<text text-anchor="middle" x="1715.58" y="-132.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">cuts driver power</text>
-<text text-anchor="middle" x="1715.58" y="-122.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">(not the lift)</text>
+<path fill="none" stroke="#c0392b" d="M2043.85,-56.3C2025.09,-74.28 1993.67,-100.61 1960.58,-112 1877.75,-140.5 1851.17,-116.67 1763.58,-118 1646.92,-119.78 1350.52,-144.88 1238.58,-112 1203.72,-101.76 1169.03,-78.28 1146.18,-60.5"/>
+<polygon fill="#c0392b" stroke="#c0392b" points="1147.64,-58.53 1140.63,-56.11 1144.61,-62.38 1147.64,-58.53"/>
+<text text-anchor="middle" x="1700.58" y="-132.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">cuts driver power</text>
+<text text-anchor="middle" x="1700.58" y="-122.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">(not the lift, not the servos)</text>
 </g>
 </g>
 </svg>

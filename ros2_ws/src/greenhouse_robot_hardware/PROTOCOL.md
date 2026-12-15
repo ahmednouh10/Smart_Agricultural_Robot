@@ -103,7 +103,7 @@ Verified:
   - `pos` = the encoder if one is fitted, else the executed steps.
 - **SERVO_PWM:**
   - The ESP32 converts the angle to µs: `pwm_center_us + dir · pwm_us_per_rad · q` at 50 Hz. The calibration values are ASSUMED; calibrate them on the bench.
-  - **Wrist:** it has an encoder on the joint, so `pos` is a measurement. A slow integrator (the trim, CANDIDATE values) shifts the pulse until the encoder reads the plan; see rule 9.
+  - **Wrist:** it has an encoder on the joint, so `pos` is a measurement. A slow integrator (the trim, values approved by the student 2026-12-16) shifts the pulse until the encoder reads the plan; see rule 9.
   - **Shear:** no encoder. `pos` is the planned (commanded) position, never a measurement. The cut is confirmed by vision, never by a "stall" flag (R&D finding A-6).
 - **VEL_LOOP:**
   - The ESP32 runs the speed PI on the wheel encoders at 0.5–1 kHz, with feed-forward, dead-band and battery-voltage compensation. It follows the integrated carrier position, so a velocity profile that integrates to the goal stops on the goal count.
@@ -139,7 +139,8 @@ Verified:
 4. **E-stop** (hard-wired input; the firmware reads it in an ISR). On a press:
    - step outputs stop, queues are cleared and the firmware drops to disabled;
    - stepper drivers are disabled except the lift (`hold_on_estop`, student 2026-11-26: the T8 screw is not self-locking, so the lift keeps its holding current);
-   - the shear opens and the valves close (spraying, roadmap item 7).
+   - both servos stay powered and hold their last position, the shear included (student 2026-12-16; this replaces "the shear opens"). Their supply must therefore not run through the E-stop contact;
+   - the valves close (spraying, roadmap item 7).
    - A stepper without an encoder that was de-energised loses `position_valid`. This applies to the steering nut, so it must be homed again.
    - The arm steppers keep `position_valid` because their encoders keep counting.
    - Releasing the E-stop **never** re-enables the firmware. The Pi must send `ENABLE`.

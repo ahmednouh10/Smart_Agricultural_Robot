@@ -145,6 +145,8 @@ public:
   const mjModel * model() const {return m_;}
   mjData * data() {return d_;}
   const Stats & stats() const {return stats_;}
+  // MuJoCo resets a diverged state by itself and goes on: every result after that is meaningless (RULES V9)
+  bool diverged() const {return d_->warning[mjWARN_BADQPOS].number + d_->warning[mjWARN_BADQVEL].number + d_->warning[mjWARN_BADQACC].number > 0;}
   uint32_t bad_frames() const {return bad_frames_;}
   uint32_t cmd_frames_rx() const {return cmd_rx_;}      // COMMAND frames decoded (flow_monitor, /sim_truth/diag)
   uint32_t state_frames_tx() const {return state_tx_;}  // STATE frames sent
@@ -240,16 +242,18 @@ private:
       const int64_t ne = n_prev_[i] + static_cast<int64_t>(std::floor(static_cast<double>(n_end[i] - n_prev_[i]) * (s + 1) / nsub_ + 1e-12));
       const double q = d_->qpos[jt_[i].q], qd = d_->qvel[jt_[i].d];
       if (st.p.rigid()) {
-        // load of the rest of the system on this joint = M qacc - (our force and our damping), from the previous step:
+        // load of the rest of the system on this joint = M qacc - (our force and our damping), from the previous step.
+        // MuJoCo evaluated passive and constraint with the speed BEFORE that step, so our damping and the injected force are taken at the
+        // same instant (RULES A11). With the speed after the step the mismatch looked like load, raised the friction and fed itself.
         // M qacc + bias = passive + constraint + applied  =>  load = passive + constraint - bias + (our damping) qd + injected force
         const int dof = jt_[i].d;
-        const double load = std::fabs(d_->qfrc_passive[dof] + d_->qfrc_constraint[dof] - d_->qfrc_bias[dof] + damp_prev_[i] * qd + ext_f_[i]);
+        const double load = std::fabs(d_->qfrc_passive[dof] + d_->qfrc_constraint[dof] - d_->qfrc_bias[dof] + damp_prev_[i] * qd_prev_[i] + ext_prev_[i]);
         const StepperModel::Rigid r = st.rigid_step(dt_, ne, on, q, qd, load);
-        f[dof] += r.force; m_->dof_damping[dof] = base_damping_[dof] + r.damping; damp_prev_[i] = r.damping;
+        f[dof] += r.force; m_->dof_damping[dof] = base_damping_[dof] + r.damping; damp_prev_[i] = r.damping; qd_prev_[i] = qd;
       } else {
         f[jt_[i].d] += st.elastic_step(dt_, ne, on, q, qd);
       }
-      f[jt_[i].d] += ext_f_[i];
+      f[jt_[i].d] += ext_f_[i]; ext_prev_[i] = ext_f_[i];
     }
     for (int k = 0; k < 2; ++k) {
       const int axis = k == 0 ? WRIST_PITCH : SHEAR;
@@ -320,6 +324,7 @@ private:
   int64_t n_prev_[4] = {0, 0, 0, 0}; double damp_prev_[4] = {0, 0, 0, 0}; double ext_f_[6] = {0, 0, 0, 0, 0, 0};
   long slip_prev_[4] = {0, 0, 0, 0}; double last_duty_ = 0.0; int last_wheel_dir_ = 0; std::pair<int32_t, int32_t> wheel_prev_{0, 0};
   Stats stats_;
+  std::array<double, 4> qd_prev_{}, ext_prev_{};
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;
   FILE * log_ = nullptr; int log_dec_ = 1; std::string log_path_; int64_t log_t0_us_ = -1;
 };

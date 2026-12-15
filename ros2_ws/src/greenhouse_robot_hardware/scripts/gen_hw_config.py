@@ -178,7 +178,7 @@ def render(c):
          "  int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window",
          "};",
          "constexpr DriveLoopConfig kDriveLoop = {" + ", ".join(g(c['drive_loop'][k]) for k in ("kp", "ki", "kd", "tau_ff", "deadband", "i_limit", "err_limit", "w_c0", "v_nominal")) + f", {c['drive_loop']['vel_window_ticks']}}};", "",
-         "// Servo trim on the servo's own encoder (firmware ServoTrim). CANDIDATE until the student approves it (motors.yaml).",
+         "// Servo trim on the servo's own encoder (firmware ServoTrim). Values approved by the student 2026-12-16 (motors.yaml).",
          "struct ServoTrimConfig {double ki, band, limit, rest_speed, rebase_error, fault_error, fault_time;};",
          "constexpr ServoTrimConfig kServoTrim = {" + ", ".join(g(c["servo_trim"][k]) for k in ("ki", "band", "limit", "rest_speed", "rebase_error", "fault_error", "fault_time")) + "};", "",
          "enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };", "",

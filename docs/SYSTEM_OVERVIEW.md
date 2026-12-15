@@ -61,7 +61,7 @@ Labels used below: **verified** = read from code or a script in this repo; **inf
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                     ▼
 TB6600 + NEMA 17 (lift, shoulder, elbow, steering nut) · BTS7960 + SG775 (one motor) · MG995 wrist · FT5835M shear ·
-encoders · IMU · E-stop (cuts driver power, lift keeps holding) · pump + 4 valves (future hardware, sprayer disabled)
+encoders · IMU · E-stop (cuts driver power; lift and servos keep holding) · pump + 4 valves (future hardware, sprayer disabled)
 ```
 
 ### 2.2 ROS 2 nodes, topics and actions
@@ -310,7 +310,7 @@ Results: rise time 0.37 s, settling 0.51 s, 0 % overshoot, 230/242 base checks p
 - Cut cycle without camera: 21/24 leaf cycles ≤ 4 s (median 2.84 s); lift speed is the limit for band changes. (This verdict used the original rule: transit + 0.5 s look + approach + 0.4 s cut ≤ 4 s. It stays visible. From 2026-12-05 the 4 s gate applies to the motor-only part and the camera-included leaf has a 10 s / 15 s gate, Amendment A5-T.)
 
 ### 6.3 Firmware (two ESP32s, 1 kHz)
-One firmware, two boards: `arm` (lift, shoulder, elbow, wrist, shear) and `base` (steering, drive, wheel encoders, IMU); the split is ASSUMED. If one stops, both stop (`PROTOCOL.md` rule 8). The wrist encoder corrects the servo's sag (rule 9, CANDIDATE values).
+One firmware, two boards: `arm` (lift, shoulder, elbow, wrist, shear) and `base` (steering, drive, wheel encoders, IMU); the split is ASSUMED. If one stops, both stop (`PROTOCOL.md` rule 8). The wrist encoder corrects the servo's sag (rule 9, values approved 2026-12-16).
 Set-point queue + Hermite interpolation · velocity/acceleration limiter · step-loss re-base from encoders · position-error clamp 0.1 rad · 200 ms watchdog.
 
 ---

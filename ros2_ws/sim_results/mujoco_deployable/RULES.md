@@ -305,3 +305,19 @@ open-loop wrist, and its base campaign was interrupted (the second run was cut b
   0.69-0.83 deg to at most 0.365 deg (B7); (c) T4 and the two T2 "all" moves, which failed on the wrist, pass; (d) the base results do not change with the second board.
   A wrong prediction is a finding, not a reason to change a limit.
 - **Review of A8 and A9 (written after the 2026-11-27 results):** both keep the original verdicts and only add a diagnostic next to them. A9 uses the simulator's true clock offset, not a fitted delay. No limit was relaxed. Final acceptance is the student's.
+
+**A11 (2026-12-16, AFTER the arm runs and three base runs of the A10 campaign, and after an isolated experiment): a simulator bug in the rigid-stepper load estimate. The whole campaign is repeated.**
+- **What happened.** `base_steer_empty` was marked valid by V4 but failed V6. The nut stepper lost sync from the first steering move, the nut later ran to the end stop of the model
+  (-15.1 mm), MuJoCo reported "Nan, Inf or huge value in QACC" and silently reset the state in mid-run. The interrupted one-board run of 2026-11-27 shows the same faults (codes 3, then 2, 140 log lines).
+- **Cause.** The friction of the rigid steppers (lift, nut) is proportional to an estimate of the external load. The estimate added back our own damping with the joint speed AFTER the
+  physics step, while MuJoCo had applied it with the speed BEFORE it. The difference, multiplied by a large damping, looks like load and raises the friction again.
+- **Evidence (isolated, no ROS, smooth nut profile while rolling at 0.2 m/s).** Largest nut load 3454 N as it was, 24.6 N with the speed of the right instant, 24.3 N with an independent
+  method (friction as a MuJoCo frictionloss constraint). With a four times smaller time step the two corrected versions stay within 2 N; the old one changes from 3454 N to 407 N.
+- **Fix.** The speed and the injected force of the previous step are used in `mujoco_esp32.hpp`. No motor, screw or friction parameter changes. No pass limit changes.
+- **New check F7 (firmware in the loop).** Nut profile 0, -4.67, +4.5, -12.5, 0 mm while rolling at 0.2 m/s, once as a smooth profile and once as position steps (what the ackermann controller sends):
+  0 slipped cycles; true minus executed nut position at most 1 full step (6.25 um, D6b); largest nut load at most 140 N (the U8b load); the largest load at half the time step within 25 %.
+  The limits come from existing rules, except the 25 %, which is new.
+- **New validity check V9.** A run in which MuJoCo reports a bad state (BADQPOS, BADQVEL, BADQACC) is invalid. The simulator now stops with an error instead of going on from a reset state.
+- **V6 counts for validity.** The runner repeated a run only for V4 or heat. A run that fails V6 without an induced fault is now also marked invalid, as §1 already said.
+- **Scope.** The lift uses the same estimate, so the nine arm runs are repeated too. They move to `runs_before_A11/` (local, not in git) and are not used for any verdict.
+- **Wrist trim values:** approved by the student on 2026-12-16 (they were CANDIDATE in A10). The numbers do not change.

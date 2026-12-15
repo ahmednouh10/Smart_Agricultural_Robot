@@ -178,4 +178,4 @@ Still open in item 1: the thesis corrections in non-R&D chapters (lift back-driv
 
 **Next:** step 3, the MuJoCo actuator models running `firmware_core.hpp`.
 
-**Interface update (2026-12-16): two ESP32s and an encoder on every arm motor** (student, 2026-12-15). Protocol version 2: one link per board, swapped ports refused, one stops = both stop, wrist sag corrected from its encoder (CANDIDATE values). Design: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; rules and results: `ros2_ws/sim_results/two_esp32/RULES.md`. Software level only.
+**Interface update (2026-12-16): two ESP32s and an encoder on every arm motor** (student, 2026-12-15). Protocol version 2: one link per board, swapped ports refused, one stops = both stop, wrist sag corrected from its encoder (values approved 2026-12-16). Design: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; rules and results: `ros2_ws/sim_results/two_esp32/RULES.md`. Software level only.

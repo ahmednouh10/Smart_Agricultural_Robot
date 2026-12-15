@@ -53,8 +53,8 @@
 </g>
 <g id="clust6" class="cluster">
 <title>cluster_hw</title>
-<path fill="#f1f1f1" stroke="#777777" d="M646,-8C646,-8 2205,-8 2205,-8 2211,-8 2217,-14 2217,-20 2217,-20 2217,-102 2217,-102 2217,-108 2211,-114 2205,-114 2205,-114 646,-114 646,-114 640,-114 634,-108 634,-102 634,-102 634,-20 634,-20 634,-14 640,-8 646,-8"/>
-<text text-anchor="start" x="1338" y="-99.8" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">5. Motors and sensors</text>
+<path fill="#f1f1f1" stroke="#777777" d="M636,-8C636,-8 2205,-8 2205,-8 2211,-8 2217,-14 2217,-20 2217,-20 2217,-102 2217,-102 2217,-108 2211,-114 2205,-114 2205,-114 636,-114 636,-114 630,-114 624,-108 624,-102 624,-102 624,-20 624,-20 624,-14 630,-8 636,-8"/>
+<text text-anchor="start" x="1333" y="-99.8" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">5. Motors and sensors</text>
 </g>
 <!-- monitor -->
 <g id="node1" class="node">
@@ -474,16 +474,16 @@
 <!-- estop -->
 <g id="node25" class="node">
 <title>estop</title>
-<polygon fill="#ffe0e0" stroke="#444444" points="797.5,-60 642.5,-60 642.5,-16 797.5,-16 797.5,-60"/>
-<text text-anchor="middle" x="720" y="-47.2" font-family="DejaVu Sans" font-size="11.00">Emergency stop button</text>
-<text text-anchor="middle" x="720" y="-35.2" font-family="DejaVu Sans" font-size="11.00">(cuts motor power;</text>
-<text text-anchor="middle" x="720" y="-23.2" font-family="DejaVu Sans" font-size="11.00">the lift holds its position)</text>
+<polygon fill="#ffe0e0" stroke="#444444" points="798,-60 632,-60 632,-16 798,-16 798,-60"/>
+<text text-anchor="middle" x="715" y="-47.2" font-family="DejaVu Sans" font-size="11.00">Emergency stop button</text>
+<text text-anchor="middle" x="715" y="-35.2" font-family="DejaVu Sans" font-size="11.00">(cuts motor power; the lift,</text>
+<text text-anchor="middle" x="715" y="-23.2" font-family="DejaVu Sans" font-size="11.00">wrist and shear hold)</text>
 </g>
 <!-- io&#45;&gt;estop -->
 <g id="edge33" class="edge">
 <title>io&#45;&gt;estop</title>
-<path fill="none" stroke="#c0392b" d="M1287.22,-174.89C1173.91,-171.71 1000.98,-158.88 858,-114 818.58,-101.63 777.49,-77.63 750.51,-60.1"/>
-<polygon fill="#c0392b" stroke="#c0392b" points="1287.19,-177.34 1294.26,-175.08 1287.32,-172.44 1287.19,-177.34"/>
+<path fill="none" stroke="#c0392b" d="M1287.37,-174.41C1174.17,-170.89 1001.31,-157.82 858,-114 817.39,-101.58 774.76,-77.59 746.73,-60.08"/>
+<polygon fill="#c0392b" stroke="#c0392b" points="1287.33,-176.86 1294.4,-174.62 1287.47,-171.96 1287.33,-176.86"/>
 <text text-anchor="middle" x="926.5" y="-124.8" font-family="DejaVu Sans" font-size="9.00">state</text>
 </g>
 <!-- steppers -->
@@ -586,9 +586,9 @@
 <!-- estop&#45;&gt;steppers -->
 <g id="edge41" class="edge">
 <title>estop&#45;&gt;steppers</title>
-<path fill="none" stroke="#c0392b" d="M797.84,-38C819.17,-38 842.62,-38 865.05,-38"/>
-<polygon fill="#c0392b" stroke="#c0392b" points="865.3,-40.45 872.3,-38 865.3,-35.55 865.3,-40.45"/>
-<text text-anchor="middle" x="835" y="-43.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">power cut</text>
+<path fill="none" stroke="#c0392b" d="M798.23,-38C819.61,-38 842.83,-38 865,-38"/>
+<polygon fill="#c0392b" stroke="#c0392b" points="865.16,-40.45 872.16,-38 865.16,-35.55 865.16,-40.45"/>
+<text text-anchor="middle" x="835.25" y="-43.8" font-family="DejaVu Sans" font-size="9.00" fill="#c0392b">power cut</text>
 </g>
 </g>
 </svg>

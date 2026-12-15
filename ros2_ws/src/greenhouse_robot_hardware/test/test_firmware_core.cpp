@@ -240,3 +240,14 @@ TEST(WristEncoder, B10_BlockedWristFaultsAndAFastMoveDoesNot)
   EXPECT_TRUE(r.last.status & ST_FAULT); EXPECT_EQ(r.last.fault_code, F_SERVO_TRACKING);
   EXPECT_NEAR(r.esp.core().axis(WRIST_PITCH).servo_target(), r.last.axis[WRIST_PITCH].pos, 1e-3) << "it stops pushing against the block";
 }
+
+// Student 2026-12-16: the servos hold their position in an E-stop (wrist and shear; not "the shear opens").
+TEST(FirmwareCore, EstopServosHoldTheirLastPulse)
+{
+  Rig r; auto closed = [](CommandMsg & c, double) {hold_all(c, 0); c.axis[WRIST_PITCH].ref = 0.3f; c.axis[SHEAR].ref = 0.10f;};
+  r.run(0.2, closed, ModeRequest::ENABLE); r.run(3.0, closed);
+  const double w = r.esp.core().servo_pwm_us(WRIST_PITCH), s = r.esp.core().servo_pwm_us(SHEAR);
+  ASSERT_GT(std::fabs(w - kAxes[WRIST_PITCH].pwm_center_us), 100.0) << "the test must hold away from the centre"; ASSERT_GT(std::fabs(s - kAxes[SHEAR].pwm_center_us), 10.0);
+  r.esp.set_estop(true); r.run(2.0, hold_all);                         // the Pi asks for another position meanwhile: ignored
+  EXPECT_NEAR(r.esp.core().servo_pwm_us(WRIST_PITCH), w, 1.0); EXPECT_NEAR(r.esp.core().servo_pwm_us(SHEAR), s, 1.0);
+}

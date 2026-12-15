@@ -171,8 +171,8 @@ hardware:
     frame_hz: 50            # PWM frame rate of both hobby servos (standard RC servo). The firmware latches one pulse width per frame
     pwm_resolution_us: 1.0  # ASSUMED: ESP32 LEDC timer resolution at 50 Hz (14 bit = 1.22 us); 1 us used
     trim:                   # closes the loop on the servo's own encoder: a slow integrator shifts the pulse until the encoder reads the plan.
-                            #   ALL VALUES CANDIDATE (not approved by the student). docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md section 3
-      status: CANDIDATE
+                            #   Values approved by the student 2026-12-16. docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md section 3
+      status: APPROVED
       ki: 8.0               # 1/s: integrator rate (time constant 0.125 s)
       band: 0.0026          # rad (0.15 deg): no integration inside it, so it does not hunt in the servo's dead band (0.22 deg)
       limit: 0.0524         # rad (3 deg): largest correction

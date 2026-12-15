@@ -9,11 +9,12 @@ This note changes the roadmap step 2 interface (`greenhouse_robot_hardware`, PRO
 |---|---|---|
 | Number of boards | 2 | student |
 | Magnetic encoder on every arm motor | lift, shoulder, elbow, wrist pitch | student |
-| Board `arm` | lift, shoulder, elbow, wrist pitch, shear | ASSUMED |
+| Board `arm` | lift, shoulder, elbow, wrist pitch, shear | ASSUMED; the student is checking with the electrical and control team (2026-12-16) |
 | Board `base` | steering nut, drive, rear wheel encoders, IMU, battery; later pump and valves | ASSUMED |
-| Shear servo | no encoder | ASSUMED (it is a tool, not an arm joint) |
+| Shear servo | no encoder | confirmed by the student 2026-12-16 |
 | Encoder resolution | 4096 counts per turn (12 bit) | ASSUMED |
-| Encoder placement | motor shaft for the three steppers, joint (servo output) for the wrist | ASSUMED |
+| Encoder placement | motor shaft of each arm joint | student 2026-12-16. For the wrist this is read as the servo's output shaft, which drives the joint directly (1:1): the same number as "on the joint" |
+| Servos in an E-stop | wrist and shear stay powered and hold | student 2026-12-16. Their supply must not run through the E-stop contact |
 | E-stop | one button wired to both boards | ASSUMED, needed for the stop rules below |
 
 Every ASSUMED item is one line in `motors.yaml` (`hardware:`). Changing it means regenerating `hw_config.hpp`; no code changes.

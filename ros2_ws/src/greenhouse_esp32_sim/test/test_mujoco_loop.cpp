@@ -88,6 +88,33 @@ SlipRun slip_block(const char * xml, const char * motors, double hold_ms)
   s.err_full_after = std::fabs(q_true - cmd) / (2 * M_PI / 200 / 3.0); s.ok = true;
   return s;
 }
+// F7 (RULES A11): the steering nut through MuJoCo while the robot rolls. smooth = trapezoids inside the firmware clamps; otherwise position
+// steps, as the ackermann controller sends them (the firmware limiter shapes them)
+struct NutRun {double load = 0, err = 0, ratio = 0, reach = 0; long slips = 0; int fault = 0; bool diverged = false;};
+NutRun nut_profile(const char * xml, const char * motors, bool smooth)
+{
+  Rig r(xml, motors); hold_pose(r); const auto base = r.ref; r.next_mode = ModeRequest::ENABLE; r.run(0.5);
+  const double t0 = r.now() + 0.1; const double wp[5] = {0, -4.67e-3, 4.5e-3, -12.5e-3, 0}, vm = 8e-3, am = 0.5;
+  r.ref = [=](int i, double te, double & p, double & v) {
+    const double x = std::max(0.0, te - t0);
+    if (i == DRIVE) {const double w = 0.2 / 0.103, ta = 0.8; v = x < ta ? w * x / ta : w; p = x < ta ? 0.5 * w * x * x / ta : w * (x - ta / 2); return;}
+    if (i != STEER_NUT) {base(i, te, p, v); return;}
+    p = 0; v = 0;
+    for (int k = 0; k < 4; ++k) {
+      const double y = x - 2.0 - 3.0 * k, D = std::fabs(wp[k + 1] - wp[k]), s = wp[k + 1] < wp[k] ? -1 : 1, ta = vm / am, tt = D / vm + ta; if (y <= 0) {return;}
+      if (!smooth || y >= tt) {p = wp[k + 1]; v = 0; continue;}
+      if (y < ta) {p = wp[k] + s * 0.5 * am * y * y; v = s * am * y;} else if (y < tt - ta) {p = wp[k] + s * vm * (y - ta / 2); v = s * vm;}
+      else {const double z = tt - y; p = wp[k + 1] - s * 0.5 * am * z * z; v = s * am * z;}
+      return;
+    }
+  };
+  NutRun n;
+  r.run(14.5, [&](double) {
+    const auto & st = r.esp->stepper(STEER_NUT); n.load = std::max(n.load, st.load_estimate()); n.ratio = std::max(n.ratio, std::fabs(st.tau_el) / std::max(1e-9, st.T_po));
+    n.err = std::max(n.err, std::fabs(r.esp->q_true(STEER_NUT) - r.esp->core().axis(STEER_NUT).lim.p)); n.reach = std::min(n.reach, r.esp->q_true(STEER_NUT));
+  });
+  n.slips = r.esp->stats().slip_events[STEER_NUT]; n.fault = r.esp->core().fault_code(); n.diverged = r.esp->diverged(); return n;
+}
 }  // namespace
 
 int main(int argc, char ** argv)
@@ -168,6 +195,17 @@ int main(int argc, char ** argv)
     char b[200]; std::snprintf(b, sizeof(b), "(mean lag while moving %.4f rad, final error %.4f rad = %.2f deg, fault %d)", n ? lag_sum / n : 0.0, cmd - fin, (cmd - fin) * 57.2958, r.esp->core().fault_code());
     check(r.esp->core().fault_code() == 0, "no fault", b);
     check(std::fabs(cmd - fin) < 0.03, "truth follows the planned command (within 0.03 rad: deadband + droop), final error reported", b);
+  }
+
+  std::printf("F7 steering nut while rolling at 0.2 m/s (RULES A11)\n");
+  for (bool smooth : {true, false}) {
+    const NutRun n = nut_profile(xml, motors, smooth); double half = n.load;
+    if (argc > 3) {half = nut_profile(xml, argv[3], smooth).load;}               // argv[3]: motors.yaml with half the time step
+    char b[260]; std::snprintf(b, sizeof(b), "(%s: slip events %ld, true - executed %.2f um, load %.1f N, at half the time step %.1f N, %.0f %% of T_po, reached %.2f mm, fault %d)",
+      smooth ? "smooth" : "steps", n.slips, 1e6 * n.err, n.load, half, 100 * n.ratio, 1e3 * n.reach, n.fault);
+    check(n.slips == 0 && n.fault == 0 && !n.diverged && n.reach < -12.4e-3, "no lost step, no fault, no divergence, the nut gets there", b);
+    check(n.err <= 6.25e-6, "true nut within 1 full step of the executed one"); check(n.load <= 140.0, "nut load <= 140 N");
+    check(argc > 3 && std::fabs(half - n.load) <= 0.25 * n.load, "load independent of the time step (25 %)");
   }
 
   std::printf("drive check (flat ground, 0.2 m/s step after the ramp, firmware DriveLoop + DC model + MuJoCo)\n");
