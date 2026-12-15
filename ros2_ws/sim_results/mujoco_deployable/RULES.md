@@ -300,7 +300,7 @@ open-loop wrist, and its base campaign was interrupted (the second run was cut b
 - **The wrist's reported position is now a measurement** (it was the command echo in §4 "Measurement" and in expected weak point 1). P1 can therefore fail on the wrist.
 - **Thermal guard (A4):** stop at a 10 s mean of 105 C, start below 95 C (student 2026-12-06). The 30 s between runs stays.
 - **V8 replay part:** not possible, the log holds no joint forces. Only the first half of V8 (published truth = log) is checked, and it is reported that way.
-- **V1 base commit:** the commit just before the step 3 work on this branch (`0203559`'s parent), so that later, intended generator changes are not counted.
+- **V1 base commit:** the commit just before the step 3 work on this branch (`94a9412`, tip of `a5p3-finish`; reference corrected 2026-12-16 before V1 ran), so that later, intended generator changes are not counted.
 - **Predictions, written before the runs:** (a) T5 still fails on P1 and P4, because the 30 ms lead is unchanged; (b) the wrist truth error at rest falls from
   0.69-0.83 deg to at most 0.365 deg (B7); (c) T4 and the two T2 "all" moves, which failed on the wrist, pass; (d) the base results do not change with the second board.
   A wrong prediction is a finding, not a reason to change a limit.
