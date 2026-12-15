@@ -14,8 +14,8 @@ This note changes the roadmap step 2 interface (`greenhouse_robot_hardware`, PRO
 | Shear servo | no encoder | confirmed by the student 2026-12-16 |
 | Encoder resolution | 4096 counts per turn (12 bit) | ASSUMED |
 | Encoder placement | motor shaft of each arm joint | student 2026-12-16. For the wrist this is read as the servo's output shaft, which drives the joint directly (1:1): the same number as "on the joint" |
-| Servos in an E-stop | wrist and shear stay powered and hold | student 2026-12-16. Their supply must not run through the E-stop contact |
-| E-stop | one button wired to both boards | ASSUMED, needed for the stop rules below |
+| Servos in an E-stop | wrist and shear stay powered and hold | confirmed by the student 2026-12-16: their supply does not run through the E-stop contact (cutting it is dangerous: the wrist would drop) |
+| E-stop | one button wired to both boards | confirmed by the student 2026-12-16 |
 
 Every ASSUMED item is one line in `motors.yaml` (`hardware:`). Changing it means regenerating `hw_config.hpp`; no code changes.
 

@@ -321,3 +321,10 @@ open-loop wrist, and its base campaign was interrupted (the second run was cut b
 - **V6 counts for validity.** The runner repeated a run only for V4 or heat. A run that fails V6 without an induced fault is now also marked invalid, as §1 already said.
 - **Scope.** The lift uses the same estimate, so the nine arm runs are repeated too. They move to `runs_before_A11/` (local, not in git) and are not used for any verdict.
 - **Wrist trim values:** approved by the student on 2026-12-16 (they were CANDIDATE in A10). The numbers do not change.
+
+**A12 (2026-12-16, AFTER seeing `base_steer_empty` of the A11 campaign): D6b is measured at one instant.**
+- **What was wrong with the measurement.** D6b compared the true nut (1 kHz log) with the nut position implied by the Pi's `/joint_states` (100 Hz, interpolated, stamped on another clock).
+  The nut moves up to 1.6 full steps per millisecond, so a time offset of 1 to 2 ms alone gives 2.3 to 2.7 "full steps". A stepper lagging by more than 2 full steps slips, and no slip was logged.
+- **Now.** The executed position comes from the same log row as the true one (commanded rotor angle = load angle + rotor angle at the last physics step). The limit stays 1 full step.
+- **Nothing hidden.** The old value stays in the table as a reported row ("seen by the Pi, with its timing offset"). It failed 10 of 10 turns; the new one has a maximum of 0.37 full steps in that run.
+- **Not changed.** D7 (stepper torque at most 50 % of the pull-out torque) fails in that run with 55 %, for 19 ms in total. It stays a FAIL.
