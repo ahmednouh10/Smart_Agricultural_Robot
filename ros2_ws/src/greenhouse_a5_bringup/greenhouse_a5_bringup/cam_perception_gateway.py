@@ -354,7 +354,7 @@ class CamPerceptionGateway(Node):
         if base is None or not self.stems[side]:
             return
         cfg = C.CamConfig(**{**self.cfg.__dict__, "scan_lifts": (self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))],)})
-        for v in self._valid_views(C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg), side, "aimed"):
+        for v in C.drop_repeated(self._valid_views(C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg), side, "aimed")):
             pl["views"].append(v)
             pl["kinds"].append("steep" if v["steep"] else "aimed")
 

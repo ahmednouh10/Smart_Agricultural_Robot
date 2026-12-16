@@ -247,6 +247,13 @@ protected:
       if (w.code != rclcpp_action::ResultCode::SUCCEEDED) {msg += " (goal status " + std::to_string(static_cast<int>(w.code)) + ")";}
       RCLCPP_WARN(ctx_->node->get_logger(), "%s: %s", name().c_str(), msg.c_str());
       ctx_->emit("node_failure", name() + ": " + msg);
+      if (kind_ == Kind::MoveToScanView && w.code == rclcpp_action::ResultCode::ABORTED && w.result) {
+        // one view that cannot be reached must not end the scan of the whole band (FAILURE = no more views; live run cam_smoke10).
+        // CaptureScan then takes a picture from where the arm is: the gateway uses the measured pose, so it is still a valid picture.
+        ctx_->emit("scan_view_skipped", msg);
+        view_skipped_ = true;
+        return BT::NodeStatus::SUCCESS;
+      }
       config().blackboard->set<std::string>("@fault_reason", name() + ": " + msg);
       return BT::NodeStatus::FAILURE;
     }
@@ -274,7 +281,7 @@ protected:
         case Kind::MoveToLevel: case Kind::StepUp: case Kind::StepDown: ctx_->current_lift_m = levelLift(new_level_); break;
         case Kind::OrientArmToRow: ctx_->current_lift_m = ctx_->p.z_start; ctx_->emit("StationReady"); break;
         case Kind::MoveToLookPose: case Kind::MoveToBackupView: ctx_->emit("look_arrived"); break;
-        case Kind::MoveToScanView: ctx_->emit("scan_view_arrived"); break;
+        case Kind::MoveToScanView: if (!view_skipped_) {ctx_->emit("scan_view_arrived");} break;
         case Kind::RetractToSafe: case Kind::RecoverRetract: commandShear(ctx_, true); break;
         default: break;
       }
@@ -329,12 +336,14 @@ private:
     token_ = 0;
     pause_sent_ = pause_ok_ = look_sent_ = look_done_ = health_checked_ = homing_checked_ = marked_ = false;
     look_joints_.clear();
+    view_skipped_ = false;
   }
 
   Kind kind_;
   AsyncCall<Trigger> pause_;
   AsyncCall<gi::srv::GetLookPose> look_;
   std::uint64_t token_ = 0;
+  bool view_skipped_ = false;       // scan view given up after a failed arm motion
   bool pause_sent_ = false, pause_ok_ = false, look_sent_ = false, look_done_ = false, health_checked_ = false, homing_checked_ = false, marked_ = false;
   SteadyClock::time_point t_mark_;
   std::vector<double> look_joints_;

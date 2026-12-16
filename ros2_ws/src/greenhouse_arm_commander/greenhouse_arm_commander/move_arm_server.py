@@ -42,6 +42,11 @@ EC = MoveItErrorCodes
 R = MoveArm.Result
 
 
+def nothing_to_do(msg, tr, tol=2e-3):
+    """True when a planned trajectory has no point left to send and its start and end are the same pose (rad, m)."""
+    return not msg.points and float(np.abs(np.asarray(tr["Q"][-1], float) - np.asarray(tr["Q"][0], float)).max()) <= tol
+
+
 class Cancelled(Exception):
     pass
 
@@ -594,6 +599,8 @@ class MoveArmServer(Node):
             raise ArmError(R.EXECUTION_FAILED, "arm_controller action server not available")
         g = FollowJointTrajectory.Goal()
         g.trajectory = MR.trajectory_msg(tr, keep_start=float(self.get_parameter("smooth_window_s").value) > 0.0)
+        if nothing_to_do(g.trajectory, tr):      # the goal is the present pose (live run cam_smoke10: the controller refuses an empty trajectory)
+            return plan["q_goal"], "no motion needed"
         delay = float(self.get_parameter("reference_delay_s").value)
         mon = None
         if path_tol:

@@ -149,6 +149,23 @@ TEST(ArmNodes, HaltWhileRunningCancelsOnceAndIsNonBlocking)
   EXPECT_EQ(fx.ctx->halt_violations.load(), 0);
 }
 
+// ------------------------------------------------------------------------- scan views: a failed motion skips the view, "no more views" ends the scan
+TEST(ArmNodes, FailedScanMotionSkipsOnlyThatView)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  fx.world->move_arm->mode = Mode::ABORT;
+  auto t = mk(fx, "<MoveToScanView side=\"LEFT\" z_level=\"3\" index=\"0\"/>");
+  EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::SUCCESS);
+  auto look = mk(fx, "<MoveToLookPose leaf=\"leaf0\"/>");                        // every other arm motion still fails
+  EXPECT_EQ(fx.run(look, 5.0), BT::NodeStatus::FAILURE);
+  fx.world->move_arm->mode = Mode::SUCCEED;
+  fx.world->look_pose->handler = [](const gi::srv::GetLookPose::Request &, gi::srv::GetLookPose::Response & r) {r.success = false;};
+  auto end = mk(fx, "<MoveToScanView side=\"LEFT\" z_level=\"3\" index=\"9\"/>");
+  EXPECT_EQ(fx.run(end, 5.0), BT::NodeStatus::FAILURE);                          // no more views
+  EXPECT_EQ(fx.ctx->arm.state(), ArmState::Idle);
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- A4
 TEST(ArmNodes, HaltFromTimeoutTimerThread)
 {

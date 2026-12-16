@@ -67,6 +67,10 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
   images stamped about 2 ms before the request. Fixed: reliable delivery, a new request for an early frame, one measuring loop at a time, none for a given-up leaf.
   After the fix (`cam_probe2`): 0 lost, 2 early (asked again). No accuracy limit changed.
 
+- `cam_smoke10` (2026-12-16, diagnostic, report in `cam_smoke10/`): 11 of 12 cut, missed a3_R1; K2-K6 pass, valid. Found: at the lowest bands the steep view is the normal view; the
+  second request gave an empty trajectory, the controller refused it, and the rest of that band was not scanned (3 scan moves failed, one of them a MoveGroup -17, cause not
+  known). Fixed: a repeated view is dropped, "already there" is a success, and a failed scan move skips only its own view.
+
 **Amendment 2, 2026-12-16 (before any graded run; no limit changed; decided by the implementer, open to the student's correction).**
 1. *Frame of K2-K4.* The gateway's points are in `/odom`, which was 5, 12 and 19 mm away from the true position at stops 1, 2 and 3 of `cam_smoke8`. Compared directly with true
    positions, K4 measured this drift (5-18 mm) and not the fit. From now on the point relative to the robot (`cut_bl`) is logged and placed with the robot's TRUE pose. The cut is not
@@ -75,3 +79,11 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
 3. *Slower retry of a refused cut line* (0.7, 0.5, 0.35 of the speed): same 1.0 mm line rule, same damping.
 4. *A lost image pair* is requested again, up to 4 times. *Late leaves*, first seen after their band was passed, are offered for cutting.
 5. *Grading* is done by `tools/a5_sim/camera_report.py`; K6 and K8 use the checks of `p3_report.py` unchanged.
+
+**Amendment 3, 2026-12-16, written BEFORE the graded runs.**
+1. Graded runs: `cam_g1`, `cam_g2`, `cam_g3`, one after the other, same code (the commit that adds this amendment), nothing else running on the laptop.
+2. Every VALID run counts, also a bad one. Only a run that is INVALID under K8 is repeated (as `cam_g<n>b`), and it stays listed.
+3. The campaign passes when K2-K6 pass in all three runs. K7 is reported.
+4. A safe stop ends a run (no operator is there to reset it) and is a K6 fail.
+5. Limits of the evidence: one greenhouse scene, one lighting, ideal simulated depth. The steep view was chosen on stops 1 and 2; `cam_smoke7`-`cam_smoke10` also showed stop 3, so
+   stop 3 is no longer fully unseen. Three runs show repeatability in this scene, not performance in other scenes (step 8) or on the robot (step 10).

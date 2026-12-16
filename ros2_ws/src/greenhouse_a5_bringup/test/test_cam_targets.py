@@ -65,3 +65,9 @@ def test_steep_look_only_at_plants_the_arm_can_cut():
         assert any(abs(v["stem"][0] - 0.65) < 1e-9 and not v["steep"] for v in views)
         off = C.stem_views(kin, fk, [np.array([x, sg * 0.5])], base, side, C.CamConfig(steep_look=()))
         assert off and not any(v["steep"] for v in off)
+
+
+def test_same_view_is_not_taken_twice():
+    a, b = dict(q=np.array([0.06, -0.41, 2.44, 0.7])), dict(q=np.array([0.061, -0.41, 2.44, 0.7]))
+    c = dict(q=np.array([0.06, -0.31, 2.44, 0.7]))
+    assert C.drop_repeated([a, b, c]) == [a, c]

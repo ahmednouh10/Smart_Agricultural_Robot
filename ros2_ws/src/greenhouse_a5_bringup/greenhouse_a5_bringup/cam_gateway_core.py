@@ -189,6 +189,15 @@ def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, belo
     return views
 
 
+def drop_repeated(views, same=0.02):
+    """Views without those whose arm pose (all joints within `same` rad or m) was already in the list: at low bands the normal view is the steep one."""
+    out = []
+    for v in views:
+        if not any(np.abs(np.asarray(v["q"]) - np.asarray(o["q"])).max() < same for o in out):
+            out.append(v)
+    return out
+
+
 def can_cut_at(kin, p_odom, base, sg, z, cfg: CamConfig, from_stem=0.045, inset=0.10, min_sin_phi=0.1):
     """True when the arm reaches a cut point `from_stem` in front of this stem at height z. p_odom: the point `inset` in front of the stem."""
     c = _quat_R(base["quat"]).T @ (np.array([p_odom[0], p_odom[1] + sg * (inset - from_stem), 0.0]) - np.asarray(base["p"], float))
