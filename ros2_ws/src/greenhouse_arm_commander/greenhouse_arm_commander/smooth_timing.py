@@ -59,6 +59,19 @@ def thin(Q, scale, n_max=25):
     return np.unique(np.r_[0, np.searchsorted(x, np.linspace(0, x[-1], n_max)[1:-1]), len(Q) - 1])
 
 
+MAX_START_SHIFT = np.array([0.002, 0.01, 0.01, 0.03])      # m / rad: command and measurement further apart than this are not "the same place"
+
+
+def start_at(tr, q_ref):
+    """The path moved so that it starts at the controller's last reference instead of the measured pose; the shift fades out linearly along
+    the path, the end stays. A controller that jumps from one to the other (one encoder step, the servo error) makes the ESP32 fall behind
+    at the start of a move that has no spare acceleration to catch up. Unchanged when the two are too far apart."""
+    Q = np.asarray(tr["Q"], float); d = np.asarray(q_ref, float) - Q[0]
+    if len(Q) < 2 or not np.all(np.isfinite(d)) or np.any(np.abs(d) > MAX_START_SHIFT[:len(d)]): return tr
+    x = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
+    return tr if x[-1] <= 0 else dict(tr, Q=Q + d * (1.0 - x / x[-1])[:, None])
+
+
 def retime(tr, vmax, amax, window=0.10, dt=0.02, fine=0.001):
     """tr: dict T, Q, V, A (numpy). Returns a new dict at rest at both ends, sampled every dt. The last step stretches the time axis (>= 1)
     so that speed and acceleration are inside the limits on the 1 ms grid and the duration is a whole number of dt."""

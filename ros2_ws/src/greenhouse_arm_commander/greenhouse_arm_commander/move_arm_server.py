@@ -169,6 +169,7 @@ class MoveArmServer(Node):
         self._lock = threading.Lock()
         self._active = False
         self._monitor = None         # PathMonitor of the running cut approach
+        self._ref = None             # last reference of the arm controller (real-robot mode)
         self._js = {}
         self._js_time = 0.0
         self._progress = 0.0
@@ -204,6 +205,7 @@ class MoveArmServer(Node):
             return
         q = [m.reference.positions[list(m.joint_names).index(j)] for j in ARM]
         with self._lock:
+            self._ref = np.array(q, float)
             if self._monitor is not None:
                 self._monitor.add_reference(m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec, q)
 
@@ -212,6 +214,10 @@ class MoveArmServer(Node):
         w = float(self.get_parameter("smooth_window_s").value)
         if w <= 0.0:
             return m3d_cal.retime_to_limits(traj, self.vmax, self.amax)
+        with self._lock:
+            ref = self._ref
+        if ref is not None:
+            traj = smooth_timing.start_at(traj, ref)
         return smooth_timing.retime(traj, self.vmax, self.amax, w), 1.0
 
     def current_q(self):
@@ -586,7 +592,7 @@ class MoveArmServer(Node):
         if not self._jtc.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
             raise ArmError(R.EXECUTION_FAILED, "arm_controller action server not available")
         g = FollowJointTrajectory.Goal()
-        g.trajectory = MR.trajectory_msg(tr)
+        g.trajectory = MR.trajectory_msg(tr, keep_start=float(self.get_parameter("smooth_window_s").value) > 0.0)
         delay = float(self.get_parameter("reference_delay_s").value)
         mon = None
         if path_tol:

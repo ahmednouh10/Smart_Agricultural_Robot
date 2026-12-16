@@ -287,7 +287,7 @@ CallbackReturn GreenhouseRobotSystem::on_deactivate(const rclcpp_lifecycle::Stat
 
 return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
-  cycle_us_ = host_now_us();   // the controllers sample their references for this instant (read -> update -> write)
+  cycle_us_ = host_now_us();
   bool link_ok = true, rebooted = false; std::string bad;
   for (Link & l : link_) {
     poll_link(l); const bool ok = fresh(l, host_now_us()); link_ok &= ok; rebooted |= l.rebooted;
@@ -346,6 +346,17 @@ void GreenhouseRobotSystem::set_gpio(const std::string & gpio, const char * name
   auto it = gpio_state_.find(gpio + "/" + name); if (it != gpio_state_.end()) {it->second = v;}
 }
 
+// sample_clock_controller writes the ROS (system) time of the cycle; the stamps run on the steady clock, so only its AGE is used.
+uint64_t GreenhouseRobotSystem::sample_time_us()
+{
+  const uint64_t fallback = cycle_us_ ? cycle_us_ : host_now_us();
+  const auto it = gpio_cmd_.find("esp32/sample_time");
+  if (it == gpio_cmd_.end() || !std::isfinite(it->second) || it->second <= 0.0) {return fallback;}
+  const uint64_t now = host_now_us();
+  const double age = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count() - it->second;
+  return age >= 0.0 && age < 0.8 / gh_hw::kRateHz ? now - static_cast<uint64_t>(std::llround(age * 1e6)) : fallback;   // older: the controller has stopped
+}
+
 // The base follows on from where it IS (and at the speed it has), not from where an interrupted command wanted it.
 void GreenhouseRobotSystem::restart_base()
 {
@@ -357,9 +368,9 @@ void GreenhouseRobotSystem::restart_base()
 return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Duration & period)
 {
   if (!active_) {return return_type::OK;}
-  // Setpoints are stamped with the MEASURED start of their control cycle (not the send time, not the nominal
-  // period): the stream the ESP32 interpolates then has positions and times that agree, whatever the Linux jitter.
-  const uint64_t tc = cycle_us_ ? cycle_us_ : host_now_us();
+  // Setpoints are stamped with the time the controllers sampled them for (sample_clock_controller; without it: the start of
+  // read()), not the send time, not the nominal period: the stream the ESP32 interpolates then has positions and times that agree, whatever the Linux jitter.
+  const uint64_t tc = sample_time_us();
   double dt = last_cycle_us_ && tc > last_cycle_us_ ? (tc - last_cycle_us_) * 1e-6 : period.seconds();
   if (!(dt > 1e-4 && dt < 0.2)) {dt = 1.0 / gh_hw::kRateHz;}
   // the ESP32 of the base was stopped, or this Pi was silent for too long: the base has braked, so its old target is stale

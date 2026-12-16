@@ -19,6 +19,17 @@ joint limit changes.** Pass rules: `ros2_ws/sim_results/motion_quality/RULES.md`
 | C | Steering nut: trapezoid at the planning speed (clamp / 1.1), ramp of 0.1 s. CANDIDATE | Pi plugin |
 | D | Smooth timing of every arm trajectory: same path, fastest timing inside the approved limits, then a 0.10 s moving average | `smooth_timing.py`, used by `move_arm_server` |
 | E | Path check with the known delay: measured(t) against reference(t - 35 ms), same 5 mm tolerances. The controller's own check stays as a backstop, widened only by what the delay explains (peak joint speed x 35 ms) | `path_monitor.py`, used by `move_arm_server` |
+| F | Exact setpoint stamps (added 2026-12-16 after the first live try, rules unchanged) | `sample_clock_controller`, Pi plugin |
+| G | Every trajectory starts at the controller's LAST COMMAND, not at the measured pose (added 2026-12-16, rules unchanged) | `smooth_timing.start_at`, `move_arm_server` |
+
+**Why F.** The first live try (targets 3 and 25) still counted clamps on every moving joint, although the same trajectories pass the offline replay. The plugin
+stamped a setpoint when its `read()` started; the controllers sampled it after `read()` ended, and that time varies. Calculation on the sent trajectories: 5 us of
+scatter raises the peak demand from 0.91 to 1.83 of the clamp, 20 us to 3.2. The stamp is now the sampling time itself.
+
+**Why G.** With F, target 3 fell from 1935 to 391 clamped ticks but target 25 still clamped during the whole move. The controller starts a new trajectory from the measurement,
+so its reference jumps by one encoder step (about 0.5 mrad) or the servo error (1.5 mrad). The ESP32 falls behind at that moment and the move has too little spare acceleration
+to catch up. Starting at the last command removes the jump: 0 clamped ticks on both targets. If command and measurement are far apart (the arm was moved or
+re-homed), the measured start is kept.
 
 **D and E are off by default** (`smooth_window_s` = 0, `reference_delay_s` = 0), so the accepted mission simulation does not change. They belong to the real-robot configuration.
 

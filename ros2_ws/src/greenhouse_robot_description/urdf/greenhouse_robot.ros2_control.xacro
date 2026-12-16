@@ -109,6 +109,7 @@
         </sensor>
         <gpio name="esp32">
           <command_interface name="mode_request"/>
+          <command_interface name="sample_time"/>
           <xacro:property name="gpio_states" value="${['link_ok', 'enabled', 'estop', 'watchdog', 'fault', 'fault_code',
             'position_valid_arm', 'position_valid_steer', 'homing', 'queue_depth', 'clamp_count', 'clamp_axes', 'clock_offset_us',
             'link_delay_us', 'battery_v']}"/>

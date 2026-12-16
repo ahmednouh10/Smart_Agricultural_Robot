@@ -264,3 +264,24 @@ TEST(TwoEsp32, U2_U3_BaseRestartsFromTheMeasuredStateAfterAnInterruption)
   double v_max = 0.0, lo = 1e9; for (int k = 0; k < 120; ++k) {ASSERT_TRUE(r.cycle()); v_max = std::max(v_max, planned(r).v); lo = std::min(lo, planned(r).p);}
   EXPECT_GE((lo - stood) * mm, -1.0); EXPECT_LE(v_max, 2.0 * 1.10); EXPECT_NEAR(planned(r).v, 2.0, 0.05);
 }
+
+// step 5, part F: the setpoint stamp is the sampling time given by sample_clock_controller, however late write() runs
+TEST(TwoEsp32, SetpointsAreStampedWithTheSamplingTime)
+{
+  for (bool exact : {true, false}) {
+    hi::HardwareInfo h = two_board_info(); hi::InterfaceInfo i; i.name = "sample_time"; h.gpios[0].command_interfaces.push_back(i);
+    Robot r; ASSERT_TRUE(r.init(h)); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+    r.cycles(20); const double c0 = r.S("esp32/clamp_count"), w = 2.0, A = 0.25;         // peak 0.5 rad/s, 1.0 rad/s2: far inside the limits
+    const auto t0 = std::chrono::system_clock::now();
+    for (int k = 0; k < 150; ++k) {
+      ASSERT_EQ(r.sys.read(r.t0, r.dt), hi::return_type::OK);
+      std::this_thread::sleep_for(std::chrono::microseconds(k % 2 ? 900 : 100));         // the controllers run at a varying time after read()
+      const auto now = std::chrono::system_clock::now(); const double t = std::chrono::duration<double>(now - t0).count();
+      r.C("shoulder_joint/position", A * (1 - std::cos(w * t))); r.C("shoulder_joint/velocity", A * w * std::sin(w * t));
+      r.C("esp32/sample_time", exact ? std::chrono::duration<double>(now.time_since_epoch()).count() : 0.0);
+      std::this_thread::sleep_for(std::chrono::microseconds(200));
+      ASSERT_EQ(r.sys.write(r.t0, r.dt), hi::return_type::OK); std::this_thread::sleep_for(std::chrono::milliseconds(8));
+    }
+    if (exact) {EXPECT_EQ(r.S("esp32/clamp_count") - c0, 0.0);} else {EXPECT_GT(r.S("esp32/clamp_count") - c0, 0.0) << "positive control: an estimated stamp does clamp";}
+  }
+}

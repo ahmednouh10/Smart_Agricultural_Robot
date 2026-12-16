@@ -120,7 +120,10 @@ Verified:
 - Implementation: `gh_hw::ClockSync`; exported as GPIO `clock_offset_us` / `link_delay_us`.
 
 **Lead time (jitter buffer)**
-- `t_exec = esp_now + lead_time`, with lead_time = 30 ms (ASSUMED).
+- `t_exec = t_sample + lead_time` on the board's clock, with lead_time = 30 ms (ASSUMED).
+- `t_sample` is the exact time for which the controllers computed the setpoint. `sample_clock_controller` hands it to the plugin through the
+  command interface `esp32/sample_time` (without it the plugin uses the start of its `read()`). This matters: between setpoints 10 ms apart, 5 us of
+  scatter already looks like more acceleration than the clamp allows (step 5). Clock-offset corrections are therefore slewed at 1 us per cycle.
 - Measure the p99 of write-to-ESP32 jitter on the Pi 4 and set lead_time ≥ 3 × that value.
 - Everything the ESP32 executes is delayed by the lead time. The controllers see that delay as part of the plant, and the MuJoCo models in step 3 must include it.
 

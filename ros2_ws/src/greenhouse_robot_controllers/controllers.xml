@@ -5,4 +5,9 @@
     <description>One rear motor + open differential: one speed PID on the mean rear-wheel speed, torque split
       equally between the two rear wheels; position PID (effort output) for the two steering kingpins.</description>
   </class>
+  <class name="greenhouse_robot_controllers/SampleClockController"
+         type="greenhouse_robot_controllers::SampleClockController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>Real robot: gives the hardware plugin the exact sampling time of this cycle's references.</description>
+  </class>
 </library>

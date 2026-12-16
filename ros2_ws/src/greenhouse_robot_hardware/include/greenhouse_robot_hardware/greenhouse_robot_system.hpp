@@ -95,10 +95,11 @@ private:
   static constexpr uint64_t kDifferUs = 30000;          // STATE frames of the two boards are up to 10 ms apart: shorter is not a disagreement
   VelocityRamp drive_; PositionRamp nut_;               // what is sent to the base: ramped, see command_shaper.hpp
   void restart_base();
+  uint64_t sample_time_us();                            // steady-clock time for which the controllers sampled this cycle's references
   double front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
   bool active_ = false;
-  uint64_t cycle_us_ = 0, last_cycle_us_ = 0;   // host time at the start of this / the previous control cycle (read())
-  static constexpr double kSlewUs = 5.0;
+  uint64_t cycle_us_ = 0, last_cycle_us_ = 0;   // host time at the start of the last read(); stamp of the previous setpoints
+  static constexpr double kSlewUs = 1.0;                // 100 ppm: follows crystal drift; more would itself ask for acceleration (step 5)
 
   // parameters
   std::string transport_kind_ = "serial";

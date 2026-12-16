@@ -114,3 +114,14 @@ def test_U8_monitor_on_recorded_approaches():
 
 def test_backstop():
     assert np.allclose(backstop_tolerance([0.01, 0.02], [[0.0, -1.0], [0.5, 0.2]], 0.035), [0.0275, 0.055])
+
+
+def test_start_at_the_last_command(lim, stored):
+    from greenhouse_arm_commander.smooth_timing import start_at
+    d = np.array([1e-4, 5e-4, -5e-4, 2e-3])
+    for _, _, tr in stored[::10]:
+        s = start_at(tr, tr["Q"][0] + d)
+        assert np.allclose(s["Q"][0], tr["Q"][0] + d) and np.allclose(s["Q"][-1], tr["Q"][-1]) and np.abs(s["Q"] - tr["Q"]).max() <= 2e-3 + 1e-12
+        o = retime(s, *lim, WINDOW)
+        assert np.allclose(o["Q"][0], tr["Q"][0] + d) and (np.abs(o["A"]) <= lim[1] * (1 + 1e-9)).all()
+    assert start_at(tr, tr["Q"][0] + [0, 0.5, 0, 0]) is tr          # the arm is not where it was sent: keep the measured start

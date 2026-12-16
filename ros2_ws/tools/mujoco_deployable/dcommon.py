@@ -255,8 +255,10 @@ class Rec:
         i = [self.js_names.index(j) for j in ARM]; row = self.js[-1]
         return np.array([row[1 + k] for k in i])
 
-    def send(self, pts, path_tol=None, goal_tol=None, extra=1.0, timeout_wall=120.0):
-        """pts: list of (t, q, qd|None, qdd|None). Returns dict(code, t_send, t_accept, t_traj_end, t_result, t_end) in wall time."""
+    def send(self, pts, path_tol=None, goal_tol=None, extra=1.0, timeout_wall=120.0, monitor=None):
+        """pts: list of (t, q, qd|None, qdd|None). Returns dict(code, t_send, t_accept, t_traj_end, t_result, t_end) in wall time.
+        monitor: a greenhouse_arm_commander PathMonitor fed live with the controller reference and /joint_states, as move_arm_server does (step 5);
+        when it trips the goal is cancelled and the code is -4 (path tolerance), with stopped_by = "monitor"."""
         from trajectory_msgs.msg import JointTrajectoryPoint
         from control_msgs.msg import JointTolerance
         g = self.FJT.Goal(); g.trajectory.joint_names = list(ARM)
@@ -274,13 +276,19 @@ class Rec:
             if time.time() - w0 > 10: raise RuntimeError("goal not answered")
         h = f.result()
         if not h.accepted: return dict(code=None, accepted=False, t_send=t_send, t_accept=t_send, t_traj_end=t_send, t_result=t_send, t_end=t_send)
-        t_acc = self.now(); rf = h.get_result_async(); w0 = time.time()
+        t_acc = self.now(); rf = h.get_result_async(); w0 = time.time(); ncs, njs, stopped = max(0, len(self.cs) - 10), len(self.js), None
         while not rf.done():
             time.sleep(0.002)
+            if monitor is not None and stopped is None:
+                for row in self.cs[ncs:]: ncs += 1; monitor.add_reference(row[0], row[1:5])
+                i = [1 + self.js_names.index(j) for j in ARM]
+                for row in self.js[njs:]: njs += 1; monitor.add_measured(row[0], [row[k] for k in i])
+                if monitor.tripped: stopped = "monitor"; h.cancel_goal_async()
             if time.time() - w0 > timeout_wall: raise RuntimeError("result timeout")
         res = rf.result().result; t_res = self.now(); T = float(pts[-1][0])
         t_end = max(t_res, t_acc + T) + extra; time.sleep(max(0.0, t_end - self.now()))
-        return dict(code=int(res.error_code), error_string=res.error_string, accepted=True, t_send=t_send, t_accept=t_acc,
+        mon = {} if monitor is None else dict(monitor_worst=monitor.worst, stopped_by=stopped, monitor_detail=monitor.detail)
+        return dict(code=-4 if stopped else int(res.error_code), error_string=res.error_string, accepted=True, **mon, t_send=t_send, t_accept=t_acc,
                     t_traj_end=t_acc + T, t_result=t_res, t_end=t_end)
 
     def cmd_vel(self, v, wz):

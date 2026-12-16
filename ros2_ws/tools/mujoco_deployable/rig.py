@@ -25,6 +25,10 @@ GOAL_TOL = {j: float(yaml.safe_load(open(os.path.join(D.CFG, "controllers.yaml")
 STEP_POSE = {"lift_joint": (0.20, 0.0, 0.0, 0.0), "shoulder_joint": (0.20, 0.0, 0.2, 0.0), "elbow_joint": (0.20, 0.0, 0.0, 0.0), "wrist_pitch_joint": (0.20, 0.0, 0.5, 0.0)}
 STEP_SIZE = {"small": {"lift_joint": 0.005, "rev": 0.05}, "large": {"lift_joint": 0.10, "rev": 0.5}}
 STEP_WINDOW = 4.0
+MOTION = None
+if os.environ.get("GH_MOTION") == "1":
+    from greenhouse_arm_commander import path_monitor as PM, smooth_timing as SM
+    MOTION = yaml.safe_load(open(os.path.join(D.WS, "src", "greenhouse_arm_commander", "config", "real_robot.yaml")))["move_arm_server"]["ros__parameters"]
 
 
 class Rig:
@@ -33,7 +37,21 @@ class Rig:
     def q(self): time.sleep(0.02); return self.r.q()
     def now(self): return time.time()
     def sleep_until(self, t): time.sleep(max(0.0, t - time.time()))
-    def send(self, pts, path_tol=None, goal_tol=None, extra=1.0): return self.r.send(pts, path_tol, goal_tol, extra=extra + D.LEAD)
+    def send(self, pts, path_tol=None, goal_tol=None, extra=1.0):
+        if not MOTION: return self.r.send(pts, path_tol, goal_tol, extra=extra + D.LEAD)
+        # step 5 (GH_MOTION=1): what move_arm_server does with config/real_robot.yaml, the same two modules and parameters
+        mon = None
+        if len(pts) > 1:
+            time.sleep(0.04)                                                         # the controller's reference arrives every 20-30 ms
+            q0 = self.q() if pts[0][0] > 1e-6 else pts[0][1]; ref = self.r.cs[-1][1:5]
+            o = SM.retime(SM.start_at(dict(Q=np.array([q0] + [p[1] for p in pts], float)), ref), S.VMAX, S.AMAX, MOTION["smooth_window_s"])
+            pts = [(float(t), q, v, a) for t, q, v, a in zip(o["T"], o["Q"], o["V"], o["A"])]
+        if path_tol and len(pts) > 1:
+            tol = [float(path_tol[j]) for j in ARM]; d = MOTION["reference_delay_s"]; mon = PM.PathMonitor(tol, d)
+            path_tol = dict(zip(ARM, PM.backstop_tolerance(tol, [p[2] for p in pts], d)))
+        r = self.r.send(pts, path_tol, goal_tol, extra=extra + D.LEAD, monitor=mon)
+        if len(pts) > 1: r["sent"] = _tr(pts)
+        return r
 
 
 def traj_points(tr): return [(float(t), np.array(q), np.array(v), np.array(a)) for t, q, v, a in zip(tr["T"], tr["Q"], tr["V"], tr["A"]) if t > 1e-6]
@@ -98,7 +116,7 @@ def run_target(R, seg, method, i, n_done, n_all, approach_path_tol=None, label="
     st(step="move"); rm = R.send(traj_points(r1["move"]["traj"]), extra=1.0)
     st(step="approach")      # T5np (diagnostic, not a rule): the approach is sent WITHOUT the JTC path tolerance (goal tolerance kept), P4 is still evaluated on the truth
     ra = R.send(traj_points(r1["approach"]["traj"]), path_tol=None if label == "T5np" else (approach_path_tol or CUT["path"]), goal_tol=CUT["goal"], extra=3.0)
-    seg.append(dict(kind=label, method=method, i=i, target=tg, home=h, move=rm, approach=ra, move_traj=r1["move"]["traj"], approach_traj=r1["approach"]["traj"],
+    seg.append(dict(kind=label, method=method, i=i, target=tg, home=h, move=rm, approach=ra, move_traj=rm.pop("sent", r1["move"]["traj"]), approach_traj=ra.pop("sent", r1["approach"]["traj"]),
                     approach_path_tol=approach_path_tol or CUT["path"]))
     print(f"{label} {method} target {i}: move {rm['code']}, approach {ra['code']}", flush=True)
 
@@ -123,7 +141,7 @@ def g_s2(R, seg, sel, method="M2b.2"):
         st(group="T6 sequential transit", target=f"transition {i}->{i + 1} ({i + 1}/{len(S2)})", step="transit")
         if tr.get("found"):
             r = R.send(traj_points(tr["traj"]), extra=1.0)
-            seg.append(dict(kind="s2", method=method, i=i, q_goal=tr["traj"]["Q"][-1], traj=tr["traj"], **r)); print(f"S2 {i}->{i + 1}: code {r['code']}", flush=True)
+            seg.append(dict(kind="s2", method=method, i=i, q_goal=tr["traj"]["Q"][-1], traj=r.pop("sent", tr["traj"]), **r)); print(f"S2 {i}->{i + 1}: code {r['code']}", flush=True)
         else:
             nxt = S2[i + 1] if i + 1 < len(S2) else {}
             qg = nxt["traj"]["Q"][0] if nxt.get("found") else S1[i + 1].get("q_pre", CMP["targets"][i + 1]["q_pre"])
