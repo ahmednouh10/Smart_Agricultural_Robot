@@ -87,3 +87,9 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
 4. A safe stop ends a run (no operator is there to reset it) and is a K6 fail.
 5. Limits of the evidence: one greenhouse scene, one lighting, ideal simulated depth. The steep view was chosen on stops 1 and 2; `cam_smoke7`-`cam_smoke10` also showed stop 3, so
    stop 3 is no longer fully unseen. Three runs show repeatability in this scene, not performance in other scenes (step 8) or on the robot (step 10).
+
+**Log of the graded campaign.**
+- `cam_g1` (2026-12-16): NOT COMPLETE. Stopped at 1100 s because the student asked for a pause, not because of its results; it is neither a pass nor a fail and must be listed in the
+  campaign report. State when stopped: 5 leaves cut (a1_L2, a1_L1, a1_R2, a1_R1, a2_L2), no safe stop. The first attempt on a2_L1 had failed: the alignment check got 2 of 4
+  measurements in a row within 15 s (aligner error 0.144 mm). Its retry had not come yet. So the image-pair fix of `cam_smoke9` did not fully remove this failure; cause not known.
+- `cam_g2`, `cam_g3`: not started.
