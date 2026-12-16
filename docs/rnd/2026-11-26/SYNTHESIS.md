@@ -179,3 +179,5 @@ Still open in item 1: the thesis corrections in non-R&D chapters (lift back-driv
 **Next:** step 3, the MuJoCo actuator models running `firmware_core.hpp`.
 
 **Interface update (2026-12-16): two ESP32s and an encoder on every arm motor** (student, 2026-12-15). Protocol version 2: one link per board, swapped ports refused, one stops = both stop, wrist sag corrected from its encoder (values approved 2026-12-16). Design: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; rules and results: `ros2_ws/sim_results/two_esp32/RULES.md`. Software level only.
+
+**Step 4 (2026-12-16): the IMU is simulated with sensor errors and reaches `/imu/data` through the base ESP32.** Rules I0 to I10 pass in software. Design: `docs/rnd/2026-12-16/STEP4_IMU_DESIGN.md`, results: `ros2_ws/sim_results/imu_model/SUMMARY.md`. The D405 half was done earlier.

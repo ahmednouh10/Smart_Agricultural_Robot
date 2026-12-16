@@ -33,3 +33,21 @@ Everything here is **proved in software only** (MuJoCo and the simulated ESP32s)
 1. Drive gains (CANDIDATE): I recommend **not** approving them yet. Smooth the command first (step 5), then judge them.
 2. Accept amendments A8, A9, A11, A12 and A13? I recommend yes. None of them relaxes a pass limit.
 3. From the electrical team: which axis is on which board, the encoder model, and how it is read (several AS5600 chips share one I2C address).
+
+## Step 4: the IMU
+
+**In one sentence:** the Pi now receives tilt and rotation data on `/imu/data`, with the errors a cheap sensor has, through the same serial path as on the real robot.
+
+**Why we needed it.** Wheel encoders cannot tell when a wheel slips, so step 6 needs a second source for the heading.
+
+**Results** (`ros2_ws/sim_results/imu_model/SUMMARY.md`): all rules I0 to I10 and both deliberate-error controls pass.
+- 100 samples per second, longest gap 28 ms. The values arrive 3 ms late, 10.5 ms with the sensor's own filter.
+- If the base ESP32 goes silent, the values become "invalid" instead of repeating the last ones.
+- All other models and robot descriptions are unchanged.
+
+**What it teaches for step 6**
+- The raw sensor drifts by 60 deg in one minute while the robot stands still, with the assumed offset of 1 deg/s. Measuring the offset for 5 s at rest and subtracting it leaves 0.4 deg. So the robot should measure the offset at every stop.
+- In the test, the robot drove half off the ramp edge (my route, not a fault). One rear wheel spun and the robot stood still, because one motor drives both wheels through an open differential. The wheel encoders report that as driving.
+
+**Choices made while the student was away (change any of them):** IMU at the centre of the base with its axes along the robot; error values of an MPU-6050-class sensor, from memory; no filtering or offset removal before step 6.
+**Needed:** the IMU part, its place and the direction of its axes.

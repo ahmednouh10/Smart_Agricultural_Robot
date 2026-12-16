@@ -204,7 +204,12 @@ Verified:
 
 **Parameters** (`<hardware><param>`): `transport` (serial | fake), `port_arm`, `port_base`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.
 
-**Effort state** is exported as 0 because it is not measured on this robot. The IMU is in STATE, but it is not exported yet: it waits for the IMU link in the URDF (step 4).
+**Effort state** is exported as 0 because it is not measured on this robot. 
+
+**IMU** (step 4, 2026-12-16). `gyro` [rad/s] and `accel` [m/s²] of the base board's STATE, raw: no bias removed, sensor axes = `imu_link`.
+- Exported as the ros2_control sensor `imu` and published by `imu_sensor_broadcaster` on `/imu/data`. Orientation is not measured: NaN, `orientation_covariance[0] = -1`.
+- If the last base STATE is older than 2.5 frames (25 ms), the values become NaN, so an old sample never looks fresh.
+- The firmware must sample the IMU in the tick that builds the STATE frame. Part, place and axes are ASSUMED (`motors.yaml` `sim_plant.imu`, `imu_link` = `base_link`).
 
 ## 7. Running it
 
@@ -239,7 +244,6 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 
 **Later roadmap steps**
 - MuJoCo actuator models that run `firmware_core.hpp` with stepper, servo and PWM-motor physics (step 3).
-- The IMU and its sensor broadcaster (step 4).
 - The steer-hold-while-stationary guard (step 5).
 - Valve and pump outputs (item 7).
 

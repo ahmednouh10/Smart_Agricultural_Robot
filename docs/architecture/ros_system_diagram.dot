@@ -48,7 +48,7 @@ digraph G {
       jtc    [label="arm_controller\nJointTrajectoryController\n(cmd: position + velocity)\none commander at a time", shape=ellipse];
       ack    [label="ackermann_steering_controller\n(cmd: 2 rear-wheel velocities,\n2 kingpin positions)", shape=ellipse];
       blade  [label="blade_controller\nGripperActionController", shape=ellipse];
-      imub   [label="imu_sensor_broadcaster [4]", shape=ellipse, style="dashed,filled"];
+      imub   [label="imu_sensor_broadcaster", shape=ellipse];
       ri     [label=<<B>resource manager: state / command interfaces</B><BR/>joint/position · joint/velocity · esp32/* GPIO>, shape=box, style="rounded,filled", fillcolor="#ffffff"];
       hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>one link + clock sync per ESP32 · one stops, both stop<BR/>30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
     }
@@ -121,7 +121,7 @@ digraph G {
   ack   -> ri [label="write cmd\nwheel velocity, kingpin position", color="#1d6b61", fontcolor="#1d6b61"];
   blade -> ri [label="write cmd blade position", color="#1d6b61", fontcolor="#1d6b61"];
   ri -> jsb  [label="read state", color="#1d6b61", fontcolor="#1d6b61"];
-  ri -> imub [label="read IMU state", style=dashed, color="#1d6b61", fontcolor="#1d6b61"];
+  ri -> imub [label="read IMU state", color="#1d6b61", fontcolor="#1d6b61"];
   ri -> hw   [label="read() / write()\nevery 10 ms", dir=both, color="#1d6b61", fontcolor="#1d6b61", penwidth=2];
 
   // Pi ↔ ESP32
