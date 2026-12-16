@@ -333,3 +333,10 @@ open-loop wrist, and its base campaign was interrupted (the second run was cut b
 - **F2b (Pi frozen for 0.5 s)** never froze anything: the script looked for a 16-character process name and Linux keeps 15. It stopped with an error three times. Fixed; this is its first real run.
 - **Smoke cut and V1, aisle case:** both could not build the tomato aisle. The environment of this campaign lacked the `tools/` folder (arm inverse kinematics), and V1 rebuilt the old version without its leaf photo files.
 - Neither F2b nor the smoke cut has a result in the one-board record of 2026-11-27, so there is nothing to compare them with.
+- **Clamp counter.** The firmware's `clamp_count` has 16 bits and rolls over at 65536, so a few targets showed negative counts and were not counted as clamped. The analysis now adds the steps between samples.
+  No verdict with a limit changes; the number of clamped targets goes up.
+- **Report.** T5np (A8) was analysed but never printed. It now has its own table next to T5.
+- **V1, aisle case.** The generated file names its own texture and output folders, so it can never be byte-identical when the old version is rebuilt in another folder. These folder names are now replaced
+  before comparing. Nothing else may differ.
+- **F2b deceleration.** The rule measures from 0.25 to 0.65 s, assuming the robot starts to slow down at the watchdog (0.2 s). It starts when the setpoints run out (about 0.05 s) and stands still inside the window,
+  so the rule fails although the slope is right. The FAIL stays. Two rows are added without a limit: the slope from 90 % to 10 % of the speed, and the largest backward speed after the Pi is back.

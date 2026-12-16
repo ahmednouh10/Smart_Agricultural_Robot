@@ -6,7 +6,7 @@
 V1: the generator's default outputs are byte-identical to the base commit (main) for the four default cases of RULES V1; with --actuation firmware the diff to the
 effort model is listed (not required to be empty). V3: MuJoCo `tcp` site vs arm_ik.fk on the firmware-mode model, 2000 random vectors. V8a: the published /sim_truth/joint_states
 equals the 1 kHz log at the same sample (float32 compare). V8b (replay of the recorded joint forces) is NOT done: the log holds no forces (reported as such)."""
-import difflib, filecmp, json, os, subprocess, sys, tempfile
+import difflib, json, os, subprocess, sys, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import dcommon as D
@@ -15,6 +15,16 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "main"
 PKG = "ros2_ws/src/greenhouse_robot_mujoco"
 CASES = {"A_full": ["--track", "A", "--tank-fill", "1"], "A_greenhouse": ["--track", "A", "--world", "greenhouse"], "B_full": ["--track", "B", "--tank-fill", "1"],
          "A_effort_linkage_tomato": ["--track", "A", "--arm", "effort", "--shear", "effort", "--steering", "linkage", "--world", "tomato_aisle"]}
+
+
+def same_but_folders(a, b, tmp):
+    """byte-identical after replacing the two package folders and the two output folders written inside the files (RULES A13)"""
+    new = os.path.join(WS, "src", "greenhouse_robot_mujoco"); out = []
+    for p in (a, b):
+        s = open(p).read()
+        for q, r in ((os.path.join(tmp, "old"), "PKG"), (new, "PKG"), (os.path.join(tmp, "before"), "OUT"), (os.path.join(tmp, "after"), "OUT")): s = s.replace(q, r)
+        out.append(s)
+    return out[0] == out[1]
 
 
 def v1():
@@ -31,7 +41,7 @@ def v1():
             if r.returncode: res["cases"][name] = {"error": (r.stderr or r.stdout)[-300:]}; break
         else:
             files = sorted(f for f in os.listdir(os.path.join(tmp, "before")) if f.startswith(name + "."))
-            res["cases"][name] = {f: filecmp.cmp(os.path.join(tmp, "before", f), os.path.join(tmp, "after", f), shallow=False) for f in files}
+            res["cases"][name] = {f: same_but_folders(os.path.join(tmp, "before", f), os.path.join(tmp, "after", f), tmp) for f in files}
     res["PASS"] = bool(all(all(v is True for v in c.values()) for c in res["cases"].values()))
     # firmware mode vs effort mode: the listed differences (A_effort_linkage_tomato world, linkage steering) -- informational
     o_eff, o_fw = os.path.join(tmp, "after", "fw_effort.xml"), os.path.join(tmp, "after", "fw_firmware.xml")

@@ -1,0 +1,5 @@
+joint,unit,mean |reported - truth| at the end of T5,max
+lift_joint,mm,0.0008,0.0019
+shoulder_joint,deg,0.0155,0.0279
+elbow_joint,deg,0.0145,0.0286
+wrist_pitch_joint,deg,0.0509,0.0720

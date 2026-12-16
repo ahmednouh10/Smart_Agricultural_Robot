@@ -323,6 +323,11 @@ class Truth:
 
 
 # ------------------------------------------------------------------ per-run validity: V6 link integrity, V7 clock sync
+def wrapped_total(x):
+    """increase of a 16-bit counter over a window; the firmware's clamp_count rolls over at 65536 (RULES A13)"""
+    x = np.asarray(x, float); d = np.diff(x[x == x]); return float(np.sum(np.where(d < -32768, d + 65536, d)))
+
+
 def validity(run_dir, induced=()):
     """V6: bad frames, Pi read() ERRORs, watchdog events, firmware faults all 0 (except tests that induce them: `induced`).
     V7: clock_offset_us within +-2 ms of its value after the first 2 s; link_delay p99 reported."""
@@ -343,4 +348,4 @@ def validity(run_dir, induced=()):
     v7 = {k: max(p[k] for p in per.values()) for k in ("offset_dev_us", "link_delay_p99_us", "link_delay_median_us")}; v7["per_board"] = per      # the worse board
     v7["PASS"] = bool(v7["offset_dev_us"] <= 2000.0)
     return dict(V6=v6, V7=v7, induced=list(induced), resync_total=float(diag[-1, 1 + 12] - diag[0, 1 + 12]),
-                clamp_total=float(dyn[-1, ix["clamp_count"]] - dyn[0, ix["clamp_count"]]))
+                clamp_total=wrapped_total(dyn[:, ix["clamp_count"]]))

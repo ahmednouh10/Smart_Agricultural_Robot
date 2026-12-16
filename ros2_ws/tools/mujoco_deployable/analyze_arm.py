@@ -78,7 +78,7 @@ class Run:
         sl = self.win(t0, t1); T = self.T
         slips = [float(np.abs(np.diff(T[f"slip_{a}"][sl])).sum()) for a in ("lift", "shoulder", "elbow", "nut")] if sl.stop - sl.start > 1 else [0.0] * 4
         d = lambda k: float(T[k][sl][-1] - T[k][sl][0]) if sl.stop - sl.start > 1 else 0.0
-        return dict(clamp=d("clamp_count"), resync=d("resync_count"), slips=slips, slips_total=float(sum(slips)),
+        return dict(clamp=D.wrapped_total(T["clamp_count"][sl]), resync=d("resync_count"), slips=slips, slips_total=float(sum(slips)),
                     fault=bool(np.any(T["fault"][sl] != 0)), watchdog=bool(np.any((self.status[sl] & 4) != 0)))
 
     # ---- motor load in a window (truth): % of T_po(w) and of T_h, saturation, speed rule, servo

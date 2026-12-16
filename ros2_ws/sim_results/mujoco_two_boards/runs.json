@@ -1,0 +1,1222 @@
+{
+ "base_steer_empty": {
+  "spec": {
+   "id": "base_steer_empty",
+   "kind": "base",
+   "scen": "steer",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_steer_empty",
+    "rc": 0,
+    "wall_s": 235.06380677223206,
+    "date": "2026-12-16 01:19:36",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.996553,
+    "lag_max_ms": 12.795,
+    "temp_max": 60.625,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_steer_empty"
+ },
+ "arm_a1": {
+  "spec": {
+   "id": "arm_a1",
+   "kind": "arm",
+   "group": "a1"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a1",
+    "rc": 0,
+    "wall_s": 54.907753705978394,
+    "date": "2026-12-16 01:20:39",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999699,
+    "lag_max_ms": 1.0,
+    "temp_max": 59.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_a1"
+ },
+ "arm_a2": {
+  "spec": {
+   "id": "arm_a2",
+   "kind": "arm",
+   "group": "a2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a2",
+    "rc": 0,
+    "wall_s": 108.26099061965942,
+    "date": "2026-12-16 01:22:28",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999392,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_a2"
+ },
+ "arm_steps": {
+  "spec": {
+   "id": "arm_steps",
+   "kind": "arm",
+   "group": "steps"
+  },
+  "attempts": [
+   {
+    "tag": "arm_steps",
+    "rc": 0,
+    "wall_s": 104.17453789710999,
+    "date": "2026-12-16 01:24:12",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999643,
+    "lag_max_ms": 1.0,
+    "temp_max": 59.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_steps"
+ },
+ "arm_a3": {
+  "spec": {
+   "id": "arm_a3",
+   "kind": "arm",
+   "group": "a3"
+  },
+  "attempts": [
+   {
+    "tag": "arm_a3",
+    "rc": 0,
+    "wall_s": 106.59639859199524,
+    "date": "2026-12-16 01:25:58",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999627,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_a3"
+ },
+ "arm_s2": {
+  "spec": {
+   "id": "arm_s2",
+   "kind": "arm",
+   "group": "s2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_s2",
+    "rc": 0,
+    "wall_s": 149.5353970527649,
+    "date": "2026-12-16 01:28:28",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999567,
+    "lag_max_ms": 3.075,
+    "temp_max": 60.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_s2"
+ },
+ "arm_task_M2b.2": {
+  "spec": {
+   "id": "arm_task_M2b.2",
+   "kind": "arm",
+   "group": "task_M2b.2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M2b.2",
+    "rc": 0,
+    "wall_s": 317.82961440086365,
+    "date": "2026-12-16 01:33:46",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999594,
+    "lag_max_ms": 2.133,
+    "temp_max": 58.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M2b.2"
+ },
+ "arm_task_M3d-cal": {
+  "spec": {
+   "id": "arm_task_M3d-cal",
+   "kind": "arm",
+   "group": "task_M3d-cal"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M3d-cal",
+    "rc": 0,
+    "wall_s": 394.69461488723755,
+    "date": "2026-12-16 01:40:21",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999636,
+    "lag_max_ms": 1.14,
+    "temp_max": 58.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M3d-cal"
+ },
+ "arm_task_M2b.2_nopath": {
+  "spec": {
+   "id": "arm_task_M2b.2_nopath",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M2b.2_nopath",
+    "rc": 0,
+    "wall_s": 318.08282566070557,
+    "date": "2026-12-16 01:45:39",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.9995,
+    "lag_max_ms": 3.326,
+    "temp_max": 60.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M2b.2_nopath"
+ },
+ "arm_task_M3d-cal_nopath": {
+  "spec": {
+   "id": "arm_task_M3d-cal_nopath",
+   "kind": "arm",
+   "group": "task_M3d-cal_nopath"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M3d-cal_nopath",
+    "rc": 0,
+    "wall_s": 373.81521248817444,
+    "date": "2026-12-16 01:51:53",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999207,
+    "lag_max_ms": 3.991,
+    "temp_max": 77.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M3d-cal_nopath"
+ },
+ "base_drive_empty": {
+  "spec": {
+   "id": "base_drive_empty",
+   "kind": "base",
+   "scen": "drive",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_drive_empty",
+    "rc": 0,
+    "wall_s": 134.66569137573242,
+    "date": "2026-12-16 01:54:08",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999641,
+    "lag_max_ms": 1.0,
+    "temp_max": 69.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_drive_empty"
+ },
+ "base_drive_full": {
+  "spec": {
+   "id": "base_drive_full",
+   "kind": "base",
+   "scen": "drive",
+   "tank": "full"
+  },
+  "attempts": [
+   {
+    "tag": "base_drive_full",
+    "rc": 0,
+    "wall_s": 134.66690468788147,
+    "date": "2026-12-16 01:56:23",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999639,
+    "lag_max_ms": 1.001,
+    "temp_max": 59.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_drive_full"
+ },
+ "base_steer_full": {
+  "spec": {
+   "id": "base_steer_full",
+   "kind": "base",
+   "scen": "steer",
+   "tank": "full"
+  },
+  "attempts": [
+   {
+    "tag": "base_steer_full",
+    "rc": 0,
+    "wall_s": 235.0603733062744,
+    "date": "2026-12-16 02:00:18",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999621,
+    "lag_max_ms": 1.0,
+    "temp_max": 56.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_steer_full"
+ },
+ "base_watchdog_empty": {
+  "spec": {
+   "id": "base_watchdog_empty",
+   "kind": "base",
+   "scen": "watchdog",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_watchdog_empty",
+    "rc": 1,
+    "wall_s": 17.14501190185547,
+    "date": "2026-12-16 02:00:35",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/base_watchdog_empty/segments.json'"
+   },
+   {
+    "tag": "base_watchdog_empty_r2",
+    "rc": 1,
+    "wall_s": 17.358667850494385,
+    "date": "2026-12-16 02:00:52",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/base_watchdog_empty_r2/segments.json'"
+   },
+   {
+    "tag": "base_watchdog_empty_r3",
+    "rc": 1,
+    "wall_s": 17.064016580581665,
+    "date": "2026-12-16 02:01:10",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/base_watchdog_empty_r3/segments.json'"
+   },
+   {
+    "tag": "base_watchdog_empty_r4",
+    "rc": 0,
+    "wall_s": 23.647950172424316,
+    "date": "2026-12-16 02:15:54",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": false,
+    "rtf_min": 0.999702,
+    "lag_max_ms": 1.061,
+    "temp_max": 56.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_watchdog_empty_r4"
+ },
+ "smoke_cut": {
+  "spec": {
+   "id": "smoke_cut",
+   "kind": "smoke"
+  },
+  "attempts": [
+   {
+    "tag": "smoke_cut",
+    "rc": 1,
+    "wall_s": 2.764890432357788,
+    "date": "2026-12-16 02:01:13",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/smoke_cut/segments.json'"
+   },
+   {
+    "tag": "smoke_cut_r2",
+    "rc": 1,
+    "wall_s": 2.756608486175537,
+    "date": "2026-12-16 02:01:16",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/smoke_cut_r2/segments.json'"
+   },
+   {
+    "tag": "smoke_cut_r3",
+    "rc": 1,
+    "wall_s": 2.761024236679077,
+    "date": "2026-12-16 02:01:18",
+    "valid": false,
+    "error": "[Errno 2] No such file or directory: '/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/mujoco_two_boards/runs/smoke_cut_r3/segments.json'"
+   },
+   {
+    "tag": "smoke_cut_r4",
+    "rc": 0,
+    "wall_s": 62.6467661857605,
+    "date": "2026-12-16 02:16:57",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999677,
+    "lag_max_ms": 1.0,
+    "temp_max": 71.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "smoke_cut_r4"
+ },
+ "sens_S1a_arm": {
+  "spec": {
+   "id": "sens_S1a_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "axes.shoulder_joint.backlash=0.0026178;axes.elbow_joint.backlash=0.0026178",
+   "env": {},
+   "sens": "S1a",
+   "desc": "belt backlash 0.05 mm"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S1a_arm",
+    "rc": 0,
+    "wall_s": 23.880990266799927,
+    "date": "2026-12-16 02:01:43",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999633,
+    "lag_max_ms": 1.0,
+    "temp_max": 60.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S1a_arm"
+ },
+ "sens_S1b_arm": {
+  "spec": {
+   "id": "sens_S1b_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "axes.shoulder_joint.backlash=0.0052356;axes.elbow_joint.backlash=0.0052356",
+   "env": {},
+   "sens": "S1b",
+   "desc": "belt backlash 0.10 mm"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S1b_arm",
+    "rc": 0,
+    "wall_s": 23.810057640075684,
+    "date": "2026-12-16 02:02:07",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999649,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S1b_arm"
+ },
+ "sens_S2a_arm": {
+  "spec": {
+   "id": "sens_S2a_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "axes.shoulder_joint.coupling_stiffness=300;axes.elbow_joint.coupling_stiffness=300",
+   "env": {},
+   "sens": "S2a",
+   "desc": "belt stiffness x0.3"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S2a_arm",
+    "rc": 0,
+    "wall_s": 23.790752410888672,
+    "date": "2026-12-16 02:02:30",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999657,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.375,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S2a_arm"
+ },
+ "sens_S2b_arm": {
+  "spec": {
+   "id": "sens_S2b_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "axes.shoulder_joint.coupling_stiffness=3000;axes.elbow_joint.coupling_stiffness=3000",
+   "env": {},
+   "sens": "S2b",
+   "desc": "belt stiffness x3"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S2b_arm",
+    "rc": 0,
+    "wall_s": 23.836066484451294,
+    "date": "2026-12-16 02:02:54",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999722,
+    "lag_max_ms": 1.0,
+    "temp_max": 57.375,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S2b_arm"
+ },
+ "sens_S3a_arm": {
+  "spec": {
+   "id": "sens_S3a_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "stepper.pullout_zero_speed=41.9",
+   "env": {},
+   "sens": "S3a",
+   "desc": "pull-out zero speed 41.9 rad/s"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S3a_arm",
+    "rc": 0,
+    "wall_s": 23.877439260482788,
+    "date": "2026-12-16 02:03:18",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.99967,
+    "lag_max_ms": 1.0,
+    "temp_max": 56.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S3a_arm"
+ },
+ "sens_S3a_base": {
+  "spec": {
+   "id": "sens_S3a_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "stepper.pullout_zero_speed=41.9",
+   "env": {},
+   "sens": "S3a",
+   "desc": "pull-out zero speed 41.9 rad/s"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S3a_base",
+    "rc": 0,
+    "wall_s": 62.21887707710266,
+    "date": "2026-12-16 02:04:20",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999635,
+    "lag_max_ms": 1.0,
+    "temp_max": 54.375,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S3a_base"
+ },
+ "sens_S3b_arm": {
+  "spec": {
+   "id": "sens_S3b_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "stepper.pullout_zero_speed=168",
+   "env": {},
+   "sens": "S3b",
+   "desc": "pull-out zero speed 168 rad/s"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S3b_arm",
+    "rc": 0,
+    "wall_s": 23.847113847732544,
+    "date": "2026-12-16 02:04:44",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999711,
+    "lag_max_ms": 1.0,
+    "temp_max": 54.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S3b_arm"
+ },
+ "sens_S3b_base": {
+  "spec": {
+   "id": "sens_S3b_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "stepper.pullout_zero_speed=168",
+   "env": {},
+   "sens": "S3b",
+   "desc": "pull-out zero speed 168 rad/s"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S3b_base",
+    "rc": 0,
+    "wall_s": 62.32924461364746,
+    "date": "2026-12-16 02:05:47",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999648,
+    "lag_max_ms": 1.0,
+    "temp_max": 53.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S3b_base"
+ },
+ "sens_S4a_arm": {
+  "spec": {
+   "id": "sens_S4a_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "servo.deadband_us=5.0",
+   "env": {},
+   "sens": "S4a",
+   "desc": "servo deadband +-5 us"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S4a_arm",
+    "rc": 0,
+    "wall_s": 23.849006175994873,
+    "date": "2026-12-16 02:06:10",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": false,
+    "rtf_min": 0.99964,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S4a_arm"
+ },
+ "sens_S4b_arm": {
+  "spec": {
+   "id": "sens_S4b_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "servo.scale_error=0.05",
+   "env": {},
+   "sens": "S4b",
+   "desc": "servo scale +5 %"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S4b_arm",
+    "rc": 0,
+    "wall_s": 23.8053936958313,
+    "date": "2026-12-16 02:06:34",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999645,
+    "lag_max_ms": 2.187,
+    "temp_max": 56.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S4b_arm"
+ },
+ "sens_S4c_arm": {
+  "spec": {
+   "id": "sens_S4c_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "servo.scale_error=-0.05",
+   "env": {},
+   "sens": "S4c",
+   "desc": "servo scale -5 %"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S4c_arm",
+    "rc": 0,
+    "wall_s": 23.868836402893066,
+    "date": "2026-12-16 02:06:58",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999652,
+    "lag_max_ms": 1.0,
+    "temp_max": 57.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S4c_arm"
+ },
+ "sens_S4d_arm": {
+  "spec": {
+   "id": "sens_S4d_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "servo.offset_us=10",
+   "env": {},
+   "sens": "S4d",
+   "desc": "servo offset +10 us"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S4d_arm",
+    "rc": 0,
+    "wall_s": 23.90076231956482,
+    "date": "2026-12-16 02:07:22",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999664,
+    "lag_max_ms": 1.0,
+    "temp_max": 55.625,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S4d_arm"
+ },
+ "sens_S4e_arm": {
+  "spec": {
+   "id": "sens_S4e_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "servo.offset_us=-10",
+   "env": {},
+   "sens": "S4e",
+   "desc": "servo offset -10 us"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S4e_arm",
+    "rc": 0,
+    "wall_s": 23.950905323028564,
+    "date": "2026-12-16 02:07:46",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.99967,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S4e_arm"
+ },
+ "sens_S5_arm": {
+  "spec": {
+   "id": "sens_S5_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "stepper.standstill_current_factor=0.5",
+   "env": {},
+   "sens": "S5",
+   "desc": "standstill current 50 %"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S5_arm",
+    "rc": 0,
+    "wall_s": 23.83744788169861,
+    "date": "2026-12-16 02:08:10",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999647,
+    "lag_max_ms": 1.0,
+    "temp_max": 56.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S5_arm"
+ },
+ "sens_S5_base": {
+  "spec": {
+   "id": "sens_S5_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "stepper.standstill_current_factor=0.5",
+   "env": {},
+   "sens": "S5",
+   "desc": "standstill current 50 %"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S5_base",
+    "rc": 0,
+    "wall_s": 62.31811046600342,
+    "date": "2026-12-16 02:09:12",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999663,
+    "lag_max_ms": 1.0,
+    "temp_max": 55.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S5_base"
+ },
+ "sens_S6a_arm": {
+  "spec": {
+   "id": "sens_S6a_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "stepper.damping_ratio=0.03",
+   "env": {},
+   "sens": "S6a",
+   "desc": "rotor damping zeta 0.03"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S6a_arm",
+    "rc": 0,
+    "wall_s": 23.8965322971344,
+    "date": "2026-12-16 02:09:36",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999639,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S6a_arm"
+ },
+ "sens_S6a_base": {
+  "spec": {
+   "id": "sens_S6a_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "stepper.damping_ratio=0.03",
+   "env": {},
+   "sens": "S6a",
+   "desc": "rotor damping zeta 0.03"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S6a_base",
+    "rc": 0,
+    "wall_s": 62.32540154457092,
+    "date": "2026-12-16 02:10:38",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999655,
+    "lag_max_ms": 1.0,
+    "temp_max": 52.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S6a_base"
+ },
+ "sens_S6b_arm": {
+  "spec": {
+   "id": "sens_S6b_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "stepper.damping_ratio=0.30",
+   "env": {},
+   "sens": "S6b",
+   "desc": "rotor damping zeta 0.30"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S6b_arm",
+    "rc": 0,
+    "wall_s": 23.925138473510742,
+    "date": "2026-12-16 02:11:02",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.99966,
+    "lag_max_ms": 1.0,
+    "temp_max": 56.375,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S6b_arm"
+ },
+ "sens_S6b_base": {
+  "spec": {
+   "id": "sens_S6b_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "stepper.damping_ratio=0.30",
+   "env": {},
+   "sens": "S6b",
+   "desc": "rotor damping zeta 0.30"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S6b_base",
+    "rc": 0,
+    "wall_s": 62.216402530670166,
+    "date": "2026-12-16 02:12:04",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999687,
+    "lag_max_ms": 1.0,
+    "temp_max": 53.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S6b_base"
+ },
+ "sens_S7_arm": {
+  "spec": {
+   "id": "sens_S7_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "timestep=0.001",
+   "env": {},
+   "sens": "S7",
+   "desc": "MuJoCo timestep 1.0 ms"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S7_arm",
+    "rc": 0,
+    "wall_s": 23.822550535202026,
+    "date": "2026-12-16 02:12:28",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999618,
+    "lag_max_ms": 1.0,
+    "temp_max": 65.375,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S7_arm"
+ },
+ "sens_S7_base": {
+  "spec": {
+   "id": "sens_S7_base",
+   "kind": "base",
+   "scen": "steer15",
+   "tank": "empty",
+   "sets": "timestep=0.001",
+   "env": {},
+   "sens": "S7",
+   "desc": "MuJoCo timestep 1.0 ms"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S7_base",
+    "rc": 0,
+    "wall_s": 62.34837079048157,
+    "date": "2026-12-16 02:13:31",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999645,
+    "lag_max_ms": 1.002,
+    "temp_max": 59.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S7_base"
+ },
+ "sens_S8_arm": {
+  "spec": {
+   "id": "sens_S8_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "sets": "",
+   "env": {
+    "GH_SIM_ENC_JOINT_CPR": "4096"
+   },
+   "sens": "S8",
+   "desc": "encoders on the joint, 4096/rev"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S8_arm",
+    "rc": 0,
+    "wall_s": 23.89358353614807,
+    "date": "2026-12-16 02:13:55",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999696,
+    "lag_max_ms": 1.0,
+    "temp_max": 56.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S8_arm"
+ },
+ "sens_S9_arm": {
+  "spec": {
+   "id": "sens_S9_arm",
+   "kind": "arm",
+   "group": "task_M2b.2_nopath",
+   "targets": [
+    0,
+    12,
+    18,
+    20,
+    25
+   ],
+   "brake": true,
+   "sens": "S9",
+   "desc": "drive axis in BRAKE while parked (no position hold)"
+  },
+  "attempts": [
+   {
+    "tag": "sens_S9_arm",
+    "rc": 0,
+    "wall_s": 23.861483097076416,
+    "date": "2026-12-16 02:14:18",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999657,
+    "lag_max_ms": 1.0,
+    "temp_max": 58.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "sens_S9_arm"
+ }
+}

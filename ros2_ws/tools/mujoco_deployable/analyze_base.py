@@ -198,9 +198,12 @@ def analyze_watchdog(b):
     fz = b.seg["freeze"]; cr = b.seg["cruise"]; vc = float(np.mean(b.v[b.win(cr["t1"] - 2.0, cr["t1"])]))
     w = b.win(fz["t0"], fz["t1"] + 3.0); t, v = b.t[w] - fz["t0"], b.v[w]; i0 = int(np.argmax(t >= 0.25)); i1 = int(np.argmax(t >= 0.65))
     a = (v[i1] - v[i0]) / (t[i1] - t[i0]); vmax = float(v.max()); stop = np.nonzero(np.abs(v) < 0.01)[0]
+    k9, k1 = int(np.argmax((t > 0) & (v < 0.9 * vc))), int(np.argmax((t > 0) & (v < 0.1 * vc))); slope = float((v[k1] - v[k9]) / (t[k1] - t[k9]))
     t_stop = float(t[stop[0]]) if len(stop) else math.nan; lim = 0.2 + vc / 0.44 + 0.5
     dyn = D.Rec.ESP.index("watchdog") + 1; z = np.load(os.path.join(b.dir, "rec.npz")); wd = bool(np.nanmax(z["dyn"][:, dyn]) > 0)
     chk = [dict(id="F2b", case=b.tank, quantity="deceleration after the watchdog (0.25-0.65 s after the freeze start)", sim=float(a), ref=-0.44, rule=["abs", 0.044], result="PASS" if abs(a + 0.44) <= 0.044 + 0.2 * 0.0 else "FAIL", unit="m/s^2", label="new", source="clamp 0.44"),
+           dict(id="F2b", case=b.tank, quantity="deceleration from 90 % to 10 % of the cruise speed (it starts when the setpoints run out, before the watchdog)", sim=slope, ref=-0.44, rule=None, result="reported", unit="m/s^2", label="new", source="A13"),
+           dict(id="F2b", case=b.tank, quantity="largest backward speed after the Pi is back", sim=float(v.min()), ref=0.0, rule=None, result="reported", unit="m/s", label="new", source="A13"),
            dict(id="F2b", case=b.tank, quantity="speed never above cruise +5 %", sim=vmax, ref=vc, rule=["le", 1.05 * vc], result="PASS" if vmax <= 1.05 * vc else "FAIL", unit="m/s", label="new", source=""),
            dict(id="F2b", case=b.tank, quantity="time to |v| < 0.01 from the freeze start", sim=t_stop, ref=lim, rule=["le", lim], result="PASS" if t_stop == t_stop and t_stop <= lim else "FAIL", unit="s", label="new", source=""),
            dict(id="F2b", case=b.tank, quantity="firmware watchdog flag seen by the Pi", sim=float(wd), ref=1.0, rule=None, result="reported", unit="-", label="new", source="")]

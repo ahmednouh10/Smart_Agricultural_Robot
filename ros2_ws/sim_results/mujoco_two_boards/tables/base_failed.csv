@@ -1,0 +1,43 @@
+run,id,case,quantity,sim,reference,diff %,rule,label
+base_steer_empty,D7,empty,"stepper torque / T_po(w) at the same instant, max",0.554,-,-,"[""le"", 0.5]",independent
+base_drive_empty,A1,"empty, +0.2 m/s",mean acceleration 10-90 %,0.444,0.400,11.2,"[""pct"", 10]",independent
+base_drive_empty,A3,"empty, +0.2 m/s",overshoot,69.307,-,-,"[""le"", 10.0]",independent
+base_drive_empty,B8,empty,motor speed at the continuous load,37.085,37.100,-0.0,"[""ge"", 37.1]",independent
+base_drive_empty,F1,"empty, +0.2 m/s","stop distance, zero command",0.004,0.050,-91.1,"[""pct"", 10]",independent
+base_drive_empty,A1,"empty, -0.2 m/s",mean acceleration 10-90 %,0.452,0.400,13.1,"[""pct"", 10]",independent
+base_drive_empty,A3,"empty, -0.2 m/s",overshoot,69.546,-,-,"[""le"", 10.0]",independent
+base_drive_empty,F1,"empty, -0.2 m/s","stop distance, zero command",0.006,0.050,-88.7,"[""pct"", 10]",independent
+base_drive_empty,A1,"empty, +0.3 m/s",mean acceleration 10-90 %,0.450,0.400,12.7,"[""pct"", 10]",independent
+base_drive_empty,A3,"empty, +0.3 m/s",overshoot,29.245,-,-,"[""le"", 10.0]",independent
+base_drive_empty,A4,"empty, +0.3 m/s",settling time (5 %),2.267,-,-,"[""le"", 1.7506756080472425]",independent
+base_drive_empty,F1,"empty, +0.3 m/s","stop distance, zero command",0.008,0.113,-93.2,"[""pct"", 10]",independent
+base_drive_empty,A1,"empty, -0.3 m/s",mean acceleration 10-90 %,0.449,0.400,12.3,"[""pct"", 10]",independent
+base_drive_empty,A3,"empty, -0.3 m/s",overshoot,29.244,-,-,"[""le"", 10.0]",independent
+base_drive_empty,A4,"empty, -0.3 m/s",settling time (5 %),2.257,-,-,"[""le"", 1.7506756080472425]",independent
+base_drive_empty,F1,"empty, -0.3 m/s","stop distance, zero command",0.007,0.113,-94.0,"[""pct"", 10]",independent
+base_drive_empty,F2,empty,command loss: time from last command to |v| < 0.01 m/s,1.853,-,-,"[""le"", 1.5004504053648284]",independent
+base_drive_empty,A1,"empty, hill start","mean acceleration 10-90 %, 5 deg",0.473,0.400,18.4,"[""pct"", 10]",independent
+base_drive_empty,B4,empty,hill start: peak axle torque (50 ms mean),9.107,8.184,11.3,"[""pct"", 10]",consistency
+base_drive_empty,B5,empty,"smallest margin to the SG775 line (driving, 50 ms)",-0.607,-,-,"[""ge"", -1e-06]",by construction
+base_drive_full,A1,"full, +0.2 m/s",mean acceleration 10-90 %,0.464,0.400,16.0,"[""pct"", 10]",independent
+base_drive_full,A3,"full, +0.2 m/s",overshoot,64.753,-,-,"[""le"", 10.0]",independent
+base_drive_full,B7,full,continuous motor torque (flat cruise 0.2 m/s),2.849,2.790,2.1,"[""le"", 2.79]",independent
+base_drive_full,B8,full,motor speed at the continuous load,37.085,37.100,-0.0,"[""ge"", 37.1]",independent
+base_drive_full,F1,"full, +0.2 m/s","stop distance, zero command",0.004,0.050,-91.2,"[""pct"", 10]",independent
+base_drive_full,A1,"full, -0.2 m/s",mean acceleration 10-90 %,0.485,0.400,21.3,"[""pct"", 10]",independent
+base_drive_full,A3,"full, -0.2 m/s",overshoot,65.132,-,-,"[""le"", 10.0]",independent
+base_drive_full,F1,"full, -0.2 m/s","stop distance, zero command",0.006,0.050,-88.6,"[""pct"", 10]",independent
+base_drive_full,A1,"full, +0.3 m/s",mean acceleration 10-90 %,0.468,0.400,17.1,"[""pct"", 10]",independent
+base_drive_full,A3,"full, +0.3 m/s",overshoot,19.865,-,-,"[""le"", 10.0]",independent
+base_drive_full,A4,"full, +0.3 m/s",settling time (5 %),2.763,-,-,"[""le"", 1.7506756080472425]",independent
+base_drive_full,F1,"full, +0.3 m/s","stop distance, zero command",0.008,0.113,-93.3,"[""pct"", 10]",independent
+base_drive_full,A1,"full, -0.3 m/s",mean acceleration 10-90 %,0.465,0.400,16.4,"[""pct"", 10]",independent
+base_drive_full,A3,"full, -0.3 m/s",overshoot,19.865,-,-,"[""le"", 10.0]",independent
+base_drive_full,A4,"full, -0.3 m/s",settling time (5 %),2.755,-,-,"[""le"", 1.7506756080472425]",independent
+base_drive_full,F1,"full, -0.3 m/s","stop distance, zero command",0.006,0.113,-94.4,"[""pct"", 10]",independent
+base_drive_full,F2,full,command loss: time from last command to |v| < 0.01 m/s,1.879,-,-,"[""le"", 1.5004504053648284]",independent
+base_drive_full,A1,"full, hill start","mean acceleration 10-90 %, 5 deg",0.539,0.400,34.8,"[""pct"", 10]",independent
+base_drive_full,B4,full,hill start: peak axle torque (50 ms mean),12.575,11.016,14.1,"[""pct"", 10]",consistency
+base_drive_full,B5,full,"smallest margin to the SG775 line (driving, 50 ms)",-0.610,-,-,"[""ge"", -1e-06]",by construction
+base_steer_full,D7,full,"stepper torque / T_po(w) at the same instant, max",0.531,-,-,"[""le"", 0.5]",independent
+base_watchdog_empty,F2b,empty,deceleration after the watchdog (0.25-0.65 s after the freeze start),-0.332,-0.440,-,"[""abs"", 0.044]",new

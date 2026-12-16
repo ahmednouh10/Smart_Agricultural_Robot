@@ -87,6 +87,14 @@ if A.get("T5"):
                      f(max(x["joint_err_over_tol"].values()), 2), f(x["line_dev_max_mm"], 2), f(max(x["p4_ratio"]), 2), f(x["max_pct_Tpo"], 0), f(x["max_rpm"], 0), f(x["servo_pct_stall"], 0), int(x["clamp_count"]), int(x["resync"]), int(sum(x["slips"])),
                      f(x["peak_acc_ratio_max"], 2), yn(x["P2"]), yn(x["P4"]), yn(x["P5"]), yn(x["PASS_with_P3b"]), yn(x["PASS_without_P3b"])))
     table(["label", "method", "i", "codes move/appr", "TCP mm", "pitch deg", "wrist droop deg", "Pi TCP mm", "max joint err/tol", "line dev mm", "P4 max", "% T_po", "rpm", "servo % stall", "clamp", "resync", "slips", "peak acc / allowed", "P2", "P4", "P5", "pass +P3b", "pass -P3b"], rows, "t5_targets")
+if A.get("T5np"):                                        # RULES A8: next to, never instead of, the graded T5
+    W("### 2.1b T5np: the same targets without the Pi-side path tolerance (amendment A8, diagnostic, not the verdict)"); W("")
+    W("It shows the accuracy the arm reaches when the controller does not abort the approach. TCP error on the truth."); W("")
+    rows = []
+    for meth, v in A["T5np_verdict"].items():
+        x = [r for r in A["T5np"] if r["method"] == meth]; e = sorted(r["tcp_err_mm"] for r in x); p = sorted(r["pitch_err_deg"] for r in x)
+        rows.append((meth, v["n"], f(e[len(e) // 2], 2), f(e[-1], 2), f(p[-1], 2), f"{v['P2']}/{v['n']}", f"{v['P4']}/{v['n']}", f"{v['P5']}/{v['n']}", f(max(r["max_pct_Tpo"] for r in x), 0), f"{v['pass_without_P3b']}/{v['n']}", f"{v['clamp_targets']}/{v['n']}"))
+    table(["method", "targets", "TCP median mm", "TCP max mm", "pitch max deg", "P2 truth gates", "P4", "P5 motor load", "largest % T_po", "pass without P3b", "targets with clamp > 0"], rows, "t5np_verdict")
 if A.get("T2"):
     W("### 2.2 T2: trajectories (A2 moves)"); W("")
     rows = []

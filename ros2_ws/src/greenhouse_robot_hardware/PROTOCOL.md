@@ -179,7 +179,7 @@ Verified:
    - One board enabled and the other not, or only one watchdog tripped, for more than 30 ms: both get HOLD. A short Pi hiccup trips both watchdogs, and both recover as before.
    - No STATE from one board for `link_timeout`, or its clock goes back (it restarted): both get HOLD and `read()` returns ERROR.
    - Nothing re-enables by itself. The Pi must send ENABLE.
-   - The E-stop button must be wired to both boards (ASSUMED). The Pi rule is the second layer, not the first.
+   - The E-stop button is wired to both boards (confirmed by the student 2026-12-16). The Pi rule is the second layer, not the first.
 9. **Wrist servo with encoder.**
    - Trim: `offset += ki · (plan − encoder)` while the plan is nearly at rest and the error is outside `band`, limited to ±`limit`.
    - While disabled or in an E-stop the servo keeps its last command. Only if the joint was moved by more than `rebase_error` does the plan restart from the encoder, so it neither creeps nor jumps back.

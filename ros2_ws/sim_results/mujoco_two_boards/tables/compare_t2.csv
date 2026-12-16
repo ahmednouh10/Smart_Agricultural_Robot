@@ -1,0 +1,13 @@
+move,joint,peak err now,peak err record,final err now,final err record,pass now,pass record
+lift,lift_joint,0.00005,0.00100,0.00000,0.00008,PASS,PASS
+shoulder,shoulder_joint,0.00304,0.00404,0.00012,0.00000,PASS,PASS
+elbow,elbow_joint,0.00397,0.00400,0.00034,0.00023,PASS,PASS
+pitch,wrist_pitch_joint,0.03976,0.00654,0.00024,0.00000,PASS,PASS
+all,lift_joint,0.00005,0.00032,0.00000,0.00009,PASS,PASS
+all,shoulder_joint,0.00303,0.00106,0.00024,0.00001,PASS,PASS
+all,elbow_joint,0.00163,0.00159,0.00011,0.00014,PASS,PASS
+all,wrist_pitch_joint,0.01612,0.00150,0.00055,0.00000,PASS,PASS
+all_quintic,lift_joint,0.00009,0.00013,0.00000,0.00003,PASS,PASS
+all_quintic,shoulder_joint,0.00272,0.00027,0.00024,0.00001,PASS,PASS
+all_quintic,elbow_joint,0.00141,0.00037,0.00011,0.00009,PASS,PASS
+all_quintic,wrist_pitch_joint,0.01422,0.00130,0.00212,0.00000,PASS,PASS
