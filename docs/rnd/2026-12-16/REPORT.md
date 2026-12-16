@@ -51,3 +51,51 @@ Everything here is **proved in software only** (MuJoCo and the simulated ESP32s)
 
 **Choices made while the student was away (change any of them):** IMU at the centre of the base with its axes along the robot; error values of an MPU-6050-class sensor, from memory; no filtering or offset removal before step 6.
 **Needed:** the IMU part, its place and the direction of its axes.
+
+## Step 5: smooth motion
+
+**In one sentence:** the arm now passes every motion rule on all 54 cut approaches, and the base no longer surges or rolls back; two base rules still fail, with known causes.
+
+**Why we needed it.** In step 3 the base overshot its speed by up to 70 %, rolled back after every stop, and the normal path check aborted every cut approach.
+
+**What was built** (no approved gain and no joint limit changed)
+- **Base:** the Pi ramps the speed instead of sending it in one step. After a stop or a Pi freeze the robot continues from where it *is*, not from where an old command wanted it.
+- **Arm:** the same paths with a new timing that has no jerks. Cost: about 0.1 s per free move; cut approaches are 0.1 s faster on average.
+- **Path check:** it now knows that the arm is 35 ms late on purpose. The 5 mm tolerance is the same.
+
+**Results** (`ros2_ws/sim_results/motion_quality/SUMMARY.md`)
+
+| | Step 3 | Step 5 |
+|---|---|---|
+| Cut approaches that finish with the path check on | 0 of 54 | 54 of 54 |
+| Largest tool error at the cut point | 0.59 mm | 0.48 mm |
+| Furthest from the straight cut line | 5.5 mm | 1.5 mm |
+| Highest motor load (limit 50 %) | 69 % | 42 % |
+| Transits passing every rule | 0 of 23 | 23 of 23 |
+| Steering motor load (limit 50 %) | 55 % | 32 % |
+| Backward speed after a 0.5 s Pi freeze | 0.14 m/s | 0.001 m/s |
+| Test cut | 2 of 2 | 2 of 2 |
+
+| Rule | Verdict |
+|---|---|
+| M2 Pi freeze, M4 approaches, M5 deliberate error, M6 transits, M7 test cut | PASS |
+| M1 base drive | **FAIL, full tanks only.** It speeds up at 0.44-0.48 m/s2 (limit 0.44) and the hill start asks for slightly more torque than the motor has. Empty tanks pass |
+| M3 base steering | **FAIL by 18 ms**, only on a full 30 degree step (3.99 s, limit 3.97 s). Everything else passes |
+
+**Four hidden faults found on the way, all fixed. They would have been on the real robot too:**
+1. Commands were stamped with a slightly wrong time. 5 millionths of a second of scatter already looks like too much acceleration to the ESP32.
+2. Every new arm move started with a tiny jump, from the last command to the measured position.
+3. The estimate of the ESP32 clock could be wrong by up to 5 ms, because messages wait in the Pi's serial buffer.
+4. Linux could interrupt the Pi between two clock readings, about once a minute.
+
+The campaign ran twice. The first attempt failed four rules; its results are kept in `iteration1/`, and no rule was changed in between.
+
+**For the student**
+1. **Drive gains:** they suit an empty robot. With full tanks they let it fall behind and then catch up. Options: accept it, or tune them again for both loads. I recommend tuning again, after the electrical team confirms the motor driver.
+2. **Steering limit (M3):** the 3.97 s was calculated with the ESP32's emergency speed. With the planning speed it would be about 4.3 s. I recommend correcting the limit.
+3. **Smoothing of 0.10 s:** a longer one is gentler on the belts but costs the same time again on every move, out of your 4 s per leaf.
+
+**Limits**
+- The new arm timing is switched off in the mission simulation, so the accepted mission results do not change. It is on only with `real_robot.yaml`. No launch file starts the complete mission on the real robot yet.
+- One test still fails on purpose: it replays the planner's *old* timing. The same test with the new timing passes.
+- Not done: finishing moves from one side against belt play, and two-pass homing. Both need the real belts and limit switches (step 10).

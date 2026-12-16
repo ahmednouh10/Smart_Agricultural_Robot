@@ -1,0 +1,25 @@
+{
+ "verdicts": {
+  "M1": false,
+  "M2": true,
+  "M3": false,
+  "M4": true,
+  "M5": true,
+  "M6": true,
+  "M7": true
+ },
+ "worse_than_step3": [
+  [
+   "base_steer_empty",
+   "D5",
+   "empty, +30 deg",
+   "steering step settling time (from the command)"
+  ],
+  [
+   "base_steer_full",
+   "D5",
+   "full, +30 deg",
+   "steering step settling time (from the command)"
+  ]
+ ]
+}

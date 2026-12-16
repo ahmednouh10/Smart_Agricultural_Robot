@@ -38,3 +38,9 @@ Design: `docs/rnd/2026-12-16/STEP5_MOTION_DESIGN.md`. Everything not named here 
   The ramp I had chosen (0.1 s) is shortened to 0.03 s.
 - M1: with full tanks the robot starts late and catches up too fast (A1 0.447-0.485 m/s2, limit 0.44; B5 -0.40 N m). The drive acceleration now builds up over 0.2 s when speeding up. Braking is unchanged. No gain is changed.
 - Clock rule V7 failed on one arm run: the offset estimate contained half of the time STATE waits in the Pi's serial buffer. Fixed in `ClockSync`.
+
+**Iteration 2, 2026-12-16 03:48 (`SUMMARY.md`).** M2, M4, M5, M6, M7 pass; M1 and M3 fail. The two suspected causes (interrupted clock reads, serial-buffer wait) are consistent with the repeat: no clamped tick
+on any graded move, V7 passes in all nine runs. No further change is made to pass the two open rules:
+- M1: A1 and B5 with full tanks. The soft start improved B5 (-0.40 -> -0.25 N m) but not A1. The rest is the CANDIDATE drive loop, whose feed-forward fits the empty robot; gains are the student's decision.
+- M3: D5 at +30 degrees, 3.991 s against 3.973 s. Proposed amendment, NOT applied: compute the limit with the planning speed (travel / 8.34 mm/s + 0.3 s).
+- Prediction (a) was right for empty tanks only (full: 0.44-0.48 m/s2, overshoot under 5 % in both); (b) target 25 now passes P5; (c) D7 passes, D5 does not.

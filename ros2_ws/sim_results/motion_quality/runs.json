@@ -1,0 +1,231 @@
+{
+ "arm_s2": {
+  "spec": {
+   "id": "arm_s2",
+   "kind": "arm",
+   "group": "s2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_s2",
+    "rc": 0,
+    "wall_s": 155.02845072746277,
+    "date": "2026-12-16 03:22:00",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999573,
+    "lag_max_ms": 1.434,
+    "temp_max": 56.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_s2"
+ },
+ "arm_task_M2b.2": {
+  "spec": {
+   "id": "arm_task_M2b.2",
+   "kind": "arm",
+   "group": "task_M2b.2"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M2b.2",
+    "rc": 0,
+    "wall_s": 324.89400124549866,
+    "date": "2026-12-16 03:27:25",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999636,
+    "lag_max_ms": 2.834,
+    "temp_max": 57.0,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M2b.2"
+ },
+ "arm_task_M3d-cal": {
+  "spec": {
+   "id": "arm_task_M3d-cal",
+   "kind": "arm",
+   "group": "task_M3d-cal"
+  },
+  "attempts": [
+   {
+    "tag": "arm_task_M3d-cal",
+    "rc": 0,
+    "wall_s": 401.63568091392517,
+    "date": "2026-12-16 03:34:07",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999634,
+    "lag_max_ms": 1.128,
+    "temp_max": 56.125,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "arm_task_M3d-cal"
+ },
+ "base_drive_empty": {
+  "spec": {
+   "id": "base_drive_empty",
+   "kind": "base",
+   "scen": "drive",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_drive_empty",
+    "rc": 0,
+    "wall_s": 135.1550052165985,
+    "date": "2026-12-16 03:36:22",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999641,
+    "lag_max_ms": 1.399,
+    "temp_max": 56.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_drive_empty"
+ },
+ "base_steer_empty": {
+  "spec": {
+   "id": "base_steer_empty",
+   "kind": "base",
+   "scen": "steer",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_steer_empty",
+    "rc": 0,
+    "wall_s": 235.15703964233398,
+    "date": "2026-12-16 03:40:17",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999642,
+    "lag_max_ms": 1.419,
+    "temp_max": 53.5,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_steer_empty"
+ },
+ "base_drive_full": {
+  "spec": {
+   "id": "base_drive_full",
+   "kind": "base",
+   "scen": "drive",
+   "tank": "full"
+  },
+  "attempts": [
+   {
+    "tag": "base_drive_full",
+    "rc": 0,
+    "wall_s": 135.01197957992554,
+    "date": "2026-12-16 03:42:32",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999585,
+    "lag_max_ms": 1.019,
+    "temp_max": 53.875,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_drive_full"
+ },
+ "base_steer_full": {
+  "spec": {
+   "id": "base_steer_full",
+   "kind": "base",
+   "scen": "steer",
+   "tank": "full"
+  },
+  "attempts": [
+   {
+    "tag": "base_steer_full",
+    "rc": 0,
+    "wall_s": 235.01162600517273,
+    "date": "2026-12-16 03:46:27",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999632,
+    "lag_max_ms": 1.088,
+    "temp_max": 55.25,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_steer_full"
+ },
+ "base_watchdog_empty": {
+  "spec": {
+   "id": "base_watchdog_empty",
+   "kind": "base",
+   "scen": "watchdog",
+   "tank": "empty"
+  },
+  "attempts": [
+   {
+    "tag": "base_watchdog_empty",
+    "rc": 0,
+    "wall_s": 23.68710470199585,
+    "date": "2026-12-16 03:46:51",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.99965,
+    "lag_max_ms": 1.0,
+    "temp_max": 54.625,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "base_watchdog_empty"
+ },
+ "smoke_cut": {
+  "spec": {
+   "id": "smoke_cut",
+   "kind": "smoke"
+  },
+  "attempts": [
+   {
+    "tag": "smoke_cut",
+    "rc": 0,
+    "wall_s": 63.78732466697693,
+    "date": "2026-12-16 03:47:55",
+    "V4": true,
+    "heat_abort": false,
+    "V6": true,
+    "V7": true,
+    "rtf_min": 0.999559,
+    "lag_max_ms": 8.193,
+    "temp_max": 69.75,
+    "V9": true,
+    "valid": true
+   }
+  ],
+  "final": "smoke_cut"
+ }
+}
