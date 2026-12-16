@@ -86,6 +86,7 @@ private:
     while (t_ + 1000 <= now) {
       t_ += 1000;
       plant();
+      core_.set_imu({0.0, 0.0, 0.0}, {0.0, 0.0, 9.81});   // a robot standing level
       core_.tick(t_, 1e-3);
       if (t_ >= next_state_) {
         StateMsg st = core_.state(t_);

@@ -39,7 +39,7 @@ install(PROGRAMS scripts/drive_candidate.py scripts/selftest.py scripts/replay_c
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  foreach(t test_stepper_model test_servo_model test_dc_model test_loop_toy)
+  foreach(t test_imu_model test_stepper_model test_servo_model test_dc_model test_loop_toy)
     ament_add_gtest(${t} test/${t}.cpp)
     target_link_libraries(${t} gh_sim_models)
   endforeach()

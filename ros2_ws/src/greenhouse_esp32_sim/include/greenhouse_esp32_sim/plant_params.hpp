@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "greenhouse_esp32_sim/imu_model.hpp"
 #include "greenhouse_esp32_sim/servo_model.hpp"
 #include "greenhouse_esp32_sim/stepper_model.hpp"
 #include "greenhouse_esp32_sim/dc_drive_model.hpp"
@@ -87,6 +88,14 @@ public:
     p.gear = get(d + "gearbox_ratio") * get(d + "ratio"); p.eta = get(d + "gearbox_efficiency") * get(d + "efficiency");
     p.V_bat = get("sim_plant.drive.battery_voltage"); p.L = get("sim_plant.drive.inductance");
     p.R = p.V_nom / get(d + "stall_current"); p.rotor_inertia = get("sim_plant.drive.rotor_inertia");
+    return p;
+  }
+  ImuParams imu() const
+  {
+    ImuParams p; const std::string s = "sim_plant.imu."; constexpr double deg = M_PI / 180.0, g = 9.81;      // datasheet units -> SI
+    p.gyro = {get(s + "gyro_range") * deg, deg / get(s + "gyro_counts_per_dps"), get(s + "gyro_noise") * deg, get(s + "gyro_bias") * deg, get(s + "gyro_bias_walk") * deg, get(s + "scale_error")};
+    p.accel = {get(s + "accel_range") * g, g / get(s + "accel_counts_per_g"), get(s + "accel_noise") * g, get(s + "accel_bias") * g, 0.0, get(s + "scale_error")};
+    p.mount_error = get(s + "mount_error") * deg; p.lowpass_hz = get(s + "lowpass"); p.seed = static_cast<uint64_t>(get(s + "seed"));
     return p;
   }
   double timestep() const {return get("sim_plant.timestep");}

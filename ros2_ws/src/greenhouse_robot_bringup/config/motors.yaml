@@ -230,6 +230,20 @@ sim_plant:
     shoulder_joint: {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # N m/rad: GT2 6 mm, 2 EA r^2 / L, EA ~1.5e5 N, r 19.1 mm, L 0.1 m. ASSUMED
     elbow_joint:    {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # rotor inertia: tools/arm_model.py ROTOR_J (catalogue)
     steering_nut:   {rotor_inertia: 6.8e-6, coupling_stiffness: 0.0, backlash: 0.0}     # 0 = RIGID (as the lift; M8 screw ~1e8 N/m). Rotor inertia: steering.rotor_inertia above (catalogue)
+  imu:                      # roadmap step 4, docs/rnd/2026-12-16/STEP4_IMU_DESIGN.md. EVERY VALUE ASSUMED: the part is unknown; MPU-6050-class figures from memory
+    mount_error: 1.0           # deg about each axis (hand-mounted board)
+    lowpass: 42.0              # Hz, first order; below half of the 100 Hz frame rate
+    scale_error: 0.01          # both sensors read 1 % too much
+    gyro_range: 250.0          # deg/s, +-
+    gyro_counts_per_dps: 131.0
+    gyro_noise: 0.005          # deg/s/sqrt(Hz)
+    gyro_bias: 1.0             # deg/s, constant, each axis (raw, before any calibration)
+    gyro_bias_walk: 0.002      # deg/s/sqrt(s)
+    accel_range: 2.0           # g, +-
+    accel_counts_per_g: 16384.0
+    accel_noise: 4.0e-4        # g/sqrt(Hz)
+    accel_bias: 0.05           # g, each axis
+    seed: 1                    # same seed = same run
   servo:
     deadband_us: 2.5           # +- us. MG995 sheet "dead band 5 us" read as the total width; the other reading (+-5) is sensitivity S4
     proportional_band: 0.0873  # rad (5 deg): error for full motor voltage. ASSUMED

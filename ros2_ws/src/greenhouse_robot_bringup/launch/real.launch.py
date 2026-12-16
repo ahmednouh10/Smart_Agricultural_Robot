@@ -26,6 +26,7 @@ BASE_REMAPS = [
     ("/ackermann_steering_controller/tf_odometry", "/tf"),
     ("/ackermann_steering_controller/odometry", "/odom"),
     ("/ackermann_steering_controller/reference_unstamped", "/cmd_vel"),
+    ("/imu_sensor_broadcaster/imu", "/imu/data"),
 ]
 
 
@@ -54,7 +55,7 @@ def generate_launch_description():
                          PathJoinSubstitution([bringup, "config", "controllers_real.yaml"])],
              remappings=BASE_REMAPS + [("~/robot_description", "/robot_description")], output="screen"),
         *[Node(package="controller_manager", executable="spawner", arguments=[c] + common)
-          for c in ["joint_state_broadcaster", "arm_controller", "blade_controller"]],
+          for c in ["joint_state_broadcaster", "arm_controller", "blade_controller", "imu_sensor_broadcaster"]],
         Node(package="controller_manager", executable="spawner", condition=UnlessCondition(use_ekf),
              arguments=["ackermann_steering_controller"] + common),
         Node(package="controller_manager", executable="spawner", condition=IfCondition(use_ekf),

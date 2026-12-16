@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <limits>
 #include <thread>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
@@ -76,6 +77,9 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
     for (size_t k = 0; k < joints_.size(); ++k) {if (joints_[k].name == J.mimic) {J.master = static_cast<int>(k);}}
     if (J.master < 0) {RCLCPP_FATAL(log_, "mimic joint '%s' of unknown '%s'", J.name.c_str(), J.mimic.c_str()); return CallbackReturn::ERROR;}
   }
+  for (const auto & g : info_.sensors) {   // orientation is not measured and stays NaN (REP 145)
+    for (const auto & s : g.state_interfaces) {sensor_state_[g.name + "/" + s.name] = std::numeric_limits<double>::quiet_NaN();}
+  }
   for (const auto & g : info_.gpios) {
     for (const auto & s : g.state_interfaces) {gpio_state_[g.name + "/" + s.name] = 0.0;}
     for (const auto & c : g.command_interfaces) {gpio_cmd_[g.name + "/" + c.name] = 0.0;}
@@ -95,6 +99,9 @@ std::vector<hi::StateInterface> GreenhouseRobotSystem::export_state_interfaces()
         si.name == hi::HW_IF_EFFORT ? &joints_[k].eff : nullptr;   // effort: not measured on this robot, stays 0
       if (p) {out.emplace_back(joints_[k].name, si.name, p);}
     }
+  }
+  for (const auto & g : info_.sensors) {
+    for (const auto & s : g.state_interfaces) {out.emplace_back(g.name, s.name, &sensor_state_[g.name + "/" + s.name]);}
   }
   for (const auto & g : info_.gpios) {
     for (const auto & s : g.state_interfaces) {out.emplace_back(g.name, s.name, &gpio_state_[g.name + "/" + s.name]);}
@@ -168,6 +175,17 @@ void GreenhouseRobotSystem::merge_states()
   }
   // enabled only if both are; position_valid comes from the one board that homes that group (the other never sets it); the rest: any
   st_.status = static_cast<uint16_t>((any & ~gh_hw::ST_ENABLED) | (all & gh_hw::ST_ENABLED));
+}
+
+// A repeated old sample would look like a fresh one to the broadcaster (it stamps with the current time), so after 2.5 missed frames the values are NaN.
+void GreenhouseRobotSystem::update_imu(uint64_t now)
+{
+  const Link & l = link_[gh_hw::BOARD_BASE]; const bool ok = l.have_state && now - l.st_host_us <= static_cast<uint64_t>(2.5e6 / gh_hw::kRateHz);
+  static const char * ax[3] = {"x", "y", "z"}; constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+  for (int k = 0; k < 3; ++k) {
+    auto put = [&](const char * q, double v) {auto it = sensor_state_.find(std::string("imu/") + q + ax[k]); if (it != sensor_state_.end()) {it->second = ok ? v : nan;}};
+    put("angular_velocity.", l.st.gyro[k]); put("linear_acceleration.", l.st.accel[k]);
+  }
 }
 
 bool GreenhouseRobotSystem::send_hold(Link & l)
@@ -276,6 +294,7 @@ return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Dura
     if (!ok) {bad += std::string(" no STATE from the ") + l.name + " ESP32;";}
     if (l.rebooted) {bad += std::string(" the ") + l.name + " ESP32 restarted;";}
   }
+  update_imu(host_now_us());   // before the early return below: a lost base board must not leave old values behind
   if ((!link_ok || rebooted) && active_) {   // the robot never runs on one board: hold both (three frames, one may be lost), then report the error
     for (int k = 0; k < 3; ++k) {for (Link & l : link_) {send_hold(l);}}
     throttled("link", "stopping both ESP32s:" + bad); return return_type::ERROR;

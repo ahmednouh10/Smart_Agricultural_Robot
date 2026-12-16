@@ -78,6 +78,7 @@ public:
       const int axis = k == 0 ? WRIST_PITCH : SHEAR; ServoParams sp = params_.servo(axis); sv_[k].init(sp);
       if (sp.output_inertia > 0.0) {m_->dof_armature[jt_[axis].d] += sp.output_inertia;}
     }
+    imu_.init(params_.imu()); imu_adr_[0] = sensor_adr("imu_gyro"); imu_adr_[1] = sensor_adr("imu_accel");
     dc_.init(params_.drive()); if (opt.battery_v > 0.0) {dc_.p.V_bat = opt.battery_v;}
     mj_setConst(m_, d_);
     mj_forward(m_, d_);
@@ -169,6 +170,7 @@ public:
     for (const char * s : {"servo_T_pitch", "servo_T_blade", "duty", "wheel_T", "w_wheel_r", "w_wheel_l", "bx", "by", "bz", "bqw", "bqx", "bqy", "bqz",
                            "clamp_count", "resync_count", "fault", "status", "carrier_err"}) {c.push_back(s);}
     for (const char * a : {"lift", "shoulder", "elbow", "nut"}) {c.push_back(std::string("load_") + a);}    // friction-law load estimate of the rigid steppers [joint units] (appended 2026-11-27)
+    for (const char * s : {"imu_gx", "imu_gy", "imu_gz", "imu_ax", "imu_ay", "imu_az", "true_gx", "true_gy", "true_gz"}) {c.push_back(s);}    // appended 2026-12-16 (step 4)
     return c;
   }
   bool open_log(const std::string & path, int decimation = 1)
@@ -226,6 +228,8 @@ private:
     }
     wheel_prev_ = wc;
     owner(DRIVE).set_wheel_counts(wc.first, wc.second); owner(DRIVE).set_battery(dc_.p.V_bat);
+    const double * sg = d_->sensordata + imu_adr_[0], * sa = d_->sensordata + imu_adr_[1];       // exact, at the start of the last physics step
+    imu_.step({sg[0], sg[1], sg[2]}, {sa[0], sa[1], sa[2]}, 1e-3); owner(DRIVE).set_imu(imu_.gyro, imu_.accel);
     for (int b = 0; b < boards(); ++b) {port_[b].core.tick(t_ + port_[b].clock, 1e-3);}
     int64_t n_end[4]; for (int i = 0; i < 4; ++i) {n_end[i] = owner(i).axis(i).step_target();}
     for (int s = 0; s < nsub_; ++s) {substep(s, n_end);}
@@ -302,6 +306,8 @@ private:
     r.push_back(static_cast<float>(clamp_count())); r.push_back(static_cast<float>(resync_count())); r.push_back(static_cast<float>(fault_code())); r.push_back(status);
     r.push_back(static_cast<float>(owner(DRIVE).axis(DRIVE).lim.p - owner(DRIVE).drive_loop().carrier_pos()));
     for (int i = 0; i < 4; ++i) {r.push_back(static_cast<float>(st_[i].load_estimate()));}
+    for (double v : imu_.gyro) {r.push_back(static_cast<float>(v));} for (double v : imu_.accel) {r.push_back(static_cast<float>(v));}
+    for (int i = 0; i < 3; ++i) {r.push_back(static_cast<float>(d_->sensordata[imu_adr_[0] + i]));}
     std::fwrite(r.data(), sizeof(float), r.size(), log_);
   }
 
@@ -324,6 +330,12 @@ private:
   int64_t n_prev_[4] = {0, 0, 0, 0}; double damp_prev_[4] = {0, 0, 0, 0}; double ext_f_[6] = {0, 0, 0, 0, 0, 0};
   long slip_prev_[4] = {0, 0, 0, 0}; double last_duty_ = 0.0; int last_wheel_dir_ = 0; std::pair<int32_t, int32_t> wheel_prev_{0, 0};
   Stats stats_;
+  int sensor_adr(const char * name) const
+  {
+    const int s = mj_name2id(m_, mjOBJ_SENSOR, name); if (s < 0) {throw std::runtime_error(std::string("the model has no sensor ") + name + " (regenerate it with --actuation firmware)");}
+    return m_->sensor_adr[s];
+  }
+  ImuModel imu_; int imu_adr_[2] = {0, 0};
   std::array<double, 4> qd_prev_{}, ext_prev_{};
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;
   FILE * log_ = nullptr; int log_dec_ = 1; std::string log_path_; int64_t log_t0_us_ = -1;

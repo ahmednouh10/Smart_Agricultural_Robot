@@ -5,6 +5,7 @@
 // Normative behaviour: PROTOCOL.md section 5.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -252,6 +253,8 @@ public:
     ax_[DRIVE].counts = static_cast<int32_t>(std::lround(0.5 * (static_cast<double>(right) + left)));   // carrier = mean of the wheels
   }
   void set_battery(double v) {battery_v_ = v;}
+  // IMU sample (base board): rad/s and m/s^2 in the sensor frame, raw, no bias removed
+  void set_imu(const std::array<double, 3> & gyro, const std::array<double, 3> & accel) {gyro_ = gyro; accel_ = accel;}
   double drive_duty() const {return drive_.duty();}
   DriveLoop::Mode drive_mode() const {return drive_.mode();}
   const DriveLoop & drive_loop() const {return drive_;}
@@ -280,6 +283,7 @@ public:
       for (int k = 0; k < 2; ++k) {s.wheel_counts[k] = drive_.wheel_counts(k); s.wheel_vel[k] = static_cast<float>(drive_.wheel_vel(k));}
     }
     s.drive_duty = static_cast<float>(drive_.duty()); s.battery_v = owns(DRIVE) ? static_cast<float>(battery_v_) : 0.f;   // measured on the base board
+    if (owns(DRIVE)) {for (int k = 0; k < 3; ++k) {s.gyro[k] = static_cast<float>(gyro_[k]); s.accel[k] = static_cast<float>(accel_[k]);}}   // so is the IMU
     return s;
   }
   const AxisCore & axis(int i) const {return ax_[i];}
@@ -369,7 +373,7 @@ private:
   }
 
   uint8_t board_; bool trim_on_ = true; AxisCore ax_[kNumAxes];
-  DriveLoop drive_; int32_t wheel_c_[2] = {0, 0}; bool wheels_set_ = false, drive_primed_ = false; double battery_v_ = 12.6;
+  DriveLoop drive_; int32_t wheel_c_[2] = {0, 0}; bool wheels_set_ = false, drive_primed_ = false; double battery_v_ = 12.6; std::array<double, 3> gyro_{}, accel_{};
   double servo_us_[2] = {1500.0, 1500.0}; uint64_t next_servo_us_ = 0;
   bool enabled_ = false, estop_ = false, watchdog_ = false, fault_ = false, homing_arm_ = false, homing_steer_ = false;
   bool pos_valid_arm_ = false, pos_valid_steer_ = false, underrun_any_ = false;

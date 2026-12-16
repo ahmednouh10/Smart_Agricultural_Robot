@@ -491,6 +491,9 @@ def build(args):
         ET.SubElement(wb, "site", name=f"{jn}_ft", pos="0 0 0", quat=fmt(q), size="0.01")
         ET.SubElement(sen, "force", name=f"{jn}_ft_force", site=f"{jn}_ft")
         ET.SubElement(sen, "torque", name=f"{jn}_ft_torque", site=f"{jn}_ft")
+    if args.actuation == "firmware":                     # IMU, measurement only and massless (student 2026-11-26); position ASSUMED = base_link origin
+        bl = next(b for b in root.iter("body") if b.get("name") == "base_link"); ET.SubElement(bl, "site", name="imu_site", pos="0 0 0", size="0.005")
+        ET.SubElement(sen, "gyro", name="imu_gyro", site="imu_site"); ET.SubElement(sen, "accelerometer", name="imu_accel", site="imu_site")
     for a_ in act: ET.SubElement(sen, "actuatorfrc", name=f"frc_{a_.get('name')}", actuator=a_.get("name"))
     if aisle is not None: aisle.add_plugin(root, sen)   # greenhouse.leaf_cut (greenhouse_mujoco_plugins)
     q_extra = aisle.qpos_extra if aisle is not None else []

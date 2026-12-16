@@ -126,6 +126,11 @@ hi::HardwareInfo two_board_info()
     h.gpios.push_back(g);
   }
   for (const char * s : {"estop", "fault_code"}) {hi::InterfaceInfo i; i.name = s; h.gpios[0].state_interfaces.push_back(i);}
+  hi::ComponentInfo imu; imu.name = "imu"; imu.type = "sensor";
+  for (const char * s : {"orientation.w", "angular_velocity.x", "angular_velocity.y", "angular_velocity.z", "linear_acceleration.x", "linear_acceleration.y", "linear_acceleration.z"}) {
+    hi::InterfaceInfo i; i.name = s; imu.state_interfaces.push_back(i);
+  }
+  h.sensors = {imu};
   return h;
 }
 struct Robot
@@ -185,6 +190,20 @@ TEST(TwoEsp32, B3_ASilentBoardStopsTheOther)
     bool ok = true; int n = 0; while (ok && n < 60) {ok = r.cycle(); ++n;}
     EXPECT_FALSE(ok) << "the plugin reports the lost board"; EXPECT_LE(n, 30) << "link_timeout is 200 ms";
     EXPECT_FALSE(r.enabled(other)) << "the board that still answers is held at once";
+  }
+}
+
+// step 4 rule I9 (sim_results/imu_model/RULES.md): the IMU is the base board's, and an old sample is never passed on as a fresh one
+TEST(TwoEsp32, I9_ImuComesFromTheBaseBoardAndGoesInvalidWithIt)
+{
+  for (int silent : {gh_hw::BOARD_ARM, gh_hw::BOARD_BASE}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+    EXPECT_NEAR(r.S("imu/linear_acceleration.z"), 9.81, 1e-5); EXPECT_EQ(r.S("imu/angular_velocity.z"), 0.0);
+    EXPECT_TRUE(std::isnan(r.S("imu/orientation.w"))) << "orientation is not measured";
+    r.fake(silent).set_silent(true); for (int k = 0; k < 8; ++k) {r.cycle();}                   // 80 ms, still inside the 200 ms link timeout
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
+    for (int k = 0; k < 30; ++k) {r.cycle();}                                                   // past the timeout: read() returns early with an error
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
   }
 }
 

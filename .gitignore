@@ -59,3 +59,4 @@ ros2_ws/sim_results/mujoco_deployable/runs/
 ros2_ws/sim_results/mujoco_two_boards/runs/
 ros2_ws/sim_results/mujoco_two_boards/runs_tool_fault/
 ros2_ws/sim_results/mujoco_two_boards/runs_before_A11/
+ros2_ws/sim_results/imu_model/runs/

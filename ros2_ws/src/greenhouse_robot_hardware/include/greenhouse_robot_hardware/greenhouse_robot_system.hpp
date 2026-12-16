@@ -77,6 +77,7 @@ private:
   void poll_link(Link & l);
   bool fresh(const Link & l, uint64_t now) const {return l.have_state && now - l.st_host_us <= link_timeout_ * 1e6;}
   void merge_states();                                // st_ = every axis from the board that owns it
+  void update_imu(uint64_t now);                      // base board's IMU sample -> state interfaces; NaN if it is not a recent one
   bool send_hold(Link & l);                           // HOLD request + all axes on hold
   bool stop_both(uint64_t now);                       // true: one board stopped, so the other must too
   void set_gpio(const std::string & gpio, const char * name, double v);
@@ -84,7 +85,7 @@ private:
   int find(Role r) const;
 
   std::vector<Joint> joints_;
-  std::map<std::string, double> gpio_state_, gpio_cmd_;
+  std::map<std::string, double> gpio_state_, gpio_cmd_, sensor_state_;
   std::array<Link, gh_hw::kNumBoards> link_;
   gh_hw::StateMsg st_{};                                // both boards merged
   int enable_frames_ = 0; double last_mode_req_ = 0.0;
