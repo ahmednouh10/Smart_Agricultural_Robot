@@ -58,3 +58,14 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
   restarted at every stop, so a leaf cut at stop 1 hid the leaf with the same id at stops 2 and 3; (b) a leaf first seen after its height band was
   passed was never offered; (c) on the right side MoveIt refused the one kept view of the target plant (camera bracket against the lift) and no
   other pose was tried, so the camera only saw healthy neighbours. Fixed: ids carry the stop number, late leaves are offered, the next best pose is used.
+- `cam_smoke8` (2026-12-16): 9 of 12 cut, 0 collateral, row finished, no safe stop, 18 min. Missed a2_R1, a2_R2, a3_R1: best.pt did not mark them from the
+  camera pose used. Offline on areas 1 and 2 it does mark them from a steeper, closer pose.
+
+**Amendment 2, 2026-12-16 (before any graded run; no limit changed; decided by the implementer, open to the student's correction).**
+1. *Frame of K2-K4.* The gateway's points are in `/odom`, which was 5, 12 and 19 mm away from the true position at stops 1, 2 and 3 of `cam_smoke8`. Compared directly with true
+   positions, K4 measured this drift (5-18 mm) and not the fit. From now on the point relative to the robot (`cut_bl`) is logged and placed with the robot's TRUE pose. The cut is not
+   affected by the drift: camera and arm work relative to the parked robot. **This was noticed after seeing the numbers of a diagnostic run**; the limits stay as written on 2026-12-14.
+2. *Second, steep view* (40 degrees down, 30 cm) of each plant the arm can cut at, and every height band is scanned (before: every second one). Chosen on areas 1 and 2 only.
+3. *Slower retry of a refused cut line* (0.7, 0.5, 0.35 of the speed): same 1.0 mm line rule, same damping.
+4. *A lost image pair* is requested again, up to 4 times. *Late leaves*, first seen after their band was passed, are offered for cutting.
+5. *Grading* is done by `tools/a5_sim/camera_report.py`; K6 and K8 use the checks of `p3_report.py` unchanged.

@@ -38,6 +38,8 @@ class CamConfig:
     scan_lifts: tuple = (0.10, 0.24, 0.38)   # m, lift values whose cut height is scanned (inside z_start..z_max)
     scan_standoff: tuple = (0.30, 0.26, 0.34)
     scan_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0)
+    steep_look: tuple = (40.0, 0.30)         # deg, m: second aimed view of a stem the arm can cut at, () = off. Chosen offline on areas 1 and 2
+    #                                          (best.pt saw a leaf in 25 instead of 17 of the leaf x band cases); CANDIDATE
     fuse_dist: float = 0.03                  # m, coarse cuts closer than this are one leaf (A3 fuse)
     centre_fuse: float = 0.08                # m, candidate centres without a cut
     cloud_stride: int = 1                    # every pixel: a 5 mm petiole has too few points with every second one
@@ -176,9 +178,22 @@ def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, belo
                 continue
             cost = sol["residual"][ok] * 1e3 + np.abs(sol["pitch"][ok] - math.radians(20.0)) * 0.3
             poses = _ranked(sol, ok, cost)
-            views.append(dict(poses[0], target=tgt, others=poses[1:], stem=np.asarray(s, float)))
-    views.sort(key=lambda v: (v["target"][0], -v["target"][2]))
+            views.append(dict(poses[0], target=tgt, others=poses[1:], stem=np.asarray(s, float), steep=False))
+            if cfg.steep_look and can_cut_at(kin, p_odom, base, sg, z, cfg):
+                pd, so = cfg.steep_look
+                st = ok & (np.abs(sol["pitch"] - math.radians(pd)) < 0.01) & (sol["standoff"] <= so + 1e-6)
+                if st.any():
+                    poses = _ranked(sol, st, sol["residual"][st] * 1e3 + np.abs(sol["standoff"][st] - so) * 10.0)
+                    views.append(dict(poses[0], target=tgt, others=poses[1:], stem=np.asarray(s, float), steep=True))
+    views.sort(key=lambda v: (v["target"][0], -v["target"][2], v["steep"]))
     return views
+
+
+def can_cut_at(kin, p_odom, base, sg, z, cfg: CamConfig, from_stem=0.045, inset=0.10, min_sin_phi=0.1):
+    """True when the arm reaches a cut point `from_stem` in front of this stem at height z. p_odom: the point `inset` in front of the stem."""
+    c = _quat_R(base["quat"]).T @ (np.array([p_odom[0], p_odom[1] + sg * (inset - from_stem), 0.0]) - np.asarray(base["p"], float))
+    c[2] = z
+    return any(abs(s["sin_phi"]) >= min_sin_phi for s in kin.solve(c, cfg.cut_pitch))
 
 
 def _quat_R(q_wxyz):

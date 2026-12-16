@@ -42,3 +42,26 @@ def test_other_poses_are_real_alternatives_in_order():
     sol = dict(q=q, pos=np.zeros((4, 3)), standoff=np.full(4, 0.3), pitch=np.zeros(4))
     out = C._ranked(sol, np.array([True, True, True, False]), np.array([2.0, 1.0, 3.0]))
     assert [o["q"][1] for o in out] == [0.0, 0.5] and out[0]["q"][0] == 0.11                     # best first, copy skipped, unusable left out
+
+
+def test_steep_look_only_at_plants_the_arm_can_cut():
+    import math
+    import os
+    import subprocess
+
+    import pytest
+    pre = subprocess.run(["ros2", "pkg", "prefix", "greenhouse_robot_description"], capture_output=True, text=True).stdout.strip()
+    if not pre:
+        pytest.skip("greenhouse_robot_description not found: source the workspace install")
+    urdf = subprocess.run(["xacro", os.path.join(pre, "share", "greenhouse_robot_description", "urdf", "greenhouse_robot.urdf.xacro"), "sim_mode:=mock"],
+                          capture_output=True, text=True, check=True).stdout
+    kin, fk = C.make_camera_fk(urdf)
+    base = dict(p=np.array(kin.bf_bl, float), quat=np.array([1.0, 0, 0, 0]))
+    for side, sg, x in (("left", 1, 0.24), ("right", -1, 0.13)):
+        views = C.stem_views(kin, fk, [np.array([x, sg * 0.5]), np.array([0.65, sg * 0.5])], base, side, C.CamConfig())
+        steep = [v for v in views if v["steep"]]
+        assert steep and all(abs(math.degrees(v["pitch"]) - 40) < 1 and v["standoff"] <= 0.301 for v in steep)
+        assert all(abs(v["stem"][0] - x) < 1e-9 for v in steep)                       # the far plant gets only its normal view
+        assert any(abs(v["stem"][0] - 0.65) < 1e-9 and not v["steep"] for v in views)
+        off = C.stem_views(kin, fk, [np.array([x, sg * 0.5])], base, side, C.CamConfig(steep_look=()))
+        assert off and not any(v["steep"] for v in off)

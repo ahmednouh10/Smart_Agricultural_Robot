@@ -88,7 +88,7 @@ class CamPerceptionGateway(Node):
         d("station_move_m", 0.30)                # base moved more than this since the last station = a new station
         d("b8_min_m", 0.026)
         d("verify_wait_s", 1.0)
-        d("band_cover_m", 0.06)
+        d("band_cover_m", 0.03)
         d("target_rate_hz", 4.0)
         d("debug_dir", "")                       # non-empty: save every close-up input (cloud, estimate, image) here as .npz
         gp = lambda n: self.get_parameter(n).value
@@ -351,7 +351,7 @@ class CamPerceptionGateway(Node):
         cfg = C.CamConfig(**{**self.cfg.__dict__, "scan_lifts": (self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))],)})
         for v in self._valid_views(C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg), side, "aimed"):
             pl["views"].append(v)
-            pl["kinds"].append("aimed")
+            pl["kinds"].append("steep" if v["steep"] else "aimed")
 
     def _scan_view(self, side, z_level, k):
         pl = self._scan_plan(side, z_level)
@@ -442,7 +442,7 @@ class CamPerceptionGateway(Node):
             t.classes = sorted(set(tr.classes))
         res.found, res.target, res.message = True, t, f"{LABEL}: {lf.id}"
         self._event("next_target", found=True, leaf=lf.id, side=lf.side, z_level=int(req.z_level), level=pl.level, lift=float(pl.lift),
-                    cut_odom=[float(v) for v in lf.cut_world], retry=bool(req.z_level < 0))
+                    cut_odom=[float(v) for v in lf.cut_world], cut_bl=[float(v) for v in pl.cut_bl], retry=bool(req.z_level < 0))
         return res
 
     def _srv_blacklist(self, req, res):
@@ -550,7 +550,7 @@ class CamPerceptionGateway(Node):
         res.message = f"{LABEL}: refined cut point of {lid} ({r['d'] * 100:.1f} cm from the stem, {r['inliers']} inliers)"
         self.active = lid
         self._event("refine", leaf=lid, ok=True, mode=int(req.mode), clearance=r["clearance"], inliers=r["inliers"],
-                    cut_odom=[float(v) for v in r["cut"]], dt=time.monotonic() - t0)
+                    cut_odom=[float(v) for v in r["cut"]], cut_bl=[float(v) for v in pl.cut_bl], dt=time.monotonic() - t0)
         return res
 
     def _verify(self, lid, res, t0):
