@@ -328,3 +328,8 @@ open-loop wrist, and its base campaign was interrupted (the second run was cut b
 - **Now.** The executed position comes from the same log row as the true one (commanded rotor angle = load angle + rotor angle at the last physics step). The limit stays 1 full step.
 - **Nothing hidden.** The old value stays in the table as a reported row ("seen by the Pi, with its timing offset"). It failed 10 of 10 turns; the new one has a maximum of 0.37 full steps in that run.
 - **Not changed.** D7 (stepper torque at most 50 % of the pull-out torque) fails in that run with 55 %, for 19 ms in total. It stays a FAIL.
+
+**A13 (2026-12-16, AFTER all other runs of the A11 campaign): three faults of the test tools. No pass limit changes.**
+- **F2b (Pi frozen for 0.5 s)** never froze anything: the script looked for a 16-character process name and Linux keeps 15. It stopped with an error three times. Fixed; this is its first real run.
+- **Smoke cut and V1, aisle case:** both could not build the tomato aisle. The environment of this campaign lacked the `tools/` folder (arm inverse kinematics), and V1 rebuilt the old version without its leaf photo files.
+- Neither F2b nor the smoke cut has a result in the one-board record of 2026-11-27, so there is nothing to compare them with.

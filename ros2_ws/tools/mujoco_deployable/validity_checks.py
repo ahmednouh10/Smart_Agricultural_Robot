@@ -19,11 +19,9 @@ CASES = {"A_full": ["--track", "A", "--tank-fill", "1"], "A_greenhouse": ["--tra
 
 def v1():
     tmp = tempfile.mkdtemp(prefix="dep_v1_", dir=os.environ.get("CLAUDE_JOB_DIR", None) and os.path.join(os.environ["CLAUDE_JOB_DIR"], "tmp"))
-    os.makedirs(os.path.join(tmp, "old", "scripts")); os.makedirs(os.path.join(tmp, "old", "config"))
-    ls = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", f"{BASE}:{PKG}/scripts/"], capture_output=True, text=True, check=True).stdout.split()
-    for f in [f"scripts/{x}" for x in ls if x.endswith((".py", ".yaml"))] + ["config/mujoco_model.yaml", "config/steering_linkage.yaml", "config/steering_controller.yaml", "config/tomato_aisle.yaml"]:
-        r = subprocess.run(["git", "-C", REPO, "show", f"{BASE}:{PKG}/{f}"], capture_output=True, text=True)
-        if r.returncode == 0: open(os.path.join(tmp, "old", f), "w").write(r.stdout)
+    old = os.path.join(tmp, "old"); os.makedirs(old)                     # the whole package as committed (RULES A13: the aisle world also needs meshes/)
+    ar = subprocess.run(["git", "-C", REPO, "archive", f"{BASE}:{PKG}"], capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", old], input=ar, check=True)
     new = os.path.join(WS, "src", "greenhouse_robot_mujoco", "scripts", "generate_mjcf.py"); res = dict(base=BASE, base_commit=subprocess.run(["git", "-C", REPO, "rev-parse", BASE], capture_output=True, text=True).stdout.strip(), cases={})
     for name, a in CASES.items():
         for tag, gen, cfg in (("before", os.path.join(tmp, "old", "scripts", "generate_mjcf.py"), os.path.join(tmp, "old", "config", "mujoco_model.yaml")),

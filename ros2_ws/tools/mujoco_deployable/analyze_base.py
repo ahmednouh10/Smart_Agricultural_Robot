@@ -96,6 +96,8 @@ def analyze_steer(b, dirs=(5, -5, 10, -10, 15, -15, 20, -20, 30, -30)):
     nut_exec = np.interp(db_pi, ta, ts)                                 # executed nut position the Pi's kingpin table implies (rel. straight)
     nut_true = b.nut[sub]; lag = nut_true - nut_exec
     full = AB.FULL_STEP_M; out = dict(turns={}, run=b.meta["tag"])
+    # RULES A12: true and executed nut at the same instant. delta = commanded - true rotor angle, the true one taken at the start of the last physics step of the tick
+    q = b.T["q_nut"]; q_before = np.r_[q[0], 0.5 * (q[1:] + q[:-1])]; lag_now = b.T["delta_nut"] / (2 * math.pi / (200 * full)) + q_before - q
     prev = AB.LK.pose(s0)
     dl_a, dr_a = np.full(len(idx), np.nan), np.full(len(idx), np.nan)
     for j, i in enumerate(idx):
@@ -140,7 +142,9 @@ def analyze_steer(b, dirs=(5, -5, 10, -10, 15, -15, 20, -20, 30, -30)):
         sb = (b.t >= b.seg[f"pre_{d:+d}"]["t0"]) & (b.t <= b.seg[f"stop_b_{d:+d}"]["t1"]); res["slip_cycles_in_block"] = float(np.abs(np.diff(slip[sb])).sum())
         res["stepper"] = dict(tau_max=float(tau[sb].max()), ratio_Tpo_max=float((tau[sb] / np.maximum(tpo[sb], 1e-9)).max()))
         AB.check("D6", case, "true nut minus executed nut, max", res["nut_lag_max_mm"], None, None, "mm", "reported")
-        AB.check("D6b", case, "steering slip: |true - executed nut| max in full steps", res["nut_lag_max_steps"], None, ("le", 1.0), "full steps", "independent", source="new")
+        res["nut_lag_now_steps"] = float(np.abs(lag_now[sb]).max() / full)
+        AB.check("D6b", case, "steering slip: |true - executed nut| max in full steps", res["nut_lag_now_steps"], None, ("le", 1.0), "full steps", "independent", source="new, A12")
+        AB.check("D6b", case, "the same seen by the Pi, with its timing offset (the measurement before A12)", res["nut_lag_max_steps"], None, None, "full steps", "reported")
         AB.check("D6b", case, "slipped electrical cycles in the block", res["slip_cycles_in_block"], None, ("le", 0.0), "cycles", "independent", source="new")
         jb = np.nonzero((b.t[idx] >= b.seg[f"pre_{d:+d}"]["t0"]) & (b.t[idx] <= b.seg[f"stop_b_{d:+d}"]["t1"]))[0]
         res["kingpin_vs_analytic_max_deg"] = float(np.nanmax(dev[jb])) if np.isfinite(dev[jb]).any() else math.nan

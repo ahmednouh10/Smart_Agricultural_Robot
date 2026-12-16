@@ -17,10 +17,10 @@ SCEN["steer15"] = [s for s in RS.SCENARIOS["steer"] if s[0] in ("settle", "rev_r
 SCEN["watchdog"] = [("settle", "hold", (3.0, 0.0, 0.0)), ("cruise", "hold", (6.0, 0.2, 0.0)), ("freeze", "freeze", (0.5, 0.2)), ("after", "hold", (6.0, 0.0, 0.0))]
 
 
-def ctl_pid(pgid):
+def ctl_pid(pgid):      # Linux keeps 15 characters of a process name (RULES A13)
     out = subprocess.run(["ps", "-o", "pid=,comm=", "-g", str(pgid)], capture_output=True, text=True).stdout.split("\n")
     for l in out:
-        if "ros2_control_nod" in l: return int(l.split()[0])
+        if "ros2_control_no" in l: return int(l.split()[0])
     return None
 
 
