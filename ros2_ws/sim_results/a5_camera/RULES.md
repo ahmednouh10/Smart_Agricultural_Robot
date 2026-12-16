@@ -54,3 +54,7 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
 - `cam_smoke6` (2026-12-16; other calculations ran on the laptop at the same time): first camera-guided cut, 1 of 12 (a2_L2; tool point 1.77 mm from the petiole axis, 55.6 mm from the stem).
   Found: (a) cut line refused, 1.14 and 1.01 mm against the 1.0 mm line rule: now retried slower, same rule, same damping (`m3d_cal.dls_line_checked`);
   (b) leaves given up after one lost image: now a new pair is requested; (c) scan views took up to 40 s: the fits now run in their own process.
+- `cam_smoke7` (2026-12-16, nothing else running): 2 of 12 cut (a1_L2, a1_L1: tool point 0.58 and 0.74 mm from the petiole axis). Found: (a) leaf ids
+  restarted at every stop, so a leaf cut at stop 1 hid the leaf with the same id at stops 2 and 3; (b) a leaf first seen after its height band was
+  passed was never offered; (c) on the right side MoveIt refused the one kept view of the target plant (camera bracket against the lift) and no
+  other pose was tried, so the camera only saw healthy neighbours. Fixed: ids carry the stop number, late leaves are offered, the next best pose is used.

@@ -63,7 +63,7 @@ def test_next_target_without_leaves_and_bookkeeping(node):
     req.side, req.z_level = "left", 3
     r = node._srv_next(req, NextTarget.Response())
     assert not r.found
-    b = Blacklist.Request(); b.leaf_id, b.reason = "cam_left_0", "test"
+    b = Blacklist.Request(); b.leaf_id, b.reason = "cam1_left_0", "test"
     assert node._srv_blacklist(b, Blacklist.Response()).success
     q = RequeueBlacklisted.Request(); q.side = "left"
     assert node._srv_requeue(q, RequeueBlacklisted.Response()).n_requeued == 0   # unknown leaf (no track): nothing to requeue

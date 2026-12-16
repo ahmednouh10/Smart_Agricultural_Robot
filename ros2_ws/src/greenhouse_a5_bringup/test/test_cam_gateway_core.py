@@ -37,10 +37,10 @@ def test_tracker_fuses_close_cuts_and_keeps_ids():
     assert tr.add("left", [cand([1.0, 0.45, 0.4])]) == 1
     assert tr.add("left", [cand([1.01, 0.45, 0.4]), cand([1.0, 0.45, 0.55])]) == 1     # first fuses, second is new
     ids = sorted(tr.tracks)
-    assert ids == ["cam_left_0", "cam_left_1"]
-    assert tr.tracks["cam_left_0"].n == 2 and np.allclose(tr.tracks["cam_left_0"].cut, [1.005, 0.45, 0.4])
+    assert ids == ["cam0_left_0", "cam0_left_1"]
+    assert tr.tracks["cam0_left_0"].n == 2 and np.allclose(tr.tracks["cam0_left_0"].cut, [1.005, 0.45, 0.4])
     leaves = tr.leaves(C.CamConfig())
-    assert [lf.id for lf in leaves] == ["cam_left_1", "cam_left_0"]                      # top-down order
+    assert [lf.id for lf in leaves] == ["cam0_left_1", "cam0_left_0"]                      # top-down order
     assert all(lf.pitch == pytest.approx(C.CamConfig().cut_pitch) for lf in leaves)
 
 
@@ -49,11 +49,11 @@ def test_tracker_sides_never_mix_and_refined_track_is_frozen():
     tr.add("left", [cand([1.0, 0.45, 0.4])])
     tr.add("right", [cand([1.0, 0.45, 0.4])])
     assert len(tr.tracks) == 2
-    tr.tracks["cam_left_0"].refined = True
+    tr.tracks["cam0_left_0"].refined = True
     tr.add("left", [cand([1.02, 0.45, 0.4])])
-    assert np.allclose(tr.tracks["cam_left_0"].cut, [1.0, 0.45, 0.4])
+    assert np.allclose(tr.tracks["cam0_left_0"].cut, [1.0, 0.45, 0.4])
     tr.reset_side("left")
-    assert "cam_left_0" in tr.tracks                                                    # refined tracks survive a reset
+    assert "cam0_left_0" in tr.tracks                                                    # refined tracks survive a reset
 
 
 def test_healthy_or_cutless_candidates_are_not_tracked():
@@ -99,7 +99,7 @@ def test_refine_cut_on_synthetic_stem_and_petiole():
     d = np.array([0.2, -1.0, 0.05]); d /= np.linalg.norm(d)
     J = np.array([stem_xy[0], stem_xy[1], 0.40]) + 0.0055 * np.array([0, -1.0, 0])
     cloud = np.vstack([cylinder([1.0, 0.5, 0.25], [0, 0, 1], 0.0055, 0.4, 6000), cylinder(J, d, 0.0025, 0.10, 4000, np.random.default_rng(3))])
-    tr = C.Track("cam_left_0", "left", J + 0.05 * d, J, d, stem_xy.copy())
+    tr = C.Track("cam0_left_0", "left", J + 0.05 * d, J, d, stem_xy.copy())
     r, reason, note = C.refine_cut(cloud, tr, cam_pos=np.array([1.0, 0.30, 0.45]), cfg=C.CamConfig())
     assert reason == "OK", note
     off_axis = np.linalg.norm(np.cross(r["cut"] - J, d))
@@ -107,7 +107,7 @@ def test_refine_cut_on_synthetic_stem_and_petiole():
 
 
 def test_refine_cut_reports_blind_zone():
-    tr = C.Track("cam_left_0", "left", np.array([1.0, 0.45, 0.4]), np.array([1.0, 0.49, 0.4]), np.array([0, -1.0, 0]), np.array([1.0, 0.5]))
+    tr = C.Track("cam0_left_0", "left", np.array([1.0, 0.45, 0.4]), np.array([1.0, 0.49, 0.4]), np.array([0, -1.0, 0]), np.array([1.0, 0.5]))
     r, reason, _ = C.refine_cut(np.zeros((0, 3)), tr, np.zeros(3), C.CamConfig())
     assert r is None and reason == "BLIND_ZONE_OR_OUT_OF_FOV"
 

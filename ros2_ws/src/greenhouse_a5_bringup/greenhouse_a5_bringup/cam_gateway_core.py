@@ -93,6 +93,20 @@ def scan_targets(kin, side, cfg: CamConfig):
     return out
 
 
+def _ranked(sol, ok, cost, n_max=10, differ=0.15):
+    """The usable camera poses, best first, as [dict(q, cam_pos, standoff, pitch)]; near copies of a better pose (all joints within `differ`)
+    are skipped, so the next one is a real alternative when MoveIt refuses the best (right side of the row: camera bracket against the lift)."""
+    out = []
+    for j in np.argsort(cost, kind="stable"):
+        i = np.nonzero(ok)[0][int(j)]
+        if any(np.abs(sol["q"][i] - o["q"]).max() < differ for o in out):
+            continue
+        out.append(dict(q=sol["q"][i].copy(), cam_pos=sol["pos"][i].copy(), standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i])))
+        if len(out) >= n_max:
+            break
+    return out
+
+
 def scan_views(kin, fk, side, cfg: CamConfig, rng_seed=0):
     """One camera view per scan target that has the target on its optical axis at one of the standoffs, looking towards the row from the
     aisle side. Returns [dict(q, target, cam_pos, standoff, pitch)] ordered top-down then front-to-back (the arm sweeps once)."""
@@ -108,9 +122,8 @@ def scan_views(kin, fk, side, cfg: CamConfig, rng_seed=0):
         if not ok.any():
             continue
         cost = sol["residual"][ok] * 1e3 + np.abs(sol["pitch"][ok]) * 0.2 + np.abs(sol["standoff"][ok] - cfg.scan_standoff[0])
-        i = np.nonzero(ok)[0][int(np.argmin(cost))]
-        views.append(dict(q=sol["q"][i].copy(), target=tgt, cam_pos=sol["pos"][i].copy(), standoff=float(sol["standoff"][i]),
-                          pitch=float(sol["pitch"][i])))
+        poses = _ranked(sol, ok, cost)
+        views.append(dict(poses[0], target=tgt, others=poses[1:]))
     views.sort(key=lambda v: (-v["target"][2], v["target"][0]))
     return views
 
@@ -162,9 +175,8 @@ def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, belo
             if not ok.any():
                 continue
             cost = sol["residual"][ok] * 1e3 + np.abs(sol["pitch"][ok] - math.radians(20.0)) * 0.3
-            i = np.nonzero(ok)[0][int(np.argmin(cost))]
-            views.append(dict(q=sol["q"][i].copy(), target=tgt, cam_pos=sol["pos"][i].copy(), standoff=float(sol["standoff"][i]),
-                              pitch=float(sol["pitch"][i]), stem=np.asarray(s, float)))
+            poses = _ranked(sol, ok, cost)
+            views.append(dict(poses[0], target=tgt, others=poses[1:], stem=np.asarray(s, float)))
     views.sort(key=lambda v: (v["target"][0], -v["target"][2]))
     return views
 
@@ -296,11 +308,13 @@ class Track:
 
 
 class LeafTracker:
-    """Not-healthy leaf candidates of one station, fused across scan frames. Ids are stable: cam_<side>_<k>. A refined track keeps its
+    """Not-healthy leaf candidates of one station, fused across scan frames. Ids are stable and unique in the whole run: cam<station>_<side>_<k>
+    (cam_smoke7: without the station, a leaf cut at stop 1 hid the leaf with the same id at stops 2 and 3). A refined track keeps its
     refined estimate (later coarse frames do not move it)."""
 
-    def __init__(self, cfg: CamConfig):
+    def __init__(self, cfg: CamConfig, station=0):
         self.cfg = cfg
+        self.station = int(station)
         self.tracks: dict[str, Track] = {}
         self._k = {"left": 0, "right": 0}
 
@@ -324,7 +338,7 @@ class LeafTracker:
                 if not best.refined:
                     best.add(ce)
                 continue
-            tid = f"cam_{side}_{self._k[side]}"
+            tid = f"cam{self.station}_{side}_{self._k[side]}"
             self._k[side] += 1
             self.tracks[tid] = Track(tid, side, np.array(ce["coarse_cut"], float), np.array(ce["junction"], float),
                                      np.array(ce["petiole_dir"], float), np.array(ce["stem_xy"], float), 1, list(ce["classes"]),

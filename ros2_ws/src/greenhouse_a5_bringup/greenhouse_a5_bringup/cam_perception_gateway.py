@@ -247,7 +247,7 @@ class CamPerceptionGateway(Node):
 
     # ------------------------------------------------------------------------------------------------------------------ station bookkeeping
     def _new_station_state(self):
-        self.tracker = C.LeafTracker(self.cfg)
+        self.tracker = C.LeafTracker(self.cfg, self.station)
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
@@ -309,7 +309,16 @@ class CamPerceptionGateway(Node):
         return bool(fut.done() and fut.result() is not None and fut.result().valid)
 
     def _valid_views(self, views, side, kind):
-        out = [v for v in views if self.valid(v["q"])]
+        """The views MoveIt accepts; a refused one is replaced by the next best pose that looks at the same point."""
+        out, n_other = [], 0
+        for v in views:
+            for k, p in enumerate([v] + list(v.get("others", ()))):
+                if self.valid(p["q"]):
+                    out.append({**v, **p})
+                    n_other += k > 0
+                    break
+        if n_other:
+            self._event("views_replaced", side=side, view=kind, n=n_other)
         if len(out) < len(views):
             self._event("views_invalid", side=side, view=kind, dropped=len(views) - len(out), kept=len(out))
         return out
@@ -417,7 +426,8 @@ class CamPerceptionGateway(Node):
             if base is None:
                 res.message = f"{LABEL}: no /odom yet"
                 return res
-            lf = gc.select_next(plans, list(self.leaves().values()), self.state, self.station, req.side.lower(), int(req.z_level), self.state.cut)
+            lf = gc.select_next(plans, list(self.leaves().values()), self.state, self.station, req.side.lower(), int(req.z_level), self.state.cut,
+                                late=True)
             if lf is None:
                 res.message = f"{LABEL}: no actionable leaf (side '{req.side}', level {req.z_level})"
                 self._event("next_target", found=False, side=req.side, z_level=int(req.z_level))
@@ -585,7 +595,7 @@ class CamPerceptionGateway(Node):
             plans, base = self.plans()
             side, lvl = goal.side.lower(), int(goal.z_level)
             rq = self.state.requeued.get(self.station, set())
-            ids = [lid for lid, pl in plans.items() if pl.leaf.side == side and pl.level == lvl and lid not in self.state.cut
+            ids = [lid for lid, pl in plans.items() if pl.leaf.side == side and pl.level >= lvl and lid not in self.state.cut
                    and not self.state.is_blacklisted(self.station, lid) and lid not in rq]
         res.success = base is not None
         res.leaf_ids = ids

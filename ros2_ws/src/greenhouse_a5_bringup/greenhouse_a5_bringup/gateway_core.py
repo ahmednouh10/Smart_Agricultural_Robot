@@ -249,10 +249,11 @@ class GatewayState:
         return lid in self.blacklisted.get(area, {})
 
 
-def select_next(plans, leaves, state: GatewayState, area, side, level, detached):
+def select_next(plans, leaves, state: GatewayState, area, side, level, detached, late=False):
     """The next actionable leaf. level >= 0: that window and side, normal mode (requeued leaves excluded). level < 0 (HasRetryLeaf): any
     side, only leaves requeued by RequeueBlacklisted. plans: {id: Plan}; detached: set of ids that are already detached/cut.
-    Order = manifest suggested_order (top-down). Returns Leaf | None."""
+    Order = manifest suggested_order (top-down). Returns Leaf | None.
+    late=True (camera mode): also leaves of the bands above, which the top-down pass has left already (first seen from a lower view)."""
     rq = state.requeued.get(area, set())
     cand = []
     for lf in leaves:
@@ -263,7 +264,7 @@ def select_next(plans, leaves, state: GatewayState, area, side, level, detached)
             if lf.id not in rq or (side and lf.side != side):
                 continue
         else:
-            if lf.side != side or pl.level != level or lf.id in rq:
+            if lf.side != side or lf.id in rq or (pl.level < level if late else pl.level != level):
                 continue
         cand.append(lf)
     return min(cand, key=lambda l: l.order) if cand else None
