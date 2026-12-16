@@ -106,6 +106,9 @@ def launch_setup(context):
     gl = lc("gl")
     if gl not in GL_ENV:
         raise RuntimeError("gl must be nvidia or software (never the AMD iGPU)")
+    perception = lc("perception")
+    if perception not in ("gt", "camera"):
+        raise RuntimeError("perception must be gt or camera")
     run_dir = os.path.expanduser(lc("run_dir") or os.path.join("~/.ros/a5_runs", datetime.datetime.now().strftime("%Y%m%d_%H%M%S")))
     model_dir = os.path.join(run_dir, "model")
     os.makedirs(model_dir, exist_ok=True)
@@ -171,9 +174,6 @@ def launch_setup(context):
                      parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time], remappings=pyr, prefix=NICE))
     # 6. stand-ins + logger
     acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
-    perception = lc("perception")
-    if perception not in ("gt", "camera"):
-        raise RuntimeError("perception must be gt or camera")
     perc_src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup"))))),
                             "src", "greenhouse_perception")
     if perception == "gt":
