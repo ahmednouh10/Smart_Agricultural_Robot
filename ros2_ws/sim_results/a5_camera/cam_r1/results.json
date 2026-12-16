@@ -1,0 +1,463 @@
+{
+ "run": "cam_r1",
+ "generator": "ros2_ws/tools/a5_sim/camera_report.py",
+ "rules": "ros2_ws/sim_results/a5_camera/RULES.md",
+ "K2": {
+  "selected": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R2"
+  ],
+  "not_targets": [],
+  "verdict": "PASS"
+ },
+ "K3": {
+  "per_leaf_mm": {
+   "a1_L1": 15.6,
+   "a1_L2": 13.4,
+   "a1_R1": 14.5,
+   "a1_R2": 12.6,
+   "a2_L1": 10.2,
+   "a2_L2": 13.0,
+   "a2_R1": 9.8,
+   "a2_R2": 18.8,
+   "a3_L1": 14.1,
+   "a3_L2": 14.0,
+   "a3_R2": 12.1
+  },
+  "median_mm": 13.4,
+  "verdict": "PASS"
+ },
+ "K4": {
+  "per_leaf_mm": {
+   "a1_L1": 1.21,
+   "a1_L2": 1.15,
+   "a1_R1": 1.52,
+   "a1_R2": 1.35,
+   "a2_L1": 1.44,
+   "a2_L2": 0.96,
+   "a2_R1": 2.43,
+   "a2_R2": 1.15,
+   "a3_L1": 1.67,
+   "a3_L2": 1.33,
+   "a3_R2": 1.55
+  },
+  "within": 10,
+  "verdict": "PASS"
+ },
+ "K5": {
+  "cut": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R2"
+  ],
+  "missed": [
+   "a3_R1"
+  ],
+  "collateral": [],
+  "stem_distance_mm": {
+   "a1_L1": 46.4,
+   "a1_L2": 46.2,
+   "a1_R1": 46.9,
+   "a1_R2": 45.4,
+   "a2_L1": 43.2,
+   "a2_L2": 49.8,
+   "a2_R1": 54.4,
+   "a2_R2": 41.6,
+   "a3_L1": 46.1,
+   "a3_L2": 49.7,
+   "a3_R2": 48.7
+  },
+  "verdict": "PASS"
+ },
+ "K6": {
+  "a2": {
+   "station_ready": 6,
+   "safe_stops": 0,
+   "safe_stop_times": [],
+   "unhealthy_after_start": [],
+   "areas_stowed": 3,
+   "row_complete": true,
+   "verdict": "PASS"
+  },
+  "a3": {
+   "move_arm_goals": 286,
+   "jtc_goals": 286,
+   "jtc_goals_outside_move_arm": [],
+   "servo_not_paused_before": [],
+   "servo_paused_pct": 100.0,
+   "halt_violations": 0,
+   "acm_without_octomap_at_end": true,
+   "verdict": "PASS"
+  },
+  "chart": {
+   "n_states": 335,
+   "vocabulary_bad": [],
+   "edges_bad": [],
+   "base_parked": [
+    {
+     "area": 1,
+     "max_disp_mm": 4.17,
+     "max_dyaw_deg": 0.0068,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 2,
+     "max_disp_mm": 4.241,
+     "max_dyaw_deg": 0.0039,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 3,
+     "max_disp_mm": 4.076,
+     "max_dyaw_deg": 0.0086,
+     "nonzero_cmd": 0,
+     "ok": true
+    }
+   ],
+   "stowed_while_driving": [
+    {
+     "t0": 644.17,
+     "t1": 654.515,
+     "max_err": [
+      1e-05,
+      0.00019,
+      0.00146,
+      0.00018
+     ],
+     "ok": true
+    },
+    {
+     "t0": 1146.08,
+     "t1": 1156.43,
+     "max_err": [
+      1e-05,
+      0.00019,
+      0.00146,
+      0.00017
+     ],
+     "ok": true
+    }
+   ],
+   "left_then_right": [
+    {
+     "area": 1,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 2,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 3,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  "verdict": "PASS"
+ },
+ "K7": {
+  "leaves": [
+   {
+    "leaf": "a1_L2",
+    "t_jaws": 262.465,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2632,
+    "T_leaf_s": 177.959,
+    "T_cam_s": 4.559,
+    "T_motor_s": 173.4,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_L1",
+    "t_jaws": 354.158,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1312,
+    "T_leaf_s": 91.693,
+    "T_cam_s": 6.241,
+    "T_motor_s": 85.452,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_R2",
+    "t_jaws": 521.362,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2692,
+    "T_leaf_s": 147.518,
+    "T_cam_s": 4.637,
+    "T_motor_s": 142.881,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_R1",
+    "t_jaws": 621.831,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1269,
+    "T_leaf_s": 100.469,
+    "T_cam_s": 4.743,
+    "T_motor_s": 95.726,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L2",
+    "t_jaws": 789.99,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2607,
+    "T_leaf_s": 130.163,
+    "T_cam_s": 4.815,
+    "T_motor_s": 125.348,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L1",
+    "t_jaws": 892.357,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.115,
+    "T_leaf_s": 102.367,
+    "T_cam_s": 7.731,
+    "T_motor_s": 94.636,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R2",
+    "t_jaws": 1037.32,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2788,
+    "T_leaf_s": 122.84,
+    "T_cam_s": 4.42,
+    "T_motor_s": 118.42,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R1",
+    "t_jaws": 1121.83,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.128,
+    "T_leaf_s": 84.51,
+    "T_cam_s": 5.01,
+    "T_motor_s": 79.5,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L2",
+    "t_jaws": 1381.03,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.276,
+    "T_leaf_s": 219.25,
+    "T_cam_s": 6.05,
+    "T_motor_s": 213.2,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L1",
+    "t_jaws": 1491.67,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1068,
+    "T_leaf_s": 110.64,
+    "T_cam_s": 5.26,
+    "T_motor_s": 105.38,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_R2",
+    "t_jaws": 1684.94,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2695,
+    "T_leaf_s": 166.99,
+    "T_cam_s": 3.08,
+    "T_motor_s": 163.91,
+    "repositioning": true
+   }
+  ],
+  "cutleaf_windows": [
+   {
+    "t0": 247.718,
+    "t1": 267.383,
+    "dur_s": 19.665,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 337.596,
+    "t1": 359.225,
+    "dur_s": 21.629,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 506.776,
+    "t1": 526.348,
+    "dur_s": 19.572,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 607.176,
+    "t1": 626.739,
+    "dur_s": 19.563,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 775.354,
+    "t1": 794.803,
+    "dur_s": 19.449,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 874.636,
+    "t1": 897.413,
+    "dur_s": 22.777,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1022.55,
+    "t1": 1042.59,
+    "dur_s": 20.04,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1107.2,
+    "t1": 1126.7,
+    "dur_s": 19.5,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1363.71,
+    "t1": 1386.92,
+    "dur_s": 23.21,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1477.18,
+    "t1": 1496.62,
+    "dur_s": 19.44,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1671.71,
+    "t1": 1690.15,
+    "dur_s": 18.44,
+    "status": "SUCCESS"
+   }
+  ],
+  "scan": {
+   "1 left": {
+    "views": 27,
+    "camera_s": 108.2
+   },
+   "1 right": {
+    "views": 25,
+    "camera_s": 94.9
+   },
+   "2 left": {
+    "views": 27,
+    "camera_s": 73.5
+   },
+   "2 right": {
+    "views": 25,
+    "camera_s": 55.7
+   },
+   "3 left": {
+    "views": 39,
+    "camera_s": 122.3
+   },
+   "3 right": {
+    "views": 25,
+    "camera_s": 73.0
+   }
+  }
+ },
+ "K8": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true",
+   "perception": "camera"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 1.0,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 1.0
+   },
+   {
+    "area": 2,
+    "rtf": 1.0
+   },
+   {
+    "area": 3,
+    "rtf": 1.0
+   }
+  ],
+  "stopped": "requested 1798 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ }
+}

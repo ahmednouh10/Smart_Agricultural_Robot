@@ -99,3 +99,39 @@ The campaign ran twice. The first attempt failed four rules; its results are kep
 - The new arm timing is switched off in the mission simulation, so the accepted mission results do not change. It is on only with `real_robot.yaml`. No launch file starts the complete mission on the real robot yet.
 - One test still fails on purpose: it replays the planner's *old* timing. The same test with the new timing passes.
 - Not done: finishing moves from one side against belt play, and two-pass homing. Both need the real belts and limit switches (step 10).
+
+## Step 6: cutting with the camera only
+
+**In one sentence:** with only the camera (best.pt and depth) and no ground truth, the robot cut 33 of 36 sick leaves in three graded runs, with no wrong cut and no safe stop; this is proved for the clean simulated scene only.
+
+**Why we needed it.** Until now the simulator told the robot where the leaves were. A real robot has to find them itself.
+
+**What was built**
+- **Scan:** wide views find the main stems, then aimed and steep views per height band let best.pt mark the sick leaves.
+- **Close-up:** a camera view from nearby measures the stalk and chooses the cut point, 4 to 5 cm from the stem.
+- **Alignment check:** 4 measurements in a row must agree before the blade moves in.
+
+**Results** (generated: `ros2_ws/sim_results/a5_camera/CAMPAIGN.md`)
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Sick leaves cut | 11 of 12 | 11 of 12 | 11 of 12 |
+| Wrong cuts, safe stops | 0, 0 | 0, 0 | 0, 0 |
+| Close-up error, median | 1.35 mm | 1.34 mm | 1.36 mm |
+| Close-up error, largest | 2.43 mm | 2.21 mm | 1.65 mm |
+| Rules K2-K6 | PASS | PASS | PASS |
+
+Other runs, for completeness: `cam_g1` was stopped for a pause (not complete), `cam_diag2` was a diagnostic run (12 of 12). Neither counts.
+
+**What failed**
+- **Leaf a3_R1 was missed in all three runs.** best.pt does not mark it in the steep views that were checked, so this is a recognition miss, not a stalk or arm problem.
+- **Two first attempts in run 3** failed because the stalk was not found in the close-up. Both leaves were cut later.
+- **It is slow:** about 30 minutes for a row of 12 sick leaves. One cut takes about 20 s; most of the time goes to the scan.
+
+**Limits**
+- The stalk is measured as a straight, round, visible cylinder. Real stalks are bent, not round and often hidden. The student rejected this as a basis for the real robot; it is now the baseline to beat.
+- Ideal depth, one scene, one lighting. Nothing ran on the real robot.
+
+**Next: a learned stalk finder.** Idea from Ci et al. 2023 (arXiv 2311.04699): a network marks the joint and the stalk in the colour image, depth makes it 3D. Ours keeps best.pt for the sick
+leaves, and uses a bent 3D curve and a precise close-up of the 2 cm around the cut. Training data found: Tomato Greenhouse Dataset (github.com/akshaykburusa/tomato_greenhouse_dataset,
+CC BY 4.0), 756 real greenhouse images, 550 of them with leaf stalks, 1484 stalks labelled with keypoints.

@@ -110,3 +110,8 @@ old fit accepted 3% of the images and the unguarded new one 6%; the guarded one 
 
 **Amendment 4, 2026-12-16, written BEFORE the graded runs.** The code changed, so the campaign of amendment 3 starts again: `cam_r1`, `cam_r2`, `cam_r3`, same code (the commit that adds this
 amendment). Points 2-5 of amendment 3 apply unchanged. `cam_g1` stays listed as not complete; it does not count for or against.
+
+**Result of the campaign (2026-12-16).** `cam_r1`, `cam_r2`, `cam_r3` are all valid and pass K2-K6: the campaign PASSES (table: `CAMPAIGN.md`). a3_R1 was missed in all three: in the six steep
+views of bands 3 and 2 that were checked, best.pt gave no box on that leaf, also with the confidence threshold lowered from 0.25 to 0.03. In `cam_r3` two leaves of stop 1 failed their first
+attempt with "petiole not found in the close-up" and were cut later. The straight-cylinder method is the BASELINE from now on: the student asked for another approach on 2026-12-16, because real
+stalks are bent, not round and often hidden.

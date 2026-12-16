@@ -1,0 +1,475 @@
+{
+ "run": "cam_r3",
+ "generator": "ros2_ws/tools/a5_sim/camera_report.py",
+ "rules": "ros2_ws/sim_results/a5_camera/RULES.md",
+ "K2": {
+  "selected": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R2"
+  ],
+  "not_targets": [],
+  "verdict": "PASS"
+ },
+ "K3": {
+  "per_leaf_mm": {
+   "a1_L1": 15.0,
+   "a1_L2": 13.9,
+   "a1_R1": 16.9,
+   "a1_R2": 11.7,
+   "a2_L1": 10.9,
+   "a2_L2": 14.4,
+   "a2_R1": 15.6,
+   "a2_R2": 17.1,
+   "a3_L1": 13.5,
+   "a3_L2": 13.1,
+   "a3_R2": 12.1
+  },
+  "median_mm": 13.9,
+  "verdict": "PASS"
+ },
+ "K4": {
+  "per_leaf_mm": {
+   "a1_L1": 1.25,
+   "a1_L2": 0.89,
+   "a1_R1": 1.47,
+   "a1_R2": 1.42,
+   "a2_L1": 1.36,
+   "a2_L2": 1.15,
+   "a2_R1": 1.59,
+   "a2_R2": 1.12,
+   "a3_L1": 1.65,
+   "a3_L2": 1.3,
+   "a3_R2": 1.54
+  },
+  "within": 11,
+  "verdict": "PASS"
+ },
+ "K5": {
+  "cut": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R2"
+  ],
+  "missed": [
+   "a3_R1"
+  ],
+  "collateral": [],
+  "stem_distance_mm": {
+   "a1_L1": 44.5,
+   "a1_L2": 42.4,
+   "a1_R1": 47.4,
+   "a1_R2": 50.1,
+   "a2_L1": 50.8,
+   "a2_L2": 47.7,
+   "a2_R1": 46.9,
+   "a2_R2": 43.4,
+   "a3_L1": 49.8,
+   "a3_L2": 47.7,
+   "a3_R2": 52.7
+  },
+  "verdict": "PASS"
+ },
+ "K6": {
+  "a2": {
+   "station_ready": 6,
+   "safe_stops": 0,
+   "safe_stop_times": [],
+   "unhealthy_after_start": [],
+   "areas_stowed": 3,
+   "row_complete": true,
+   "verdict": "PASS"
+  },
+  "a3": {
+   "move_arm_goals": 293,
+   "jtc_goals": 293,
+   "jtc_goals_outside_move_arm": [],
+   "servo_not_paused_before": [],
+   "servo_paused_pct": 100.0,
+   "halt_violations": 0,
+   "acm_without_octomap_at_end": true,
+   "verdict": "PASS"
+  },
+  "chart": {
+   "n_states": 335,
+   "vocabulary_bad": [],
+   "edges_bad": [],
+   "base_parked": [
+    {
+     "area": 1,
+     "max_disp_mm": 4.402,
+     "max_dyaw_deg": 0.0089,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 2,
+     "max_disp_mm": 4.301,
+     "max_dyaw_deg": 0.0045,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 3,
+     "max_disp_mm": 4.18,
+     "max_dyaw_deg": 0.0085,
+     "nonzero_cmd": 0,
+     "ok": true
+    }
+   ],
+   "stowed_while_driving": [
+    {
+     "t0": 775.018,
+     "t1": 785.448,
+     "max_err": [
+      1e-05,
+      0.0002,
+      0.00191,
+      0.00016
+     ],
+     "ok": true
+    },
+    {
+     "t0": 1285.03,
+     "t1": 1295.39,
+     "max_err": [
+      1e-05,
+      0.00019,
+      0.00145,
+      0.00017
+     ],
+     "ok": true
+    }
+   ],
+   "left_then_right": [
+    {
+     "area": 1,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 2,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 3,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  "verdict": "PASS"
+ },
+ "K7": {
+  "leaves": [
+   {
+    "leaf": "a1_R2",
+    "t_jaws": 592.469,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2689,
+    "T_leaf_s": 158.254,
+    "T_cam_s": 4.718,
+    "T_motor_s": 153.536,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_R1",
+    "t_jaws": 698.561,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1272,
+    "T_leaf_s": 106.092,
+    "T_cam_s": 6.22,
+    "T_motor_s": 99.872,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_L2",
+    "t_jaws": 738.323,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.2633,
+    "T_leaf_s": 39.762,
+    "T_cam_s": 7.507,
+    "T_motor_s": 32.255,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_L1",
+    "t_jaws": 763.417,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1312,
+    "T_leaf_s": 25.094,
+    "T_cam_s": 6.435,
+    "T_motor_s": 18.659,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L2",
+    "t_jaws": 923.992,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2606,
+    "T_leaf_s": 133.225,
+    "T_cam_s": 4.682,
+    "T_motor_s": 128.543,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L1",
+    "t_jaws": 1021.95,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1154,
+    "T_leaf_s": 97.958,
+    "T_cam_s": 8.507,
+    "T_motor_s": 89.451,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R2",
+    "t_jaws": 1181.74,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.279,
+    "T_leaf_s": 138.22,
+    "T_cam_s": 4.99,
+    "T_motor_s": 133.23,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R1",
+    "t_jaws": 1259.66,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1277,
+    "T_leaf_s": 77.92,
+    "T_cam_s": 7.1,
+    "T_motor_s": 70.82,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L2",
+    "t_jaws": 1461.19,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2759,
+    "T_leaf_s": 160.44,
+    "T_cam_s": 5.91,
+    "T_motor_s": 154.53,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L1",
+    "t_jaws": 1618.83,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1074,
+    "T_leaf_s": 157.64,
+    "T_cam_s": 5.23,
+    "T_motor_s": 152.41,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_R2",
+    "t_jaws": 1827.31,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2699,
+    "T_leaf_s": 179.67,
+    "T_cam_s": 3.44,
+    "T_motor_s": 176.23,
+    "repositioning": true
+   }
+  ],
+  "cutleaf_windows": [
+   {
+    "t0": 260.679,
+    "t1": 270.912,
+    "dur_s": 10.233,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 399.803,
+    "t1": 408.574,
+    "dur_s": 8.771,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 577.787,
+    "t1": 597.282,
+    "dur_s": 19.495,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 682.416,
+    "t1": 703.848,
+    "dur_s": 21.432,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 717.223,
+    "t1": 747.606,
+    "dur_s": 30.383,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 747.649,
+    "t1": 769.232,
+    "dur_s": 21.583,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 909.396,
+    "t1": 929.018,
+    "dur_s": 19.622,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1003.8,
+    "t1": 1027.03,
+    "dur_s": 23.23,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1165.99,
+    "t1": 1186.94,
+    "dur_s": 20.95,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1242.78,
+    "t1": 1264.72,
+    "dur_s": 21.94,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1445.23,
+    "t1": 1465.96,
+    "dur_s": 20.73,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1604.27,
+    "t1": 1623.89,
+    "dur_s": 19.62,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1813.76,
+    "t1": 1832.38,
+    "dur_s": 18.62,
+    "status": "SUCCESS"
+   }
+  ],
+  "scan": {
+   "1 left": {
+    "views": 27,
+    "camera_s": 184.3
+   },
+   "1 right": {
+    "views": 25,
+    "camera_s": 108.4
+   },
+   "2 left": {
+    "views": 27,
+    "camera_s": 70.1
+   },
+   "2 right": {
+    "views": 25,
+    "camera_s": 61.8
+   },
+   "3 left": {
+    "views": 39,
+    "camera_s": 113.5
+   },
+   "3 right": {
+    "views": 25,
+    "camera_s": 86.9
+   }
+  }
+ },
+ "K8": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true",
+   "perception": "camera"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 1.0,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 1.0
+   },
+   {
+    "area": 2,
+    "rtf": 1.0
+   },
+   {
+    "area": 3,
+    "rtf": 1.0
+   }
+  ],
+  "stopped": "requested 1939 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ }
+}
