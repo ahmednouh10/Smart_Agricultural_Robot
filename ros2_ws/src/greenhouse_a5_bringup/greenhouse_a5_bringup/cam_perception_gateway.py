@@ -26,7 +26,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image, JointState
 from std_msgs.msg import Int32, String
 
@@ -40,6 +40,7 @@ from . import cam_gateway_core as C
 from .fit_worker import FitWorker, scan_job
 from . import gateway_core as gc
 
+IMAGES = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)      # both images of a pair are needed
 LABEL = "CAMERA (best.pt + depth)"
 ARM = ("lift_joint", "shoulder_joint", "elbow_joint", "wrist_pitch_joint")
 RC = RefineCutPoint.Response
@@ -125,8 +126,8 @@ class CamPerceptionGateway(Node):
         self.create_subscription(Odometry, "/odom", self._on_odom, 20, callback_group=img_cb)
         self.create_subscription(JointState, "/joint_states", self._on_js, qos_profile_sensor_data, callback_group=img_cb)
         self.create_subscription(CameraInfo, "/camera/color/camera_info", self._on_info, qos_profile_sensor_data, callback_group=img_cb)
-        self.create_subscription(Image, "/camera/color/image_raw", self._on_color, qos_profile_sensor_data, callback_group=img_cb)
-        self.create_subscription(Image, "/camera/aligned_depth_to_color/image_raw", self._on_depth, qos_profile_sensor_data, callback_group=img_cb)
+        self.create_subscription(Image, "/camera/color/image_raw", self._on_color, IMAGES, callback_group=img_cb)
+        self.create_subscription(Image, "/camera/aligned_depth_to_color/image_raw", self._on_depth, IMAGES, callback_group=img_cb)
         self._pub_req = self.create_publisher(Int32, "/camera/depth_request", 10)
         self._pub_target = self.create_publisher(PointStamped, "/perception/petiole_target", 10)
         self._pub_ev = self.create_publisher(String, "/a5_sim/gateway_events", 50)
@@ -140,7 +141,7 @@ class CamPerceptionGateway(Node):
         self.create_service(CaptureScan, "/perception/capture_scan", self._srv_capture, callback_group=self._cb)
         ActionServer(self, InspectWindow, "/perception/inspect_window", execute_callback=self._exec_inspect,
                      goal_callback=lambda g: GoalResponse.ACCEPT, cancel_callback=lambda g: CancelResponse.ACCEPT, callback_group=self._cb)
-        self.create_timer(1.0 / float(gp("target_rate_hz")), self._stream_target, callback_group=self._cb)
+        self.create_timer(1.0 / float(gp("target_rate_hz")), self._stream_target, callback_group=MutuallyExclusiveCallbackGroup())   # one at a time
         self.get_logger().info(f"{LABEL}: ready (model {gp('model_path')}, device {dev}); inputs: camera, odometry, joint states only (no ground truth)")
 
     # ------------------------------------------------------------------------------------------------------------------ inputs
@@ -222,10 +223,14 @@ class CamPerceptionGateway(Node):
         with self._depth_ev:
             self._pub_req.publish(Int32(data=1))
             t_end = time.monotonic() + timeout
+            seen = self._last_depth
             while True:
                 ld = self._last_depth
                 if ld is not None and ld[0] >= t_req:
                     break
+                if ld is not seen:                       # our request was answered with a frame stamped just before it: ask again
+                    seen = ld
+                    self._pub_req.publish(Int32(data=1))
                 left = t_end - time.monotonic()
                 if left <= 0:
                     return None
@@ -447,6 +452,8 @@ class CamPerceptionGateway(Node):
 
     def _srv_blacklist(self, req, res):
         self.state.blacklist(self.station, req.leaf_id, req.reason)
+        if self.active == req.leaf_id:                   # given up: stop measuring it (cam_smoke9: it went on and starved the other requests)
+            self.active = None
         res.success = True
         self._event("blacklist", leaf=req.leaf_id, reason=req.reason)
         return res

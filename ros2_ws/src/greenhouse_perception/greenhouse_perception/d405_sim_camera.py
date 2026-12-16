@@ -29,6 +29,9 @@ from .mirror import RENDERER, MirrorModel
 from .thermal import ThermalGuard
 
 BEST_EFFORT = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
+# offered reliable: a best-effort subscriber still matches, one that needs both images of a pair can ask for delivery (measured 2026-12-16 with
+# best effort on an idle stack: 12 of 120 colour images lost)
+IMAGES = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
 
 
 class D405SimCamera(Node):
@@ -45,8 +48,8 @@ class D405SimCamera(Node):
         self.create_subscription(JointState, "/joint_states", lambda m: setattr(self, "joint_msg", m), BEST_EFFORT)
         self.create_subscription(Odometry, "/ground_truth", lambda m: setattr(self, "odom_msg", m), BEST_EFFORT)
         self.create_subscription(FreeJointStateArray, "/leaf_states", self.on_leaves, BEST_EFFORT)
-        self.pub_color = self.create_publisher(Image, "/camera/color/image_raw", qos_profile_sensor_data)
-        self.pub_depth = self.create_publisher(Image, "/camera/aligned_depth_to_color/image_raw", qos_profile_sensor_data)
+        self.pub_color = self.create_publisher(Image, "/camera/color/image_raw", IMAGES)
+        self.pub_depth = self.create_publisher(Image, "/camera/aligned_depth_to_color/image_raw", IMAGES)
         self.pub_info = self.create_publisher(CameraInfo, "/camera/color/camera_info", qos_profile_sensor_data)
         self.pub_truth = self.create_publisher(String, "/perception/truth", 5)
         self.depth_frames = 0                                        # frames that still get a depth image (set by /camera/depth_request)

@@ -61,6 +61,12 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
 - `cam_smoke8` (2026-12-16): 9 of 12 cut, 0 collateral, row finished, no safe stop, 18 min. Missed a2_R1, a2_R2, a3_R1: best.pt did not mark them from the
   camera pose used. Offline on areas 1 and 2 it does mark them from a steeper, closer pose.
 
+- `cam_smoke9` (2026-12-16): 8 of 8 cut at stops 1 and 2 (also a2_R1 and a2_R2, missed before), then a safe stop at stop 3. Found: (a) after a leaf was given up the camera
+  node went on measuring it in overlapping loops, until a request got no answer for 5 s; the mission then stopped safely, as designed; (b) its cut had failed because the
+  alignment check got only 2 of the 4 measurements in a row: image pairs were lost. Measured on an idle stack (`cam_probe1`, 120 requests): 12 lost colour images, 7 depth
+  images stamped about 2 ms before the request. Fixed: reliable delivery, a new request for an early frame, one measuring loop at a time, none for a given-up leaf.
+  After the fix (`cam_probe2`): 0 lost, 2 early (asked again). No accuracy limit changed.
+
 **Amendment 2, 2026-12-16 (before any graded run; no limit changed; decided by the implementer, open to the student's correction).**
 1. *Frame of K2-K4.* The gateway's points are in `/odom`, which was 5, 12 and 19 mm away from the true position at stops 1, 2 and 3 of `cam_smoke8`. Compared directly with true
    positions, K4 measured this drift (5-18 mm) and not the fit. From now on the point relative to the robot (`cut_bl`) is logged and placed with the robot's TRUE pose. The cut is not
