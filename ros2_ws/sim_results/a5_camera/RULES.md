@@ -39,4 +39,12 @@ offline A4 view search also used the true plant geometry for collision checks; t
 occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO running.
 
 ## Amendments
-(none)
+**Amendment 1, 2026-12-16 (before any graded run; no K rule changed).**
+1. *Fit.* Offline study of the close-ups of `cam_smoke3`: both refinements reported as successful were wrong (3.2 and 6.5 mm from the true petiole axis, direction 37-39 degrees off),
+   because the fit took the line with the most points, often a leaf blade. Fitted from the right start, the same clouds give the petiole within 0.9-1.3 mm and 1 degree.
+   New: `greenhouse_perception/petiole_finder.py` (thin, isolated, straight, starts at the stem). Its limits come from simulated depth: CANDIDATE for the real D405.
+2. *Target stream.* The gateway repeated the old cut point as a fresh measurement when the fit of a frame failed. The alignment check could then pass without evidence. Now such a frame is not published.
+3. *Alignment time.* In camera mode the alignment timeout is 15 s instead of 3 s, as a hang guard (D2: no time limit fails a cut). The accuracy check stays 1.2 mm on 4 frames in a row.
+   The ground-truth mode keeps 3 s. Decided by the implementer under the student's instruction of 2026-12-16 ("just do what you recommend ... and report back"); open to the student's correction.
+4. *Development and test data.* Offline, areas 1 and 2 are for development, area 3 is held out and scored once per version of the fit.
+5. *Waiting times of the tree in camera mode*, same reason as 3: one scan view 60 s (was 10 s), one close-up fit 30 s (was 3 s). Both are hang guards.

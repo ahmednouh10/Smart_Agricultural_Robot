@@ -110,3 +110,15 @@ def test_refine_cut_reports_blind_zone():
     tr = C.Track("cam_left_0", "left", np.array([1.0, 0.45, 0.4]), np.array([1.0, 0.49, 0.4]), np.array([0, -1.0, 0]), np.array([1.0, 0.5]))
     r, reason, _ = C.refine_cut(np.zeros((0, 3)), tr, np.zeros(3), C.CamConfig())
     assert r is None and reason == "BLIND_ZONE_OR_OUT_OF_FOV"
+
+
+def test_measure_cut_never_repeats_the_old_point():
+    d = np.array([0.2, -1.0, 0.05]); d /= np.linalg.norm(d)
+    J = np.array([1.0, 0.5, 0.40]); off = np.array([0, 0, 0.0015])
+    pet = cylinder(J, d, 0.0025, 0.10, 3000, np.random.default_rng(3))
+    ref = dict(cut=J + 0.045 * d, junction=J, dir=d)
+    m = C.measure_cut(pet + off, ref)
+    assert m is not None and abs(np.linalg.norm(m - ref["cut"]) - 0.0015) < 0.0005      # a real measurement follows the petiole
+    assert C.measure_cut(np.zeros((0, 3)), ref) is None                                  # nothing seen: no value, not the old one
+    blob = np.random.default_rng(1).uniform(-0.005, 0.005, (3000, 3)) + J + 0.045 * d
+    assert C.measure_cut(blob, ref) is None                                              # something seen that is not a petiole

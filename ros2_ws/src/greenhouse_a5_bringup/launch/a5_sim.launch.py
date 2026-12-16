@@ -77,7 +77,7 @@ SCAN_BAND_TREE = """
         <KeepRunningUntilFailure>
           <Sequence name="ScanStep">
             <MoveToScanView side="{side}" z_level="{z_level}" index="{scan_k}"/>
-            <ForceSuccess><CaptureScan side="{side}" z_level="{z_level}" index="{scan_k}"/></ForceSuccess>
+            <ForceSuccess><CaptureScan side="{side}" z_level="{z_level}" index="{scan_k}" timeout_s="60.0"/></ForceSuccess>
             <Script code="scan_k += 1"/>
           </Sequence>
         </KeepRunningUntilFailure>
@@ -155,7 +155,7 @@ def launch_setup(context):
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
                      parameters=[rd, mas, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
-    aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
+    aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("camera_align_timeout" if perception == "camera" else "align_timeout"))})
     # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
     # 1.2 mm x 4 verification of the one-shot aligner (the correction move still runs). Runs with it are context only, never Phase 3 results.
     if lc("align_verify").lower() in ("false", "0", "no"):
@@ -216,11 +216,12 @@ def launch_setup(context):
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
         tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
-                                 lc("align_timeout"))
+                                 lc("camera_align_timeout" if perception == "camera" else "align_timeout"))
         bt_params = dict(BT_OVERRIDES)
         if perception == "camera":
             tree = camera_tree(tree)
             bt_params["cut_timeout_ms"] = 600000     # student D2 2026-12-14: no time limit fails a cut in camera mode (10 min hang guard only)
+            bt_params["refine_timeout_s"] = 30.0         # amendment 1: same rule, hang guard of one close-up fit
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
                           "sim_safety_bypass": lc("safety_bypass").lower() in ("true", "1", "yes")})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
@@ -254,6 +255,7 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
             ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),

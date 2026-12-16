@@ -198,7 +198,7 @@ protected:
     setOutput("cut_plan", p);
     return BT::NodeStatus::SUCCESS;
   }
-  double timeoutS() const override {return 3.0;}   // service budget 1.5 s plus margin
+  double timeoutS() const override {return ctx_->p.refine_timeout_s;}
 private:
   Kind kind_;
   std::string leaf_;

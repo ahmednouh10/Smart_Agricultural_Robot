@@ -33,7 +33,10 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--cfg", default="{}", help='JSON overrides of CamConfig, e.g. {"scan_y_inset": 0.1}')
     ap.add_argument("--remove-upper", action="store_true", help="move the upper target leaves (L2/R2) away first, as if already cut (top-down order)")
+    ap.add_argument("--dump", default="", help="directory for the scan and close-up clouds (.npz), to develop the fits without rendering")
     a = ap.parse_args()
+    if a.dump:
+        os.makedirs(a.dump, exist_ok=True)
     model = os.path.join(a.run_dir, "model")
     urdf = open(os.path.join(model, "robot_mission.urdf")).read()
     kin, fk = C.make_camera_fk(urdf)
@@ -46,6 +49,9 @@ def main():
     stop = area["stop_pose"]
     base = dict(p=np.array([stop["x"], stop["y"], 0.0]) + kin.bf_bl, quat=np.array([1.0, 0, 0, 0]))   # base_LINK pose (Planner works in base_link)
     mir.set_base_pose(stop["x"], stop["y"], stop["yaw"])
+    z_home = float(mir.data.qpos[mir._free["base_link"] + 2])            # home keyframe: 2 mm above the settled robot (2026-12-16: gave a false -2 mm bias)
+    mir.data.qpos[mir._free["base_link"] + 2] = kin.bf_bl[2]
+    print("base height of the rendered robot set from %.4f to %.4f m" % (z_home, kin.bf_bl[2]))
     if a.remove_upper:                                     # simulate the top-down order: the upper leaves are already cut
         for s_ in ("left", "right"):
             for t_ in area["sides"][s_]:
@@ -76,11 +82,16 @@ def main():
         S["t"]["view_solve_s"] = time.perf_counter() - t0
         S["views"] = len(views)
         S["stems"] = [[round(float(s[0]), 3), round(float(s[1]), 3)] for s in stems]
+        mem = C.ScanMemory()
         for v in views:
             t = time.perf_counter(); rgb, depth = frame(v["q"]); tr_ = time.perf_counter() - t
             t = time.perf_counter(); dets = det.detect(rgb); ty = time.perf_counter() - t
-            t = time.perf_counter(); cands, _ = C.analyse_scan(dets, depth, intr, T_odom_cam(fk, kin, v["q"], (stop["x"], stop["y"])), cfg, stems=stems); ta = time.perf_counter() - t
+            t = time.perf_counter(); cands, _ = C.analyse_scan(dets, depth, intr, T_odom_cam(fk, kin, v["q"], (stop["x"], stop["y"])), cfg, stems=stems, memory=mem); ta = time.perf_counter() - t
             n_new = tr.add(side, cands)
+            if a.dump:
+                T = T_odom_cam(fk, kin, v["q"], (stop["x"], stop["y"]))
+                np.savez_compressed(os.path.join(a.dump, f"scan_a{a.area}_{side}_{len(S['frames'])}.npz"), cloud=C.cloud_from_depth(depth, intr, T, 1, cfg.max_range).astype(np.float32),
+                                    cam=T, stems=np.array(stems, float), rgb=rgb, centres=np.array([c["centre"] for c in cands if c["not_healthy"]], float))
             S["frames"].append(dict(dets=len(dets), cands=len(cands), not_healthy=sum(c["not_healthy"] for c in cands),
                                     with_cut=sum("coarse_cut" in c for c in cands), new_tracks=n_new, render_s=tr_, yolo_s=ty, analyse_s=ta,
                                     pitch_deg=np.degrees(v["pitch"]), standoff=v["standoff"]))
@@ -108,6 +119,10 @@ def main():
                     rgb, depth = frame(q)
                     T = T_odom_cam(fk, kin, q, (stop["x"], stop["y"]))
                     cloud = C.cloud_from_depth(depth, intr, T, 1, cfg.max_range)
+                    if a.dump:
+                        k_ = tr.tracks[lf.id]
+                        np.savez_compressed(os.path.join(a.dump, f"closeup_a{a.area}_{t['id']}.npz"), cloud=cloud.astype(np.float32), cam=T, cut=k_.cut, junction=k_.junction,
+                                            dir=k_.dir, stem_xy=k_.stem_xy, rgb=rgb)
                     t1 = time.perf_counter()
                     r, reason, note = C.refine_cut(cloud, tr.tracks[lf.id], T[:3, 3], cfg)
                     row["refine_s"] = time.perf_counter() - t1

@@ -82,6 +82,7 @@ struct BtParams
   // timing
   int server_wait_ms = 1000;           // how long a node waits for a missing server before FAILURE
   int service_timeout_ms = 2000;
+  double refine_timeout_s = 3.0;   // close-up refine answer: service budget 1.5 s plus margin; camera mode sets a longer hang guard
   int servo_quiet_ms = 100;            // HaltArmTrajectory: no Servo output for this long (S uses 68 ms)
   double still_speed = 0.01;           // rad/s or m/s: joint "stopped" (controllers.yaml stopped_velocity_tolerance)
   int cancel_wait_ms = 500;            // wait for a Cancelling arm to become Idle before a fault

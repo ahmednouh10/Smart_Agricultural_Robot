@@ -18,8 +18,9 @@ import numpy as np
 
 from greenhouse_arm_commander.kinematics import ArmKinematics, rpy_matrix
 from greenhouse_perception.estimator_core import find_stems
-from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
+from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOLE_D, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
                                                 leaf_candidates, refit_local)
+from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
 from greenhouse_perception.viewsearch import ArmCameraFK, solve_views
 
 from .gateway_core import Leaf
@@ -39,7 +40,7 @@ class CamConfig:
     scan_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0)
     fuse_dist: float = 0.03                  # m, coarse cuts closer than this are one leaf (A3 fuse)
     centre_fuse: float = 0.08                # m, candidate centres without a cut
-    cloud_stride: int = 2
+    cloud_stride: int = 1                    # every pixel: a 5 mm petiole has too few points with every second one
     max_range: float = 0.50                  # m, depth beyond this is not used (D405 model range)
     min_reach_margin: float = 0.0
 
@@ -208,24 +209,60 @@ def stem_and_petiole(cloud, centre, zr=(0.12, 0.12), z_hint=None, stem_hint=None
     return stem, pet, ("" if pet is not None else "petiole not found")
 
 
-def analyse_scan(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=()):
+class ScanMemory:
+    """Depth points near the stems of one side from every scan view (the base is parked meanwhile), and the detections without a petiole so far:
+    a petiole hidden in the view that showed the leaf is often visible in another one."""
+
+    def __init__(self, r=0.10):
+        self.r, self.P, self.pending = r, np.zeros((0, 3)), []
+
+    def add_points(self, cloud, stems):
+        near = np.zeros(len(cloud), bool)
+        for s in stems:
+            near |= np.hypot(*(cloud[:, :2] - np.asarray(s, float)[:2]).T) <= self.r
+        self.P = np.vstack([self.P, cloud[near]])
+
+
+def analyse_scan(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(), memory=None):
     """Leaf candidates (rule Q4) of one frame; for every NOT HEALTHY one the stem + petiole fit and the coarse cut point. Odom frame.
     stems: stem positions measured in stage 1 (find_row_stems); the nearest one seeds the stem fit (as the row map did offline in A3/A4)."""
     cloud = cloud_from_depth(depth_m, intr, T_odom_cam, cfg.cloud_stride, cfg.max_range)
-    out = []
-    for c in leaf_candidates(dets, depth_m, intr, T_odom_cam):
-        ce = dict(centre=np.asarray(c["centre"], float), not_healthy=bool(c["not_healthy"]), classes=list(c["classes"]),
-                  scores=list(c["scores"]))
-        if c["not_healthy"] and len(cloud):
+    new = [dict(centre=np.asarray(c["centre"], float), not_healthy=bool(c["not_healthy"]), classes=list(c["classes"]), scores=list(c["scores"]))
+           for c in leaf_candidates(dets, depth_m, intr, T_odom_cam)]
+    if memory is not None:
+        memory.add_points(cloud, stems)
+        cloud = memory.P
+        new, memory.pending = memory.pending + new, []
+    out, found = [], {}
+    for ce in new:
+        if ce["not_healthy"] and len(cloud):
             hint = min(stems, key=lambda s: float(np.hypot(*(np.asarray(s)[:2] - ce["centre"][:2]))), default=None)
             if hint is not None and float(np.hypot(*(np.asarray(hint)[:2] - ce["centre"][:2]))) > 0.30:
                 hint = None
-            stem, pet, note = stem_and_petiole(cloud, ce["centre"], stem_hint=hint)
+            if hint is not None:                         # stem known from the wide views: the petiole this leaf hangs on
+                zc = round(float(ce["centre"][2]) / 0.04) * 0.04          # detections at about the same height share one search
+                key = (tuple(np.round(np.asarray(hint, float)[:2], 3)), zc)
+                n_near = int(np.sum((np.hypot(*(cloud[:, :2] - np.asarray(hint, float)[:2]).T) <= 0.10) & (np.abs(cloud[:, 2] - zc) <= 0.15)))
+                if n_near < 1.15 * ce.get("n_near", 0):                    # tried before and this view added nothing new there
+                    memory.pending.append(ce)
+                    out.append(ce)
+                    continue
+                ce["n_near"] = n_near
+                if key not in found:
+                    stem = steady_stem(cloud, hint, zc)
+                    found[key] = stem, find_petioles(cloud, stem, (zc - 0.12, zc + 0.14))
+                stem, pets = found[key]
+                pet = petiole_of_leaf(ce["centre"], pets)
+                note = "" if pet is not None else "petiole not found"
+            else:
+                stem, pet, note = stem_and_petiole(cloud, ce["centre"])
             ce["note"] = note
             if stem is not None and pet is not None:
                 cut, J, d = cut_from_axes(stem, pet, COARSE_CUT_DIST)
                 ce.update(coarse_cut=cut, junction=J, petiole_dir=d / np.linalg.norm(d), stem_xy=np.asarray(stem["xy_at"](J[2]), float),
                           stem_r=float(stem["r"]), petiole_r=float(pet["r"]), plausible=bool(stem["diameter_ok"] and pet["diameter_ok"]))
+            elif memory is not None and hint is not None:
+                memory.pending.append(ce)
         out.append(ce)
     return out, cloud
 
@@ -322,14 +359,9 @@ def refine_cut(cloud, track: Track, cam_pos, cfg: CamConfig, crop=0.14):
         P = P[np.linalg.norm(P - track.cut, axis=1) <= crop]
     if len(P) < 60:
         return None, "BLIND_ZONE_OR_OUT_OF_FOV", f"{len(P)} depth points within {crop} m of the coarse cut point"
-    stem = fit_stem(P, track.stem_xy, (track.junction[2] - 0.06, track.junction[2] + 0.06), search=0.03)
-    if stem is None:
-        stem, pet, note = stem_and_petiole(P, track.cut, (0.06, 0.06), z_hint=track.junction[2], stem_hint=track.stem_xy)
-        if stem is None:
-            return None, "PETIOLE_NOT_FOUND", "stem not found in the close-up: " + note
-    else:
-        loc = refit_local(P, track.junction, track.dir)
-        pet = dict(loc, diameter_ok=True) if loc is not None else fit_petiole(P, stem, track.cut, z_hint=track.junction[2], region=0.03)
+    zj = float(track.junction[2])
+    stem = steady_stem(P, track.stem_xy, zj)
+    pet = same_petiole(track.junction, track.dir, find_petioles(P, stem, (zj - 0.06, zj + 0.06), tries=3))
     if pet is None:
         return None, "PETIOLE_NOT_FOUND", "petiole not found in the close-up"
     ch = choose_cut_distance(P, stem, pet, cam_pos)
@@ -342,6 +374,17 @@ def refine_cut(cloud, track: Track, cam_pos, cfg: CamConfig, crop=0.14):
     return dict(cut=np.asarray(ch["cut"], float), dir=d, junction=np.asarray(ch["junction"], float),
                 stem_xy=np.asarray(stem["xy_at"](ch["junction"][2]), float), inliers=int(ch["inliers"]), clearance=clearance,
                 d=float(ch["d"])), "OK", ""
+
+
+def measure_cut(cloud, refined, max_angle_deg=10.0, rms_max=0.00035):
+    """One fresh measurement of an already refined cut point (the point of the re-fitted axis nearest to it), or None when this frame does not
+    show the petiole clearly. Never falls back to the old point: the alignment check would then compare the estimate with itself."""
+    loc = refit_local(cloud, refined["junction"], refined["dir"]) if len(cloud) else None
+    if loc is None or loc["rms"] > rms_max or not PETIOLE_D[0] <= 2 * loc["r"] <= PETIOLE_D[1]:
+        return None
+    if abs(float(loc["d"] @ refined["dir"])) < np.cos(np.radians(max_angle_deg)):
+        return None
+    return nearest_point_on_axis(loc["p0"], loc["d"], refined["cut"])
 
 
 def petiole_points_beyond(cloud, cut, d, r=0.004, lo=0.008, hi=0.035):

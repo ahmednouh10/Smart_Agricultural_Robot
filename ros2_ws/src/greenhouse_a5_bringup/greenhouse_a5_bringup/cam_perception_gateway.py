@@ -240,6 +240,7 @@ class CamPerceptionGateway(Node):
         self.tracker = C.LeafTracker(self.cfg)
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
+        self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
         self.covered = {"left": [], "right": []}       # scanned band heights since the side's last detached leaf
         self.scan_plans = {}
         self.refined = {}                              # leaf id -> refine result (odom)
@@ -368,7 +369,7 @@ class CamPerceptionGateway(Node):
             else:
                 dets = self.det.detect(rgb)
                 n_det = len(dets)
-                cands, _ = C.analyse_scan(dets, depth, self.intr, T, self.cfg, stems=self.stems[side] or ())
+                cands, _ = C.analyse_scan(dets, depth, self.intr, T, self.cfg, stems=self.stems[side] or (), memory=self.memory[side])
                 n_new = self.tracker.add(side, cands)
                 self.covered[side].append(self.band_height(z))
             res.n_candidates = sum(1 for tr in self.tracker.tracks.values() if tr.side == side)
@@ -548,6 +549,7 @@ class CamPerceptionGateway(Node):
         if res.detached:
             with self._lock:
                 self.state.cut.add(lid)
+                self.memory[tr.side] = C.ScanMemory()    # the cut leaf is gone: its points must not stay
                 self.covered[tr.side] = []               # lower bands of this side are scanned again (top-down: they are visible now)
                 self.scan_plans = {k: v for k, v in self.scan_plans.items() if k[0] != tr.side}
             res.success, res.reason = True, RC.OK
@@ -592,8 +594,9 @@ class CamPerceptionGateway(Node):
             return
         _, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
-        loc = C.refit_local(cloud, r["junction"], r["dir"]) if len(cloud) else None
-        p = r["cut"] if loc is None else C.nearest_point_on_axis(loc["p0"], loc["d"], r["cut"])
+        p = C.measure_cut(cloud, r)
+        if p is None:                                    # petiole not clear in this frame: say nothing rather than repeat the old point
+            return
         base = self.base_link_pose(t)
         if base is None:
             return
