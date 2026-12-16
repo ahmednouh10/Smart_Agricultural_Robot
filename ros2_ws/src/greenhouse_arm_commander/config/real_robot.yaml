@@ -1,0 +1,6 @@
+# move_arm_server on the real robot (and on the simulated ESP32s of greenhouse_esp32_sim), roadmap step 5.
+# The mission simulation (a5_sim.launch.py) does not load this file: there the arm has no 30 ms buffer.
+move_arm_server:
+  ros__parameters:
+    smooth_window_s: 0.10       # s, moving average over the fastest timing: jerk <= 2 a_max / window = 40 rad/s3. Cost: this time per move
+    reference_delay_s: 0.035    # s, 30 ms setpoint buffer (motors.yaml link.lead_time) + about 5 ms link and encoder age (measured in step 3)

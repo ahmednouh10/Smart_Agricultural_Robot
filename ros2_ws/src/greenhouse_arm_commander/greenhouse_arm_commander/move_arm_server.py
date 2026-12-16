@@ -15,7 +15,7 @@ import time
 import numpy as np
 import rclpy
 from control_msgs.action import FollowJointTrajectory
-from control_msgs.msg import JointTolerance
+from control_msgs.msg import JointTolerance, JointTrajectoryControllerState
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import MoveItErrorCodes
 from moveit_msgs.srv import GetStateValidity
@@ -31,8 +31,10 @@ from greenhouse_interfaces.action import MoveArm
 from . import m3d_cal
 from . import moveit_requests as MR
 from . import params as P
+from . import smooth_timing
 from .arm_gate import make_gate
 from .kinematics import ARM, ArmKinematics
+from .path_monitor import PathMonitor, backstop_tolerance
 from .start_state import clamp_start_state, clamped_other_joints, urdf_position_limits
 from .tool_transform import ToolTransform, make_T
 
@@ -141,6 +143,10 @@ class MoveArmServer(Node):
         d("transit_prefetch", False)
         d("prefetch_start_tol", [0.002, 0.005, 0.005, 0.01])   # m / rad per arm joint: |q0 - prefetch start| allowed at goal time
         d("prefetch_max_age_s", 30.0)
+        # Step 5 (docs/rnd/2026-12-16/STEP5_MOTION_DESIGN.md), both 0 = off = the behaviour of the accepted mission simulation.
+        d("smooth_window_s", 0.0)       # real robot 0.10: every trajectory gets the smooth timing of smooth_timing.py
+        d("reference_delay_s", 0.0)     # real robot 0.035: the arm executes its reference this late on purpose (path_monitor.py)
+        d("controller_state_topic", "/arm_controller/controller_state")
         gp = lambda n: self.get_parameter(n).value
 
         urdf = gp("robot_description")
@@ -162,6 +168,7 @@ class MoveArmServer(Node):
         self._cb = ReentrantCallbackGroup()
         self._lock = threading.Lock()
         self._active = False
+        self._monitor = None         # PathMonitor of the running cut approach
         self._js = {}
         self._js_time = 0.0
         self._progress = 0.0
@@ -172,6 +179,8 @@ class MoveArmServer(Node):
         self.prefetch_stats = dict(started=0, used=0, mismatch=0, failed=0)
         self.create_subscription(JointState, gp("joint_states_topic"), self._on_js, qos_profile_sensor_data, callback_group=self._cb)
         self.create_subscription(MoveArm.Goal, "/arm_commander/prefetch", self._on_prefetch, 10, callback_group=self._cb)
+        if float(gp("reference_delay_s")) > 0.0:
+            self.create_subscription(JointTrajectoryControllerState, gp("controller_state_topic"), self._on_cs, qos_profile_sensor_data, callback_group=self._cb)
         self._mg = ActionClient(self, MoveGroup, gp("move_group_action"), callback_group=self._cb)
         self._jtc = ActionClient(self, FollowJointTrajectory, gp("jtc_action"), callback_group=self._cb)
         self._val = self.create_client(GetStateValidity, gp("validity_service"), callback_group=self._cb)
@@ -187,6 +196,23 @@ class MoveArmServer(Node):
             for n, p in zip(m.name, m.position):
                 self._js[n] = p
             self._js_time = time.monotonic()
+            if self._monitor is not None and all(j in m.name for j in ARM):
+                self._monitor.add_measured(m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec, [self._js[j] for j in ARM])
+
+    def _on_cs(self, m):
+        if len(m.reference.positions) != len(m.joint_names) or not all(j in m.joint_names for j in ARM):
+            return
+        q = [m.reference.positions[list(m.joint_names).index(j)] for j in ARM]
+        with self._lock:
+            if self._monitor is not None:
+                self._monitor.add_reference(m.header.stamp.sec + 1e-9 * m.header.stamp.nanosec, q)
+
+    def _time(self, traj):
+        """Timing of a planned path inside the joint limits. Returns (trajectory, stretch factor)."""
+        w = float(self.get_parameter("smooth_window_s").value)
+        if w <= 0.0:
+            return m3d_cal.retime_to_limits(traj, self.vmax, self.amax)
+        return smooth_timing.retime(traj, self.vmax, self.amax, w), 1.0
 
     def current_q(self):
         with self._lock:
@@ -198,9 +224,11 @@ class MoveArmServer(Node):
         f.phase, f.progress = phase, float(progress)
         gh.publish_feedback(f)
 
-    def _wait(self, fut, gh, deadline, what):
-        """Poll a future; raises Cancelled / ArmError(TIMEOUT)."""
+    def _wait(self, fut, gh, deadline, what, check=None):
+        """Poll a future; raises Cancelled / ArmError(TIMEOUT), or what `check` raises."""
         while not fut.done():
+            if check is not None:
+                check()
             if gh.is_cancel_requested:
                 raise Cancelled()
             if time.monotonic() > deadline:
@@ -366,7 +394,7 @@ class MoveArmServer(Node):
                 raise ArmError(R.PLAN_FAILED, f"prefetch MoveGroup error {r.result.error_code.val}")
             traj = MR.traj_from_msg(r.result.planned_trajectory.joint_trajectory)
             traj["Q"][0] = q0                         # start exactly at the measured state (it is within prefetch_start_tol)
-            tr, scale = m3d_cal.retime_to_limits(traj, self.vmax, self.amax)
+            tr, scale = self._time(traj)
             if np.abs(tr["Q"][-1] - q_goal).max() > 5e-3:
                 raise ArmError(R.PLAN_FAILED, "prefetched path does not end at the IK goal")
             self._check_path(gh, tr["Q"], deadline)  # ALWAYS: the plan may predate the ACM restore after the stroke
@@ -443,7 +471,7 @@ class MoveArmServer(Node):
         req = MR.joint_goal_request(q0, q_goal, g("transit_pipeline").value, g("transit_planner").value, g("planning_time_s").value)
         traj = self._plan_with_move_group(gh, req, deadline)
         self._fb(gh, "retime", 0.4)
-        tr, scale = m3d_cal.retime_to_limits(traj, self.vmax, self.amax)
+        tr, scale = self._time(traj)
         if np.abs(tr["Q"][-1] - q_goal).max() > 5e-3:
             raise ArmError(R.PLAN_FAILED, "planned path does not end at the IK goal")
         note = f"retimed x{scale:.3f}; " if scale > 1.0 else ""
@@ -500,7 +528,8 @@ class MoveArmServer(Node):
                 if err > 5e-4:
                     raise ArmError(R.PLAN_FAILED, f"Pilz LIN ends {err * 1000:.2f} mm from the target")
                 self._fb(gh, "retime", 0.4)
-                tr, note = traj, f"Pilz LIN ({why}); "
+                tr = self._time(traj)[0] if float(g("smooth_window_s").value) > 0.0 else traj
+                note = f"Pilz LIN ({why}); "
             except ArmError as e:
                 if e.code in (R.TIMEOUT, R.START_STATE_INVALID):
                     raise
@@ -514,7 +543,7 @@ class MoveArmServer(Node):
             tr, info = m3d_cal.dls_line(self.kin, self.cart, q0, p_bf, c_bf, theta, self.dls_prm)
             # calibrated retime: the DLS line runs at the Pilz Cartesian profile; where a joint limit is exceeded (lift-limited
             # strokes, e.g. 60 deg nose-down: ratio 1.73) the time axis is stretched uniformly, the path stays the same
-            tr, scale = m3d_cal.retime_to_limits(tr, self.vmax, self.amax)
+            tr, scale = self._time(tr)
             if scale > 1.0:
                 note += f"line retimed x{scale:.2f} to the joint limits; "
             ok, det, failed = m3d_cal.line_ok(self.kin, tr, p_bf, c_bf, theta, self.vmax, self.amax)
@@ -558,8 +587,13 @@ class MoveArmServer(Node):
             raise ArmError(R.EXECUTION_FAILED, "arm_controller action server not available")
         g = FollowJointTrajectory.Goal()
         g.trajectory = MR.trajectory_msg(tr)
+        delay = float(self.get_parameter("reference_delay_s").value)
+        mon = None
         if path_tol:
-            g.path_tolerance = [JointTolerance(name=j, position=float(path_tol[j])) for j in ARM]
+            tol = np.array([float(path_tol[j]) for j in ARM])
+            if delay > 0.0:               # our check knows the delay; the controller's own check stays as a wider backstop
+                mon, tol = PathMonitor(tol, delay), backstop_tolerance(tol, tr["V"], delay)
+            g.path_tolerance = [JointTolerance(name=j, position=float(x)) for j, x in zip(ARM, tol)]
         if goal_tol:
             g.goal_tolerance = [JointTolerance(name=j, position=float(goal_tol[j])) for j in ARM]
         T_end = float(tr["T"][-1])
@@ -572,12 +606,25 @@ class MoveArmServer(Node):
             except Exception:
                 pass
 
+        def on_path():
+            if mon is not None and mon.tripped:
+                raise ArmError(R.EXECUTION_FAILED, f"off the path by more than the cut tolerance ({mon.detail})")
+
+        with self._lock:
+            self._monitor = mon
+        try:
+            return self._run_goal(gh, g, tr, on_fb, on_path, deadline)
+        finally:
+            with self._lock:
+                self._monitor = None
+
+    def _run_goal(self, gh, g, tr, on_fb, on_path, deadline):
         fut = self._jtc.send_goal_async(g, feedback_callback=on_fb)
         h = self._wait_accept(fut, gh, deadline, "the arm_controller goal acceptance")
         if not h.accepted:
             raise ArmError(R.EXECUTION_FAILED, "arm_controller rejected the trajectory")
         self._jtc_handle = h          # stays set on cancel / timeout so _cancel_subgoals can reach it
-        r = self._wait(h.get_result_async(), gh, deadline, "the trajectory result")
+        r = self._wait(h.get_result_async(), gh, deadline, "the trajectory result", on_path)
         self._jtc_handle = None
         if r.result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
             raise ArmError(R.EXECUTION_FAILED, f"arm_controller error {r.result.error_code}: {r.result.error_string}")

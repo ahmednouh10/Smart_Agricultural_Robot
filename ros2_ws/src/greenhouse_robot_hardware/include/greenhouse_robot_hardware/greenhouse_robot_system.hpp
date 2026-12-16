@@ -24,6 +24,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
+#include "greenhouse_robot_hardware/command_shaper.hpp"
 #include "greenhouse_robot_hardware/kinematics.hpp"
 #include "greenhouse_robot_hardware/protocol.hpp"
 #include "greenhouse_robot_hardware/transport.hpp"
@@ -92,7 +93,9 @@ private:
   uint64_t enable_us_ = 0, differ_since_us_ = 0;         // last ENABLE sent; since when the boards disagree on enabled / watchdog
   static constexpr uint64_t kEnableGraceUs = 100000;    // a board needs a round trip to report that it is enabled
   static constexpr uint64_t kDifferUs = 30000;          // STATE frames of the two boards are up to 10 ms apart: shorter is not a disagreement
-  double nut_ref_ = 0.0, carrier_ = 0.0, front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
+  VelocityRamp drive_; PositionRamp nut_;               // what is sent to the base: ramped, see command_shaper.hpp
+  void restart_base();
+  double front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
   bool active_ = false;
   uint64_t cycle_us_ = 0, last_cycle_us_ = 0;   // host time at the start of this / the previous control cycle (read())
   static constexpr double kSlewUs = 5.0;

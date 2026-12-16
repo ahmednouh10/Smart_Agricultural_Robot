@@ -271,7 +271,7 @@ CallbackReturn GreenhouseRobotSystem::on_activate(const rclcpp_lifecycle::State 
   for (auto & J : joints_) {                          // hold where we are: commands = states (no jump on activation)
     J.cmd_pos = J.pos; J.cmd_vel = 0.0; J.last_ref = J.pos;
   }
-  nut_ref_ = st_.axis[gh_hw::STEER_NUT].pos; carrier_ = st_.axis[gh_hw::DRIVE].pos;
+  restart_base();
   if (!(st_.status & gh_hw::ST_POS_VALID_ARM)) {RCLCPP_WARN(log_, "arm position not valid: request homing (gpio mode_request = 3)");}
   if (!(st_.status & gh_hw::ST_POS_VALID_STEER)) {RCLCPP_WARN(log_, "steering position not valid: request homing (gpio mode_request = 4)");}
   enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
@@ -346,6 +346,14 @@ void GreenhouseRobotSystem::set_gpio(const std::string & gpio, const char * name
   auto it = gpio_state_.find(gpio + "/" + name); if (it != gpio_state_.end()) {it->second = v;}
 }
 
+// The base follows on from where it IS (and at the speed it has), not from where an interrupted command wanted it.
+void GreenhouseRobotSystem::restart_base()
+{
+  const double v = 0.5 * (st_.wheel_vel[0] + st_.wheel_vel[1]);
+  drive_.restart(st_.axis[gh_hw::DRIVE].pos + v * lead_time_, v);      // the first setpoint is executed lead_time_ from now
+  nut_.restart(st_.axis[gh_hw::STEER_NUT].pos);
+}
+
 return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Duration & period)
 {
   if (!active_) {return return_type::OK;}
@@ -354,6 +362,10 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   const uint64_t tc = cycle_us_ ? cycle_us_ : host_now_us();
   double dt = last_cycle_us_ && tc > last_cycle_us_ ? (tc - last_cycle_us_) * 1e-6 : period.seconds();
   if (!(dt > 1e-4 && dt < 0.2)) {dt = 1.0 / gh_hw::kRateHz;}
+  // the ESP32 of the base was stopped, or this Pi was silent for too long: the base has braked, so its old target is stale
+  const Link & base = link_[gh_hw::BOARD_BASE];
+  if (!base.has(gh_hw::ST_ENABLED) || base.has(gh_hw::ST_ESTOP) || base.has(gh_hw::ST_FAULT) || base.has(gh_hw::ST_WATCHDOG) ||
+    (last_cycle_us_ && tc > last_cycle_us_ + static_cast<uint64_t>(kRestartGap * 1e6))) {restart_base();}
   last_cycle_us_ = tc;
   gh_hw::CommandMsg c;
   // global mode: ENABLE for the first frames after activation (never automatically after an E-stop or fault), then
@@ -382,15 +394,16 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
     if (!std::isfinite(dr)) {dr = joints_[kr].pos;}
     const auto & na = gh_hw::kAxes[gh_hw::STEER_NUT];
     const double s = std::clamp(gh_hw::nut_from_single_track(gh_hw::single_track(dl, dr)), na.lower, na.upper) + nut_zero_;
-    c.axis[gh_hw::STEER_NUT].ref = static_cast<float>(s); c.axis[gh_hw::STEER_NUT].ref_dot = static_cast<float>((s - nut_ref_) / dt);
-    nut_ref_ = s;
+    const double vn = na.v_max / gh_hw::kLimitMargin;
+    nut_.step(s, vn, vn / kNutRamp, dt);
+    c.axis[gh_hw::STEER_NUT].ref = static_cast<float>(nut_.p); c.axis[gh_hw::STEER_NUT].ref_dot = static_cast<float>(nut_.v);
   }
-  // drive: two rear-wheel velocity references -> carrier velocity (open differential: the mean) -> position stream
+  // drive: two rear-wheel velocity references -> carrier velocity (open differential: the mean) -> ramped -> position stream
   const int rr = find(Role::REAR_R), rl = find(Role::REAR_L);
   double v = 0.0; int nv = 0;
   for (int k : {rr, rl}) {if (k >= 0 && std::isfinite(joints_[k].cmd_vel)) {v += joints_[k].cmd_vel; ++nv;}}
-  v = nv ? v / nv : 0.0; carrier_ += v * dt;
-  c.axis[gh_hw::DRIVE].ref = static_cast<float>(carrier_); c.axis[gh_hw::DRIVE].ref_dot = static_cast<float>(v);
+  drive_.step(nv ? v / nv : 0.0, gh_hw::kAxes[gh_hw::DRIVE].a_max / gh_hw::kLimitMargin, dt);
+  c.axis[gh_hw::DRIVE].ref = static_cast<float>(drive_.p); c.axis[gh_hw::DRIVE].ref_dot = static_cast<float>(drive_.v);
   // stop rule: while one board is stopped, both get HOLD; only requests that help to recover pass (clear fault, homing)
   const uint64_t now = host_now_us();
   if (c.mode == ModeRequest::ENABLE) {enable_us_ = now;}

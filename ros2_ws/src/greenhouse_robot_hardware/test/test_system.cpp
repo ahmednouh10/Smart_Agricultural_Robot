@@ -238,3 +238,29 @@ TEST(TwoEsp32, B5_BoardsRunOnTheirOwnClocks)
   EXPECT_NEAR(r.S("esp32_base/clock_offset_us") - r.S("esp32_arm/clock_offset_us"), 6419754.0, 2000.0);
   EXPECT_EQ(r.S("esp32/clamp_count"), 0.0); EXPECT_EQ(r.S("esp32/enabled"), 1.0);
 }
+
+// step 5 rules U2 and U3 (sim_results/motion_quality/RULES.md): after an interruption the base follows on from where it is
+TEST(TwoEsp32, U2_U3_BaseRestartsFromTheMeasuredStateAfterAnInterruption)
+{
+  const gh_hw::AxisConfig & d = gh_hw::kAxes[gh_hw::DRIVE]; const double mm = 0.40 / (d.a_max / gh_hw::kLimitMargin) * 1000.0;   // mm per rad of wheel
+  auto planned = [](Robot & r) {return r.esp(gh_hw::BOARD_BASE).core().axis(gh_hw::DRIVE).lim;};
+  auto wheels = [](Robot & r, double v) {r.C("rear_right_wheel_joint/velocity", v); r.C("rear_left_wheel_joint/velocity", v);};
+  for (int stall_ms : {500, 20}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
+    EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+    std::this_thread::sleep_for(std::chrono::milliseconds(stall_ms));
+    double lo = 1e9, v_max = 0.0, p = -1e9, v_min = 1e9;
+    for (int k = 0; k < 120; ++k) {
+      ASSERT_TRUE(r.cycle()); const auto l = planned(r); if (k > 0) {lo = std::min(lo, l.p - p);} p = l.p; v_max = std::max(v_max, l.v); v_min = std::min(v_min, l.v);
+    }
+    EXPECT_GE(lo * mm, -1.0) << "stall " << stall_ms << " ms: never backwards"; EXPECT_LE(v_max, 2.0 * 1.10) << "stall " << stall_ms << " ms: no catching up";
+    if (stall_ms == 20) {EXPECT_GE(v_min, 1.9) << "normal jitter does not restart the drive";} else {EXPECT_LE(v_min, 0.5) << "positive control: the long stall did stop it";}
+    EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+  }
+  // stopped by the E-stop, command still on: after ENABLE it starts from rest where it stands
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
+  r.esp(gh_hw::BOARD_BASE).set_estop(true); r.cycles(80); const double stood = planned(r).p;
+  r.esp(gh_hw::BOARD_BASE).set_estop(false); r.cycles(20); r.request(1.0);
+  double v_max = 0.0, lo = 1e9; for (int k = 0; k < 120; ++k) {ASSERT_TRUE(r.cycle()); v_max = std::max(v_max, planned(r).v); lo = std::min(lo, planned(r).p);}
+  EXPECT_GE((lo - stood) * mm, -1.0); EXPECT_LE(v_max, 2.0 * 1.10); EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+}
