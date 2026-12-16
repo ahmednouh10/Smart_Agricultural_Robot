@@ -21,7 +21,7 @@ def cloud():
     a /= np.linalg.norm(a)
     b, t, th = np.cross(d, a), rng.uniform(0, 0.1, 3000), rng.uniform(-np.pi / 2, np.pi / 2, 3000)
     J = np.array([1.0, 0.5, 0.40])
-    return J + np.outer(t, d) + 0.0025 * (np.outer(np.cos(th), a) + np.outer(np.sin(th), b)), dict(cut=J + 0.045 * d, junction=J, dir=d)
+    return J + np.outer(t, d) + 0.0025 * (np.outer(np.cos(th), a) + np.outer(np.sin(th), b)), dict(cut=J + 0.045 * d, junction=J, dir=d, r=0.0025)
 
 
 def test_same_result_and_recovery():

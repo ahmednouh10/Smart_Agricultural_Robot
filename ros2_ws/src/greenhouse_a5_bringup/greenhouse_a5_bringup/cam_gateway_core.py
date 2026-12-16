@@ -19,7 +19,8 @@ import numpy as np
 from greenhouse_arm_commander.kinematics import ArmKinematics, rpy_matrix
 from greenhouse_perception.estimator_core import find_stems
 from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOLE_D, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
-                                                leaf_candidates, refit_local)
+                                                leaf_candidates)
+from greenhouse_perception.stalk_tracker import refit_known
 from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
 from greenhouse_perception.viewsearch import ArmCameraFK, solve_views
 
@@ -411,13 +412,13 @@ def refine_cut(cloud, track: Track, cam_pos, cfg: CamConfig, crop=0.14):
     clearance = float(np.hypot(*(ch["cut"][:2] - np.asarray(stem["xy_at"](ch["cut"][2]), float))))
     return dict(cut=np.asarray(ch["cut"], float), dir=d, junction=np.asarray(ch["junction"], float),
                 stem_xy=np.asarray(stem["xy_at"](ch["junction"][2]), float), inliers=int(ch["inliers"]), clearance=clearance,
-                d=float(ch["d"])), "OK", ""
+                d=float(ch["d"]), r=float(pet["r"])), "OK", ""
 
 
 def measure_cut(cloud, refined, max_angle_deg=10.0, rms_max=0.00035):
     """One fresh measurement of an already refined cut point (the point of the re-fitted axis nearest to it), or None when this frame does not
     show the petiole clearly. Never falls back to the old point: the alignment check would then compare the estimate with itself."""
-    loc = refit_local(cloud, refined["junction"], refined["dir"]) if len(cloud) else None
+    loc = refit_known(cloud, refined["junction"], refined["dir"], refined["r"])
     if loc is None or loc["rms"] > rms_max or not PETIOLE_D[0] <= 2 * loc["r"] <= PETIOLE_D[1]:
         return None
     if abs(float(loc["d"] @ refined["dir"])) < np.cos(np.radians(max_angle_deg)):

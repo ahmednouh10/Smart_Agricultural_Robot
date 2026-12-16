@@ -116,7 +116,7 @@ def test_measure_cut_never_repeats_the_old_point():
     d = np.array([0.2, -1.0, 0.05]); d /= np.linalg.norm(d)
     J = np.array([1.0, 0.5, 0.40]); off = np.array([0, 0, 0.0015])
     pet = cylinder(J, d, 0.0025, 0.10, 3000, np.random.default_rng(3))
-    ref = dict(cut=J + 0.045 * d, junction=J, dir=d)
+    ref = dict(cut=J + 0.045 * d, junction=J, dir=d, r=0.0025)
     m = C.measure_cut(pet + off, ref)
     assert m is not None and abs(np.linalg.norm(m - ref["cut"]) - 0.0015) < 0.0005      # a real measurement follows the petiole
     assert C.measure_cut(np.zeros((0, 3)), ref) is None                                  # nothing seen: no value, not the old one

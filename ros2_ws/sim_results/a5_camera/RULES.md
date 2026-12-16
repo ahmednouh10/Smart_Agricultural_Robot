@@ -97,3 +97,16 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
   Offline replay of three failed windows: the fit accepts every image, and the arm was still. Not graded, whatever it shows.
 - `cam_diag1`: ended after about 2 minutes, before the first leaf, because the terminal session closed; no data on the question. Repeated as `cam_diag2` (same purpose, same code,
   DIAGNOSTIC).
+- `cam_diag2` (2026-12-16, DIAGNOSTIC): row finished in about 34 min, no safe stop, 12 of 12 leaves cut, two of them on a second attempt. (1) a3_R2: the alignment check timed out, reason
+  below. (2) a3_R1: the arm controller aborted the move to pre-cut (goal time tolerance exceeded by 2 s); cause not looked at yet.
+
+**Cause of the alignment time-outs.** The fit of the stalk has to match a cylinder within 0.35 mm. For some leaves the residual is right at that limit (0.342-0.357 mm in the replay of a3_R2).
+The arm stands still, so every image is nearly the same and all are refused: 37 in a row. The limit is right: in 915 replayed images a larger residual went with a larger true error (median
+0.26 mm at 0.25-0.30, 0.43 mm at 0.30-0.35, 0.77 mm at 0.35-0.40). So the limit stays and the fit was replaced (`stalk_tracker.refit_known`): one robust cylinder over all points, thickness
+held within 0.3 mm (radius) of the close-up, refusal when more than 20% of the points around the stalk are not explained. With the robot's own functions on 960 images: 957 accepted, true
+error median 0.09 mm, largest 0.39 mm. With a synthetic leaflet touching the stalk (160 images each): light 99% accepted, largest error 0.66 mm (old: 39%, 1.39 mm); heavy 8% accepted,
+largest 0.97 mm. An unguarded version of the new fit was rejected because it accepted up to 42% wrong positions (> 1.2 mm) there. Open: with 0.5 mm depth noise and 30% missing points the
+old fit accepted 3% of the images and the unguarded new one 6%; the guarded one was not tested there. This matters for the real camera.
+
+**Amendment 4, 2026-12-16, written BEFORE the graded runs.** The code changed, so the campaign of amendment 3 starts again: `cam_r1`, `cam_r2`, `cam_r3`, same code (the commit that adds this
+amendment). Points 2-5 of amendment 3 apply unchanged. `cam_g1` stays listed as not complete; it does not count for or against.
