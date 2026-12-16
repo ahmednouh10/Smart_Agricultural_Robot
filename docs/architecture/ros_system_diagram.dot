@@ -31,10 +31,10 @@ digraph G {
 
     bt       [label="bt_executor  (PHASE 2, not yet run in sim)\nBehaviorTree.CPP 4.11.1, C++ [7]\n(today: mission.py, sim only)\nspray steps = disabled stubs", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
     safety   [label="safety_supervisor  (PHASE 2, not yet run in sim)\ngreenhouse_base_executive\nESP32 GPIO flags + controllers + clock\n→ /safety/status 50 Hz, fail closed", shape=ellipse, style="dashed,filled"];
-    moveas   [label="move_arm_server  (PHASE 2, not yet run in sim)\nMoveArm action: analytic IK goal → MoveGroup\nplan only → calibrated DLS retime → FJT\n(M3d-cal port; LINE = Pilz LIN or joint line)", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
+    moveas   [label="move_arm_server  (PHASE 2, not yet run in sim)\nMoveArm action: analytic IK goal → MoveGroup\nplan only → smooth timing (jerk limited)\n→ FJT + path check with the 35 ms delay\n(M3d-cal port; LINE = Pilz LIN or joint line)", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
     aligner  [label="standoff_aligner  (PHASE 2, not yet run in sim)\nAlignAtStandoff action at the pre-cut pose\nServo P-law; one-shot IK correction first", shape=ellipse, style="dashed,filled", fillcolor="#fff8e1"];
     subgraph cluster_mg { label=<<B>move_group process</B>>; style="rounded,dashed"; color="#b7791f"; fillcolor="#fffdf2";
-      movegroup[label="move_group (MoveIt 2)\nanalytic IK plugin · OMPL + CHOMP · Pilz LIN\n(+ Ruckig smoothing [5])", shape=ellipse, fillcolor="#fff8e1"];
+      movegroup[label="move_group (MoveIt 2)\nanalytic IK plugin · OMPL + CHOMP · Pilz LIN", shape=ellipse, fillcolor="#fff8e1"];
       octo     [label="DepthImageOctomapUpdater  (PHASE 2)\nlaunch flag octomap:=true, default OFF\n(stock moveit_ros_perception,\ninside move_group)", shape=ellipse, style="dashed,filled"];
     }
     servonode[label="servo_node (moveit_servo, PHASE 2)\nstart once; pause/unpause = ownership\nTCP frame; pre-cut alignment only", shape=ellipse, style="dashed,filled"];
@@ -49,8 +49,9 @@ digraph G {
       ack    [label="ackermann_steering_controller\n(cmd: 2 rear-wheel velocities,\n2 kingpin positions)", shape=ellipse];
       blade  [label="blade_controller\nGripperActionController", shape=ellipse];
       imub   [label="imu_sensor_broadcaster", shape=ellipse];
+      sclk   [label="sample_clock_controller\n(exact sampling time of the references)", shape=ellipse];
       ri     [label=<<B>resource manager: state / command interfaces</B><BR/>joint/position · joint/velocity · esp32/* GPIO>, shape=box, style="rounded,filled", fillcolor="#ffffff"];
-      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>one link + clock sync per ESP32 · one stops, both stop<BR/>30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
+      hw     [label=<<B>GreenhouseRobotSystem</B> (hardware interface plugin)<BR/>2 kingpin cmds → single-track angle → ONE nut position (CAD table, clamped, soft limit −13 mm)<BR/>speed ramp 0.40 m/s², nut ramp, restart from the measured state<BR/>2 rear-wheel velocity cmds → mean → ONE drive carrier (SG775, open differential 2:1)<BR/>one link + clock sync per ESP32 · one stops, both stop<BR/>30 ms lead stamps · transport: serial | fake>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
     }
   }
 
@@ -122,6 +123,7 @@ digraph G {
   blade -> ri [label="write cmd blade position", color="#1d6b61", fontcolor="#1d6b61"];
   ri -> jsb  [label="read state", color="#1d6b61", fontcolor="#1d6b61"];
   ri -> imub [label="read IMU state", color="#1d6b61", fontcolor="#1d6b61"];
+  sclk -> ri [label="esp32/sample_time", color="#1d6b61", fontcolor="#1d6b61"];
   ri -> hw   [label="read() / write()\nevery 10 ms", dir=both, color="#1d6b61", fontcolor="#1d6b61", penwidth=2];
 
   // Pi ↔ ESP32
@@ -147,6 +149,6 @@ digraph G {
   { rank=same; rs; rviz; tele; groot2; }
   { rank=same; bt; safety; }
   { rank=same; movegroup; octo; servonode; moveas; aligner; rowdrive; mux; ekf; rsp; }
-  { rank=same; jtc; blade; ack; jsb; imub; }
+  { rank=same; jtc; blade; ack; jsb; imub; sclk; }
   { rank=same; tb; enc; servo; bts; imu; estop; sw; valves; }
 }
