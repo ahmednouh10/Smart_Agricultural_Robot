@@ -56,3 +56,9 @@ def test_odometry_drift_is_not_a_fit_error():
     for e in R["by"]["gateway"]:
         e["cut_bl"][0] += 0.02
     assert K.evaluate(R)["K4"]["verdict"] == "PASS"
+
+
+def test_axis_mm_uses_the_curve_when_there_is_one():
+    import camera_report as cr
+    t = dict(petiole_base_world=[0, 0, 0], petiole_dir_world=[1, 0, 0]); assert abs(cr.axis_mm([0.05, 0.002, 0], t) - 2.0) < 1e-9
+    t["petiole_curve_world"] = [[0, 0, 0], [0.04, 0.0, 0.0], [0.06, 0.002, 0.0]]; assert abs(cr.axis_mm([0.05, 0.001, 0], t)) < 1e-9 and cr.axis_mm([0.02, 0, 0.003], t) == 3.0

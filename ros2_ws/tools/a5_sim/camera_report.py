@@ -27,6 +27,9 @@ def match(p, tg):
 
 def axis_mm(p, t):
     """Distance from the petiole capsule axis (a segment from the stem outwards), mm."""
+    if "petiole_curve_world" in t:                                   # realistic scene (RULES a5_camera_real): distance to the bent centre line
+        c, q = np.asarray(t["petiole_curve_world"], float), np.asarray(p, float); a, b = c[:-1], c[1:] - c[:-1]
+        u = np.clip(np.einsum("ij,ij->i", q - a, b) / np.einsum("ij,ij->i", b, b), 0, 1); return 1e3 * float(np.linalg.norm(q - a - u[:, None] * b, axis=1).min())
     v, d = np.asarray(p, float) - np.asarray(t["petiole_base_world"], float), np.asarray(t["petiole_dir_world"], float)
     return 1e3 * float(np.linalg.norm(v - max(0.0, float(v @ d)) * d))
 
