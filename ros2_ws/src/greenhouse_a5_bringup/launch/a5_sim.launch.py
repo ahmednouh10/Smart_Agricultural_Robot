@@ -125,7 +125,8 @@ def launch_setup(context):
     # 1. Track A simulation (unchanged launch), viewer unless headless
     acts.append(IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_mujoco"), "launch", "mission_sim.launch.py")),
-        launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir}.items()))
+        launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir,
+                          "scene": lc("scene"), "scene_seed": lc("scene_seed")}.items()))
     if lc("relay") == "true":
         acts.append(Node(package="greenhouse_sim_relay", executable="topic_throttle", output="screen",
                          parameters=[{"routes": ["%s:%s:%g" % r for r in RELAY]}]))   # wall clock on purpose
@@ -200,6 +201,8 @@ def launch_setup(context):
         cam_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_perception.d405_sim_camera", "--ros-args",
                    "-p", "use_sim_time:=true", "-p", "mjcf:=" + os.path.join(model_dir, "robot_mission.xml"),
                    "-p", "rate_hz:=" + lc("camera_rate_hz"), "-p", "thermal_guard:=false"]
+        if lc("scene") == "real":                    # RULES a5_camera_real: longer view distance, imperfect colour and depth
+            cam_cmd += ["-p", "zfar_m:=12.0", "-p", "noise_seed:=" + lc("scene_seed")]
         if perception == "gt":
             cam_cmd += ["-p", "manifest:=" + manifest]
         if lc("relay") == "true":
@@ -212,7 +215,8 @@ def launch_setup(context):
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
-                                      "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s perception=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay"), perception),
+                                      "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s perception=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay"), perception)
+                                              + (" scene=real scene_seed=%s" % lc("scene_seed") if lc("scene") == "real" else ""),
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
@@ -259,6 +263,8 @@ def generate_launch_description():
             ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
+            ("scene", "clean", "clean = the original greenhouse; real = cluttered, bent stalks, imperfect D405 (RULES a5_camera_real)"),
+            ("scene_seed", "1", "scene:=real: another number = another greenhouse"),
             ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),
             ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + the sim operator auto-resets SafeStop (sim only; context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),

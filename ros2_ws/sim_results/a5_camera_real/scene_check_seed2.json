@@ -1,0 +1,89 @@
+{
+ "scene": "real",
+ "seed": 2,
+ "generator": "tools/perception_eval/scene_check.py",
+ "targets": {
+  "a1_L1": {
+   "bend_deg": 19.8,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 2,
+   "radius_mm": 1.97
+  },
+  "a1_L2": {
+   "bend_deg": 35.2,
+   "visible_best_view": 0.9,
+   "leaves_in_front": 0,
+   "radius_mm": 2.18
+  },
+  "a1_R1": {
+   "bend_deg": 27.3,
+   "visible_best_view": 0.95,
+   "leaves_in_front": 1,
+   "radius_mm": 2.75
+  },
+  "a1_R2": {
+   "bend_deg": 28.1,
+   "visible_best_view": 0.9,
+   "leaves_in_front": 2,
+   "radius_mm": 2.37
+  },
+  "a2_L1": {
+   "bend_deg": 40.2,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 0,
+   "radius_mm": 1.94
+  },
+  "a2_L2": {
+   "bend_deg": 14.1,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 1,
+   "radius_mm": 2.55
+  },
+  "a2_R1": {
+   "bend_deg": 28.2,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 2,
+   "radius_mm": 1.98
+  },
+  "a2_R2": {
+   "bend_deg": 13.9,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 0,
+   "radius_mm": 2.06
+  },
+  "a3_L1": {
+   "bend_deg": 13.1,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 1,
+   "radius_mm": 1.99
+  },
+  "a3_L2": {
+   "bend_deg": 37.9,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 2,
+   "radius_mm": 2.0
+  },
+  "a3_R1": {
+   "bend_deg": 39.9,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 0,
+   "radius_mm": 2.52
+  },
+  "a3_R2": {
+   "bend_deg": 27.0,
+   "visible_best_view": 1.0,
+   "leaves_in_front": 1,
+   "radius_mm": 2.0
+  }
+ },
+ "S5": {
+  "median_bend_deg": 27.7,
+  "verdict": "PASS"
+ },
+ "S6": {
+  "median_visible": 1.0,
+  "lowest_visible": 0.9,
+  "fully_visible": 10,
+  "below_half": 0
+ }
+}

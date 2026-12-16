@@ -10,7 +10,7 @@ Depth is rendered ONLY ON REQUEST (amendment A1): colour + camera_info stream at
 rendered and published for the next N frames after an std_msgs/Int32 N on /camera/depth_request (the detector asks at each look pose).
 
 Parameters: mjcf (path of the generated MJCF), manifest (optional aisle manifest json: enables /perception/truth), rate_hz (2.0),
-camera ('d405_color'), frame_id, thermal_guard (true).
+camera ('d405_color'), frame_id, thermal_guard (true), zfar_m (3.0: how far the camera draws), noise_seed (-1 = perfect images; >= 0: d405_noise.py).
 """
 import json
 import time
@@ -41,9 +41,13 @@ class D405SimCamera(Node):
         mjcf = p("mjcf", "").value; manifest = p("manifest", "").value
         self.rate = float(p("rate_hz", 2.0).value); self.frame = p("frame_id", "camera_color_optical_frame").value
         self.guard = ThermalGuard() if p("thermal_guard", True).value else None
-        self.mirror = MirrorModel(mjcf, p("camera", "d405_color").value)
+        self.mirror = MirrorModel(mjcf, p("camera", "d405_color").value, zfar_m=float(p("zfar_m", 3.0).value))
         self.intr = Intrinsics.from_fovy(*self.mirror.size, fovy_deg=float(self.mirror.model.cam_fovy[self.mirror.cam_id]))
         self.manifest = json.load(open(manifest)) if manifest else None
+        seed = int(p("noise_seed", -1).value); self.noise = None            # -1 = perfect images (default); >= 0 = imperfections of a real D405
+        if seed >= 0:
+            from .d405_noise import D405Noise
+            self.noise = D405Noise(seed, self.intr.fx)
         self.joint_msg = self.odom_msg = None; self.leaf_n = 0; self.t_wall_last = None
         self.create_subscription(JointState, "/joint_states", lambda m: setattr(self, "joint_msg", m), BEST_EFFORT)
         self.create_subscription(Odometry, "/ground_truth", lambda m: setattr(self, "odom_msg", m), BEST_EFFORT)
@@ -75,7 +79,11 @@ class D405SimCamera(Node):
             o = self.odom_msg.pose.pose; a = self.mirror._free["base_link"]
             self.mirror.data.qpos[a:a + 7] = [o.position.x, o.position.y, o.position.z, o.orientation.w, o.orientation.x, o.orientation.y, o.orientation.z]
         self.mirror.update(); rgb = self.mirror.render_color(); want_depth = self.depth_frames > 0
-        depth = self.mirror.render_depth() if want_depth else None; self.depth_frames = max(0, self.depth_frames - 1); t1 = time.perf_counter()
+        depth = self.mirror.render_depth() if want_depth else None; self.depth_frames = max(0, self.depth_frames - 1)
+        if self.noise is not None:
+            if want_depth: depth = self.noise.depth(depth, rgb)
+            rgb = self.noise.colour(rgb)
+        t1 = time.perf_counter()
         stamp = j.header.stamp
         self.pub_color.publish(msgs.image_msg(rgb, "rgb8", stamp, self.frame))
         if want_depth: self.pub_depth.publish(msgs.image_msg(depth_to_mm16(depth, DEPTH_RANGE_M), "16UC1", stamp, self.frame))

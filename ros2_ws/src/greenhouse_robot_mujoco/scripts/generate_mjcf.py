@@ -306,8 +306,13 @@ def build(args):
     aisle = None
     if args.world == "tomato_aisle":                     # opt-in: tomato aisle with cuttable leaves (scripts/tomato_aisle.py)
         from tomato_aisle import TomatoAisle
-        aisle = TomatoAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.splitext(args.out)[0] + ".urdf",
-                            origin(jby["base_footprint_joint"])[0], args.out, args.record)
+        if args.scene == "real":                         # opt-in: realistic cluttered variant (scripts/tomato_aisle_real.py)
+            from tomato_aisle_real import RealAisle
+            aisle = RealAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.join(HERE, "..", "config", "tomato_aisle_real.yaml"),
+                              os.path.splitext(args.out)[0] + ".urdf", origin(jby["base_footprint_joint"])[0], args.out, args.record, seed=args.scene_seed)
+        else:
+            aisle = TomatoAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.splitext(args.out)[0] + ".urdf",
+                                origin(jby["base_footprint_joint"])[0], args.out, args.record)
         aisle.add_assets(asset); aisle.add_static(root, world, world.find("light"))
         meta_world = dict(aisle_targets=len(aisle.targets), aisle_areas=len(aisle.areas))
 
@@ -547,6 +552,9 @@ def main():
                    help="greenhouse = soil + the Gazebo 5 deg ramp (ramp_5deg.world) + platform + down-ramp; tomato_aisle = "
                         "one aisle of young tomato plants with cuttable target leaves (config/tomato_aisle.yaml, needs the "
                         "greenhouse.leaf_cut plugin of greenhouse_mujoco_plugins), manifest <out>.aisle.json")
+    p.add_argument("--scene", choices=["clean", "real"], default="clean", help="tomato_aisle: clean = the original scene; real = bent stalks, dense "
+                   "foliage, changing light (config/tomato_aisle_real.yaml)")
+    p.add_argument("--scene-seed", type=int, default=1, help="--scene real: another number = another greenhouse")
     p.add_argument("--d405", choices=["auto", "on", "off"], default="auto",
                    help="camera d405_color on the wrist's camera_color_optical_frame site (640x360, fovy 58; perception step). auto = "
                         "only in the tomato_aisle world (the launch files do not auto-register the MJCF cameras there)")

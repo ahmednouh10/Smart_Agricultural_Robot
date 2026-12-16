@@ -1,0 +1,41 @@
+# Realistic greenhouse scene (generate_mjcf.py --world tomato_aisle --scene real --scene-seed N; scripts/tomato_aisle_real.py).
+# Only the DIFFERENCES from tomato_aisle.yaml (the clean scene, unchanged). All shape ranges are ASSUMED unless a source is named.
+plant:
+  height: [0.56, 0.70]            # m above the bed top
+  stem_radius: [0.0070, 0.0038]   # m, base -> top
+  node_spacing: [0.042, 0.062]    # m: more leaves per plant than the clean scene (0.055-0.075)
+  first_node: 0.05
+  trusses: [2, 4]
+target:
+  # cut_distance stays 0.060 (reach design of the clean scene; at 0.048 no parking spot reaches both sides with the stop-error margin)
+  petiole_rise_deg: [-4, 18]      # direction joint -> cut point; the stalk itself arches around this line
+  length: [0.19, 0.23]
+real:
+  stem:
+    lean: 0.035                   # m, largest sideways offset of the foot and the top against the middle
+    wave: 0.008                   # m, random bends in between
+    ripple: 0.07                  # relative unevenness of the thickness
+  petiole:
+    radius: [0.0020, 0.0031]      # m at the cut (4-6 mm stalks; the jaws open 9.8 mm)
+    touch: [0.037, 0.0665]        # m along the stalk: touchable straight piece, fitted to the bent stalk (covers the 4-5 cm zone where the robot cuts)
+    flare: 0.9                    # thicker at the joint by this share, fading over flare_length
+    flare_length: 0.010
+    ripple: 0.06
+    flat: [0.72, 0.95]            # height / width of the cross section (real stalks are not round; there is a groove on top)
+    bend_deg: [8, 48]             # arch between the joint and 10 cm out (up and over)
+    side_bend_deg: [-22, 22]      # sideways bend over the same length
+  library_leaves: 16              # different background leaves
+  leaf_lengths: [0.12, 0.30]      # m
+  tint: 0.16                      # colour spread between leaves
+  suckers_per_plant: [1, 4]       # side shoots in the leaf joints
+  stubs_per_plant: [0, 3]         # 8-25 mm rests of leaves cut earlier
+  clips_per_plant: [1, 3]         # plastic string clips
+  litter_per_m: 5                 # dry leaves on the beds, per metre of bed
+  clearance_y: 0.275              # m: no background leaf closer to the aisle centre (robot half width 0.245)
+  # leaves that hang in front of the sick leaves' stalks; used in turn: open, half hidden, strongly hidden
+  hiding: [0, 1, 2]
+  light:
+    sun: [0.30, 0.75]             # direct light
+    ambient: [0.18, 0.40]
+    warmth: [-0.06, 0.08]         # + = warmer
+    shadows: true

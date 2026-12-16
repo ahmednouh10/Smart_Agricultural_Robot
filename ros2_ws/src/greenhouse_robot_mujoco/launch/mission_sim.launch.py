@@ -83,7 +83,8 @@ def setup(context):
     robot = os.path.join(out, "robot_mission.xml")
     gen = os.path.join(get_package_share_directory(PKG), "scripts", "generate_mjcf.py")
     cmd = ["python3", gen, "--track", "A", "--arm", "effort", "--shear", "effort", "--steering", "linkage",
-           "--world", arg("world"), "--tank-fill", arg("tank_fill"), "--out", robot]
+           "--world", arg("world"), "--tank-fill", arg("tank_fill"), "--out", robot,
+           "--scene", arg("scene"), "--scene-seed", arg("scene_seed")]
     if arg("visual") == "true": cmd.append("--visual")
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0: raise RuntimeError(f"generate_mjcf.py failed:\n{r.stdout}\n{r.stderr}")
@@ -122,6 +123,9 @@ def generate_launch_description():
         DeclareLaunchArgument("initial_keyframe", default_value="home", choices=["home", "stow", "ready"],
                               description="start pose of the arm (MJCF keyframes from the SRDF states)"),
         DeclareLaunchArgument("world", default_value="flat", choices=["flat", "tomato_aisle"], description="world"),
+        DeclareLaunchArgument("scene", default_value="clean", choices=["clean", "real"],
+                              description="tomato_aisle: clean = the original scene; real = cluttered, bent stalks (config/tomato_aisle_real.yaml)"),
+        DeclareLaunchArgument("scene_seed", default_value="1", description="scene:=real: another number = another greenhouse"),
         DeclareLaunchArgument("state_rate", default_value="100", description="arm_controller state publish rate [Hz] (measurement)"),
         DeclareLaunchArgument("out_dir", default_value="~/.ros/greenhouse_mujoco_mission", description="generated model + controller files"),
         OpaqueFunction(function=setup),
