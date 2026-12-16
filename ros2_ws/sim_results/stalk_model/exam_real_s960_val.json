@@ -1,0 +1,27 @@
+{
+ "generator": "tools/stalk_model/evaluate.py",
+ "weights": "/home/ahmednouh/datasets/stalk_pose/runs/real_s960/weights/best.pt",
+ "split": "val",
+ "confidence": 0.25,
+ "images": 41,
+ "labelled": 121,
+ "found": 96,
+ "T1": {
+  "share_found": 0.793,
+  "verdict": "PASS"
+ },
+ "T2": {
+  "share_within_5_percent": 0.917,
+  "median_error_percent": 2.15,
+  "verdict": "PASS"
+ },
+ "T3": {
+  "median_deg": 2.2,
+  "p90_deg": 7.2,
+  "n": 95,
+  "verdict": "PASS"
+ },
+ "T4": {
+  "found_without_label": 56
+ }
+}

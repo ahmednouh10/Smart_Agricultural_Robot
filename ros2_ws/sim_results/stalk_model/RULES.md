@@ -29,3 +29,7 @@ The student: "I am not designing for the simulation I'm designing for the real w
   so they give thickness and the first part of the bend, not the cut region.
 - A result from the simulated scene is reported as "simulation only". It never counts as proof for real plants.
 - Accuracy in mm on real plants stays unproven until there are recordings of the real D405 with a hand-measured cut point.
+
+## Log
+- 2026-12-16: `real_s960` (real photos only, yolo26s-pose, 960 px, stopped by itself). Exam run once: `exam_real_s960_test.json`, T1 T2 T3 PASS. Split by size (description only): `exam_real_s960_test_by_size.json`.
+  The exam photos are other recordings than the training photos, but from the same public dataset, so this does not prove the score for the student's plants.
