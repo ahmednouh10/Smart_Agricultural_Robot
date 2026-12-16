@@ -52,6 +52,7 @@ class D405SimCamera(Node):
         self.create_subscription(JointState, "/joint_states", lambda m: setattr(self, "joint_msg", m), BEST_EFFORT)
         self.create_subscription(Odometry, "/ground_truth", lambda m: setattr(self, "odom_msg", m), BEST_EFFORT)
         self.create_subscription(FreeJointStateArray, "/leaf_states", self.on_leaves, BEST_EFFORT)
+        self.create_subscription(JointState, "/soft_joint_states", lambda m: self.mirror.set_joints(m.name, m.position), BEST_EFFORT)      # only with soft leaves
         self.pub_color = self.create_publisher(Image, "/camera/color/image_raw", IMAGES)
         self.pub_depth = self.create_publisher(Image, "/camera/aligned_depth_to_color/image_raw", IMAGES)
         self.pub_info = self.create_publisher(CameraInfo, "/camera/color/camera_info", qos_profile_sensor_data)

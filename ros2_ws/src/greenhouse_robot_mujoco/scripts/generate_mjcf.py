@@ -309,7 +309,7 @@ def build(args):
         if args.scene == "real":                         # opt-in: realistic cluttered variant (scripts/tomato_aisle_real.py)
             from tomato_aisle_real import RealAisle
             aisle = RealAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.join(HERE, "..", "config", "tomato_aisle_real.yaml"),
-                              os.path.splitext(args.out)[0] + ".urdf", origin(jby["base_footprint_joint"])[0], args.out, args.record, seed=args.scene_seed)
+                              os.path.splitext(args.out)[0] + ".urdf", origin(jby["base_footprint_joint"])[0], args.out, args.record, seed=args.scene_seed, leaf_E=args.leaf_stiffness)
         else:
             aisle = TomatoAisle(os.path.join(HERE, "..", "config", "tomato_aisle.yaml"), os.path.splitext(args.out)[0] + ".urdf",
                                 origin(jby["base_footprint_joint"])[0], args.out, args.record)
@@ -554,6 +554,7 @@ def main():
                         "greenhouse.leaf_cut plugin of greenhouse_mujoco_plugins), manifest <out>.aisle.json")
     p.add_argument("--scene", choices=["clean", "real"], default="clean", help="tomato_aisle: clean = the original scene; real = bent stalks, dense "
                    "foliage, changing light (config/tomato_aisle_real.yaml)")
+    p.add_argument("--leaf-stiffness", type=float, default=None, help="--scene real: stiffness of the leaf stalk material in MPa instead of real: soft: E_MPa (sensitivity runs)")
     p.add_argument("--scene-seed", type=int, default=1, help="--scene real: another number = another greenhouse")
     p.add_argument("--d405", choices=["auto", "on", "off"], default="auto",
                    help="camera d405_color on the wrist's camera_color_optical_frame site (640x360, fovy 58; perception step). auto = "

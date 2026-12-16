@@ -168,15 +168,16 @@ def idle_test(xml, T=6.0):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--area", type=int, default=1); ap.add_argument("--all", action="store_true")
     ap.add_argument("--scene-seed", type=int, help="realistic scene with this seed (results in sim_results/a5_camera_real); default: the clean scene")
+    ap.add_argument("--leaf-stiffness", type=float, help="MPa, sensitivity run of the realistic scene")
     a = ap.parse_args()
-    real = a.scene_seed is not None; out_dir = os.path.join(WS, "sim_results", "a5_camera_real") if real else OUT
-    os.makedirs(os.path.join(out_dir, "raw"), exist_ok=True); xml = os.path.join(out_dir, "raw", f"robot_B_real_{a.scene_seed}.xml" if real else "robot_B_tomato_aisle.xml")
-    generate(xml, f"--scene real --scene-seed {a.scene_seed}" if real else "")
+    tag = f"_E{a.leaf_stiffness:g}" if a.leaf_stiffness else ""; real = a.scene_seed is not None; out_dir = os.path.join(WS, "sim_results", "a5_camera_real") if real else OUT
+    os.makedirs(os.path.join(out_dir, "raw"), exist_ok=True); xml = os.path.join(out_dir, "raw", f"robot_B_real_{a.scene_seed}{tag}.xml" if real else "robot_B_tomato_aisle.xml")
+    generate(xml, f"--scene real --scene-seed {a.scene_seed}" + (f" --leaf-stiffness {a.leaf_stiffness}" if a.leaf_stiffness else "") if real else "")
     out = dict(model=xml, idle=idle_test(xml)); print(json.dumps(out["idle"]), flush=True)
     out["areas"] = [test_area(xml, i) for i in ([1, 2, 3] if a.all else [a.area])]
     out["all_pass"] = bool(out["idle"]["pass_"] and all(t["pass"] for ar in out["areas"] for t in ar["targets"]))
     out["recording"] = os.environ.get("LEAF_CUT_RECORD", "")
-    path = os.path.join(out_dir, f"cut_test_seed{a.scene_seed}.json") if real else os.path.join(OUT, "cut_test.json" if a.all else f"cut_test_area{a.area}.json")
+    path = os.path.join(out_dir, f"cut_test_soft_seed{a.scene_seed}{tag}.json") if real else os.path.join(OUT, "cut_test.json" if a.all else f"cut_test_area{a.area}.json")
     json.dump(out, open(path, "w"), indent=1)
     print("ALL PASS" if out["all_pass"] else "FAILURES", path)
 

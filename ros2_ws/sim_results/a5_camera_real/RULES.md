@@ -32,3 +32,40 @@ The student's wish is an acceptable share of cut leaves; 80 % is proposed and NO
 - The baseline is expected to do much worse than in the clean scene.
 - Leaf pictures come from PlantVillage (single leaves on grey paper), and best.pt was trained on similar pictures.
 - Camera scale: one constant depth error per seed, standard deviation 0.5 % (at 20 cm: 1 mm). Added on 2026-12-16 before any result.
+
+## Amendment 1 (2026-12-16, before any result): soft, touchable leaves within the arm's reach
+Student, 2026-12-16: "we can make only the leaves that the arm can reach soft and touchabele". Switch: `real: soft: enabled` in tomato_aisle_real.yaml.
+
+**What is built:** every leaf with any part inside the space the arm can sweep from a stop pose gets two spring hinges (at the stem and at 45 % of its length) and simple contact shapes
+(a thin ellipsoid per large leaflet, capsules along the stalk). They touch the robot only, not each other. The sick leaves keep their bodies and weld; their leaflets and outer stalk now touch the robot too.
+**Stiffness:** bending stiffness of a round, tapering beam, E * pi * r^4 / 4. E = 100 MPa is ASSUMED: no measured value for tomato leaf stalks was found. Sensitivity: E / 2 and E * 2.
+Also ASSUMED: damping ratio 0.25, 0.04 g leaf per cm^2 (as for the sick leaves), friction 0.5. The drawn shape is the resting shape (weight is balanced in it).
+
+| Rule | What | Pass | Label |
+|---|---|---|---|
+| L1 | Nothing else changed | clean scene byte-identical; with `soft` switched off the realistic scene is byte-identical to commit 7c34020 | independent |
+| L2 | Bends like a stalk | force of 0.02 N sideways at 90 % of the stalk length: displacement within 25 % of the beam formula, median over all soft leaves. The two springs are sized to match the beam at this point, so this checks the implementation, not the choice of E | by construction |
+| L3 | Rests and springs back | untouched leaves move less than 1 mm in 5 s; after a push of 3 cm and release the leaf is within 2 mm of its place after 5 s | independent |
+| L4 | The arm really touches them | the arm swept through leaves: contacts > 0 and leaves move more than 1 cm; the same sweep with `soft` off: 0 contacts with leaves (control) | independent |
+| L5 | Still cuttable | `cut_test.py` 12 of 12 with seeds 1 and 2; with E / 2 and E * 2 at seed 1 | independent |
+| L6 | The camera sees what the physics does | a pushed leaf is drawn within 1 mm of its place in the physics | independent |
+| L7 | Real time | S8: at least 0.95 in the complete mission | [REC] V4 |
+
+Reported without a pass rule: force of the leaves on the arm, number of leaves bent more than 45 degrees (a real one might break), leaves pushed out of the camera's view.
+**Still not touchable, stated now:** main stems, fruit, twine, stubs and side shoots. A run in which the arm passes through a main stem would look fine in the physics; the arm's distance to the stems is therefore reported separately.
+
+## Amendment 2 (2026-12-16, AFTER results): model of the soft leaves corrected, rules unchanged
+First version (results kept in `v1/`): **L5 FAIL**: 11 of 12 at seed 1, 12 of 12 at seed 2, 12 of 12 at E / 2, **7 of 12 at E * 2**. The arm was held back up to 45 mm before the cut. L3 first FAILED with 3.0 mm
+(sleep limit froze slow leaves); the next result, 1.2 mm, was measured with the sleep function switched off by mistake and does not count.
+Found by listing the contact forces at the blocked pose (`leaf_a1_L2` on `wrist_link` 2.9 N, shoulder at its torque limit):
+1. The stalk of a sick leaf held with 300 N/m (value of the clean scene), several times the value of the beam used for all other leaves. Now: the same beam, at the cut point; along the stalk 300 N/m stays.
+   The weight of the leaf is balanced by the spring's rest position, so the stalk stays where the manifest says. The clean scene keeps its 300 N/m.
+2. Leaflets were rigid plates. A leaf blade (about 0.3 mm thick, 5 cm long) folds at far below 1 N/m. Now: very soft contact, the plate sinks into the arm instead of carrying force. Stalks keep the normal contact.
+3. Sleep limit 1e-6 instead of 1e-4, now really switched on.
+New reported value: largest force of a single leaflet contact (expected below 0.1 N). If L5 still fails, that is a finding about the arm, not a reason for a softer leaf.
+
+## Log
+- 2026-12-16, after amendment 2: L1 L2 L3 L4 L6 PASS (`soft_leaf_seed1.json`). L5: 12 of 12 at seeds 1 and 2 and at E / 2; **11 of 12 at E * 2 = FAIL, kept as a finding**: several stiff leaves together hold the wrist back
+  (a1_L1, 24 mm short). The shoulder motor's limit (1.48 N m) is about 3.5 N at the wrist. Not cured by softer leaves.
+- Leaflet contacts still reach 0.9 N when a plate is 4 cm deep in the wrist (expected below 0.1 N): the model is harder on the arm than a real leaf blade. Left as it is.
+- The wrist touches with one box around the whole CAD part (13 x 8 x 13 cm), which is larger than the part itself: also on the hard side.

@@ -1,0 +1,5 @@
+<library path="greenhouse_soft_joint_publisher">
+  <class name="greenhouse_mujoco_plugins/SoftJointPublisher" type="greenhouse_mujoco_plugins::SoftJointPublisher" base_class_type="mujoco_ros2_control_plugins::MuJoCoROS2ControlPluginBase">
+    <description>Positions of the plant joints (soft leaves, stalks) for the simulated camera. Measurement only.</description>
+  </class>
+</library>

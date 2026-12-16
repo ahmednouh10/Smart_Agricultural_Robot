@@ -34,6 +34,15 @@ real:
   clearance_y: 0.275              # m: no background leaf closer to the aisle centre (robot half width 0.245)
   # leaves that hang in front of the sick leaves' stalks; used in turn: open, half hidden, strongly hidden
   hiding: [0, 1, 2]
+  soft:                           # leaves the arm can reach bend and can be touched by the robot (RULES a5_camera_real, amendment 1)
+    enabled: true
+    reach: 0.62                   # m from the shoulder axis at a stop pose (arm 0.57 m to the blade tips + margin)
+    z_range: [0.20, 1.05]         # m above the floor
+    E_MPa: 100.0                  # ASSUMED bending stiffness of the stalk material; sensitivity 50 and 200
+    damping_ratio: 0.25           # ASSUMED
+    area_mass: 0.40               # kg/m^2 = 0.04 g/cm^2, ASSUMED (as the sick leaves)
+    friction: 0.5                 # ASSUMED, leaf on the painted arm
+    split: 0.45                   # second hinge at this share of the leaf length
   light:
     sun: [0.30, 0.75]             # direct light
     ambient: [0.18, 0.40]
