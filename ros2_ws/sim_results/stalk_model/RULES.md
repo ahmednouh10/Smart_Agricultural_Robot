@@ -21,3 +21,11 @@ The exam images are used once per finished model. No setting is chosen with them
 | T4 | Found stalks without a label | reported | many background stalks are not labelled, so this is no error rate |
 
 **What these rules do not show:** distance accuracy in mm (the photos have no depth), and how the model does on the student's plants and camera.
+
+## Amendment 1 (2026-12-16, before any exam result): real data decides
+The student: "I am not designing for the simulation I'm designing for the real world".
+- The exam stays on real photos only. Simulated pictures are an extra for training, and they are kept only if the score on the REAL val photos rises compared with training on real photos alone.
+- Points further along the stalk (needed for the bend and for the cut 4 to 5 cm out) must be labelled on real photos too. The dataset's outlines end at the point Pd (median reach 1.08 times the distance edge to Pd),
+  so they give thickness and the first part of the bend, not the cut region.
+- A result from the simulated scene is reported as "simulation only". It never counts as proof for real plants.
+- Accuracy in mm on real plants stays unproven until there are recordings of the real D405 with a hand-measured cut point.
