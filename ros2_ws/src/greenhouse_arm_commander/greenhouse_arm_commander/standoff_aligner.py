@@ -225,7 +225,9 @@ class StandoffAligner(Node):
             now_pose = self.tcp.at(None)
             moved = float(np.linalg.norm(now_pose[0] - pose_at[0])) if now_pose is not None else float("inf")
             ctx.final_error = float(np.linalg.norm(e))
-            crit.add(st, ctx.final_error, speed if moved <= self.p["move_since_stamp"] else float("inf"))
+            how = crit.add(st, ctx.final_error, speed if moved <= self.p["move_since_stamp"] else float("inf"))
+            self.get_logger().info("frame %.3f %s: err %.3f mm, speed %.2f mm/s, moved since %.2f mm, streak %d" % (
+                st, how, 1e3 * ctx.final_error, 1e3 * speed, 1e3 * moved, crit.frames_in_tolerance))
 
     def _publish_twist(self, v_xy):
         m = TwistStamped()

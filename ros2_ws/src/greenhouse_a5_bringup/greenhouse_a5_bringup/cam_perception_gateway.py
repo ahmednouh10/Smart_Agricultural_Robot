@@ -623,16 +623,19 @@ class CamPerceptionGateway(Node):
         if lid is None:
             return
         r = self.refined.get(lid)
+        t0 = time.monotonic()
         fr = self.capture(timeout=1.0, attempts=1)
+        t1 = time.monotonic()
         if r is None or fr is None or self.active != lid:
+            self._event("target", leaf=lid, out="no_refine" if r is None else "no_frame" if fr is None else "inactive", capture=t1 - t0)
             return
         _, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
         p = self.fits.call(C.measure_cut, cloud, r)
-        if p is None:                                    # petiole not clear in this frame: say nothing rather than repeat the old point
-            return
         base = self.base_link_pose(t)
-        if base is None:
+        self._event("target", leaf=lid, out="not_clear" if p is None else "no_base" if base is None else "sent", stamp=t, capture=t1 - t0,
+                    fit=time.monotonic() - t1, dt=time.monotonic() - t0)
+        if p is None or base is None:                    # petiole not clear in this frame: say nothing rather than repeat the old point
             return
         pb = self.to_bl(p, base)
         m = PointStamped()

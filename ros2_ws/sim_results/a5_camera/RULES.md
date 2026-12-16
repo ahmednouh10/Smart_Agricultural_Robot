@@ -93,3 +93,7 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
   campaign report. State when stopped: 5 leaves cut (a1_L2, a1_L1, a1_R2, a1_R1, a2_L2), no safe stop. The first attempt on a2_L1 had failed: the alignment check got 2 of 4
   measurements in a row within 15 s (aligner error 0.144 mm). Its retry had not come yet. So the image-pair fix of `cam_smoke9` did not fully remove this failure; cause not known.
 - `cam_g2`, `cam_g3`: not started.
+- `cam_diag1` (2026-12-16, DIAGNOSTIC, declared before the run): the code of `cam_g1` plus logging of every alignment measurement, to find why the check sometimes gets 2 of 4.
+  Offline replay of three failed windows: the fit accepts every image, and the arm was still. Not graded, whatever it shows.
+- `cam_diag1`: ended after about 2 minutes, before the first leaf, because the terminal session closed; no data on the question. Repeated as `cam_diag2` (same purpose, same code,
+  DIAGNOSTIC).
