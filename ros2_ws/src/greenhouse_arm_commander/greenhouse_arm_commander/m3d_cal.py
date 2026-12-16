@@ -124,6 +124,19 @@ def line_ok(kin, tr, p_bf, c_bf, pitch, vmax, amax, crit=None):
     return (not failed), dict(m, v_ratio=v, a_ratio=acc, in_limits=inlim), failed
 
 
+def dls_line_checked(kin, cart, q0, p_bf, c_bf, theta, prm, time_fn, vmax, amax, speeds=(1.0, 0.7, 0.5, 0.35)):
+    """dls_line at the calibrated speed and, only when line_ok rejects it, slower: near the edge of the reach the damping bends the line, and the bend
+    shrinks with the Cartesian speed (live run cam_smoke6: 1.14 mm at full speed, 0.88 mm at half). Damping and acceptance limits do not change.
+    time_fn(tr) -> (tr, scale). Returns (tr, scale, speed, ok, failed of the last try)."""
+    for f in speeds:
+        tr, _ = dls_line(kin, dict(cart, max_trans_vel=cart["max_trans_vel"] * f, max_trans_acc=cart["max_trans_acc"] * f), q0, p_bf, c_bf, theta, prm)
+        tr, scale = time_fn(tr)
+        ok, _, failed = line_ok(kin, tr, p_bf, c_bf, theta, vmax, amax)
+        if ok:
+            break
+    return tr, scale, f, ok, failed
+
+
 # ------------------------------------------------------------------ Pilz LIN versus M3d-cal line
 def pilz_accel_ratio(kin, cart, amax, q_start, q_end, u):
     """Largest joint acceleration the straight line needs at the Pilz Cartesian acceleration, divided by the joint limit

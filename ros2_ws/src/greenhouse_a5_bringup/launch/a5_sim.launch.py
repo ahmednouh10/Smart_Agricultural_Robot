@@ -189,7 +189,8 @@ def launch_setup(context):
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",
-                                   additional_env={"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", "")}))
+                                   additional_env={"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", ""),
+                                                   "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}))   # small matrices: more threads only cost time
     # 6b. live wrist camera (student request 2026-12-06: camera feed next to the BT view and the MuJoCo viewer). The existing D405 mirror
     # renderer (greenhouse_perception/d405_sim_camera: the run's MJCF, state from joints + ground truth + leaves, NVIDIA EGL) under the
     # yolo venv (rclpy + mujoco 3.17); its own 85 C render pause is off (student 2026-12-06). VIEW ONLY: nothing in the A5 stack reads it.

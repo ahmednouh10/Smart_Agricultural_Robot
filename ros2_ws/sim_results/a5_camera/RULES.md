@@ -48,3 +48,9 @@ occupancy) may find fewer close-up views than A4; RTF with the renderer and YOLO
    The ground-truth mode keeps 3 s. Decided by the implementer under the student's instruction of 2026-12-16 ("just do what you recommend ... and report back"); open to the student's correction.
 4. *Development and test data.* Offline, areas 1 and 2 are for development, area 3 is held out and scored once per version of the fit.
 5. *Waiting times of the tree in camera mode*, same reason as 3: one scan view 60 s (was 10 s), one close-up fit 30 s (was 3 s). Both are hang guards.
+
+**Log, diagnostic live runs (not graded; no rule changed).**
+- `cam_smoke4` INVALID (launch bug), `cam_smoke5` INVALID (started without the simulated operator).
+- `cam_smoke6` (2026-12-16; other calculations ran on the laptop at the same time): first camera-guided cut, 1 of 12 (a2_L2; tool point 1.77 mm from the petiole axis, 55.6 mm from the stem).
+  Found: (a) cut line refused, 1.14 and 1.01 mm against the 1.0 mm line rule: now retried slower, same rule, same damping (`m3d_cal.dls_line_checked`);
+  (b) leaves given up after one lost image: now a new pair is requested; (c) scan views took up to 40 s: the fits now run in their own process.

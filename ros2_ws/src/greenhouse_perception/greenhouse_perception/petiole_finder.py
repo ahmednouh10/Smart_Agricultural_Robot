@@ -81,8 +81,15 @@ def _find(P, stem, zr, n_pairs, seed, lo, hi, tube, shell, keep, gap, rms_max, m
             if it < 2:                                                                 # cheap line fit first
                 p2 = Q[m].mean(0)
                 d2, r = np.linalg.svd(Q[m] - p2, full_matrices=False)[2][0], 0.0
-            else:
-                p2, d2, r, rms = fit_cylinder(Q[m], dd, 0.0025)
+            elif it == 2 and not _petiole_like(Q[m], dd, pp, rng):                     # most candidates are junk: no careful fit for them
+                r = None
+                break
+            else:                                                                      # first careful pass on at most 250 points, the last on all
+                S = Q[m]
+                p2, d2, r, rms = fit_cylinder(S if it > 2 or len(S) <= 250 else S[rng.choice(len(S), 250, replace=False)], dd, 0.0025)
+                if it == 2 and rms > 1.5 * rms_max:
+                    r = None
+                    break
             d2 = d2 * np.sign(d2 @ dd)
             pp, dd = p2 + ((x["J0"] - p2) @ d2) * d2, d2
         if r is None or not d_ok[0] <= 2 * r <= d_ok[1] or rms > rms_max:
@@ -92,6 +99,35 @@ def _find(P, stem, zr, n_pairs, seed, lo, hi, tube, shell, keep, gap, rms_max, m
         x.update(p0=pp, d=dd, r=float(r), rms=float(rms), n=int(m.sum()), diameter_ok=True)
         fin.append(x)
     return fin[:keep]
+
+
+def _petiole_like(S, d, p, rng, r_ok=(0.0008, 0.0050), rms_ok=0.0006, n_max=400, iters=12):
+    """Fast screen: robust least-squares cylinder (axis shift, axis tilt, radius); False when the points are clearly not a thin cylinder."""
+    if len(S) > n_max:
+        S = S[rng.choice(len(S), n_max, replace=False)]
+    u = np.cross(d, [0, 0, 1.0] if abs(d[2]) < 0.9 else [1.0, 0, 0])
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    rel = S - p
+    t, x, y = rel @ d, rel @ u, rel @ v
+    tm = t.mean()
+    t = t - tm
+    best = np.inf, 0.0
+    for a0 in np.linspace(0, 2 * np.pi, 4, endpoint=False):                             # the axis lies behind the visible half: try four sides
+        q = np.array([x.mean() + 0.0016 * np.cos(a0), y.mean() + 0.0016 * np.sin(a0), 0.0, 0.0, 0.0025])
+        for _ in range(iters):
+            dx, dy = x - q[0] - q[2] * t, y - q[1] - q[3] * t
+            rr = np.hypot(dx, dy) + 1e-9
+            e = rr - q[4]
+            w = 1.0 / np.maximum(1.0, np.abs(e) / 0.0004)
+            A = np.column_stack([-dx / rr, -dy / rr, -dx / rr * t, -dy / rr * t, -np.ones_like(t)])
+            H = (A * w[:, None]).T @ A + np.diag([1e-3, 1e-3, 1e-9, 1e-9, 1e-3])
+            q = q - np.linalg.solve(H, (A * w[:, None]).T @ e)
+        e = np.abs(np.hypot(x - q[0] - q[2] * t, y - q[1] - q[3] * t) - q[4])
+        m = float(np.median(e)) * 1.48
+        if m < best[0]:
+            best = m, abs(float(q[4]))
+    return best[0] <= rms_ok and r_ok[0] <= best[1] <= r_ok[1]
 
 
 def _score(sub, J, d, lo, hi, tube, shell, need, nb=10):

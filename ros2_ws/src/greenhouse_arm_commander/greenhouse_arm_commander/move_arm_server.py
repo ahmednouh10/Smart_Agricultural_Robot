@@ -546,13 +546,14 @@ class MoveArmServer(Node):
             self._fb(gh, "retime", 0.3)
             p_bf, c_bf = p_bl + self.kin.bf_bl, c_bl + self.kin.bf_bl
             theta = float(self.kin.task(q0)[3])
-            tr, info = m3d_cal.dls_line(self.kin, self.cart, q0, p_bf, c_bf, theta, self.dls_prm)
             # calibrated retime: the DLS line runs at the Pilz Cartesian profile; where a joint limit is exceeded (lift-limited
             # strokes, e.g. 60 deg nose-down: ratio 1.73) the time axis is stretched uniformly, the path stays the same
-            tr, scale = self._time(tr)
+            # a line the acceptance rule rejects is tried again at a lower Cartesian speed (same damping, same rule)
+            tr, scale, speed, ok, failed = m3d_cal.dls_line_checked(self.kin, self.cart, q0, p_bf, c_bf, theta, self.dls_prm, self._time, self.vmax, self.amax)
             if scale > 1.0:
                 note += f"line retimed x{scale:.2f} to the joint limits; "
-            ok, det, failed = m3d_cal.line_ok(self.kin, tr, p_bf, c_bf, theta, self.vmax, self.amax)
+            if speed < 1.0:
+                note += f"line speed x{speed:.2f} (line rule failed faster); "
             if not ok:
                 raise ArmError(R.PLAN_FAILED, "M3d-cal line rejected: " + ", ".join(failed))
             if goal.collision_check:

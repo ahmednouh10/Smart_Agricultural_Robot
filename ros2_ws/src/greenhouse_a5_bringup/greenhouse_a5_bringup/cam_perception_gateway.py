@@ -37,6 +37,7 @@ from greenhouse_perception.camera_model import Intrinsics, depth_from_mm16
 from greenhouse_perception.msgs import image_to_array
 
 from . import cam_gateway_core as C
+from .fit_worker import FitWorker, scan_job
 from . import gateway_core as gc
 
 LABEL = "CAMERA (best.pt + depth)"
@@ -118,6 +119,7 @@ class CamPerceptionGateway(Node):
         self.active = None                       # leaf id whose petiole target is streamed
         self._timing = {}
 
+        self.fits = FitWorker(lambda s: self.get_logger().warn(s))
         self._cb = ReentrantCallbackGroup()
         img_cb = MutuallyExclusiveCallbackGroup()
         self.create_subscription(Odometry, "/odom", self._on_odom, 20, callback_group=img_cb)
@@ -204,9 +206,17 @@ class CamPerceptionGateway(Node):
         return quat_wxyz_R(*base["quat"]).T @ (np.asarray(p_odom, float) - base["p"])
 
     # ------------------------------------------------------------------------------------------------------------------ frames
-    def capture(self, timeout=None):
-        """Ask the camera for one depth frame and return (rgb, depth_m, T_odom_cam, stamp) of the first colour + depth pair rendered after
-        the request, or None."""
+    def capture(self, timeout=None, attempts=4):
+        """(rgb, depth_m, T_odom_cam, stamp) of a fresh colour + depth pair, or None. The images are best effort: when one of the pair is lost
+        a new pair is requested (live run cam_smoke6: two leaves were given up because one colour image did not arrive)."""
+        for k in range(attempts):
+            fr = self._capture_once(timeout)
+            if fr is not None:
+                return fr
+            self._event("frame_lost", attempt=k + 1)
+        return None
+
+    def _capture_once(self, timeout=None):
         timeout = float(self.get_parameter("frame_timeout_s").value) if timeout is None else timeout
         t_req = self._now()
         with self._depth_ev:
@@ -369,10 +379,17 @@ class CamPerceptionGateway(Node):
             else:
                 dets = self.det.detect(rgb)
                 n_det = len(dets)
-                cands, _ = C.analyse_scan(dets, depth, self.intr, T, self.cfg, stems=self.stems[side] or (), memory=self.memory[side])
+                cands, self.memory[side] = self.fits.call(scan_job, dets, depth, self.intr, T, self.cfg, self.stems[side] or (), self.memory[side])
                 n_new = self.tracker.add(side, cands)
                 self.covered[side].append(self.band_height(z))
             res.n_candidates = sum(1 for tr in self.tracker.tracks.values() if tr.side == side)
+        dbg = self.get_parameter("debug_dir").value
+        if dbg:                                          # scan images, for offline diagnosis (never read by the loop)
+            try:
+                np.savez_compressed(os.path.join(dbg, f"scan_{side}_{z}_{k}_{kind}_{int(t * 1000)}.npz"), rgb=rgb, depth_mm=np.nan_to_num(depth * 1000.0).astype(np.uint16),
+                                    cam=T, stems=np.array([np.asarray(s_, float)[:2] for s_ in (self.stems[side] or ())], float), n_det=n_det)
+            except OSError:
+                pass
         res.success = True
         res.message = f"{LABEL}: {kind} view {k}: {n_det} detections, {n_new} new leaves, {res.n_candidates} on this side"
         self._event("capture", side=side, z_level=z, index=k, view=kind, ok=True, detections=n_det, new=n_new,
@@ -485,7 +502,7 @@ class CamPerceptionGateway(Node):
             return res
         rgb, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
-        r, reason, note = C.refine_cut(cloud, tr, T[:3, 3], self.cfg)
+        r, reason, note = self.fits.call(C.refine_cut, cloud, tr, T[:3, 3], self.cfg)
         dbg = self.get_parameter("debug_dir").value
         if dbg:                                          # every close-up input, for offline diagnosis (never read by the loop)
             try:
@@ -589,12 +606,12 @@ class CamPerceptionGateway(Node):
         if lid is None:
             return
         r = self.refined.get(lid)
-        fr = self.capture(timeout=1.0)
+        fr = self.capture(timeout=1.0, attempts=1)
         if r is None or fr is None or self.active != lid:
             return
         _, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
-        p = C.measure_cut(cloud, r)
+        p = self.fits.call(C.measure_cut, cloud, r)
         if p is None:                                    # petiole not clear in this frame: say nothing rather than repeat the old point
             return
         base = self.base_link_pose(t)
@@ -618,6 +635,7 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        node.fits.close()
         node.destroy_node()
         rclpy.try_shutdown()
 
