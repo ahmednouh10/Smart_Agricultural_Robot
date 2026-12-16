@@ -352,8 +352,14 @@ uint64_t GreenhouseRobotSystem::sample_time_us()
   const uint64_t fallback = cycle_us_ ? cycle_us_ : host_now_us();
   const auto it = gpio_cmd_.find("esp32/sample_time");
   if (it == gpio_cmd_.end() || !std::isfinite(it->second) || it->second <= 0.0) {return fallback;}
-  const uint64_t now = host_now_us();
-  const double age = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count() - it->second;
+  // read both clocks at the same instant: if Linux interrupts in between (seen about once a minute, step 5), read again
+  uint64_t now = 0; double age = 0.0;
+  for (int k = 0; k < 5; ++k) {
+    const auto a = std::chrono::steady_clock::now(); const auto s = std::chrono::system_clock::now(); const auto b = std::chrono::steady_clock::now();
+    now = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(a.time_since_epoch()).count());
+    age = std::chrono::duration<double>(s.time_since_epoch()).count() - it->second;
+    if (b - a < std::chrono::microseconds(1)) {break;}
+  }
   return age >= 0.0 && age < 0.8 / gh_hw::kRateHz ? now - static_cast<uint64_t>(std::llround(age * 1e6)) : fallback;   // older: the controller has stopped
 }
 
@@ -413,7 +419,7 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   const int rr = find(Role::REAR_R), rl = find(Role::REAR_L);
   double v = 0.0; int nv = 0;
   for (int k : {rr, rl}) {if (k >= 0 && std::isfinite(joints_[k].cmd_vel)) {v += joints_[k].cmd_vel; ++nv;}}
-  drive_.step(nv ? v / nv : 0.0, gh_hw::kAxes[gh_hw::DRIVE].a_max / gh_hw::kLimitMargin, dt);
+  drive_.step(nv ? v / nv : 0.0, gh_hw::kAxes[gh_hw::DRIVE].a_max / gh_hw::kLimitMargin, dt, kDriveSoftStart);
   c.axis[gh_hw::DRIVE].ref = static_cast<float>(drive_.p); c.axis[gh_hw::DRIVE].ref_dot = static_cast<float>(drive_.v);
   // stop rule: while one board is stopped, both get HOLD; only requests that help to recover pass (clear fault, homing)
   const uint64_t now = host_now_us();

@@ -116,7 +116,8 @@ Verified:
 
 **Clock offset**
 - Every STATE echoes the `host_time_us` of the last COMMAND and the ESP32 time it arrived.
-- The Pi keeps the minimum-delay sample of the last 64 NTP-style round trips. Its error is ≤ half that round trip.
+- Offset = fastest command trip (Pi to ESP32) of the last 64, minus its travel time (half of the best round trip, at most 1 ms). The way back is not used for the offset:
+  STATE waits up to 10 ms in the Pi's serial buffer for the next `read()`, and half of that used to end up in the estimate (step 5).
 - Implementation: `gh_hw::ClockSync`; exported as GPIO `clock_offset_us` / `link_delay_us`.
 
 **Lead time (jitter buffer)**

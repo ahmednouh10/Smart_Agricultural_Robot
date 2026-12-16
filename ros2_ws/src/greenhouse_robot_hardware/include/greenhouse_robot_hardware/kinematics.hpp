@@ -36,15 +36,19 @@ class ClockSync
 {
 public:
   static constexpr int N = 64;
+  static constexpr double kMaxOneWay = 1000.0;   // us, longest believable travel time of a command (frame time + USB poll)
   // t1 host send, t2 esp receive, t3 esp send, t4 host receive [us]
   void add(uint64_t t1, uint64_t t2, uint64_t t3, uint64_t t4)
   {
     if (t1 == 0 || t4 < t1 || t3 < t2) {return;}
     const double delay = static_cast<double>(t4 - t1) - static_cast<double>(t3 - t2);
-    const double off = 0.5 * ((static_cast<double>(t2) - static_cast<double>(t1)) + (static_cast<double>(t3) - static_cast<double>(t4)));
-    d_[i_] = delay; o_[i_] = off; i_ = (i_ + 1) % N; n_ = n_ < N ? n_ + 1 : N;
+    d_[i_] = delay; f_[i_] = static_cast<double>(t2) - static_cast<double>(t1); i_ = (i_ + 1) % N; n_ = n_ < N ? n_ + 1 : N;
     int b = 0; for (int k = 1; k < n_; ++k) {if (d_[k] < d_[b]) {b = k;}}
-    best_delay_ = d_[b]; offset_ = o_[b];
+    best_delay_ = d_[b];
+    // The way back includes up to 10 ms in which STATE waits in the serial buffer for the next read(), so half of the round trip is not the one-way
+    // time (step 5: the estimate was up to 5 ms wrong, depending on the phase of the two 100 Hz loops). A command does not wait: its fastest trip counts.
+    double f = f_[0]; for (int k = 1; k < n_; ++k) {f = f_[k] < f ? f_[k] : f;}
+    offset_ = f - (0.5 * best_delay_ < kMaxOneWay ? 0.5 * best_delay_ : kMaxOneWay);
   }
   bool valid() const {return n_ > 0;}
   int samples() const {return n_;}
@@ -53,7 +57,7 @@ public:
   void reset() {n_ = 0; i_ = 0;}
 
 private:
-  double d_[N]{}, o_[N]{}; int n_ = 0, i_ = 0; double offset_ = 0.0, best_delay_ = 0.0;
+  double d_[N]{}, f_[N]{}; int n_ = 0, i_ = 0; double offset_ = 0.0, best_delay_ = 0.0;
 };
 
 }  // namespace gh_hw

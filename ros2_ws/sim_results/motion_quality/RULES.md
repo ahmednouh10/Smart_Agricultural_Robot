@@ -30,3 +30,11 @@ Design: `docs/rnd/2026-12-16/STEP5_MOTION_DESIGN.md`. Everything not named here 
 ## Predictions, fixed now
 (a) M1: A1 near 0.40, overshoot under 5 %. (b) M4: accuracy stays at about 0.3 mm median; motor load falls but M2b.2 target 25 may still pass 50 %, which is a FAIL of P5 and is reported as such.
 (c) M3: D7 is the rule I am least sure about, because its cause was not found in step 3.
+
+## Log (no rule changed)
+**Iteration 1, 2026-12-16 03:16 (`iteration1/`).** M2, M5, M7 pass; M1, M3, M4, M6 fail. Causes found and changed in the code, then the whole campaign is repeated:
+- M4, M6: 2 of 54 approaches and 2 of 23 transits had about 20 clamped ticks, once a minute. Suspect (to be confirmed by the repeat): Linux interrupts the plugin between its two clock readings. The clocks are now read again when that happens.
+- M3: D7 passes (55 % -> 27 %), but D5 at +30 degrees settles in 4.028 s (limit 3.973 s). The limit was computed with the nut at the ESP32's clamp speed (9.17 mm/s), the Pi now plans at the planning speed (8.34 mm/s).
+  The ramp I had chosen (0.1 s) is shortened to 0.03 s.
+- M1: with full tanks the robot starts late and catches up too fast (A1 0.447-0.485 m/s2, limit 0.44; B5 -0.40 N m). The drive acceleration now builds up over 0.2 s when speeding up. Braking is unchanged. No gain is changed.
+- Clock rule V7 failed on one arm run: the offset estimate contained half of the time STATE waits in the Pi's serial buffer. Fixed in `ClockSync`.
