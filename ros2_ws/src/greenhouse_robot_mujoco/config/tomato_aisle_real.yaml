@@ -50,6 +50,7 @@ real:
     enabled: true
     reach: 0.62                   # m from the shoulder axis at a stop pose (arm 0.57 m to the blade tips + margin)
     z_range: [0.20, 1.05]         # m above the floor
+    x_window: 0.35                # m along the row from the shoulder: the arm works sideways; leaves further ahead / behind stay drawn only (speed, RULES amendment 9)
     E_MPa: 100.0                  # ASSUMED bending stiffness of the stalk material; sensitivity 50 and 200
     damping_ratio: 0.25           # ASSUMED
     area_mass: 0.40               # kg/m^2 = 0.04 g/cm^2, ASSUMED (as the sick leaves)

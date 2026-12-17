@@ -136,3 +136,17 @@ the leaf's mass as armature (omega * dt <= 1.3 at 25 000 N/m). Numerical fix of 
 - Amendment 8 result: G2 seed 1 12/12, seed 2 12/12, E / 2 12/12, **E * 2 11/12 (FAIL, kept as a finding)**: with stalks twice as stiff, several stalks hold the wrist 26 mm short of one cut.
   TCP error at the cut in all cut leaves at most 1.4 mm. G3: L2 PASS (ratio 0.80), L3 PASS (0.51 mm), L4 PASS (17 leaves touched; control 0), L6 PASS; 267 soft leaves, physics alone 2.9 x real time.
   G4: clean scene byte-identical.
+
+## Amendment 9 (2026-12-17, after the first mission, before the next): speed
+Mission `real_b1` (old cut-point method, realistic scene): **INVALID, real-time factor 0.78** (K8, below 0.95); no leaf selected (best.pt found no sick leaf in the wide views; 0 cuts).
+Physics alone with the arm parked among the plants: 3.1 x real time without soft leaves, 1.57 x with 267; while sweeping 1.2-1.4 x. Soft leaves cost time even asleep.
+Change: a leaf is soft only if it is also within 0.35 m along the row from the shoulder at a stop pose (the arm works sideways; reach circle unchanged). Result: 207 soft leaves,
+parked 2.99 x, sweeping 1.8-2.3 x. G2 and G3 repeated below, the mission after them.
+
+## Amendment 10 (2026-12-17, before the next mission): scan where the rows are, and close enough
+Two causes of 0 selected leaves in `real_b1`, found after the run: (1) the camera gateway looks for stems at 0.50 m +- 0.02 m from the aisle centre (row layout setting), the realistic rows
+are at 0.46 m (amendment 4), so no stem was found and no aimed view planned (one side by chance); (2) best.pt finds the sick leaves of the realistic scene only close up
+(`detect_vs_distance_seed1.json`: 8/12 at 0.20 m, 1/12 at 0.28 and 0.36 m, 0/12 at 0.45 m; the previous realistic plants 7, 3, 1, 2 of 12). The real recordings were taken at 0.09-0.20 m.
+Change, realistic scene only (launch file, gateway setting `cam_config`, a row-layout setting the operator enters on the real robot; the gateway still reads no manifest, K1):
+stem_line_y 0.46, aimed views at 0.20 / 0.18 / 0.24 m (was 0.30 / 0.26 / 0.34), steep view at 40 degrees from 0.20 m (was 0.30). The cut point method is unchanged (old 4.5 cm rule):
+this run measures detection and speed; K4 against the new cut point is expected to fail until the new stalk model is in.

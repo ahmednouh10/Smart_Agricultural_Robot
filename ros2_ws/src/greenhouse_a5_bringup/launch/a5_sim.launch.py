@@ -12,6 +12,7 @@ RefineTargetAtStandoff timeout 3 s (student decision, M4), ik_min_sin_phi 0.05 a
 aligner block (M7). Existing launch/config files are NOT changed. Rendering: NVIDIA PRIME offload (never the AMD iGPU)."""
 import datetime
 import importlib.util
+import json
 import os
 import re
 
@@ -187,6 +188,8 @@ def launch_setup(context):
         gw_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_a5_bringup.cam_perception_gateway",
                   "--ros-args", "-p", "use_sim_time:=true", "-p", "urdf_file:=" + os.path.join(model_dir, "robot_mission.urdf"),
                   "-p", "model_path:=" + os.path.expanduser(lc("model_path")), "-p", "debug_dir:=" + run_dir]
+        if lc("scene") == "real":                    # RULES a5_camera_real amendment 10: rows at 0.46 m, views close enough for best.pt in clutter
+            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(stem_line_y=0.46, scan_standoff=[0.20, 0.18, 0.24], steep_look=[40.0, 0.20])) + "'"]
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",

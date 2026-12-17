@@ -1,0 +1,39 @@
+{
+ "0.20 m": {
+  "found": 8,
+  "of": 12,
+  "leaves": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L2"
+  ]
+ },
+ "0.28 m": {
+  "found": 1,
+  "of": 12,
+  "leaves": [
+   "a2_L2"
+  ]
+ },
+ "0.36 m": {
+  "found": 1,
+  "of": 12,
+  "leaves": [
+   "a2_L1"
+  ]
+ },
+ "0.45 m": {
+  "found": 0,
+  "of": 12,
+  "leaves": []
+ },
+ "generator": "tools/perception_eval/detect_vs_distance.py",
+ "confidence": 0.25,
+ "scene": "real",
+ "seed": 1
+}

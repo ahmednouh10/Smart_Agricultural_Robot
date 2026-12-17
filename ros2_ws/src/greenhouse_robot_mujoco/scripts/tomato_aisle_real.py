@@ -286,7 +286,7 @@ class RealAisle(TomatoAisle):
         S = self.soft
         if not S.get("enabled"): return False
         z = (pts[:, 2] > S["z_range"][0]) & (pts[:, 2] < S["z_range"][1])
-        return any(bool(np.any(z & (np.hypot(pts[:, 0] - a["stop_pose"]["x"] - SHOULDER_X, pts[:, 1]) < S["reach"]))) for a in self.areas)
+        return any(bool(np.any(z & (np.hypot(pts[:, 0] - a["stop_pose"]["x"] - SHOULDER_X, pts[:, 1]) < S["reach"]) & (np.abs(pts[:, 0] - a["stop_pose"]["x"] - SHOULDER_X) < S.get("x_window", 9.0)))) for a in self.areas)
 
     def _contact_attr(self, blade=False):
         """Stalk: normal soft contact. Leaf blade: folds, so the plate sinks in and carries almost no force (RULES amendment 2)."""

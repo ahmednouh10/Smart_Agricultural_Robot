@@ -1,15 +1,15 @@
 {
  "generator": "tools/tomato_aisle/soft_leaf_test.py",
  "E_MPa": 100.0,
- "soft_leaves": 267,
- "asleep_after_5s": "267 of 292 bodies",
+ "soft_leaves": 207,
+ "asleep_after_5s": "207 of 232 bodies",
  "L2": {
-  "beam_median_mm": 19.9,
-  "measured_median_mm": 16.4,
+  "beam_median_mm": 20.2,
+  "measured_median_mm": 18.2,
   "ratio_median": 0.8,
   "ratio_p10_p90": [
    0.637,
-   0.968
+   0.974
   ],
   "verdict": "PASS"
  },
