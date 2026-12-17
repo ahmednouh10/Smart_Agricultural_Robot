@@ -1,0 +1,205 @@
+{
+ "run": "real_b1",
+ "generator": "ros2_ws/tools/a5_sim/camera_report.py",
+ "rules": "ros2_ws/sim_results/a5_camera/RULES.md",
+ "K2": {
+  "selected": [],
+  "not_targets": [],
+  "verdict": "FAIL"
+ },
+ "K3": {
+  "per_leaf_mm": {},
+  "median_mm": null,
+  "verdict": "FAIL"
+ },
+ "K4": {
+  "per_leaf_mm": {},
+  "within": 0,
+  "verdict": "FAIL"
+ },
+ "K5": {
+  "cut": [],
+  "missed": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R1",
+   "a3_R2"
+  ],
+  "collateral": [],
+  "stem_distance_mm": {},
+  "verdict": "FAIL"
+ },
+ "K6": {
+  "a2": {
+   "station_ready": 6,
+   "safe_stops": 0,
+   "safe_stop_times": [],
+   "unhealthy_after_start": [],
+   "areas_stowed": 3,
+   "row_complete": true,
+   "verdict": "PASS"
+  },
+  "a3": {
+   "move_arm_goals": 89,
+   "jtc_goals": 89,
+   "jtc_goals_outside_move_arm": [],
+   "servo_not_paused_before": [],
+   "servo_paused_pct": 100.0,
+   "halt_violations": 0,
+   "acm_without_octomap_at_end": true,
+   "verdict": "PASS"
+  },
+  "chart": {
+   "n_states": 269,
+   "vocabulary_bad": [],
+   "edges_bad": [],
+   "base_parked": [
+    {
+     "area": 1,
+     "max_disp_mm": 4.007,
+     "max_dyaw_deg": 0.0024,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 2,
+     "max_disp_mm": 4.324,
+     "max_dyaw_deg": 0.0033,
+     "nonzero_cmd": 0,
+     "ok": true
+    },
+    {
+     "area": 3,
+     "max_disp_mm": 4.448,
+     "max_dyaw_deg": 0.0033,
+     "nonzero_cmd": 0,
+     "ok": true
+    }
+   ],
+   "stowed_while_driving": [
+    {
+     "t0": 218.455,
+     "t1": 228.955,
+     "max_err": [
+      2e-05,
+      0.00019,
+      0.00144,
+      0.00017
+     ],
+     "ok": true
+    },
+    {
+     "t0": 363.54,
+     "t1": 373.964,
+     "max_err": [
+      2e-05,
+      0.00019,
+      0.00143,
+      0.00017
+     ],
+     "ok": true
+    }
+   ],
+   "left_then_right": [
+    {
+     "area": 1,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 2,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 3,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    }
+   ],
+   "verdict": "PASS"
+  },
+  "verdict": "PASS"
+ },
+ "K7": {
+  "leaves": [],
+  "cutleaf_windows": [],
+  "scan": {
+   "1 left": {
+    "views": 3,
+    "camera_s": 8.9
+   },
+   "1 right": {
+    "views": 3,
+    "camera_s": 11.1
+   },
+   "2 left": {
+    "views": 3,
+    "camera_s": 10.6
+   },
+   "2 right": {
+    "views": 3,
+    "camera_s": 14.5
+   },
+   "3 left": {
+    "views": 3,
+    "camera_s": 9.3
+   },
+   "3 right": {
+    "views": 17,
+    "camera_s": 66.0
+   }
+  }
+ },
+ "K8": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true",
+   "perception": "camera",
+   "scene": "real",
+   "scene_seed": "1"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 0.782,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 0.985
+   },
+   {
+    "area": 2,
+    "rtf": 0.816
+   },
+   {
+    "area": 3,
+    "rtf": 0.673
+   }
+  ],
+  "stopped": "requested 785 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": false,
+  "verdict": "INVALID"
+ }
+}

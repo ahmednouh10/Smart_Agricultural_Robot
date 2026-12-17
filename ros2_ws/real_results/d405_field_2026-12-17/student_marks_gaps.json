@@ -1,0 +1,96 @@
+{
+ "generator": "tools/real_d405/gap_from_marks.py",
+ "stalks": 14,
+ "with_depth": 11,
+ "gap_mm_median": 25.2,
+ "gap_mm_min_max": [
+  22.1,
+  62.1
+ ],
+ "stalks_list": [
+  {
+   "frame": 30,
+   "joint_edge_mm": 2.1,
+   "gap_edge_branch_mm": 43.3,
+   "depth_m": 0.126
+  },
+  {
+   "frame": 150,
+   "joint_edge_mm": 0.0,
+   "gap_edge_branch_mm": 41.6,
+   "depth_m": 0.128
+  },
+  {
+   "frame": 210,
+   "joint_edge_mm": 3.4,
+   "gap_edge_branch_mm": 22.8,
+   "depth_m": 0.107
+  },
+  {
+   "frame": 270,
+   "joint_edge_mm": 3.6,
+   "gap_edge_branch_mm": 22.4,
+   "depth_m": 0.075
+  },
+  {
+   "frame": 330,
+   "joint_edge_mm": 3.4,
+   "gap_edge_branch_mm": 22.1,
+   "depth_m": 0.095
+  },
+  {
+   "frame": 390,
+   "joint_edge_mm": 3.9,
+   "gap_edge_branch_mm": 23.3,
+   "depth_m": 0.141
+  },
+  {
+   "frame": 450,
+   "joint_edge_mm": 3.2,
+   "gap_edge_branch_mm": 24.4,
+   "depth_m": 0.104
+  },
+  {
+   "frame": 810,
+   "joint_edge_mm": 6.4,
+   "gap_edge_branch_mm": null,
+   "depth_m": 0.103
+  },
+  {
+   "frame": 930,
+   "joint_edge_mm": 5.6,
+   "gap_edge_branch_mm": 62.1,
+   "depth_m": 0.081
+  },
+  {
+   "frame": 990,
+   "joint_edge_mm": 2.8,
+   "gap_edge_branch_mm": null,
+   "depth_m": 0.069
+  },
+  {
+   "frame": 1050,
+   "joint_edge_mm": 7.0,
+   "gap_edge_branch_mm": 25.8,
+   "depth_m": 0.068
+  },
+  {
+   "frame": 1110,
+   "joint_edge_mm": 7.0,
+   "gap_edge_branch_mm": 25.2,
+   "depth_m": 0.095
+  },
+  {
+   "frame": 1170,
+   "joint_edge_mm": 4.2,
+   "gap_edge_branch_mm": 28.2,
+   "depth_m": 0.126
+  },
+  {
+   "frame": 1230,
+   "joint_edge_mm": null,
+   "gap_edge_branch_mm": null,
+   "depth_m": null
+  }
+ ]
+}

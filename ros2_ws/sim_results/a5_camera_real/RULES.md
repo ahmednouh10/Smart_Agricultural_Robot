@@ -150,3 +150,8 @@ are at 0.46 m (amendment 4), so no stem was found and no aimed view planned (one
 Change, realistic scene only (launch file, gateway setting `cam_config`, a row-layout setting the operator enters on the real robot; the gateway still reads no manifest, K1):
 stem_line_y 0.46, aimed views at 0.20 / 0.18 / 0.24 m (was 0.30 / 0.26 / 0.34), steep view at 40 degrees from 0.20 m (was 0.30). The cut point method is unchanged (old 4.5 cm rule):
 this run measures detection and speed; K4 against the new cut point is expected to fail until the new stalk model is in.
+
+## Amendment 11 (2026-12-17, before the training pictures): gap size from the student's marks
+The student marked 14 stalks on 21 frames of recording 112735 (`real_results/d405_field_2026-12-17/student_marks_112735.json`); measured with depth (`student_marks_gaps.json`,
+`tools/real_d405/gap_from_marks.py`): stem surface -> first branch, 11 stalks: median 25.2 mm, range 22.1-62.1 mm (one plant before: 19.4 mm). The simulated range 15-30 mm was too narrow.
+Change: first_branch_m 0.018-0.045 m. Cut tests (G2) repeated after this change.

@@ -45,3 +45,8 @@ teach the first four (their Pd is dropped); FB comes from automatically labelled
 | T7 | Cut point (middle of edge and FB) in the realistic scene | median 3D error at most 3 mm against the scene file, 12 target leaves x several views | [P], simulation only |
 | T8 | The greenhouse-photo exam of T1-T3 | no more than 5 points worse than `real_s960` on T1, T2 | [P] |
 Simulated pictures stay in the training only if T5/T6 on the real frames are better than with the real photos alone (amendment 1).
+
+## Amendment 3 (2026-12-17, AFTER the first exam result): T5 box as the rule says
+The exam script first measured the joint distance against the box of the three marks + 40 px; T1-T3 and the training labels use a box that includes 2 cm of main stem above and below the
+joint. With the small box the present model (`real_s960`) found 0 of 14 (`exam_marks_real_s960.json`, kept); its nearest joints were 20-45 px away with confidence 0.84-0.96 on 5 stalks.
+The script now uses the box the rule describes. T5 and T6 thresholds unchanged.
