@@ -274,7 +274,11 @@ class RealAisle(TomatoAisle):
                 stem_xy_world=[round(float(v), 5) for v in (p + o_w)[:2]], node_z_world=round(float((p + o_w)[2]), 5), azimuth_deg=round(math.degrees(az) % 360, 2),
                 cut_point_world=[round(float(v), 5) for v in cut], reachable_from_a_stop=bool(self._reachable(cut)),
                 leaflets=[dict(photo=ph, photo_class=self.photo.photos[ph]["cls"], kind=sp["kind"], base_world=[round(float(v), 5) for v in wp(sp["p"])]) for sp, ph in zip(e["specs"], e["photos"])]))
-            self._record(role, plant, [wp(e["at"](v)[0]) for v in CURVE_S], e["rc"])
+            Fd = self.R.get("field") or {}; kp = {}
+            if Fd:                                        # keypoints for automatic labels: joint on the stem axis, stalk edge at the stem surface, first side branch
+                sa1 = min(sp["sa"] for sp in e["specs"] if sp["kind"] == "main"); w3 = lambda v: [round(float(x), 5) for x in wp(e["at"](v)[0])]
+                kp = dict(joint_world=w3(0.0), edge_world=w3(Fd["stem_r"]), first_branch_world=w3(sa1), cut_world=w3((Fd["stem_r"] + sa1) / 2))
+            self._record(role, plant, [wp(e["at"](v)[0]) for v in CURVE_S], e["rc"], **kp)
         return True
 
     # -------------------------------------------------------------- soft leaves

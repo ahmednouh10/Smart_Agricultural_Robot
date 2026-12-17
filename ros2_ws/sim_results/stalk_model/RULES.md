@@ -33,3 +33,15 @@ The student: "I am not designing for the simulation I'm designing for the real w
 ## Log
 - 2026-12-16: `real_s960` (real photos only, yolo26s-pose, 960 px, stopped by itself). Exam run once: `exam_real_s960_test.json`, T1 T2 T3 PASS. Split by size (description only): `exam_real_s960_test_by_size.json`.
   The exam photos are other recordings than the training photos, but from the same public dataset, so this does not prove the score for the student's plants.
+
+## Amendment 2 (2026-12-17, before training): second model for the cut rule "between the main stem and the first side branch"
+Student, 2026-12-17: cut between the main stem and the first side branch; retraining approved. Points (5): Mtop, JP, Mdown, edge, **FB** (first side branch, new). The real greenhouse photos
+teach the first four (their Pd is dropped); FB comes from automatically labelled pictures of the realistic scene (`tools/stalk_model/sim_labels.py`, exact points from the scene file).
+**Exam on REAL pictures only:** frames of the student's field recording 112735 (not used for training), JP / edge / FB marked by hand by me, a sample shown to the student.
+| Rule | What | Pass | Label |
+|---|---|---|---|
+| T5 | Stalks found on the real field frames | at least 60 % of the marked stalks (joint within 10 % of the box diagonal) | [P] |
+| T6 | First branch point (FB) on the real frames, where found | median error at most 4 mm in 3D (depth of the frame), 80 % within 6 mm. Reason: the gap is 15-30 mm and the closed blades are about 10 mm wide, so the cut point may be off by about 4-5 mm | [P] |
+| T7 | Cut point (middle of edge and FB) in the realistic scene | median 3D error at most 3 mm against the scene file, 12 target leaves x several views | [P], simulation only |
+| T8 | The greenhouse-photo exam of T1-T3 | no more than 5 points worse than `real_s960` on T1, T2 | [P] |
+Simulated pictures stay in the training only if T5/T6 on the real frames are better than with the real photos alone (amendment 1).
