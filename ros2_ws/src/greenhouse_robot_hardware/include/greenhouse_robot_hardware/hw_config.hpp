@@ -6,8 +6,8 @@
 
 namespace gh_hw {
 
-constexpr uint16_t kProtocolVersion = 1;
-constexpr uint32_t kConfigHash = 0x4575EAE3u;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint16_t kProtocolVersion = 2;
+constexpr uint32_t kConfigHash = 0x7206E3BCu;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -16,6 +16,28 @@ constexpr double kLimitMargin = 1.1;
 constexpr int kFullSteps = 200;
 constexpr double kResyncBandFullSteps = 2.0;
 constexpr double kStepLossFaultFullSteps = 16.0;
+constexpr int kMaxResyncs = 5;   // more than this many re-bases within kResyncWindow s on one axis = FAULT
+constexpr double kResyncWindow = 1.0;
+constexpr double kFaultGapTime = 0.1;   // s of |planned - encoder| > kStepLossFaultFullSteps = FAULT
+constexpr double kServoFrameHz = 50.0;     // PWM frame rate of the hobby servos
+constexpr double kPwmResolutionUs = 1.0;   // pulse-width quantisation (ASSUMED)
+
+// Drive speed loop (firmware DriveLoop). Gains are CANDIDATE until the student approves them (motors.yaml).
+struct DriveLoopConfig {
+  double kp, ki, kd;       // duty per rad / (rad s) / (rad/s) of carrier error
+  double tau_ff;           // s, acceleration feed-forward time constant
+  double deadband;         // duty added in the direction of motion (static friction), 0 = off
+  double i_limit;          // |ki * integral| clamp (duty)
+  double err_limit;        // rad of wheel: clamp of the position error the loop acts on (no lunge after a block)
+  double w_c0;             // rad/s, carrier no-load speed at v_nominal
+  double v_nominal;        // V, motor rated voltage (battery compensation)
+  int vel_window_ticks;    // 1 kHz ticks of the wheel-speed window
+};
+constexpr DriveLoopConfig kDriveLoop = {3.29, 6.59, 0.319, 0.133, 0.09, 0.5, 0.1, 4.34882704, 12.0, 20};
+
+// Servo trim on the servo's own encoder (firmware ServoTrim). Values approved by the student 2026-12-16 (motors.yaml).
+struct ServoTrimConfig {double ki, band, limit, rest_speed, rebase_error, fault_error, fault_time;};
+constexpr ServoTrimConfig kServoTrim = {8.0, 0.0026, 0.0524, 0.05, 0.0873, 0.2, 0.3};
 
 enum class AxisMode : uint8_t { STEP_STREAM = 0, SERVO_PWM = 1, VEL_LOOP = 2 };
 
@@ -43,10 +65,15 @@ constexpr AxisConfig kAxes[kNumAxes] = {
   {"shoulder_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -1.57, 1.57, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
   {"elbow_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -2.5, 2.5, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
   {"steering_nut", AxisMode::STEP_STREAM, 2560000.0, 0.0, false, -0.013, 0.03680351654, 0.009169314159, 1.255100562, 1, 1, false, 16, 0.0, 0.0},
-  {"wrist_pitch_joint", AxisMode::SERVO_PWM, 0.0, 0.0, false, -1.57, 1.57, 2.2, 3.3, 1, 0, false, 0, 1500.0, 636.6},
+  {"wrist_pitch_joint", AxisMode::SERVO_PWM, 0.0, 651.8986469, true, -1.57, 1.57, 2.2, 3.3, 1, 0, false, 0, 1500.0, 636.6},
   {"right_blade_joint", AxisMode::SERVO_PWM, 0.0, 0.0, false, 0.0, 0.1745, 3.3, 0.0, 1, 0, false, 0, 1500.0, 636.6},
   {"drive", AxisMode::VEL_LOOP, 0.0, 325.9493235, false, -1000000000.0, 1000000000.0, 4.7795, 4.27184466, 1, 0, false, 0, 0.0, 0.0},
 };
+
+// The two ESP32s and the axes each one drives. BOARD_ALL = one board with every axis (unit tests only).
+enum Board : uint8_t { BOARD_ARM = 0, BOARD_BASE = 1, kNumBoards = 2, BOARD_ALL = 255 };
+constexpr const char * kBoardName[kNumBoards] = {"arm", "base"};
+constexpr uint8_t kAxisBoard[kNumAxes] = {BOARD_ARM, BOARD_ARM, BOARD_ARM, BOARD_BASE, BOARD_ARM, BOARD_ARM, BOARD_BASE};
 
 constexpr double kWheelRadius = 0.103;   // m (controllers.yaml)
 constexpr double kSteerDeadPoint = -0.0161050889;   // m, coupler-crank dead point (right turns)

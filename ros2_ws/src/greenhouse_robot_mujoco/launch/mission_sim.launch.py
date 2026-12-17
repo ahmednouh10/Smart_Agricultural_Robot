@@ -56,7 +56,7 @@ def ros2_control_block(tele, mjcf, headless, nut_joint, keyframe="home", cameras
             + '  </ros2_control>\n')
 
 
-def controllers_yaml(tele, arm_mod, path, linkage, state_rate, leaf_bodies):
+def controllers_yaml(tele, arm_mod, path, linkage, state_rate, leaf_bodies, soft=False):
     """Base part exactly as teleop_sim (minus the FT broadcasters) + arm_controller exactly as arm_sim + blade_controller."""
     tmp_b, tmp_a = path + ".base.yaml", path + ".arm.yaml"
     tele.controllers_yaml(tmp_b, linkage); arm_mod.controllers_yaml(tmp_a, state_rate)
@@ -72,6 +72,9 @@ def controllers_yaml(tele, arm_mod, path, linkage, state_rate, leaf_bodies):
         b["mujoco_ros2_control_node"] = {"ros__parameters": {"mujoco_plugins": {"leaf_states": {
             "type": "mujoco_ros2_control_plugins/FreeJointStatePublisherPlugin", "frame_id": "",
             "body_names": list(leaf_bodies), "topic": "/leaf_states", "publish_rate": 50.0}}}}
+        if soft:                                           # realistic scene: bending of the touchable leaves, for the simulated camera
+            b["mujoco_ros2_control_node"]["ros__parameters"]["mujoco_plugins"]["soft_joints"] = {
+                "type": "greenhouse_mujoco_plugins/SoftJointPublisher", "prefixes": ["soft_", "leaf_", "petiole_"], "topic": "/soft_joint_states", "publish_rate": 10.0}
     yaml.safe_dump(b, open(path, "w"), sort_keys=False)
     os.remove(tmp_b); os.remove(tmp_a)
 
@@ -83,21 +86,22 @@ def setup(context):
     robot = os.path.join(out, "robot_mission.xml")
     gen = os.path.join(get_package_share_directory(PKG), "scripts", "generate_mjcf.py")
     cmd = ["python3", gen, "--track", "A", "--arm", "effort", "--shear", "effort", "--steering", "linkage",
-           "--world", arg("world"), "--tank-fill", arg("tank_fill"), "--out", robot]
+           "--world", arg("world"), "--tank-fill", arg("tank_fill"), "--out", robot,
+           "--scene", arg("scene"), "--scene-seed", arg("scene_seed")]
     if arg("visual") == "true": cmd.append("--visual")
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0: raise RuntimeError(f"generate_mjcf.py failed:\n{r.stdout}\n{r.stderr}")
     linkage = json.load(open(os.path.splitext(robot)[0] + ".linkage.json"))
-    mjcf = robot; leaf_bodies = []
+    mjcf = robot; leaf_bodies = []; soft = False
     side = os.path.splitext(robot)[0] + ".aisle.json"
     if arg("world") == "tomato_aisle":
         man = json.load(open(side))
-        leaf_bodies = [t["leaf_body"] for a in man["areas"] for s in ("left", "right") for t in a["sides"][s]]
+        leaf_bodies = [t["leaf_body"] for a in man["areas"] for s in ("left", "right") for t in a["sides"][s]]; soft = "soft_leaves" in man
     desc = open(os.path.splitext(robot)[0] + ".urdf").read().replace(
         "</robot>", ros2_control_block(tele, mjcf, arg("headless"), linkage["nut_joint"], arg("initial_keyframe"),
                                       cameras=arg("world") != "tomato_aisle") + "</robot>")   # aisle cameras: offline only
     ctrl = os.path.join(out, "controllers_mission.yaml")
-    controllers_yaml(tele, arm_mod, ctrl, linkage, arg("state_rate"), leaf_bodies)
+    controllers_yaml(tele, arm_mod, ctrl, linkage, arg("state_rate"), leaf_bodies, soft)
     remaps = [("~/robot_description", "/robot_description"),
               ("/ackermann_steering_controller/reference_unstamped", "/cmd_vel"),
               ("/ackermann_steering_controller/odometry", "/odom"), ("/ackermann_steering_controller/tf_odometry", "/tf")]
@@ -122,6 +126,9 @@ def generate_launch_description():
         DeclareLaunchArgument("initial_keyframe", default_value="home", choices=["home", "stow", "ready"],
                               description="start pose of the arm (MJCF keyframes from the SRDF states)"),
         DeclareLaunchArgument("world", default_value="flat", choices=["flat", "tomato_aisle"], description="world"),
+        DeclareLaunchArgument("scene", default_value="clean", choices=["clean", "real"],
+                              description="tomato_aisle: clean = the original scene; real = cluttered, bent stalks (config/tomato_aisle_real.yaml)"),
+        DeclareLaunchArgument("scene_seed", default_value="1", description="scene:=real: another number = another greenhouse"),
         DeclareLaunchArgument("state_rate", default_value="100", description="arm_controller state publish rate [Hz] (measurement)"),
         DeclareLaunchArgument("out_dir", default_value="~/.ros/greenhouse_mujoco_mission", description="generated model + controller files"),
         OpaqueFunction(function=setup),

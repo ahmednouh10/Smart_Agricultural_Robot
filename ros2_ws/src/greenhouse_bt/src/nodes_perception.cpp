@@ -12,6 +12,7 @@
 #include "greenhouse_interfaces/action/drive_segment.hpp"
 #include "greenhouse_interfaces/action/inspect_window.hpp"
 #include "greenhouse_interfaces/srv/blacklist.hpp"
+#include "greenhouse_interfaces/srv/capture_scan.hpp"
 #include "greenhouse_interfaces/srv/next_target.hpp"
 #include "greenhouse_interfaces/srv/refine_cut_point.hpp"
 #include "greenhouse_interfaces/srv/requeue_blacklisted.hpp"
@@ -98,6 +99,29 @@ protected:
   double timeoutS() const override {double t = 2.0; getInput("timeout_s", t); return t;}
 };
 
+// camera mode (step 6, design D1): one frame at the current scan view of (side, z_level); the gateway detects and fuses.
+class CaptureScan : public RosServiceNode<gi::srv::CaptureScan>
+{
+public:
+  CaptureScan(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx) : RosServiceNode(n, c, ctx, "/perception/capture_scan") {}
+  static BT::PortsList providedPorts()
+  {
+    return {BT::InputPort<std::string>("side"), BT::InputPort<int>("z_level"), BT::InputPort<int>("index"),
+      BT::InputPort<double>("timeout_s", 10.0, "service answer budget (frame + detection + fits)")};
+  }
+protected:
+  bool buildRequest(Request & r) override
+  {
+    return getInput("side", r.side) && getInput("z_level", r.z_level) && getInput("index", r.index);
+  }
+  BT::NodeStatus handle(const Response & r) override
+  {
+    ctx_->emit("scan_captured", r.message);
+    return r.success ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
+  }
+  double timeoutS() const override {double t = 10.0; getInput("timeout_s", t); return t;}
+};
+
 // fire and forget (a lost call is logged, the loop moves on)
 class BlacklistTarget : public BT::SyncActionNode
 {
@@ -174,7 +198,7 @@ protected:
     setOutput("cut_plan", p);
     return BT::NodeStatus::SUCCESS;
   }
-  double timeoutS() const override {return 3.0;}   // service budget 1.5 s plus margin
+  double timeoutS() const override {return ctx_->p.refine_timeout_s;}
 private:
   Kind kind_;
   std::string leaf_;
@@ -471,6 +495,7 @@ void registerPerceptionNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<
   f.registerNodeType<HasInfectedLeaf>("HasRetryLeaf", HasInfectedLeaf::retryPorts(), ctx, true);
   f.registerNodeType<RequeueBlacklisted>("RequeueBlacklisted", ctx);
   f.registerNodeType<ClearOctomap>("ClearOctomap", ctx);
+  f.registerNodeType<CaptureScan>("CaptureScan", ctx);
   f.registerNodeType<BlacklistTarget>("BlacklistTarget", ctx);
   f.registerNodeType<RefineService>("CloseUpConfirm", RefineService::confirmPorts(), ctx, RefineService::Kind::Confirm);
   f.registerNodeType<RefineService>("VerifyDetached", RefineService::verifyPorts(), ctx, RefineService::Kind::Verify);

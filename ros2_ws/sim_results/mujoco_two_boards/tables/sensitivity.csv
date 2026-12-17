@@ -1,0 +1,18 @@
+case,change,targets,arm subset verdict (-P3b),arm flips,which,base flips (steer +-15),which,label
+S1a,belt backlash 0.05 mm,1.00,FAIL,2,"#25 P5, #25 PASS_without_P3b",-,-,**NOT ROBUST**
+S1b,belt backlash 0.10 mm,1.00,FAIL,3,"#25 P2, #25 P5, #25 PASS_without_P3b",-,-,**NOT ROBUST**
+S2a,belt stiffness x0.3,1.00,PASS,0,,-,-,robust
+S2b,belt stiffness x3,1.00,PASS,0,,-,-,robust
+S3a,pull-out zero speed 41.9 rad/s,1.00,PASS,0,,6,"D6b empty, +15 deg, D6b empty, +15 deg, D1 empty, -15 deg, fwd, D1 empty, -15 de",**NOT ROBUST**
+S3b,pull-out zero speed 168 rad/s,1.00,PASS,0,,0,,robust
+S4a,servo deadband +-5 us,1.00,PASS,0,,-,-,robust
+S4b,servo scale +5 %,1.00,PASS,0,,-,-,robust
+S4c,servo scale -5 %,1.00,FAIL,3,"#25 P4, #25 P5, #25 PASS_without_P3b",-,-,**NOT ROBUST**
+S4d,servo offset +10 us,1.00,PASS,0,,-,-,robust
+S4e,servo offset -10 us,1.00,PASS,0,,-,-,robust
+S5,standstill current 50 %,1.00,PASS,0,,0,,robust
+S6a,rotor damping zeta 0.03,1.00,FAIL,3,"#25 P4, #25 P5, #25 PASS_without_P3b",0,,**NOT ROBUST**
+S6b,rotor damping zeta 0.30,1.00,PASS,0,,0,,robust
+S7,MuJoCo timestep 1.0 ms,1.00,FAIL,2,"#25 P5, #25 PASS_without_P3b",0,,**NOT ROBUST**
+S8,"encoders on the joint, 4096/rev",1.00,FAIL,2,"#25 P5, #25 PASS_without_P3b",-,-,**NOT ROBUST**
+S9,drive axis in BRAKE while parked (no position hold),1.00,PASS,0,,-,-,robust

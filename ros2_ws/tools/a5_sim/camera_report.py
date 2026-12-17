@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Verdicts K1-K8 of sim_results/a5_camera/RULES.md from one camera-guided run. Ground truth (the manifest) is read only here, after the run.
+
+  python3 tools/a5_sim/camera_report.py <run_dir> [--graded] [--out <dir>]      # writes sim_results/a5_camera/<run>/results.json + SUMMARY.md
+
+K6 and K8 use the checks of p3_report.py unchanged. Without --graded the report is headed DIAGNOSTIC. Unit test: test_camera_report.py."""
+import argparse
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import p3_report as P  # noqa: E402
+
+MATCH_M, MIN_LEAVES, COARSE_MM, REFINED_MM, MIN_STEM_M = 0.05, 10, 15.0, 2.39, 0.026          # RULES a5_camera K2-K5
+
+
+def match(p, tg):
+    """(target id, distance m) of the nearest true cut point; id None when farther than MATCH_M."""
+    d, i = min((float(np.linalg.norm(np.asarray(p, float) - np.asarray(t["cut_point_world"], float))), k) for k, t in tg.items())
+    return (i if d <= MATCH_M else None), d
+
+
+def axis_mm(p, t):
+    """Distance from the petiole capsule axis (a segment from the stem outwards), mm."""
+    if "petiole_curve_world" in t:                                   # realistic scene (RULES a5_camera_real): distance to the bent centre line
+        c, q = np.asarray(t["petiole_curve_world"], float), np.asarray(p, float); a, b = c[:-1], c[1:] - c[:-1]
+        u = np.clip(np.einsum("ij,ij->i", q - a, b) / np.einsum("ij,ij->i", b, b), 0, 1); return 1e3 * float(np.linalg.norm(q - a - u[:, None] * b, axis=1).min())
+    v, d = np.asarray(p, float) - np.asarray(t["petiole_base_world"], float), np.asarray(t["petiole_dir_world"], float)
+    return 1e3 * float(np.linalg.norm(v - max(0.0, float(v @ d)) * d))
+
+
+def world(R, e):
+    """The logged cut point as the robot sees it (base_link), placed with the robot's true pose: /odom drifts 5-20 mm along the row (amendment 2)."""
+    g = min(R["by"].get("gt", []), key=lambda x: abs(x["t_sim"] - e["t_sim"]), default=None)
+    if g is None or not e.get("cut_bl"):
+        return None
+    w, x, y, z = g["q"]
+    M = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                  [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+    return np.array([g["x"], g["y"], g["z"]]) + M @ np.asarray(e["cut_bl"], float)
+
+
+def gateway(R, kind):
+    return [e for e in R["by"].get("gateway", []) if e.get("kind") == kind]
+
+
+def evaluate(R):
+    tg = P.targets(R["manifest"])
+    nxt = [e for e in gateway(R, "next_target") if e.get("found")]
+    if any(world(R, e) is None for e in nxt):
+        raise SystemExit("this run did not log cut_bl (runs before amendment 2): K2-K5 cannot be graded")
+    ids, wrong, coarse = {}, [], {}
+    for e in nxt:
+        p = world(R, e)
+        i, _ = match(p, tg)
+        if i is None:
+            wrong.append(dict(t=e["t_sim"], leaf=e["leaf"], cut_world=p.tolist()))
+        else:
+            ids[e["leaf"]] = i
+            coarse.setdefault(i, 1e3 * float(np.linalg.norm(p - np.asarray(tg[i]["cut_point_world"]))))
+    med = float(np.median(list(coarse.values()))) if coarse else None
+    k2 = dict(selected=sorted(set(ids.values())), not_targets=wrong, verdict=P.verdict(len(set(ids.values())) >= MIN_LEAVES and not wrong))
+    k3 = dict(per_leaf_mm={k: round(v, 1) for k, v in sorted(coarse.items())}, median_mm=None if med is None else round(med, 1),
+              verdict=P.verdict(med is not None and med <= COARSE_MM))
+    fine = {}
+    for e in gateway(R, "refine"):                                       # the last accepted close-up of each leaf: the one the arm used
+        p = world(R, e) if e.get("ok") else None
+        i = match(p, tg)[0] if p is not None else None
+        if i is not None:
+            fine[i] = axis_mm(p, tg[i])
+    good = [k for k, v in fine.items() if v <= REFINED_MM]
+    k4 = dict(per_leaf_mm={k: round(v, 2) for k, v in sorted(fine.items())}, within=len(good), verdict=P.verdict(len(good) >= MIN_LEAVES))
+    looks = [dict(e, detail=ids.get(e["detail"], e["detail"])) for e in P.bt_events(R, "look_done")]
+    cuts = R["cuts"] or []
+    cut = sorted({c["leaf"] for c in cuts if c["leaf"] in tg})
+    stem = {}
+    for c in cuts:
+        p = P.nearest(R["by"].get("tcp", []), c["t"])
+        if p is not None and c["leaf"] in tg:
+            stem[c["leaf"]] = 1e3 * math.hypot(p["p"][0] - tg[c["leaf"]]["stem_xy_world"][0], p["p"][1] - tg[c["leaf"]]["stem_xy_world"][1])
+    coll = P.collateral(cuts, looks, set(tg))
+    near = [k for k, v in stem.items() if v < 1e3 * MIN_STEM_M]
+    k5 = dict(cut=cut, missed=sorted(set(tg) - set(cut)), collateral=coll, stem_distance_mm={k: round(v, 1) for k, v in sorted(stem.items())},
+              verdict=P.verdict(len(cut) >= MIN_LEAVES and not coll and not near and len(stem) == len(cuts)))
+    a2, a3, ch, va = P.check_a2(R), P.check_a3(R), P.check_chart(R), P.check_validity(R)
+    parts = [a2.get("verdict"), a3.get("verdict"), ch.get("verdict")]
+    k6 = dict(a2=a2, a3=a3, chart=ch, verdict="FAIL" if "FAIL" in parts else ("PASS" if parts == ["PASS"] * 3 else "NOT EVALUATED"))
+    T = P.leaf_times(R) or []
+    scan = {}
+    st = 0
+    for e in R["by"].get("gateway", []):
+        st = e.get("station", st) if e.get("kind") == "station" else st
+        if e.get("kind") == "capture":
+            s = scan.setdefault(f"{st} {e['side']}", dict(views=0, camera_s=0.0))
+            s["views"] += 1
+            s["camera_s"] = round(s["camera_s"] + float(e.get("dt") or 0.0), 1)
+    k7 = dict(leaves=[dict(r, leaf=ids.get(r["leaf"], r["leaf"])) for r in T], cutleaf_windows=P.cutleaf_windows(R), scan=scan)
+    return dict(run=R["name"], generator="ros2_ws/tools/a5_sim/camera_report.py", rules="ros2_ws/sim_results/a5_camera/RULES.md",
+                K2=k2, K3=k3, K4=k4, K5=k5, K6=k6, K7=k7, K8=va)
+
+
+def summary(r, graded):
+    k2, k3, k4, k5, k6, k7, v = (r["K%d" % i] for i in range(2, 9))
+    L = [f"# Camera-guided run `{r['run']}`" + ("" if graded else " (DIAGNOSTIC, not graded)"), "",
+         f"Generated by `{r['generator']}`; rules: `{r['rules']}`. Simulation only: nothing here was measured on the real robot.", "",
+         "| Rule | Verdict | Evidence |", "|---|---|---|",
+         "| K1 no ground truth in the loop | see unit test | `greenhouse_a5_bringup/test/test_cam_gateway_k1.py` |",
+         f"| K2 leaf selection | {k2['verdict']} | {len(k2['selected'])} target leaves selected, {len(k2['not_targets'])} selections that are not targets |",
+         f"| K3 coarse cut point | {k3['verdict']} | median {k3['median_mm']} mm |",
+         f"| K4 refined cut point | {k4['verdict']} | {k4['within']} within {REFINED_MM} mm; per leaf {k4['per_leaf_mm']} |",
+         f"| K5 end to end | {k5['verdict']} | {len(k5['cut'])} cut, missed {k5['missed'] or 'none'}, {len(k5['collateral'])} collateral; distance to the stem {k5['stem_distance_mm']} mm |",
+         f"| K6 mission integrity | {k6['verdict']} | row finished and no SafeStop: {k6['a2'].get('verdict')}; arm ownership: {k6['a3'].get('verdict')}; chart: {k6['chart'].get('verdict')} |",
+         f"| K8 validity | {v['verdict']} | real-time factor {v['rtf_run']}, processes died {v['processes_died']}, end: {v['stopped']} |", "",
+         "## K7 time (reported, no rule)", "", "| Leaf | from the leaf before, s | camera part, s | motion and other, s |", "|---|---|---|---|"]
+    L += [f"| {x['leaf']} | {x['T_leaf_s']} | {x['T_cam_s']} | {x['T_motor_s']} |" for x in k7["leaves"]]
+    L += ["", "CutLeaf windows, s: " + ", ".join(f"{w['dur_s']} ({w['status']})" for w in k7["cutleaf_windows"]), "",
+          "| Stop and side | scan views | camera and fitting time, s |", "|---|---|---|"]
+    L += [f"| {k} | {s['views']} | {s['camera_s']} |" for k, s in k7["scan"].items()]
+    return "\n".join(L) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run_dir")
+    ap.add_argument("--graded", action="store_true")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+    r = evaluate(P.load_run(os.path.expanduser(a.run_dir)))
+    out = a.out or os.path.join(P.WS, "sim_results", "a5_camera", r["run"])
+    os.makedirs(out, exist_ok=True)
+    json.dump(r, open(os.path.join(out, "results.json"), "w"), indent=1, default=float)
+    md = summary(r, a.graded)
+    open(os.path.join(out, "SUMMARY.md"), "w").write(md)
+    print(md)
+
+
+if __name__ == "__main__":
+    main()

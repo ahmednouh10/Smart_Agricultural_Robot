@@ -1,0 +1,17 @@
+test,joint,peak % T_po(w),peak % T_h,% stall (servo),rpm (command),saturation s
+T5 M2b.2,lift_joint,64,63,0,300,0.000
+T5 M2b.2,shoulder_joint,53,53,0,24,0.000
+T5 M2b.2,elbow_joint,46,43,0,43,0.000
+T5 M2b.2,wrist_pitch_joint,0,0,19,0,0.000
+T5 M3d-cal,lift_joint,60,58,0,300,0.000
+T5 M3d-cal,shoulder_joint,48,48,0,24,0.000
+T5 M3d-cal,elbow_joint,43,40,0,43,0.000
+T5 M3d-cal,wrist_pitch_joint,0,0,18,0,0.000
+T2 tracking,lift_joint,53,51,0,300,0.000
+T2 tracking,shoulder_joint,48,47,0,43,0.000
+T2 tracking,elbow_joint,32,31,0,43,0.000
+T2 tracking,wrist_pitch_joint,0,0,27,0,0.000
+T6 transit,lift_joint,58,55,0,300,0.000
+T6 transit,shoulder_joint,53,52,0,24,0.000
+T6 transit,elbow_joint,33,33,0,43,0.000
+T6 transit,wrist_pitch_joint,0,0,20,0,0.000

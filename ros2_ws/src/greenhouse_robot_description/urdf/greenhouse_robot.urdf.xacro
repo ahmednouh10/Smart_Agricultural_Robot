@@ -24,7 +24,8 @@
   <xacro:arg name="steering_linkage_visuals" default="true"/>
   <xacro:arg name="lift_upper" default="0.42"/>
   <xacro:arg name="hw_transport" default="serial"/>          <!-- sim_mode real: serial | fake (in-process fake ESP32) -->
-  <xacro:arg name="hw_port" default="/dev/ttyUSB0"/>         <!-- sim_mode real: ESP32 serial port -->
+  <xacro:arg name="hw_port_arm" default="/dev/esp32_arm"/>     <!-- sim_mode real: serial port of the arm ESP32 -->
+  <xacro:arg name="hw_port_base" default="/dev/esp32_base"/>   <!-- sim_mode real: serial port of the base ESP32 -->
   <xacro:arg name="wheel_friction_rear" default="0"/>   <!-- rolling resistance torque per rear wheel [N m] -->
   <xacro:arg name="wheel_friction_front" default="0"/>  <!-- per front wheel [N m] -->
   <xacro:arg name="mu" default="0.5"/>
@@ -54,7 +55,7 @@
 
   <xacro:if value="$(arg use_ros2_control)">
     <xacro:greenhouse_robot_ros2_control sim_mode="${sim_mode}" hardware_plugin="$(arg hardware_plugin)" lift_upper="$(arg lift_upper)"
-      hw_transport="$(arg hw_transport)" hw_port="$(arg hw_port)"/>
+      hw_transport="$(arg hw_transport)" hw_port_arm="$(arg hw_port_arm)" hw_port_base="$(arg hw_port_base)"/>
   </xacro:if>
 
   <xacro:if value="${sim_mode in ['gazebo', 'gazebo_effort']}">

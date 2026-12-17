@@ -102,6 +102,13 @@
     <Action ID="ClearOctomap" editable="true">
       <input_port name="timeout_s" type="double" default="2.0"/>
     </Action>
+    <!-- camera mode (step 6): service /perception/capture_scan (greenhouse_interfaces/srv/CaptureScan) -->
+    <Action ID="CaptureScan" editable="true">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+      <input_port name="index" type="int"/>
+      <input_port name="timeout_s" type="double" default="10.0"/>
+    </Action>
     <!-- arm motion nodes below: StopServo, /move_action (plan only), own FollowJointTrajectory goal on /arm_controller/follow_joint_trajectory -->
     <Action ID="OrientArmToRow" editable="true">
       <input_port name="side" type="std::string"/>
@@ -138,6 +145,12 @@
     <!-- perception gateway /perception/get_look_pose (PROPOSED) + M3d-cal move -->
     <Action ID="MoveToLookPose" editable="true">
       <input_port name="leaf" type="std::string"/>
+    </Action>
+    <!-- camera mode (step 6): scan view <index> of (side, z_level) from /perception/get_look_pose mode SCAN; FAILURE = no more views -->
+    <Action ID="MoveToScanView" editable="true">
+      <input_port name="side" type="std::string"/>
+      <input_port name="z_level" type="int"/>
+      <input_port name="index" type="int"/>
     </Action>
     <!-- service /perception/refine_cut_point mode CLOSEUP (greenhouse_interfaces/srv/RefineCutPoint, from S) -->
     <Action ID="CloseUpConfirm" editable="true">

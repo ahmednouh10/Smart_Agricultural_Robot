@@ -15,7 +15,7 @@ find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 
-add_library(${PROJECT_NAME} SHARED src/differential_effort_controller.cpp)
+add_library(${PROJECT_NAME} SHARED src/differential_effort_controller.cpp src/sample_clock_controller.cpp)
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
 ament_target_dependencies(${PROJECT_NAME} controller_interface hardware_interface pluginlib rclcpp rclcpp_lifecycle)
 pluginlib_export_plugin_description_file(controller_interface controllers.xml)

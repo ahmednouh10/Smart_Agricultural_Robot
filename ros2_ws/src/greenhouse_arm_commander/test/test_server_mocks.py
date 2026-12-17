@@ -511,3 +511,86 @@ def test_B11_retract_gets_the_tcp_speed_rest_test(H, kin):
         assert H.server.gate.rest_fns == [None]                  # <= 0 restores the per-joint check
     finally:
         H.server.set_parameters([Parameter("retract_rest_tcp_speed_m_s", value=0.002)])
+
+
+# ----------------------------------------------------------------------------------------------------------------------- B12 prefetch
+def _announce(H, goal):
+    """Publish the next transit target on /arm_commander/prefetch (what the BT's LinearRetract does, amendment 6)."""
+    if not hasattr(H, "pf_pub"):
+        H.pf_pub = H.client_node.create_publisher(MoveArm.Goal, "/arm_commander/prefetch", 10)
+        time.sleep(0.5)                                   # discovery
+    H.pf_pub.publish(goal)
+    time.sleep(0.2)
+
+
+def _prefetch_on(H, on=True):
+    H.server.set_parameters([Parameter("transit_prefetch", value=bool(on))])
+    H.server.prefetch_stats.update(started=0, used=0, mismatch=0, failed=0)
+
+
+def test_B12_prefetched_transit_is_used_and_rechecked(H, kin):
+    """CANDIDATE speed-up B (RULES A5-P3 amendment 6): announced target + retract -> the transit uses the prefetched plan (no new MoveGroup
+    request at goal time) and its path is collision-checked against the current scene before use."""
+    _prefetch_on(H)
+    try:
+        start_pose(H, kin, 60.0, 0.40)
+        _announce(H, joints_goal(Q_GOAL))
+        r1, _, _ = H.send(line_goal(-0.03))
+        time.sleep(0.3)                                   # the prefetch plan finishes while nothing else runs
+        n_mg, n_val = len(H.mocks.mg_requests), H.mocks.val_calls
+        r2, _, _ = H.send(joints_goal(Q_GOAL))
+        print(f"\nB12 retract {r1.success}; transit {r2.success} '{r2.message}'; MoveGroup requests at goal time "
+              f"{len(H.mocks.mg_requests) - n_mg}; validity calls {H.mocks.val_calls - n_val}; stats {H.server.prefetch_stats}")
+        assert r1.success and r2.success
+        assert "prefetched plan" in r2.message
+        assert len(H.mocks.mg_requests) == n_mg                 # no planning at goal time
+        assert H.mocks.val_calls > n_val                        # the re-check ran
+        assert H.server.prefetch_stats["used"] == 1
+    finally:
+        _prefetch_on(H, False)
+
+
+def test_B12b_positive_control_other_target_plans_normally(H, kin):
+    _prefetch_on(H)
+    try:
+        start_pose(H, kin, 60.0, 0.40)
+        _announce(H, joints_goal(Q_GOAL))
+        H.send(line_goal(-0.03))
+        time.sleep(0.3)
+        n_mg = len(H.mocks.mg_requests)
+        other = Q_GOAL + np.array([0.0, 0.05, 0.0, 0.0])
+        r, _, _ = H.send(joints_goal(other))
+        assert r.success and "prefetched" not in r.message and len(H.mocks.mg_requests) == n_mg + 1
+        assert H.server.prefetch_stats["mismatch"] == 1 and H.server.prefetch_stats["used"] == 0
+    finally:
+        _prefetch_on(H, False)
+
+
+def test_B12c_positive_control_failed_recheck_plans_normally(H, kin):
+    """The prefetched path collides in the current scene (validity service says no): it is NOT executed; the server plans normally."""
+    _prefetch_on(H)
+    try:
+        start_pose(H, kin, 60.0, 0.40)
+        _announce(H, joints_goal(Q_GOAL))
+        H.send(line_goal(-0.03))
+        time.sleep(0.3)
+        H.mocks.valid = False
+        n_mg = len(H.mocks.mg_requests)
+        r, _, _ = H.send(joints_goal(Q_GOAL))
+        assert "prefetched" not in r.message and len(H.mocks.mg_requests) == n_mg + 1
+        assert H.server.prefetch_stats["failed"] == 1 and H.server.prefetch_stats["used"] == 0
+    finally:
+        H.mocks.valid = True
+        _prefetch_on(H, False)
+
+
+def test_B12d_off_by_default_no_prefetch(H, kin):
+    _prefetch_on(H, False)
+    start_pose(H, kin, 60.0, 0.40)
+    _announce(H, joints_goal(Q_GOAL))
+    n_mg0 = len(H.mocks.mg_requests)
+    H.send(line_goal(-0.03))
+    n_mg1 = len(H.mocks.mg_requests)
+    r, _, _ = H.send(joints_goal(Q_GOAL))
+    assert H.server.prefetch_stats["started"] == 0 and "prefetched" not in r.message and len(H.mocks.mg_requests) == n_mg1 + 1
+    assert n_mg1 - n_mg0 <= 1                                  # only the retract line's own Pilz request, if any

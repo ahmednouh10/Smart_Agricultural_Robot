@@ -15,6 +15,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/RequeueBlacklisted.srv"
   "srv/GetLookPose.srv"
   "srv/RefineCutPoint.srv"
+  "srv/CaptureScan.srv"
   "action/InspectWindow.action"
   "action/AlignAtStandoff.action"
   "action/MoveArm.action"

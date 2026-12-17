@@ -1,0 +1,3 @@
+target,pre-cut error mm (iterations),approach code,cut error mm,shear result,leaf drop m,other leaves drift mm,cut,pass
+a1_R2,[0.25],0,[0.34],"{""stalled"": false, ""reached"": true}",0.429,0.0,True,PASS
+a1_L2,[0.64],0,[0.26],"{""stalled"": false, ""reached"": true}",0.414,0.0,True,PASS

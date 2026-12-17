@@ -87,7 +87,7 @@ TEST(GreenhouseRobotSystem, FakeEsp32EndToEnd)
     cycle();
     if (std::getenv("GH_DEBUG")) {std::printf("k %d off %.0f delay %.0f clamp %g q %.5f en %g qd %g wd %g\n", k, S("esp32/clock_offset_us"), S("esp32/link_delay_us"), S("esp32/clamp_axes"), S("shoulder_joint/position"), S("esp32/enabled"), S("esp32/queue_depth"), S("esp32/watchdog"));}
     if (std::getenv("GH_DEBUG")) {
-      auto * ft = dynamic_cast<greenhouse_robot_hardware::FakeTransport *>(sys.transport());
+      auto * ft = dynamic_cast<greenhouse_robot_hardware::FakeTransport *>(sys.transport(gh_hw::BOARD_BASE));
       const auto & ax = ft->esp().core().axis(gh_hw::STEER_NUT);
       std::printf("   nut p %.6f v %.6f vmax %.6f amax %.4f clamped %d\n", ax.lim.p, ax.lim.v, gh_hw::kAxes[3].v_max, gh_hw::kAxes[3].a_max, ax.lim.clamped);
     }
@@ -107,4 +107,181 @@ TEST(GreenhouseRobotSystem, FakeEsp32EndToEnd)
 
   ASSERT_EQ(sys.on_deactivate(st), hi::CallbackReturn::SUCCESS);
   ASSERT_EQ(sys.on_cleanup(st), hi::CallbackReturn::SUCCESS);
+}
+
+// ---- two ESP32s (sim_results/two_esp32/RULES.md, 2026-12-15) ------------------------------------------------------------------------
+#include <atomic>
+#include <memory>
+
+#include "greenhouse_robot_hardware/pty_port.hpp"
+
+namespace
+{
+hi::HardwareInfo two_board_info()
+{
+  hi::HardwareInfo h = robot_info();
+  for (const char * n : {"esp32_arm", "esp32_base"}) {
+    hi::ComponentInfo g; g.name = n; g.type = "gpio";
+    for (const char * s : {"link_ok", "enabled", "estop", "fault", "fault_code", "clock_offset_us"}) {hi::InterfaceInfo i; i.name = s; g.state_interfaces.push_back(i);}
+    h.gpios.push_back(g);
+  }
+  for (const char * s : {"estop", "fault_code"}) {hi::InterfaceInfo i; i.name = s; h.gpios[0].state_interfaces.push_back(i);}
+  hi::ComponentInfo imu; imu.name = "imu"; imu.type = "sensor";
+  for (const char * s : {"orientation.w", "angular_velocity.x", "angular_velocity.y", "angular_velocity.z", "linear_acceleration.x", "linear_acceleration.y", "linear_acceleration.z"}) {
+    hi::InterfaceInfo i; i.name = s; imu.state_interfaces.push_back(i);
+  }
+  h.sensors = {imu};
+  return h;
+}
+struct Robot
+{
+  GreenhouseRobotSystem sys; rclcpp_lifecycle::State st; std::vector<hi::StateInterface> states; std::vector<hi::CommandInterface> cmds;
+  const rclcpp::Duration dt = rclcpp::Duration::from_seconds(0.01); const rclcpp::Time t0{0, 0, RCL_STEADY_TIME};
+  bool init(const hi::HardwareInfo & h) {if (sys.on_init(h) != hi::CallbackReturn::SUCCESS) {return false;} states = sys.export_state_interfaces(); cmds = sys.export_command_interfaces(); return true;}
+  bool start() {return init(two_board_info()) && sys.on_configure(st) == hi::CallbackReturn::SUCCESS && sys.on_activate(st) == hi::CallbackReturn::SUCCESS;}
+  double S(const std::string & n) {for (auto & s : states) {if (s.get_name() == n) {return s.get_value();}} ADD_FAILURE() << n; return 0.0;}
+  void C(const std::string & n, double v) {for (auto & c : cmds) {if (c.get_name() == n) {c.set_value(v); return;}} ADD_FAILURE() << n;}
+  // one 100 Hz cycle; false when read or write reports an error
+  bool cycle()
+  {
+    const bool ok = sys.read(t0, dt) == hi::return_type::OK && sys.write(t0, dt) == hi::return_type::OK;
+    std::this_thread::sleep_for(std::chrono::milliseconds(10)); return ok;
+  }
+  void cycles(int n) {for (int k = 0; k < n; ++k) {ASSERT_TRUE(cycle()) << "cycle " << k;}}
+  gh_hw::FakeEsp32 & esp(int b) {return fake(b).esp();}
+  greenhouse_robot_hardware::FakeTransport & fake(int b) {return *dynamic_cast<greenhouse_robot_hardware::FakeTransport *>(sys.transport(b));}
+  // the firmware's own state, advanced to now (not what the Pi last heard)
+  bool enabled(int b) {return esp(b).core().enabled();}
+  void request(double mode) {C("esp32/mode_request", mode); ASSERT_TRUE(cycle()); C("esp32/mode_request", 0.0);}
+};
+}  // namespace
+
+TEST(TwoEsp32, B2_SwappedOrSharedPortsAreRefused)
+{
+  const std::string prefix = "/tmp/gh_two_esp32_test_" + std::to_string(getpid());
+  greenhouse_robot_hardware::PtyPort port[2]; std::atomic<bool> stop{false};
+  ASSERT_TRUE(port[0].open(prefix + "_arm")); ASSERT_TRUE(port[1].open(prefix + "_base"));
+  std::thread boards([&]() {
+    gh_hw::FakeEsp32 esp[2] = {gh_hw::FakeEsp32(1000, true, gh_hw::BOARD_ARM), gh_hw::FakeEsp32(5000000, true, gh_hw::BOARD_BASE)}; uint8_t buf[4096];
+    while (!stop) {
+      for (int b = 0; b < 2; ++b) {
+        const size_t n = port[b].read(buf, sizeof(buf)); if (n) {esp[b].receive(buf, n, greenhouse_robot_hardware::host_now_us());}
+        const size_t k = esp[b].poll(greenhouse_robot_hardware::host_now_us(), buf, sizeof(buf)); if (k) {port[b].write(buf, k);}
+      }
+      std::this_thread::sleep_for(std::chrono::microseconds(500));
+    }
+  });
+  auto configure = [&](const std::string & arm, const std::string & base) {
+    hi::HardwareInfo h = two_board_info(); h.hardware_parameters = {{"transport", "serial"}, {"port_arm", prefix + arm}, {"port_base", prefix + base}};
+    Robot r; return r.init(h) && r.sys.on_configure(r.st) == hi::CallbackReturn::SUCCESS;
+  };
+  EXPECT_FALSE(configure("_base", "_arm")) << "swapped cables";
+  EXPECT_FALSE(configure("_arm", "_arm")) << "the same port twice";
+  EXPECT_TRUE(configure("_arm", "_base")) << "positive control: the right ports connect through the real serial path";
+  stop = true; boards.join();
+}
+
+TEST(TwoEsp32, B3_ASilentBoardStopsTheOther)
+{
+  for (int silent : {0, 1}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20); const int other = 1 - silent;
+    ASSERT_TRUE(r.enabled(0) && r.enabled(1));
+    r.fake(silent).set_silent(true);
+    bool ok = true; int n = 0; while (ok && n < 60) {ok = r.cycle(); ++n;}
+    EXPECT_FALSE(ok) << "the plugin reports the lost board"; EXPECT_LE(n, 30) << "link_timeout is 200 ms";
+    EXPECT_FALSE(r.enabled(other)) << "the board that still answers is held at once";
+  }
+}
+
+// step 4 rule I9 (sim_results/imu_model/RULES.md): the IMU is the base board's, and an old sample is never passed on as a fresh one
+TEST(TwoEsp32, I9_ImuComesFromTheBaseBoardAndGoesInvalidWithIt)
+{
+  for (int silent : {gh_hw::BOARD_ARM, gh_hw::BOARD_BASE}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+    EXPECT_NEAR(r.S("imu/linear_acceleration.z"), 9.81, 1e-5); EXPECT_EQ(r.S("imu/angular_velocity.z"), 0.0);
+    EXPECT_TRUE(std::isnan(r.S("imu/orientation.w"))) << "orientation is not measured";
+    r.fake(silent).set_silent(true); for (int k = 0; k < 8; ++k) {r.cycle();}                   // 80 ms, still inside the 200 ms link timeout
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
+    for (int k = 0; k < 30; ++k) {r.cycle();}                                                   // past the timeout: read() returns early with an error
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
+  }
+}
+
+TEST(TwoEsp32, B3b_ARestartedBoardStopsTheOther)
+{
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+  r.esp(1).reboot(greenhouse_robot_hardware::host_now_us());
+  bool ok = true; int n = 0; while (ok && n < 60) {ok = r.cycle(); ++n;}
+  EXPECT_FALSE(ok); EXPECT_LE(n, 5); EXPECT_FALSE(r.enabled(0));
+}
+
+TEST(TwoEsp32, B4_EstopOrFaultOnOneBoardStopsBoth)
+{
+  for (int b : {0, 1}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20); const int other = 1 - b; ASSERT_TRUE(r.enabled(0) && r.enabled(1));
+    r.esp(b).set_estop(true); r.cycles(4);
+    EXPECT_FALSE(r.enabled(0)); EXPECT_FALSE(r.enabled(1)) << "within 4 cycles (about 40 ms; the rule is 50)"; EXPECT_EQ(r.S("esp32/estop"), 1.0); EXPECT_EQ(r.S("esp32/enabled"), 0.0);
+    EXPECT_EQ(r.S(std::string("esp32_") + gh_hw::kBoardName[b] + "/estop"), 1.0); EXPECT_EQ(r.S(std::string("esp32_") + gh_hw::kBoardName[other] + "/estop"), 0.0);
+    r.request(1.0); r.cycles(5); EXPECT_FALSE(r.enabled(0) || r.enabled(1)) << "ENABLE is refused while the button is pressed";
+    r.esp(b).set_estop(false); r.cycles(30); EXPECT_FALSE(r.enabled(0) || r.enabled(1)) << "releasing never re-enables";
+    r.request(1.0); r.cycles(30); EXPECT_TRUE(r.enabled(0) && r.enabled(1)) << "ENABLE starts both again";
+  }
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+  r.esp(0).inject_slip(gh_hw::SHOULDER, -20.0); r.cycles(4);
+  EXPECT_EQ(r.S("esp32_arm/fault_code"), gh_hw::F_STEP_LOSS_SHOULDER); EXPECT_EQ(r.S("esp32/fault_code"), gh_hw::F_STEP_LOSS_SHOULDER);
+  EXPECT_FALSE(r.enabled(1)) << "an arm fault stops the base";
+}
+
+TEST(TwoEsp32, B5_BoardsRunOnTheirOwnClocks)
+{
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(30);
+  EXPECT_NEAR(r.S("esp32_base/clock_offset_us") - r.S("esp32_arm/clock_offset_us"), 6419754.0, 2000.0);
+  EXPECT_EQ(r.S("esp32/clamp_count"), 0.0); EXPECT_EQ(r.S("esp32/enabled"), 1.0);
+}
+
+// step 5 rules U2 and U3 (sim_results/motion_quality/RULES.md): after an interruption the base follows on from where it is
+TEST(TwoEsp32, U2_U3_BaseRestartsFromTheMeasuredStateAfterAnInterruption)
+{
+  const gh_hw::AxisConfig & d = gh_hw::kAxes[gh_hw::DRIVE]; const double mm = 0.40 / (d.a_max / gh_hw::kLimitMargin) * 1000.0;   // mm per rad of wheel
+  auto planned = [](Robot & r) {return r.esp(gh_hw::BOARD_BASE).core().axis(gh_hw::DRIVE).lim;};
+  auto wheels = [](Robot & r, double v) {r.C("rear_right_wheel_joint/velocity", v); r.C("rear_left_wheel_joint/velocity", v);};
+  for (int stall_ms : {500, 20}) {
+    Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
+    EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+    std::this_thread::sleep_for(std::chrono::milliseconds(stall_ms));
+    double lo = 1e9, v_max = 0.0, p = -1e9, v_min = 1e9;
+    for (int k = 0; k < 120; ++k) {
+      ASSERT_TRUE(r.cycle()); const auto l = planned(r); if (k > 0) {lo = std::min(lo, l.p - p);} p = l.p; v_max = std::max(v_max, l.v); v_min = std::min(v_min, l.v);
+    }
+    EXPECT_GE(lo * mm, -1.0) << "stall " << stall_ms << " ms: never backwards"; EXPECT_LE(v_max, 2.0 * 1.10) << "stall " << stall_ms << " ms: no catching up";
+    if (stall_ms == 20) {EXPECT_GE(v_min, 1.9) << "normal jitter does not restart the drive";} else {EXPECT_LE(v_min, 0.5) << "positive control: the long stall did stop it";}
+    EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+  }
+  // stopped by the E-stop, command still on: after ENABLE it starts from rest where it stands
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
+  r.esp(gh_hw::BOARD_BASE).set_estop(true); r.cycles(80); const double stood = planned(r).p;
+  r.esp(gh_hw::BOARD_BASE).set_estop(false); r.cycles(20); r.request(1.0);
+  double v_max = 0.0, lo = 1e9; for (int k = 0; k < 120; ++k) {ASSERT_TRUE(r.cycle()); v_max = std::max(v_max, planned(r).v); lo = std::min(lo, planned(r).p);}
+  EXPECT_GE((lo - stood) * mm, -1.0); EXPECT_LE(v_max, 2.0 * 1.10); EXPECT_NEAR(planned(r).v, 2.0, 0.05);
+}
+
+// step 5, part F: the setpoint stamp is the sampling time given by sample_clock_controller, however late write() runs
+TEST(TwoEsp32, SetpointsAreStampedWithTheSamplingTime)
+{
+  for (bool exact : {true, false}) {
+    hi::HardwareInfo h = two_board_info(); hi::InterfaceInfo i; i.name = "sample_time"; h.gpios[0].command_interfaces.push_back(i);
+    Robot r; ASSERT_TRUE(r.init(h)); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+    r.cycles(20); const double c0 = r.S("esp32/clamp_count"), w = 2.0, A = 0.25;         // peak 0.5 rad/s, 1.0 rad/s2: far inside the limits
+    const auto t0 = std::chrono::system_clock::now();
+    for (int k = 0; k < 150; ++k) {
+      ASSERT_EQ(r.sys.read(r.t0, r.dt), hi::return_type::OK);
+      std::this_thread::sleep_for(std::chrono::microseconds(k % 2 ? 900 : 100));         // the controllers run at a varying time after read()
+      const auto now = std::chrono::system_clock::now(); const double t = std::chrono::duration<double>(now - t0).count();
+      r.C("shoulder_joint/position", A * (1 - std::cos(w * t))); r.C("shoulder_joint/velocity", A * w * std::sin(w * t));
+      r.C("esp32/sample_time", exact ? std::chrono::duration<double>(now.time_since_epoch()).count() : 0.0);
+      std::this_thread::sleep_for(std::chrono::microseconds(200));
+      ASSERT_EQ(r.sys.write(r.t0, r.dt), hi::return_type::OK); std::this_thread::sleep_for(std::chrono::milliseconds(8));
+    }
+    if (exact) {EXPECT_EQ(r.S("esp32/clamp_count") - c0, 0.0);} else {EXPECT_GT(r.S("esp32/clamp_count") - c0, 0.0) << "positive control: an estimated stamp does clamp";}
+  }
 }

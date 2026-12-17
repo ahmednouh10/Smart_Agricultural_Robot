@@ -45,7 +45,8 @@ void commandShear(const CtxPtr & ctx, bool open)
 enum class Kind
 {
   OrientArmToRow, MoveToLevel, StepUp, StepDown, StowArm, MoveToLookPose, MoveToBackupView, MoveToPreCut, CartesianApproach,
-  LinearRetract, RetractToSafe, RecoverRetract
+  LinearRetract, RetractToSafe, RecoverRetract,
+  MoveToScanView   // camera mode (step 6, design D1): scan view <index> of (side, z_level) from the gateway; FAILURE = no more views
 };
 
 class ArmMoveNode : public RosActionNode<MoveArm>
@@ -78,6 +79,8 @@ public:
           BT::InputPort<std::string>("tool", "tcp", "tool frame")};
       case Kind::LinearRetract:
         return {BT::InputPort<double>("length_mm", 30.0, "straight stroke length")};
+      case Kind::MoveToScanView:
+        return {BT::InputPort<std::string>("side"), BT::InputPort<int>("z_level"), BT::InputPort<int>("index", "scan view index")};
     }
     return {};
   }
@@ -104,13 +107,21 @@ protected:
       homing_checked_ = true;
     }
     // ---- 0. look pose from the gateway (joint goal)
-    if (kind_ == Kind::MoveToLookPose || kind_ == Kind::MoveToBackupView) {
+    if (kind_ == Kind::MoveToLookPose || kind_ == Kind::MoveToBackupView || kind_ == Kind::MoveToScanView) {
       if (!look_done_) {
         if (!look_sent_) {
           if (!look_.serviceReady()) {return timedOut() ? BT::NodeStatus::FAILURE : BT::NodeStatus::RUNNING;}
           auto req = std::make_shared<gi::srv::GetLookPose::Request>();
-          getInput("leaf", req->leaf_id);
-          req->mode = (kind_ == Kind::MoveToBackupView) ? gi::srv::GetLookPose::Request::BACKUP : gi::srv::GetLookPose::Request::PRIMARY;
+          if (kind_ == Kind::MoveToScanView) {
+            std::string side;
+            int z = 0, k = 0;
+            if (!getInput("side", side) || !getInput("z_level", z) || !getInput("index", k)) {return BT::NodeStatus::FAILURE;}
+            req->leaf_id = side + ":" + std::to_string(z) + ":" + std::to_string(k);
+            req->mode = gi::srv::GetLookPose::Request::SCAN;
+          } else {
+            getInput("leaf", req->leaf_id);
+            req->mode = (kind_ == Kind::MoveToBackupView) ? gi::srv::GetLookPose::Request::BACKUP : gi::srv::GetLookPose::Request::PRIMARY;
+          }
           look_.send(req);
           look_sent_ = true;
           mark();
@@ -190,7 +201,7 @@ protected:
         g.mode = MoveArm::Goal::NAMED;
         g.named_target = "stow";
         return true;
-      case Kind::MoveToLookPose: case Kind::MoveToBackupView:
+      case Kind::MoveToLookPose: case Kind::MoveToBackupView: case Kind::MoveToScanView:
         g.mode = MoveArm::Goal::JOINTS;
         g.joint_goal = look_joints_;
         return !look_joints_.empty();
@@ -209,6 +220,15 @@ protected:
           getInput("length_mm", mm);
           g.mode = MoveArm::Goal::LINE;
           g.line_length_m = (kind_ == Kind::CartesianApproach ? 1.0 : -1.0) * mm / 1000.0;
+          if (kind_ == Kind::LinearRetract && ctx_->p.transit_prefetch && !ctx_->current_side.empty()) {
+            // CANDIDATE (amendment 6, speed-up B): the next arm goal of CutLeaf is RetractToSafe = the safe pose of this side at the
+            // current lift; announce it so move_arm_server can plan it while this retract runs (it re-checks the path before use)
+            Goal pg;
+            pg.collision_check = true;
+            pg.timeout_s = 15.0f;
+            safePoseFor(pg, ctx_->current_side, ctx_->current_lift_m.load());
+            ctx_->prefetch(pg);
+          }
           return true;
         }
     }
@@ -227,6 +247,13 @@ protected:
       if (w.code != rclcpp_action::ResultCode::SUCCEEDED) {msg += " (goal status " + std::to_string(static_cast<int>(w.code)) + ")";}
       RCLCPP_WARN(ctx_->node->get_logger(), "%s: %s", name().c_str(), msg.c_str());
       ctx_->emit("node_failure", name() + ": " + msg);
+      if (kind_ == Kind::MoveToScanView && w.code == rclcpp_action::ResultCode::ABORTED && w.result) {
+        // one view that cannot be reached must not end the scan of the whole band (FAILURE = no more views; live run cam_smoke10).
+        // CaptureScan then takes a picture from where the arm is: the gateway uses the measured pose, so it is still a valid picture.
+        ctx_->emit("scan_view_skipped", msg);
+        view_skipped_ = true;
+        return BT::NodeStatus::SUCCESS;
+      }
       config().blackboard->set<std::string>("@fault_reason", name() + ": " + msg);
       return BT::NodeStatus::FAILURE;
     }
@@ -254,6 +281,7 @@ protected:
         case Kind::MoveToLevel: case Kind::StepUp: case Kind::StepDown: ctx_->current_lift_m = levelLift(new_level_); break;
         case Kind::OrientArmToRow: ctx_->current_lift_m = ctx_->p.z_start; ctx_->emit("StationReady"); break;
         case Kind::MoveToLookPose: case Kind::MoveToBackupView: ctx_->emit("look_arrived"); break;
+        case Kind::MoveToScanView: if (!view_skipped_) {ctx_->emit("scan_view_arrived");} break;
         case Kind::RetractToSafe: case Kind::RecoverRetract: commandShear(ctx_, true); break;
         default: break;
       }
@@ -280,6 +308,12 @@ private:
   {
     std::string side;
     if (!getInput("side", side)) {return false;}
+    ctx_->current_side = side;
+    safePoseFor(g, side, lift);
+    return true;
+  }
+  void safePoseFor(Goal & g, const std::string & side, double lift)
+  {
     const double sg = (upper(side) == "LEFT") ? 1.0 : -1.0;
     g.mode = MoveArm::Goal::POSE;
     g.tcp_position.header.frame_id = "base_link";
@@ -288,7 +322,6 @@ private:
     g.tcp_position.point.z = ctx_->p.tcp_z_at_lift0 + lift;
     g.pitch = ctx_->p.safe_pitch_rad;
     g.ik_branch = -1;
-    return true;
   }
   void mark() {if (!marked_) {marked_ = true; t_mark_ = SteadyClock::now();}}
   void clearMark() {marked_ = false;}
@@ -303,12 +336,14 @@ private:
     token_ = 0;
     pause_sent_ = pause_ok_ = look_sent_ = look_done_ = health_checked_ = homing_checked_ = marked_ = false;
     look_joints_.clear();
+    view_skipped_ = false;
   }
 
   Kind kind_;
   AsyncCall<Trigger> pause_;
   AsyncCall<gi::srv::GetLookPose> look_;
   std::uint64_t token_ = 0;
+  bool view_skipped_ = false;       // scan view given up after a failed arm motion
   bool pause_sent_ = false, pause_ok_ = false, look_sent_ = false, look_done_ = false, health_checked_ = false, homing_checked_ = false, marked_ = false;
   SteadyClock::time_point t_mark_;
   std::vector<double> look_joints_;
@@ -421,7 +456,7 @@ void registerArmNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<BtConte
     {"OrientArmToRow", Kind::OrientArmToRow}, {"MoveToLevel", Kind::MoveToLevel}, {"StepUp", Kind::StepUp}, {"StepDown", Kind::StepDown},
     {"StowArm", Kind::StowArm}, {"MoveToLookPose", Kind::MoveToLookPose}, {"MoveToBackupView", Kind::MoveToBackupView},
     {"MoveToPreCut", Kind::MoveToPreCut}, {"CartesianApproach", Kind::CartesianApproach}, {"LinearRetract", Kind::LinearRetract},
-    {"RetractToSafe", Kind::RetractToSafe}, {"RecoverRetract", Kind::RecoverRetract}};
+    {"RetractToSafe", Kind::RetractToSafe}, {"RecoverRetract", Kind::RecoverRetract}, {"MoveToScanView", Kind::MoveToScanView}};
   for (const auto & k : kinds) {f.registerNodeType<ArmMoveNode>(k.first, ArmMoveNode::portsFor(k.second), ctx, k.second);}
   f.registerNodeType<HaltArmTrajectory>("HaltArmTrajectory", ctx);
 }

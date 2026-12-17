@@ -1,0 +1,97 @@
+{
+ "V1": {
+  "base": "94a9412",
+  "base_commit": "94a9412faeeb2037c076c2106555d5935c3dd764",
+  "cases": {
+   "A_full": {
+    "A_full.linkage.json": true,
+    "A_full.urdf": true,
+    "A_full.xml": true
+   },
+   "A_greenhouse": {
+    "A_greenhouse.linkage.json": true,
+    "A_greenhouse.urdf": true,
+    "A_greenhouse.xml": true
+   },
+   "B_full": {
+    "B_full.urdf": true,
+    "B_full.xml": true
+   },
+   "A_effort_linkage_tomato": {
+    "A_effort_linkage_tomato.aisle.json": true,
+    "A_effort_linkage_tomato.linkage.json": true,
+    "A_effort_linkage_tomato.urdf": true,
+    "A_effort_linkage_tomato.xml": true
+   }
+  },
+  "PASS": true,
+  "firmware_vs_effort_diff_lines": 41,
+  "firmware_vs_effort_diff_sample": [
+   "-                <joint name=\"right_blade_joint\" type=\"hinge\" axis=\"0 0 -1\" damping=\"0.005\" frictionloss=\"0.0\" limited=\"true\" range=\"0 0.1745\" actuatorfrclimite",
+   "+                <joint name=\"right_blade_joint\" type=\"hinge\" axis=\"0 0 -1\" damping=\"0.005\" frictionloss=\"0.0\" limited=\"true\" range=\"0 0.1745\" actuatorfrclimite",
+   "-                <joint name=\"left_blade_joint\" type=\"hinge\" axis=\"0 0 1\" damping=\"0.005\" frictionloss=\"0.0\" limited=\"true\" range=\"0 0.1745\" actuatorfrclimited=",
+   "+                <joint name=\"left_blade_joint\" type=\"hinge\" axis=\"0 0 1\" damping=\"0.005\" frictionloss=\"0.0\" limited=\"true\" range=\"0 0.1745\" actuatorfrclimited=",
+   "-        <joint name=\"steering_nut_joint\" type=\"slide\" axis=\"0 1 0\" limited=\"true\" range=\"-0.0151050889033 0.0368035165444\" armature=\"171.810073414\" actuatorfrc",
+   "+        <joint name=\"steering_nut_joint\" type=\"slide\" axis=\"0 1 0\" limited=\"true\" range=\"-0.0151050889033 0.0368035165444\" armature=\"0\" actuatorfrclimited=\"tru",
+   "-    <joint joint1=\"left_blade_joint\" joint2=\"right_blade_joint\" polycoef=\"0 1 0 0 0\" />",
+   "+    <joint joint1=\"left_blade_joint\" joint2=\"right_blade_joint\" polycoef=\"0 1 0 0 0\" solref=\"0.004 1\" solimp=\"0.99 0.999 0.001\" />",
+   "-  <actuator>",
+   "-    <motor name=\"rear_right_wheel_joint\" joint=\"rear_right_wheel_joint\" ctrllimited=\"true\" ctrlrange=\"-9.86 9.86\" />",
+   "-    <motor name=\"rear_left_wheel_joint\" joint=\"rear_left_wheel_joint\" ctrllimited=\"true\" ctrlrange=\"-9.86 9.86\" />",
+   "-    <motor name=\"steering_nut_joint\" joint=\"steering_nut_joint\" ctrllimited=\"true\" ctrlrange=\"-784.141526336 784.141526336\" />",
+   "-    <position name=\"hold_lift_joint\" joint=\"lift_joint\" kp=\"100000\" kv=\"5000\" forcelimited=\"true\" forcerange=\"-261.4 261.4\" />",
+   "-    <position name=\"hold_shoulder_joint\" joint=\"shoulder_joint\" kp=\"200\" kv=\"10\" forcelimited=\"true\" forcerange=\"-1.482 1.482\" />",
+   "-    <position name=\"hold_elbow_joint\" joint=\"elbow_joint\" kp=\"200\" kv=\"10\" forcelimited=\"true\" forcerange=\"-1.482 1.482\" />",
+   "-    <position name=\"hold_wrist_pitch_joint\" joint=\"wrist_pitch_joint\" kp=\"200\" kv=\"10\" forcelimited=\"true\" forcerange=\"-1.18 1.18\" />",
+   "-    <position name=\"hold_right_blade_joint\" joint=\"right_blade_joint\" kp=\"200\" kv=\"10\" forcelimited=\"true\" forcerange=\"-1.566 1.566\" />",
+   "-  </actuator>",
+   "+  <actuator />",
+   "+  <tendon>",
+   "+    <fixed name=\"differential\" armature=\"0.15945776\">",
+   "+      <joint joint=\"rear_right_wheel_joint\" coef=\"0.5\" />",
+   "+      <joint joint=\"rear_left_wheel_joint\" coef=\"0.5\" />",
+   "+    </fixed>",
+   "+  </tendon>",
+   "-    <actuatorfrc name=\"frc_rear_right_wheel_joint\" actuator=\"rear_right_wheel_joint\" />",
+   "-    <actuatorfrc name=\"frc_rear_left_wheel_joint\" actuator=\"rear_left_wheel_joint\" />",
+   "-    <actuatorfrc name=\"frc_steering_nut_joint\" actuator=\"steering_nut_joint\" />",
+   "-    <actuatorfrc name=\"frc_hold_lift_joint\" actuator=\"hold_lift_joint\" />",
+   "-    <actuatorfrc name=\"frc_hold_shoulder_joint\" actuator=\"hold_shoulder_joint\" />",
+   "-    <actuatorfrc name=\"frc_hold_elbow_joint\" actuator=\"hold_elbow_joint\" />",
+   "-    <actuatorfrc name=\"frc_hold_wrist_pitch_joint\" actuator=\"hold_wrist_pitch_joint\" />",
+   "-    <actuatorfrc name=\"frc_hold_right_blade_joint\" actuator=\"hold_right_blade_joint\" />",
+   "-    <key name=\"home\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\" ctrl=\"0 0 0 0 0 0 0 0\" />",
+   "-    <key name=\"stow\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0 1.4 -2.4 0 0 0 0 0 0 0 0\" ctrl=\"0 0 0 0 1.4 -2.4 0 0\" />",
+   "-    <key name=\"ready\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0.1 0 0 0 0 0 0 0 0 0 0\" ctrl=\"0 0 0 0.1 0 0 0 0\" />",
+   "-    <key name=\"cad_export\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0.462793 0 0.683696 0 0 0 0 0 0 0 0.0360983777155 0.414546392244 0.527146366107 -0.740285140497 -0.6572",
+   "+    <key name=\"home\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\" />",
+   "+    <key name=\"stow\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0 1.4 -2.4 0 0 0 0 0 0 0 0\" />",
+   "+    <key name=\"ready\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0 0 0 0 0.1 0 0 0 0 0 0 0 0 0 0\" />",
+   "+    <key name=\"cad_export\" qpos=\"0 0 0.2251 1 0 0 0 0 0 0.462793 0 0.683696 0 0 0 0 0 0 0 0.0360983777155 0.414546392244 0.527146366107 -0.740285140497 -0.6572"
+  ]
+ },
+ "V3": {
+  "n": 2000,
+  "mujoco": "4.0.1",
+  "pos_err_max_m": 5.337448429481637e-15,
+  "pitch_err_max_rad": 1.5998313784848506e-13,
+  "PASS": true
+ },
+ "V8": {
+  "arm_a2": {
+   "pairs": 9711,
+   "max_abs_diff": 0.0,
+   "note": "published double rounded to float32 vs the float32 log column, same tick (matched by the snapshot's sim time)"
+  },
+  "base_drive_empty": {
+   "pairs": 12484,
+   "max_abs_diff": 0.0,
+   "note": "published double rounded to float32 vs the float32 log column, same tick (matched by the snapshot's sim time)"
+  },
+  "PASS": true,
+  "V8b": "NOT DONE: the 1 kHz log holds no joint forces, so an independent replay of recorded forces is impossible with the logged columns"
+ },
+ "V2": {
+  "note": "gen_hw_config.py --check and colcon test: see the campaign log"
+ }
+}

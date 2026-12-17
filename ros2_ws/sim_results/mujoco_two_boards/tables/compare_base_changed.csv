@@ -1,0 +1,51 @@
+id,case,quantity,now,record,now,record
+D3,"empty, -20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.378,0.598,PASS,FAIL
+D3,"empty, -30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.375,1.129,PASS,FAIL
+D7,empty,stepper torque peak (truth),0.204,0.435,PASS,reported
+D7,empty,"stepper torque / T_po(w) at the same instant, max",0.554,0.435,FAIL,reported
+D8,"empty, -30 deg",executed nut minimum (rel. straight) vs soft limit -13.0 mm,-12.977,1.129,PASS,FAIL
+D8,"empty, -30 deg",TRUE nut minimum vs -13.5 mm,-12.983,1.129,PASS,FAIL
+D8,"empty, -30 deg",TRUE nut never past the dead point,-12.983,1.129,PASS,FAIL
+D8,"empty, -30 deg",true kingpins on the start branch (max vs table),0.375,1.129,PASS,FAIL
+A1,"empty, +0.2 m/s",mean acceleration 10-90 %,0.444,0.432,FAIL,PASS
+A3,"empty, +0.2 m/s",overshoot,69.307,0.000,FAIL,PASS
+F1,"empty, +0.2 m/s","stop distance, zero command",0.004,0.053,FAIL,PASS
+A1,"empty, -0.2 m/s",mean acceleration 10-90 %,0.452,0.431,FAIL,PASS
+A3,"empty, -0.2 m/s",overshoot,69.546,0.000,FAIL,PASS
+F1,"empty, -0.2 m/s","stop distance, zero command",0.006,0.053,FAIL,PASS
+A1,"empty, +0.3 m/s",mean acceleration 10-90 %,0.450,0.428,FAIL,PASS
+A3,"empty, +0.3 m/s",overshoot,29.245,0.369,FAIL,PASS
+A4,"empty, +0.3 m/s",settling time (5 %),2.267,0.735,FAIL,PASS
+F1,"empty, +0.3 m/s","stop distance, zero command",0.008,0.116,FAIL,PASS
+A1,"empty, -0.3 m/s",mean acceleration 10-90 %,0.449,0.428,FAIL,PASS
+A3,"empty, -0.3 m/s",overshoot,29.244,0.366,FAIL,PASS
+A4,"empty, -0.3 m/s",settling time (5 %),2.257,0.735,FAIL,PASS
+F1,"empty, -0.3 m/s","stop distance, zero command",0.007,0.116,FAIL,PASS
+F2,empty,command loss: time from last command to |v| < 0.01 m/s,1.853,0.991,FAIL,PASS
+A1,"empty, hill start","mean acceleration 10-90 %, 5 deg",0.473,0.431,FAIL,PASS
+B4,empty,hill start: peak axle torque (50 ms mean),9.107,8.489,FAIL,PASS
+B5,empty,"smallest margin to the SG775 line (driving, 50 ms)",-0.607,1.098,FAIL,PASS
+A1,"full, +0.2 m/s",mean acceleration 10-90 %,0.464,0.432,FAIL,PASS
+A3,"full, +0.2 m/s",overshoot,64.753,0.000,FAIL,PASS
+A1,"full, -0.2 m/s",mean acceleration 10-90 %,0.485,0.431,FAIL,PASS
+A3,"full, -0.2 m/s",overshoot,65.132,0.000,FAIL,PASS
+A1,"full, +0.3 m/s",mean acceleration 10-90 %,0.468,0.436,FAIL,PASS
+A3,"full, +0.3 m/s",overshoot,19.865,0.502,FAIL,PASS
+A4,"full, +0.3 m/s",settling time (5 %),2.763,0.740,FAIL,PASS
+F1,"full, +0.3 m/s","stop distance, zero command",0.008,0.119,FAIL,PASS
+A1,"full, -0.3 m/s",mean acceleration 10-90 %,0.465,0.436,FAIL,PASS
+A3,"full, -0.3 m/s",overshoot,19.865,0.493,FAIL,PASS
+A4,"full, -0.3 m/s",settling time (5 %),2.755,0.741,FAIL,PASS
+F1,"full, -0.3 m/s","stop distance, zero command",0.006,0.119,FAIL,PASS
+F2,full,command loss: time from last command to |v| < 0.01 m/s,1.879,1.006,FAIL,PASS
+A1,"full, hill start","mean acceleration 10-90 %, 5 deg",0.539,0.431,FAIL,PASS
+B4,full,hill start: peak axle torque (50 ms mean),12.575,11.427,FAIL,PASS
+B5,full,"smallest margin to the SG775 line (driving, 50 ms)",-0.610,0.120,FAIL,PASS
+D3,"full, -20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.369,0.582,PASS,FAIL
+D3,"full, -30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.370,1.190,PASS,FAIL
+D7,full,stepper torque peak (truth),0.224,0.340,PASS,reported
+D7,full,"stepper torque / T_po(w) at the same instant, max",0.531,0.340,FAIL,reported
+D8,"full, -30 deg",executed nut minimum (rel. straight) vs soft limit -13.0 mm,-12.977,1.190,PASS,FAIL
+D8,"full, -30 deg",TRUE nut minimum vs -13.5 mm,-12.983,1.190,PASS,FAIL
+D8,"full, -30 deg",TRUE nut never past the dead point,-12.983,1.190,PASS,FAIL
+D8,"full, -30 deg",true kingpins on the start branch (max vs table),0.370,1.190,PASS,FAIL

@@ -22,6 +22,7 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   BtParams & b = e.bt;
   b.band_height_m = param(n, "band_height_m", b.band_height_m);                 // student decision 7: 5 cm
   b.cut_timeout_ms = param(n, "cut_timeout_ms", b.cut_timeout_ms);              // student decision 10: 15 s
+  b.refine_timeout_s = param(n, "refine_timeout_s", b.refine_timeout_s);         // camera mode: longer hang guard (RULES a5_camera amendment 1)
   b.ack_before_drive = param(n, "ack_before_drive", b.ack_before_drive);        // student decision 9: before EVERY DriveSegment
   b.spray_enabled = param(n, "spray_enabled", b.spray_enabled);                 // Q1: sprayer = disabled stubs
   b.sim_safety_bypass = param(n, "sim_safety_bypass", b.sim_safety_bypass);     // DIAGNOSTIC, sim launch only (student 2026-12-06)
@@ -32,6 +33,7 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   b.tcp_z_at_lift0 = param(n, "tcp_z_at_lift0", b.tcp_z_at_lift0);
   b.cut_pitch_rad = param(n, "cut_pitch_rad", b.cut_pitch_rad);
   b.precut_standoff_m = param(n, "precut_standoff_m", b.precut_standoff_m);
+  b.transit_prefetch = param(n, "transit_prefetch", b.transit_prefetch);   // CANDIDATE, RULES A5-P3 amendment 6
   b.mode_command_topic = param(n, "mode_command_topic", b.mode_command_topic);
   b.octomap_links = param(n, "octomap_links", b.octomap_links);
   b.arm_joint_names = param(n, "arm_joint_names", b.arm_joint_names);

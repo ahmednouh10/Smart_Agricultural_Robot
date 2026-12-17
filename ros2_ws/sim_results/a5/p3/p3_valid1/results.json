@@ -1,0 +1,150 @@
+{
+ "run": "p3_valid1",
+ "rules": "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-5, A5-T1, A5-CV2, A5-P2)",
+ "generator": "ros2_ws/tools/a5_sim/p3_report.py",
+ "stand_ins": "sim_hw_status (/safety/status), gt_perception_gateway (ground-truth cut targets): never perception or hardware evidence",
+ "validity": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 0.999,
+  "rtf_per_area": [],
+  "stopped": "time_limit 2400 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ },
+ "a1": {
+  "n_ready": 14,
+  "n_expected": 14,
+  "rows": [
+   {
+    "name": "/arm_commander/move_arm",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/standoff_aligner/align",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/row_drive/drive_segment",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/inspect_window",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/next_target",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/blacklist",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/requeue_blacklisted",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/get_look_pose",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/perception/refine_cut_point",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/servo_node/pause_servo",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/servo_node/unpause_servo",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/move_action",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/arm_controller/follow_joint_trajectory",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   },
+   {
+    "name": "/blade_controller/gripper_cmd",
+    "since_stack_s": 1.18,
+    "since_launch_s": 62.6
+   }
+  ],
+  "verdict_as_written": "FAIL",
+  "verdict_from_stack_start": "PASS",
+  "note": "Amendment 5 (student, 2026-12-07): a1 counts from the stack start; the as-written reading (from the launch) is kept visible and fails by design of the staggered start.",
+  "verdict": "PASS"
+ },
+ "a2": {
+  "station_ready": 0,
+  "safe_stops": 0,
+  "safe_stop_times": [],
+  "unhealthy_after_start": [],
+  "areas_stowed": 0,
+  "row_complete": false,
+  "verdict": "FAIL"
+ },
+ "a3": {
+  "verdict": "NOT EVALUATED",
+  "why": "no /arm_commander/move_arm action records"
+ },
+ "chart": {
+  "n_states": 1,
+  "vocabulary_bad": [],
+  "edges_bad": [],
+  "base_parked": [],
+  "stowed_while_driving": [],
+  "left_then_right": [],
+  "verdict": "PASS"
+ },
+ "c1": {
+  "targets": 12,
+  "attempted": [],
+  "cut": [],
+  "cut_over_attempted": null,
+  "cut_over_targets": 0.0,
+  "collateral": [],
+  "stem_distance": [],
+  "b8_violations": [],
+  "strokes": 0,
+  "acm_restored_after_every_stroke": true,
+  "servo_paused_pct": null,
+  "halt_violations": null,
+  "chart_verdict": "PASS",
+  "verdict": "FAIL"
+ },
+ "c2": {
+  "verdict": "NOT EVALUATED",
+  "why": "no jaws_through events"
+ },
+ "a4_information": {
+  "tree_nodes": 183,
+  "status_changes": 227992
+ }
+}

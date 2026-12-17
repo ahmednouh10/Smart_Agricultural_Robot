@@ -56,6 +56,18 @@ def parse_tree(xml_text):
     return out
 
 
+# the guard of the GuardedMission ReactiveSequence: re-checked on every tick (50 Hz) and logged every time (student 2026-12-08:
+# the guarded mission must be visible in the log); its running count and last result are also shown on the "guard" line
+GUARD_ID = "SystemHealthy"
+
+
+def loggable(typ, st):
+    """A status change that goes into the result log: every FAILURE; every SUCCESS of action / condition nodes (incl. the guard)."""
+    if st == "FAILURE":
+        return True
+    return st == "SUCCESS" and not typ.startswith("SubTree") and typ not in CONTROL_IDS
+
+
 def read_new_events(f):
     """Complete JSON lines appended since the last call (a partial last line is left for the next call)."""
     evs = []
@@ -95,6 +107,9 @@ class Viewer:
         ttk.Button(top, text="Collapse idle", command=self.collapse_idle).pack(side="right")
         self.path = ttk.Label(self.tk, text="", foreground="#444")
         self.path.pack(fill="x", padx=6)
+        self.guard = ttk.Label(self.tk, text="guard: waiting", foreground="#1d6b2f")
+        self.guard.pack(fill="x", padx=6)
+        self.guard_n, self.guard_last = 0, None
         frame = ttk.Frame(self.tk)
         frame.pack(fill="both", expand=True)
         self.tv = ttk.Treeview(frame, columns=("type", "status", "last", "t"), show="tree headings")
@@ -174,7 +189,10 @@ class Viewer:
         tag = st if st != "IDLE" else {"SUCCESS": "IDLE_S", "FAILURE": "IDLE_F"}.get(self.last.get(uid), "IDLE")
         typ = self.tv.set(iid, "type")
         self.tv.item(iid, values=(typ, st, self.last.get(uid, ""), "%.2f" % t), tags=(tag,))
-        if st == "FAILURE" or (st == "SUCCESS" and not typ.startswith("SubTree") and typ not in CONTROL_IDS):
+        if typ == GUARD_ID and st in ("SUCCESS", "FAILURE"):
+            self.guard_n += 1
+            self.guard_last = (st, t)
+        if loggable(typ, st):
             leaf = "%s %s" % (self.tv.item(iid, "text"), st)
             self.log.insert("end", "%8.2f  %s\n" % (t, leaf))
             self.log.see("end")
@@ -183,6 +201,10 @@ class Viewer:
         running = [u for u, s in self.status.items() if s == "RUNNING"]
         deepest = max(running, key=lambda u: self.depth(u)) if running else None
         self.info.config(text="%s  |  %d nodes  |  events: %d" % (os.path.basename(self.run_dir.rstrip("/")), len(self.items), self.n_ev))
+        if self.guard_last is not None:
+            self.guard.config(text="guard (GuardedMission > %s, re-checked every tick): %s  |  checks: %d  |  last at %.2f s"
+                              % (GUARD_ID, self.guard_last[0], self.guard_n, self.guard_last[1]),
+                              foreground="#1d6b2f" if self.guard_last[0] == "SUCCESS" else "#b00020")
         if deepest is not None:
             chain, u = [], deepest
             while u is not None:

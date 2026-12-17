@@ -143,7 +143,11 @@ right_blade_joint:      # shear; left blade mimics it. ONE servo drives BOTH bla
 #   - right steering soft limit: nut >= -13 mm from straight ahead (single-track -17.8 deg, R_min ~ 1.21 m).
 # ASSUMED = not measured yet; replace from the bench, the driver DIP switches or the datasheet, then regenerate.
 hardware:
-  protocol_version: 1
+  protocol_version: 2       # 2 (2026-12-15): two boards, board id in HELLO / HELLO_ACK / STATE
+  boards:                   # TWO ESP32s because of the pin count (student 2026-12-15). Which axis is on which board is ASSUMED: move a name to
+                            #   the other list and regenerate. The base board also has the wheel encoders, the IMU and the battery voltage
+    arm: [lift_joint, shoulder_joint, elbow_joint, wrist_pitch_joint, right_blade_joint]
+    base: [steering_nut, drive]
   link:
     baud: 921600            # USB serial to the ESP32 (architecture review H-1)
     rate_hz: 100            # command and state frames, both directions (controller_manager update_rate)
@@ -156,9 +160,26 @@ hardware:
   step_loss:                # closed loop on the arm encoders (student 2026-11-26), in FULL steps of |encoder - executed|.
                             #   A loaded stepper lags its commanded steps by up to 1 full step (90 deg electrical) without
                             #   losing anything; a real slip loses whole electrical cycles of 4 full steps.
-    resync_band: 2.0        # above: slip -> the firmware shifts its step bookkeeping by the slipped whole cycles and
-                            #   re-issues them (closed-loop correction); below: normal load angle, nothing happens
+    resync_band: 2.0        # above: slip -> the firmware RE-BASES (step 3, 2026-11-26): the bookkeeping absorbs the lost cycles WITHOUT emitting
+                            #   steps (position implied by the field = encoder), the follower restarts from the encoder position and velocity and
+                            #   closes the gap to the moving reference through the limiter (v_max, a_max); below: normal load angle, nothing happens
+    max_resyncs: 5          # more than this many corrections within resync_window on one axis = the rotor cannot keep up: FAULT (a blocked
+    resync_window: 1.0      #   or overloaded rotor re-bases again and again). ASSUMED
+    fault_time: 0.100       # s: planned position and encoder further apart than `fault` full steps for this long = FAULT. ASSUMED
     fault: 16.0             # above (4 cycles): hold, position_valid = false, re-home required. ASSUMED
+  servo:
+    frame_hz: 50            # PWM frame rate of both hobby servos (standard RC servo). The firmware latches one pulse width per frame
+    pwm_resolution_us: 1.0  # ASSUMED: ESP32 LEDC timer resolution at 50 Hz (14 bit = 1.22 us); 1 us used
+    trim:                   # closes the loop on the servo's own encoder: a slow integrator shifts the pulse until the encoder reads the plan.
+                            #   Values approved by the student 2026-12-16. docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md section 3
+      status: APPROVED
+      ki: 8.0               # 1/s: integrator rate (time constant 0.125 s)
+      band: 0.0026          # rad (0.15 deg): no integration inside it, so it does not hunt in the servo's dead band (0.22 deg)
+      limit: 0.0524         # rad (3 deg): largest correction
+      rest_speed: 0.05      # rad/s: integrate only while the plan is slower than this
+      rebase_error: 0.0873  # rad (5 deg): while not enabled, a wrist moved further than this from its command makes the command follow it
+      fault_error: 0.20     # rad: plan and encoder further apart than this for fault_time = F_SERVO_TRACKING (jammed or unplugged)
+      fault_time: 0.30      # s
   axes:
     lift_joint:        {mode: STEP_STREAM, microsteps: 16, dir: 1, home: lower, hold_on_estop: true,
                         encoder: {placement: motor, cpr: 4096}}        # microsteps: TB6600 DIP ASSUMED; encoder ASSUMED
@@ -170,10 +191,69 @@ hardware:
                         encoder: {placement: none, cpr: 0},            # no encoder: state = executed steps
                         soft_limit_right: -0.013}                      # m from straight ahead (student 2026-11-26); home
                                                                        #   only toward the left end (upper)
-    wrist_pitch_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50}
-                                                                       # 1000-2000 us = +-90 deg ASSUMED: bench-calibrate
+    wrist_pitch_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50,
+                        encoder: {placement: joint, cpr: 4096}}        # magnetic encoder on every arm motor (student 2026-12-15); on the servo output, 12 bit ASSUMED
+                                                                       # 500-2500 us = +-90 deg (636.6 us/rad), ASSUMED: bench-calibrate
     right_blade_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50}
     drive:             {mode: VEL_LOOP, pwm_hz: 20000, encoder: {placement: rear_wheels, cpr: 2048},
-                        accel_linear: 0.4}                             # m/s2 clamp = math-model start-up acceleration
+                        accel_linear: 0.4,
+                        # Drive speed loop on the wheel encoders (firmware DriveLoop, step 3, 2026-11-26). ALL GAINS ARE CANDIDATE:
+                        # derived by greenhouse_esp32_sim/scripts/drive_candidate.py, which colcon test re-runs (method: docs/rnd/2026-11-26/STEP3_DESIGN.md
+                        # 4.4: triple pole at -p of the error loop for the mid-range plant time constant), NOT approved by the student.
+                        # duty = v_ref/w_c0 + tau_ff a_ref/w_c0 (both x nominal/battery V) + kp e + ki int(e) + kd (v_ref - v_meas), e = carrier error [rad]
+                        speed_loop: {status: CANDIDATE, kp: 3.29, ki: 6.59, kd: 0.319, tau_ff: 0.133, deadband_duty: 0.09,
+                                     integral_limit: 0.5, vel_window_ms: 20, nominal_voltage: 12.0, pole: 6.0,
+                                     error_limit: 0.1}}   # rad of wheel (1 cm): the position error the PI acts on is clamped, so a blocked robot does not lunge when freed (PROTOCOL 3). ASSUMED                             # m/s2 clamp = math-model start-up acceleration
                                                                        # carrier = mean of the two rear wheels; encoders ASSUMED
                                                                        #   (placement and counts per wheel turn)
+
+# MUJOCO ACTUATOR MODELS (roadmap step 3, 2026-11-26): plant parameters of greenhouse_esp32_sim, read at run time by the
+# simulated ESP32 (mujoco_esp32_sim); `--set path=value` overrides them for the sensitivity cases (RULES.md section 6).
+# Torque, lead, ratio, efficiency come from the motor entries above; only what they do not hold is here.
+# Every value is ASSUMED unless a source is named. Design and equations: docs/rnd/2026-11-26/STEP3_DESIGN.md section 4.
+sim_plant:
+  timestep: 0.0005          # s, MuJoCo step (the firmware tick is 1 ms). 1 ms is too coarse for the lift / nut stiffness (design 5.1)
+  stepper:                  # 17HS8401S through a TB6600; shared by lift, shoulder, elbow and the steering nut
+    pullout_zero_speed: 83.8   # rad/s: pull-out torque = T_h (1 - w / this). 800 rpm at 12 V = motors.yaml steering PLACEHOLDER; the
+                               #   17HS8401S curve is not published. Sensitivity 41.9 and 168.
+    damping_ratio: 0.10        # zeta of the rotor alone at standstill (c_e = 2 zeta sqrt(T_h N_r J_r)); chopper drives are lightly damped
+    detent_torque: 0.02        # N m, driver off (typical 17HS 1.5-2.5 N cm)
+    standstill_current_factor: 1.0   # 1 = holding current kept; 0.5 = TB6600 half-current after standstill_after s (setting not decided)
+    standstill_after: 0.5      # s
+    coupling_damping_ratio: 0.05   # fraction of critical damping of the coupling (belt / screw)
+    friction_speed_eps: 0.01   # rad/s (motor): tanh smoothing of the transmission Coulomb friction c_f |F|/K tanh(w/eps), c_f = 1/eta - 1. Small so the self-locking nut screw creeps < 0.1 mm/min
+    substep_max: 5.0e-5        # s, largest rotor sub-step (reduced automatically for stiffer couplings)
+    encoder_noise: 0.0         # counts (none modelled)
+  axes:                     # per axis: rotor inertia [kg m^2], coupling stiffness at the joint (N m/rad or N/m; 0 = rigid), backlash (joint units, half the lost motion; elastic only)
+    lift_joint:     {rotor_inertia: 5.4e-6, coupling_stiffness: 0.0, backlash: 0.0}     # 0 = RIGID: rotor = joint, J_r K^2 is armature (design deviation D1: a
+                                                                                         #   finite screw stiffness would need a sub-step below the MuJoCo step). T8 screw ~2e7 N/m alone
+    shoulder_joint: {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # N m/rad: GT2 6 mm, 2 EA r^2 / L, EA ~1.5e5 N, r 19.1 mm, L 0.1 m. ASSUMED
+    elbow_joint:    {rotor_inertia: 5.4e-6, coupling_stiffness: 1.0e+3, backlash: 0.0}   # rotor inertia: tools/arm_model.py ROTOR_J (catalogue)
+    steering_nut:   {rotor_inertia: 6.8e-6, coupling_stiffness: 0.0, backlash: 0.0}     # 0 = RIGID (as the lift; M8 screw ~1e8 N/m). Rotor inertia: steering.rotor_inertia above (catalogue)
+  imu:                      # roadmap step 4, docs/rnd/2026-12-16/STEP4_IMU_DESIGN.md. EVERY VALUE ASSUMED: the part is unknown; MPU-6050-class figures from memory
+    mount_error: 1.0           # deg about each axis (hand-mounted board)
+    lowpass: 42.0              # Hz, first order; below half of the 100 Hz frame rate
+    scale_error: 0.01          # both sensors read 1 % too much
+    gyro_range: 250.0          # deg/s, +-
+    gyro_counts_per_dps: 131.0
+    gyro_noise: 0.005          # deg/s/sqrt(Hz)
+    gyro_bias: 1.0             # deg/s, constant, each axis (raw, before any calibration)
+    gyro_bias_walk: 0.002      # deg/s/sqrt(s)
+    accel_range: 2.0           # g, +-
+    accel_counts_per_g: 16384.0
+    accel_noise: 4.0e-4        # g/sqrt(Hz)
+    accel_bias: 0.05           # g, each axis
+    seed: 1                    # same seed = same run
+  servo:
+    deadband_us: 2.5           # +- us. MG995 sheet "dead band 5 us" read as the total width; the other reading (+-5) is sensitivity S4
+    proportional_band: 0.0873  # rad (5 deg): error for full motor voltage. ASSUMED
+    gear_friction: 0.05        # N m Coulomb friction of the gear train. ASSUMED
+    scale_error: 0.0           # relative error of the servo's us/rad against the firmware calibration (bench calibration open)
+    offset_us: 0.0             # servo pulse-width offset against the firmware calibration
+    axes:
+      wrist_pitch_joint: {output_inertia: 3.0e-4}     # kg m^2 at the output shaft, ASSUMED (J_rotor 3e-8 x (motor/output speed ~ 96)^2)
+      right_blade_joint: {output_inertia: 0.0}        # the approved blade armature (mujoco_model.yaml shear.blade_armature) is in the MJCF
+  drive:                    # SG775125000-60K, data: drive_options.sg775 above
+    battery_voltage: 12.6      # V. ASSUMED (the fake ESP32's value)
+    inductance: 1.0e-3         # H, winding. ASSUMED -> 1.2 ms current lag with R = 12 V / 14 A
+    rotor_inertia: 1.1e-5      # kg m^2 ASSUMED (775 rotor ~100 g, 15 mm radius); applied as armature of the differential tendon (x gear^2)

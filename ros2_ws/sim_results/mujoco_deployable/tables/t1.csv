@@ -1,0 +1,17 @@
+joint,size,dir,code,step,rise s,overshoot %,in goal tol after s,clamp,slips,pass
+lift_joint,small,out,0,5.00 mm,0.23,0.2,0.28,478,0,PASS
+lift_joint,small,back,0,-5.00 mm,0.23,0.3,0.28,478,0,PASS
+lift_joint,large,out,-5,100.00 mm,-,0.0,-,1598,0,FAIL
+lift_joint,large,back,-5,-11.49 mm,0.36,0.2,0.49,1028,0,PASS
+shoulder_joint,small,out,0,2.86 deg,0.14,0.1,0.27,384,0,PASS
+shoulder_joint,small,back,0,-2.81 deg,0.14,1.1,0.27,348,0,PASS
+shoulder_joint,large,out,-5,28.65 deg,0.52,0.2,-,1786,0,FAIL
+shoulder_joint,large,back,-5,-13.30 deg,0.36,0.2,-,1038,0,FAIL
+elbow_joint,small,out,0,2.86 deg,0.16,0.8,0.26,400,0,PASS
+elbow_joint,small,back,0,-2.81 deg,0.15,0.6,0.26,409,0,PASS
+elbow_joint,large,out,-5,28.68 deg,0.53,0.3,-,1787,0,FAIL
+elbow_joint,large,back,-5,-13.33 deg,0.36,0.3,-,1042,0,FAIL
+wrist_pitch_joint,small,out,0,2.86 deg,0.21,28.3,-,375,0,FAIL
+wrist_pitch_joint,small,back,0,-2.86 deg,-,0.0,-,329,0,FAIL
+wrist_pitch_joint,large,out,-5,28.65 deg,0.44,2.4,-,1304,0,FAIL
+wrist_pitch_joint,large,back,-5,-19.20 deg,0.36,0.0,-,928,0,FAIL

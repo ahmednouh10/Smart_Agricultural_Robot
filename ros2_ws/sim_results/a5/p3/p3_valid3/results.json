@@ -1,0 +1,571 @@
+{
+ "run": "p3_valid3",
+ "rules": "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-5, A5-T1, A5-CV2, A5-P2)",
+ "generator": "ros2_ws/tools/a5_sim/p3_report.py",
+ "stand_ins": "sim_hw_status (/safety/status), gt_perception_gateway (ground-truth cut targets): never perception or hardware evidence",
+ "validity": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 1.001,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 1.0
+   },
+   {
+    "area": 2,
+    "rtf": 1.0
+   },
+   {
+    "area": 3,
+    "rtf": 1.0
+   }
+  ],
+  "stopped": "requested 525 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ },
+ "a1": {
+  "n_ready": 14,
+  "n_expected": 14,
+  "rows": [
+   {
+    "name": "/standoff_aligner/align",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/row_drive/drive_segment",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/inspect_window",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/next_target",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/blacklist",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/requeue_blacklisted",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/get_look_pose",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/perception/refine_cut_point",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/servo_node/pause_servo",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/servo_node/unpause_servo",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/move_action",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/arm_controller/follow_joint_trajectory",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/blade_controller/gripper_cmd",
+    "since_stack_s": 1.12,
+    "since_launch_s": 62.2
+   },
+   {
+    "name": "/arm_commander/move_arm",
+    "since_stack_s": 2.12,
+    "since_launch_s": 63.2
+   }
+  ],
+  "verdict_as_written": "FAIL",
+  "verdict_from_stack_start": "PASS",
+  "note": "Amendment 5 (student, 2026-12-07): a1 counts from the stack start; the as-written reading (from the launch) is kept visible and fails by design of the staggered start.",
+  "verdict": "PASS"
+ },
+ "a2": {
+  "station_ready": 6,
+  "safe_stops": 0,
+  "safe_stop_times": [],
+  "unhealthy_after_start": [],
+  "areas_stowed": 3,
+  "row_complete": true,
+  "verdict": "PASS"
+ },
+ "a3": {
+  "move_arm_goals": 123,
+  "jtc_goals": 123,
+  "jtc_goals_outside_move_arm": [],
+  "servo_not_paused_before": [],
+  "servo_paused_pct": 100.0,
+  "halt_violations": 0,
+  "acm_without_octomap_at_end": true,
+  "verdict": "PASS"
+ },
+ "chart": {
+  "n_states": 341,
+  "vocabulary_bad": [],
+  "edges_bad": [],
+  "base_parked": [
+   {
+    "area": 1,
+    "max_disp_mm": 4.284,
+    "max_dyaw_deg": 0.0038,
+    "nonzero_cmd": 0,
+    "ok": true
+   },
+   {
+    "area": 2,
+    "max_disp_mm": 4.165,
+    "max_dyaw_deg": 0.0067,
+    "nonzero_cmd": 0,
+    "ok": true
+   },
+   {
+    "area": 3,
+    "max_disp_mm": 4.316,
+    "max_dyaw_deg": 0.0075,
+    "nonzero_cmd": 0,
+    "ok": true
+   }
+  ],
+  "stowed_while_driving": [
+   {
+    "t0": 210.017,
+    "t1": 220.405,
+    "max_err": [
+     2e-05,
+     0.0002,
+     0.00152,
+     0.00016
+    ],
+    "ok": true
+   },
+   {
+    "t0": 352.276,
+    "t1": 362.597,
+    "max_err": [
+     2e-05,
+     0.0002,
+     0.00152,
+     0.00017
+    ],
+    "ok": true
+   }
+  ],
+  "left_then_right": [
+   {
+    "area": 1,
+    "order": [
+     "left",
+     "right"
+    ],
+    "ok": true
+   },
+   {
+    "area": 2,
+    "order": [
+     "left",
+     "right"
+    ],
+    "ok": true
+   },
+   {
+    "area": 3,
+    "order": [
+     "left",
+     "right"
+    ],
+    "ok": true
+   }
+  ],
+  "verdict": "PASS"
+ },
+ "c1": {
+  "targets": 12,
+  "attempted": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R1",
+   "a3_R2"
+  ],
+  "cut": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R1",
+   "a3_R2"
+  ],
+  "cut_over_attempted": 1.0,
+  "cut_over_targets": 1.0,
+  "collateral": [],
+  "stem_distance": [
+   {
+    "leaf": "a1_L2",
+    "tcp_to_stem_m": 0.0598,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a1_L1",
+    "tcp_to_stem_m": 0.06,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a1_R2",
+    "tcp_to_stem_m": 0.0601,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a1_R1",
+    "tcp_to_stem_m": 0.0586,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a2_L2",
+    "tcp_to_stem_m": 0.0598,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a2_L1",
+    "tcp_to_stem_m": 0.0596,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a2_R2",
+    "tcp_to_stem_m": 0.0594,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a2_R1",
+    "tcp_to_stem_m": 0.0589,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a3_L2",
+    "tcp_to_stem_m": 0.0598,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a3_L1",
+    "tcp_to_stem_m": 0.059,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a3_R2",
+    "tcp_to_stem_m": 0.0599,
+    "manifest_cut_distance_from_stem": 0.06
+   },
+   {
+    "leaf": "a3_R1",
+    "tcp_to_stem_m": 0.0587,
+    "manifest_cut_distance_from_stem": 0.06
+   }
+  ],
+  "b8_violations": [],
+  "strokes": 12,
+  "acm_restored_after_every_stroke": true,
+  "servo_paused_pct": 100.0,
+  "halt_violations": 0,
+  "chart_verdict": "PASS",
+  "verdict": "PASS"
+ },
+ "c2": {
+  "leaves": [
+   {
+    "leaf": "a1_L2",
+    "t_jaws": 111.13,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2641,
+    "T_leaf_s": 29.371,
+    "T_cam_s": 1.574,
+    "T_motor_s": 27.797,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_L1",
+    "t_jaws": 135.105,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1324,
+    "T_leaf_s": 23.975,
+    "T_cam_s": 1.737,
+    "T_motor_s": 22.238,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_R2",
+    "t_jaws": 175.659,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": true,
+    "band_change": false,
+    "lift_m": 0.2698,
+    "T_leaf_s": 28.103,
+    "T_cam_s": 0.592,
+    "T_motor_s": 27.511,
+    "repositioning": true
+   },
+   {
+    "leaf": "a1_R1",
+    "t_jaws": 198.036,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1306,
+    "T_leaf_s": 22.377,
+    "T_cam_s": 0.575,
+    "T_motor_s": 21.802,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L2",
+    "t_jaws": 254.448,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": true,
+    "band_change": false,
+    "lift_m": 0.2615,
+    "T_leaf_s": 28.676,
+    "T_cam_s": 1.536,
+    "T_motor_s": 27.14,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_L1",
+    "t_jaws": 277.42,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1174,
+    "T_leaf_s": 22.972,
+    "T_cam_s": 1.572,
+    "T_motor_s": 21.4,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R2",
+    "t_jaws": 317.775,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": true,
+    "band_change": false,
+    "lift_m": 0.2816,
+    "T_leaf_s": 28.051,
+    "T_cam_s": 0.591,
+    "T_motor_s": 27.46,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R1",
+    "t_jaws": 340.378,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1313,
+    "T_leaf_s": 22.603,
+    "T_cam_s": 0.939,
+    "T_motor_s": 21.664,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L2",
+    "t_jaws": 397.175,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": true,
+    "band_change": false,
+    "lift_m": 0.2771,
+    "T_leaf_s": 29.14,
+    "T_cam_s": 1.557,
+    "T_motor_s": 27.583,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_L1",
+    "t_jaws": 419.809,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1103,
+    "T_leaf_s": 22.634,
+    "T_cam_s": 1.571,
+    "T_motor_s": 21.063,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_R2",
+    "t_jaws": 460,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": true,
+    "band_change": false,
+    "lift_m": 0.2715,
+    "T_leaf_s": 28.055,
+    "T_cam_s": 0.63,
+    "T_motor_s": 27.425,
+    "repositioning": true
+   },
+   {
+    "leaf": "a3_R1",
+    "t_jaws": 482.268,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1042,
+    "T_leaf_s": 22.268,
+    "T_cam_s": 0.61,
+    "T_motor_s": 21.658,
+    "repositioning": true
+   }
+  ],
+  "gated_leaves": 0,
+  "repositioning_leaves": 12,
+  "T_leaf_median_s": 28.051,
+  "T_leaf_max_s": 29.371,
+  "over_10s": [],
+  "over_15s": [],
+  "motor_over_4s": [],
+  "jaws_not_through": [],
+  "cutleaf_windows": [
+   {
+    "t0": 101.551,
+    "t1": 115.726,
+    "dur_s": 14.175,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 124.993,
+    "t1": 139.903,
+    "dur_s": 14.91,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 167.177,
+    "t1": 180.145,
+    "dur_s": 12.968,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 189.509,
+    "t1": 202.797,
+    "dur_s": 13.288,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 245.304,
+    "t1": 259.085,
+    "dur_s": 13.781,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 268.279,
+    "t1": 282.056,
+    "dur_s": 13.777,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 309.216,
+    "t1": 322.402,
+    "dur_s": 13.186,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 331.492,
+    "t1": 345.105,
+    "dur_s": 13.613,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 387.803,
+    "t1": 401.685,
+    "dur_s": 13.882,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 410.795,
+    "t1": 424.311,
+    "dur_s": 13.516,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 451.379,
+    "t1": 464.627,
+    "dur_s": 13.248,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 473.729,
+    "t1": 487.058,
+    "dur_s": 13.329,
+    "status": "SUCCESS"
+   }
+  ],
+  "cutleaf_median_s": 13.613,
+  "cutleaf_max_s": 14.91,
+  "cutleaf_over_15s": [],
+  "verdict_T_leaf_10s": "NOT EVALUATED (no gated leaf: every leaf is a repositioning step)",
+  "verdict_T_leaf_15s": "NOT EVALUATED (no gated leaf: every leaf is a repositioning step)",
+  "verdict_T_motor_4s": "NOT EVALUATED (no gated leaf: every leaf is a repositioning step)",
+  "verdict": "NOT EVALUATED"
+ },
+ "a4_information": {
+  "tree_nodes": 183,
+  "status_changes": 47211
+ }
+}

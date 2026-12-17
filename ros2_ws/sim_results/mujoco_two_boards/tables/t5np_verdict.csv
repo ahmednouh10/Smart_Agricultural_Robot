@@ -1,0 +1,3 @@
+method,targets,TCP median mm,TCP max mm,pitch max deg,P2 truth gates,P4,P5 motor load,largest % T_po,pass without P3b,targets with clamp > 0
+M2b.2,25,0.28,0.56,0.20,25/25,24/25,19/25,69,19/25,25/25
+M3d-cal,29,0.25,0.59,0.20,29/29,29/29,29/29,47,29/29,29/29

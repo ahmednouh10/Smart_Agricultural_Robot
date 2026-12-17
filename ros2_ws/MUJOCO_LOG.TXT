@@ -1,0 +1,8 @@
+ERROR mj_setKeyframe (engine_support.c:381) Sun Nov 22 22:14:00 2026: keyframe index cannot be negative
+
+WARNING Thu Nov 26 22:47:47 2026: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 1.5070.
+
+WARNING Thu Nov 26 22:47:47 2026: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 1.5070.
+
+WARNING Thu Nov 26 22:47:48 2026: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 1.5070.
+

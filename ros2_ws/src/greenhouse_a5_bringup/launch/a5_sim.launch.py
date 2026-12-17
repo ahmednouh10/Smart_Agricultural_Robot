@@ -3,6 +3,7 @@
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py                       # viewer on the NVIDIA GPU, Groot2 monitor on 127.0.0.1:1667
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py operator:=auto        # simulated operator: drives to area 1 and acks
   ros2 launch greenhouse_a5_bringup a5_sim.launch.py aligner_mode:=servo   # Servo alignment (ground truth + noise target)
+  The live BT window (tools/a5_sim/bt_live_view.py) opens with the MuJoCo viewer; bt_view:=false turns it off, headless:=true has none.
 
 STAND-INS (RULES A5-P3, never perception or hardware evidence): sim_hw_status (/safety/status, homing ack) and gt_perception_gateway
 (perception services from the aisle manifest + /leaf_states, petiole target = ground truth + N(0, sigma)).
@@ -66,11 +67,48 @@ def tree_with_timeout(src, dst, timeout_s):
     return dst
 
 
+SCAN_BAND_TREE = """
+  <!-- camera mode (step 6, design D1 refined 2026-12-14): scan the band before inspecting it; the gateway hands out views until none
+       is left (stem-finding views once per side, then views aimed at the stems at this band's height; none if the band is covered) -->
+  <BehaviorTree ID="ScanBand">
+    <ForceSuccess>
+      <Sequence name="ScanBandBody">
+        <Script code="scan_k := 0"/>
+        <KeepRunningUntilFailure>
+          <Sequence name="ScanStep">
+            <MoveToScanView side="{side}" z_level="{z_level}" index="{scan_k}"/>
+            <ForceSuccess><CaptureScan side="{side}" z_level="{z_level}" index="{scan_k}" timeout_s="60.0"/></ForceSuccess>
+            <Script code="scan_k += 1"/>
+          </Sequence>
+        </KeepRunningUntilFailure>
+      </Sequence>
+    </ForceSuccess>
+  </BehaviorTree>
+"""
+
+
+def camera_tree(path):
+    """Camera mode: insert ScanBand after SettlePose in ProcessLevel and add its definition. Exactly one insertion each."""
+    xml = open(path).read()
+    xml, n = re.subn(r'(<SettlePose settle_ms="300"/>\s*\n)(\s*)(<SubTree ID="Vantage")',
+                     r'\g<1>\g<2><SubTree ID="ScanBand" side="{side}" z_level="{z_level}"/>\n\g<2>\g<3>', xml)
+    if n != 1:
+        raise RuntimeError("camera_tree: expected exactly one SettlePose -> Vantage in ProcessLevel, found %d" % n)
+    xml, n = re.subn(r"</root>\s*$", SCAN_BAND_TREE + "</root>\n", xml)
+    if n != 1:
+        raise RuntimeError("camera_tree: no </root>")
+    open(path, "w").write(xml)
+    return path
+
+
 def launch_setup(context):
     lc = lambda n: LaunchConfiguration(n).perform(context)
     gl = lc("gl")
     if gl not in GL_ENV:
         raise RuntimeError("gl must be nvidia or software (never the AMD iGPU)")
+    perception = lc("perception")
+    if perception not in ("gt", "camera"):
+        raise RuntimeError("perception must be gt or camera")
     run_dir = os.path.expanduser(lc("run_dir") or os.path.join("~/.ros/a5_runs", datetime.datetime.now().strftime("%Y%m%d_%H%M%S")))
     model_dir = os.path.join(run_dir, "model")
     os.makedirs(model_dir, exist_ok=True)
@@ -87,7 +125,8 @@ def launch_setup(context):
     # 1. Track A simulation (unchanged launch), viewer unless headless
     acts.append(IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_mujoco"), "launch", "mission_sim.launch.py")),
-        launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir}.items()))
+        launch_arguments={"world": "tomato_aisle", "initial_keyframe": "stow", "headless": lc("headless"), "out_dir": model_dir,
+                          "scene": lc("scene"), "scene_seed": lc("scene_seed")}.items()))
     if lc("relay") == "true":
         acts.append(Node(package="greenhouse_sim_relay", executable="topic_throttle", output="screen",
                          parameters=[{"routes": ["%s:%s:%g" % r for r in RELAY]}]))   # wall clock on purpose
@@ -120,7 +159,7 @@ def launch_setup(context):
     acts.append(Node(package="greenhouse_arm_commander", executable="move_arm_server", output="screen",
                      parameters=[rd, mas, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
-    aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("align_timeout"))})
+    aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("camera_align_timeout" if perception == "camera" else "align_timeout"))})
     # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
     # 1.2 mm x 4 verification of the one-shot aligner (the correction move still runs). Runs with it are context only, never Phase 3 results.
     if lc("align_verify").lower() in ("false", "0", "no"):
@@ -136,35 +175,58 @@ def launch_setup(context):
                      parameters=[os.path.join(bx, "config", "row_drive.yaml"), sim_time], remappings=pyr, prefix=NICE))
     # 6. stand-ins + logger
     acts.append(Node(package="greenhouse_a5_bringup", executable="sim_hw_status", output="screen", parameters=[sim_time], remappings=pyr, prefix=NICE))
-    acts.append(Node(package="greenhouse_a5_bringup", executable="gt_perception_gateway", output="screen",
-                     parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
-                                      "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml"),
-                                      "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr, prefix=NICE))
+    perc_src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup"))))),
+                            "src", "greenhouse_perception")
+    if perception == "gt":
+        acts.append(Node(package="greenhouse_a5_bringup", executable="gt_perception_gateway", output="screen",
+                         parameters=[rd, {"manifest_path": manifest, "sigma_m": float(lc("sigma_m")), "seed": int(lc("seed")),
+                                          "config_file": os.path.join(share("greenhouse_a5_bringup"), "config", "gateway.yaml"),
+                                          "gt_decimation": gtd(10, 1)}, sim_time], remappings=pyr, prefix=NICE))
+    else:
+        # step 6 (RULES a5_camera): the CAMERA perception gateway - best.pt + depth; no manifest, no ground truth (K1). Yolo venv (torch).
+        gw_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_a5_bringup.cam_perception_gateway",
+                  "--ros-args", "-p", "use_sim_time:=true", "-p", "urdf_file:=" + os.path.join(model_dir, "robot_mission.urdf"),
+                  "-p", "model_path:=" + os.path.expanduser(lc("model_path")), "-p", "debug_dir:=" + run_dir]
+        if lc("relay") == "true":
+            gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
+        acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",
+                                   additional_env={"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", ""),
+                                                   "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}))   # small matrices: more threads only cost time
     # 6b. live wrist camera (student request 2026-12-06: camera feed next to the BT view and the MuJoCo viewer). The existing D405 mirror
     # renderer (greenhouse_perception/d405_sim_camera: the run's MJCF, state from joints + ground truth + leaves, NVIDIA EGL) under the
     # yolo venv (rclpy + mujoco 3.17); its own 85 C render pause is off (student 2026-12-06). VIEW ONLY: nothing in the A5 stack reads it.
-    if lc("camera") == "true":
-        perc_src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup"))))),
-                                "src", "greenhouse_perception")
+    # In camera mode (step 6) the renderer is the camera MODEL the gateway sees through (it reads the simulator state as a real camera sees
+    # the scene); it gets no manifest there, so it publishes no /perception/truth. The image window only with camera:=true.
+    if lc("camera") == "true" or perception == "camera":
         cam_cmd = ["nice", "-n", "10", os.path.expanduser(lc("camera_python")), "-m", "greenhouse_perception.d405_sim_camera", "--ros-args",
-                   "-p", "use_sim_time:=true", "-p", "mjcf:=" + os.path.join(model_dir, "robot_mission.xml"), "-p", "manifest:=" + manifest,
+                   "-p", "use_sim_time:=true", "-p", "mjcf:=" + os.path.join(model_dir, "robot_mission.xml"),
                    "-p", "rate_hz:=" + lc("camera_rate_hz"), "-p", "thermal_guard:=false"]
+        if lc("scene") == "real":                    # RULES a5_camera_real: longer view distance, imperfect colour and depth
+            cam_cmd += ["-p", "zfar_m:=12.0", "-p", "noise_seed:=" + lc("scene_seed")]
+        if perception == "gt":
+            cam_cmd += ["-p", "manifest:=" + manifest]
         if lc("relay") == "true":
             cam_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/ground_truth:=/ground_truth_py", "-r", "/clock:=/clock_py"]
         env = {"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", ""), "PERCEPTION_RENDERER": "nvidia"}
         acts.append(ExecuteProcess(cmd=cam_cmd, additional_env=env, output="screen", name="d405_sim_camera"))
-        acts.append(Node(package="rqt_image_view", executable="rqt_image_view", name="camera_view", output="screen",
-                         arguments=["/camera/color/image_raw"]))
+        if lc("camera") == "true":
+            acts.append(Node(package="rqt_image_view", executable="rqt_image_view", name="camera_view", output="screen",
+                             arguments=["/camera/color/image_raw"]))
     if lc("logger") == "true":
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
-                                      "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay")),
+                                      "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s perception=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay"), perception)
+                                              + (" scene=real scene_seed=%s" % lc("scene_seed") if lc("scene") == "real" else ""),
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
         tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
-                                 lc("align_timeout"))
+                                 lc("camera_align_timeout" if perception == "camera" else "align_timeout"))
         bt_params = dict(BT_OVERRIDES)
+        if perception == "camera":
+            tree = camera_tree(tree)
+            bt_params["cut_timeout_ms"] = 600000     # student D2 2026-12-14: no time limit fails a cut in camera mode (10 min hang guard only)
+            bt_params["refine_timeout_s"] = 30.0         # amendment 1: same rule, hang guard of one close-up fit
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
                           "sim_safety_bypass": lc("safety_bypass").lower() in ("true", "1", "yes")})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
@@ -174,6 +236,17 @@ def launch_setup(context):
         acts.append(RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=lambda ev, ctx: (
             [LogInfo(msg="[a5_sim] ready gate passed: starting bt_executor"), bt] if ev.returncode == 0 else
             [LogInfo(msg="[a5_sim] READY GATE FAILED (rc %s): bt_executor NOT started" % ev.returncode)]))))
+    # 7b. live BT window (tools/a5_sim/bt_live_view.py, tkinter, no ROS): follows bt_tree.xml + bt_events.jsonl in run_dir, waits until the
+    # executor writes them. Started with the simulation (not after the ready gate) so the window is there from the start.
+    # bt_view auto = on when the MuJoCo viewer is on (headless runs open no windows).
+    bt_view = lc("bt_view")
+    if bt_view == "true" or (bt_view == "auto" and lc("headless") != "true"):
+        ws_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(share("greenhouse_a5_bringup")))))
+        view_py = os.path.join(ws_root, "tools", "a5_sim", "bt_live_view.py")
+        if os.path.isfile(view_py):
+            sim_acts.append(ExecuteProcess(cmd=["python3", view_py, run_dir], output="screen", name="bt_live_view"))
+        else:
+            sim_acts.append(LogInfo(msg="[a5_sim] bt_view: %s not found, BT window not started (run it by hand: python3 <ws>/tools/a5_sim/bt_live_view.py %s)" % (view_py, run_dir)))
     if lc("operator") == "auto":
         acts.append(Node(package="greenhouse_a5_bringup", executable="sim_operator", arguments=["auto", "--manifest", manifest] + (["--auto-reset", "5"] if bypass else []),
                          output="screen", parameters=[sim_time, {"gt_decimation": gtd(10, 1)}], remappings=pyr, prefix=NICE))
@@ -187,12 +260,18 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
+            ("scene", "clean", "clean = the original greenhouse; real = cluttered, bent stalks, imperfect D405 (RULES a5_camera_real)"),
+            ("scene_seed", "1", "scene:=real: another number = another greenhouse"),
             ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),
             ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + the sim operator auto-resets SafeStop (sim only; context only)"),
             ("align_verify", "true", "false = DIAGNOSTIC BYPASS of the 1.2 mm x 4 post-correction check (run is context only)"),
             ("groot_port", "1667", "Groot2 monitor port (127.0.0.1)"),
+            ("perception", "gt", "gt = ground-truth stand-in gateway (default, Phase 3 A5) | camera = best.pt + depth gateway (step 6)"),
+            ("model_path", "~/Assem6_urdf/models/best.pt", "YOLO model for perception:=camera"),
+            ("bt_view", "auto","live BT window (tools/a5_sim/bt_live_view.py): auto = on unless headless | true | false"),
             ("run_dir", "", "output folder (default ~/.ros/a5_runs/<timestamp>)"),
             ("servo_proxy", "true", "log every Servo service call (evidence for 'Servo paused before every goal')"),
             ("operator", "none", "none | auto (simulated operator: drive to the area, ack)"),

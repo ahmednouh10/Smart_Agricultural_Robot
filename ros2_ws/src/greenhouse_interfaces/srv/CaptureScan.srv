@@ -1,0 +1,10 @@
+# /perception/capture_scan (camera perception gateway, step 6 design D1, refined 2026-12-14): the arm is at scan view <index> of
+# (<side>, <z_level>) returned by GetLookPose mode SCAN (leaf_id "<side>:<z_level>:<index>"). Take one colour + depth frame there:
+# stem-finding views feed the stem map of the side, aimed views are detected, lifted and fused into the side's leaf candidates.
+string side
+int32 z_level
+int32 index
+---
+bool success
+uint16 n_candidates          # fused not-healthy leaf candidates of this side so far
+string message

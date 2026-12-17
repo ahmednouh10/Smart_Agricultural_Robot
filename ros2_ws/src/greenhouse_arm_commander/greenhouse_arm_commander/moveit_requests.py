@@ -121,13 +121,13 @@ def traj_from_msg(jt, names=ARM):
     return dict(T=T, Q=Q, V=V, A=A)
 
 
-def trajectory_msg(tr, names=ARM):
+def trajectory_msg(tr, names=ARM, keep_start=False):
     """dict(T,Q,V,A) -> JointTrajectory. Points at t <= 1e-6 are dropped, as tools/stage_b/b3_exec.py:traj_points does
-    (the controller starts from the measured state)."""
+    (the controller starts from the measured state), unless keep_start: then it starts from the first point (step 5, smooth_timing.start_at)."""
     jt = JointTrajectory()
     jt.joint_names = list(names)
     for t, q, v, a in zip(tr["T"], tr["Q"], tr["V"], tr["A"]):
-        if t <= 1e-6:
+        if t <= 1e-6 and not keep_start:
             continue
         p = JointTrajectoryPoint()
         p.positions = [float(x) for x in q]

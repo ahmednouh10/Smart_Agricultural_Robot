@@ -8,3 +8,18 @@ arm_controller:
     command_interfaces:
       - position
       - velocity
+
+# IMU of the base board (roadmap step 4): /imu/data, raw rates and specific force. Orientation is not measured: covariance[0] = -1 (REP 145).
+controller_manager:
+  ros__parameters:
+    imu_sensor_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+    # exact sampling time of the references -> setpoint stamps of the hardware plugin (roadmap step 5)
+    sample_clock_controller:
+      type: greenhouse_robot_controllers/SampleClockController
+
+imu_sensor_broadcaster:
+  ros__parameters:
+    sensor_name: imu
+    frame_id: imu_link
+    static_covariance_orientation: [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

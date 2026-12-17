@@ -1,6 +1,9 @@
-# Pi ↔ ESP32 interface: protocol version 1
+# Pi ↔ ESP32 interface: protocol version 2
 
-This is the normative description of the link between the Raspberry Pi 4 (ROS 2, ros2_control) and the ESP32 (step generation, PWM, encoders, IMU, E-stop). It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).
+This is the normative description of the links between the Raspberry Pi 4 (ROS 2, ros2_control) and the **two ESP32s** (step generation, PWM, encoders, IMU, E-stop).
+
+**Version 2 (2026-12-15):** two boards because of the pin count, and a magnetic encoder on every arm motor including the wrist (student). Design and assumptions: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; test results: `ros2_ws/sim_results/two_esp32/`.
+ It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).
 
 **Code that implements this document**
 
@@ -51,6 +54,19 @@ Verified:
 
 ## 2. Transport and framing
 
+**Two boards.** Each ESP32 has its own USB serial port, HELLO, clock, sequence numbers and watchdog. Both run the same firmware; `motors.yaml` `hardware.boards` says which axes each one runs (the split is ASSUMED).
+
+| Board | Axes | Also wired to it |
+|---|---|---|
+| `arm` (0) | lift, shoulder, elbow, wrist pitch, shear | the arm encoders |
+| `base` (1) | steering nut, drive | rear wheel encoders, IMU, battery voltage; later pump and valves |
+
+- Frames carry all 7 axes on both links. A board ignores the axes it does not own and reports them as 0.
+- **Ports:** `port_arm` and `port_base`, default `/dev/esp32_arm` and `/dev/esp32_base`. These are udev names: `ttyUSB0/1` can swap between boots. Example rule, one line per board, with the USB socket path from `udevadm info -a /dev/ttyUSB0`:
+  `SUBSYSTEM=="tty", KERNELS=="1-1.2", SYMLINK+="esp32_arm"`
+- **Swapped ports are refused.** `HELLO_ACK` says which board answers; a mismatch fails the configuration and names both boards.
+
+
 - **Link:** USB serial, 921600 baud, 8N1. Every frame is `COBS(packet) 0x00`.
 - **Packet:** `type u8 | seq u16 | payload | crc16 u16`.
   - The CRC is CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over `type..payload`.
@@ -64,10 +80,10 @@ Verified:
 
 | Type | Direction | Payload |
 |---|---|---|
-| `HELLO` 0x01 | Pi → ESP32 | `protocol_version u16, config_hash u32, host_time_us u64` |
-| `HELLO_ACK` 0x81 | ESP32 → Pi | `protocol_version u16, config_hash u32, firmware_version u32, esp_time_us u64` (`config_hash = 0` means refused) |
+| `HELLO` 0x01 | Pi → ESP32 | `protocol_version u16, config_hash u32, host_time_us u64, board u8` (the board the Pi expects) |
+| `HELLO_ACK` 0x81 | ESP32 → Pi | `protocol_version u16, config_hash u32, firmware_version u32, esp_time_us u64, board u8` (`config_hash = 0` means refused) |
 | `COMMAND` 0x02 | Pi → ESP32 | `host_time_us u64, t_exec_us u64, mode u8, outputs u8, 7 × {ref f32, ref_dot f32, cmd u8}` |
-| `STATE` 0x82 | ESP32 → Pi | `esp_time_us u64, echo_host_us u64, echo_rx_esp_us u64, status u16, fault_code u16, clamp_count u16, switches u16, queue_depth u8, clamp_axes u8, 7 × {steps i32, counts i32, pos f32, vel f32}, wheel_counts 2 × i32, wheel_vel 2 × f32, gyro 3 × f32, accel 3 × f32, drive_duty f32, battery_v f32` |
+| `STATE` 0x82 | ESP32 → Pi | `esp_time_us u64, echo_host_us u64, echo_rx_esp_us u64, status u16, fault_code u16, clamp_count u16, switches u16, queue_depth u8, clamp_axes u8, 7 × {steps i32, counts i32, pos f32, vel f32}, wheel_counts 2 × i32, wheel_vel 2 × f32, gyro 3 × f32, accel 3 × f32, drive_duty f32, battery_v f32, board u8` |
 
 ## 3. Axes, units and modes
 
@@ -87,7 +103,8 @@ Verified:
   - `pos` = the encoder if one is fitted, else the executed steps.
 - **SERVO_PWM:**
   - The ESP32 converts the angle to µs: `pwm_center_us + dir · pwm_us_per_rad · q` at 50 Hz. The calibration values are ASSUMED; calibrate them on the bench.
-  - There is no feedback: `pos` is the planned (commanded) position, never a measurement. The cut is confirmed by vision, never by a "stall" flag (R&D finding A-6).
+  - **Wrist:** it has an encoder on the joint, so `pos` is a measurement. A slow integrator (the trim, values approved by the student 2026-12-16) shifts the pulse until the encoder reads the plan; see rule 9.
+  - **Shear:** no encoder. `pos` is the planned (commanded) position, never a measurement. The cut is confirmed by vision, never by a "stall" flag (R&D finding A-6).
 - **VEL_LOOP:**
   - The ESP32 runs the speed PI on the wheel encoders at 0.5–1 kHz, with feed-forward, dead-band and battery-voltage compensation. It follows the integrated carrier position, so a velocity profile that integrates to the goal stops on the goal count.
   - The position error it keeps is bounded, so a blocked robot does not lunge when it is freed.
@@ -95,13 +112,19 @@ Verified:
 
 ## 4. Time
 
+**Two clocks.** The boards boot at different times, so the Pi runs one clock sync per board and converts the same cycle time to each. The arm and the base then execute a cycle together.
+
 **Clock offset**
 - Every STATE echoes the `host_time_us` of the last COMMAND and the ESP32 time it arrived.
-- The Pi keeps the minimum-delay sample of the last 64 NTP-style round trips. Its error is ≤ half that round trip.
+- Offset = fastest command trip (Pi to ESP32) of the last 64, minus its travel time (half of the best round trip, at most 1 ms). The way back is not used for the offset:
+  STATE waits up to 10 ms in the Pi's serial buffer for the next `read()`, and half of that used to end up in the estimate (step 5).
 - Implementation: `gh_hw::ClockSync`; exported as GPIO `clock_offset_us` / `link_delay_us`.
 
 **Lead time (jitter buffer)**
-- `t_exec = esp_now + lead_time`, with lead_time = 30 ms (ASSUMED).
+- `t_exec = t_sample + lead_time` on the board's clock, with lead_time = 30 ms (ASSUMED).
+- `t_sample` is the exact time for which the controllers computed the setpoint. `sample_clock_controller` hands it to the plugin through the
+  command interface `esp32/sample_time` (without it the plugin uses the start of its `read()`). This matters: between setpoints 10 ms apart, 5 us of
+  scatter already looks like more acceleration than the clamp allows (step 5). Clock-offset corrections are therefore slewed at 1 us per cycle.
 - Measure the p99 of write-to-ESP32 jitter on the Pi 4 and set lead_time ≥ 3 × that value.
 - Everything the ESP32 executes is delayed by the lead time. The controllers see that delay as part of the plant, and the MuJoCo models in step 3 must include it.
 
@@ -120,16 +143,25 @@ Verified:
 4. **E-stop** (hard-wired input; the firmware reads it in an ISR). On a press:
    - step outputs stop, queues are cleared and the firmware drops to disabled;
    - stepper drivers are disabled except the lift (`hold_on_estop`, student 2026-11-26: the T8 screw is not self-locking, so the lift keeps its holding current);
-   - the shear opens and the valves close (spraying, roadmap item 7).
+   - both servos stay powered and hold their last position, the shear included (student 2026-12-16; this replaces "the shear opens"). Their supply must therefore not run through the E-stop contact;
+   - the valves close (spraying, roadmap item 7).
    - A stepper without an encoder that was de-energised loses `position_valid`. This applies to the steering nut, so it must be homed again.
    - The arm steppers keep `position_valid` because their encoders keep counting.
    - Releasing the E-stop **never** re-enables the firmware. The Pi must send `ENABLE`.
-5. **Step loss** (arm steppers with encoders, student 2026-11-26). `err` is encoder − executed, measured in full steps.
+5. **Step loss** (arm steppers with encoders, student 2026-11-26). `err` is encoder - planned position, measured in full steps.
    - A loaded stepper lags by up to 1 full step without losing anything, and a slip loses whole electrical cycles of 4 full steps.
-   - `|err| ≤ 2` (`resync_band`): nothing happens.
-   - `2 < |err| ≤ 16` (`fault`): the firmware shifts its step bookkeeping by the slipped whole cycles and re-issues those steps (closed loop).
-   - `|err| > 16`: FAULT `F_STEP_LOSS_<joint>`. All queues clear, the joint holds where the encoder says it is, and `position_valid_arm` is cleared, so re-homing is required.
-   - Both thresholds are ASSUMED and must be checked on the bench.
+   - `|err| <= 2` (`resync_band`): nothing happens.
+   - `2 < |err| <= 16`: the firmware **re-bases** (step 3, 2026-11-26; the earlier "re-issue the lost steps" made the field run away from a rotor at rest,
+     found by the MuJoCo loop test): (a) bookkeeping only: `offset` is set so that the position implied by the field equals the encoder position
+     while the emitted step target is unchanged (no step burst); (b) the follower restarts from the encoder position and the filtered encoder velocity
+     (10 ms); (c) it closes the gap to the moving reference through the limiter (`v_max`, `a_max`), inside the torque budget by sizing. While the
+     rotor stays blocked this repeats and the field stays within about 2 full steps of the rotor.
+   - FAULT `F_STEP_LOSS_<joint>` (all queues cleared, the joint holds where the encoder says, `position_valid_arm` cleared, re-homing required) if:
+     a single jump of `|err|` exceeds `kStepLossFaultFullSteps` (16, ASSUMED); or the planned position and the encoder are further apart than that
+     for `kFaultGapTime` (100 ms); or an axis re-bases more than `kMaxResyncs` (5) times within `kResyncWindow` (1 s).
+     Reading of the gap rule: "reference" is the limiter's planned position, not the raw setpoint: with the raw setpoint a rotor frozen for 300 ms
+     while the reference moves at 1 rad/s is 28 full steps behind (more than 16) for 130 ms and would fault by construction.
+   - All thresholds are ASSUMED and must be checked on the bench.
 6. **Homing** is a firmware routine (deterministic switch timing).
    - Arm: toward the `home` side in two passes, snapping the switch reading to the step phase. `HOME_ARM` triggers it.
    - Steering: toward the **left** end only (`HOME_STEER`; R&D finding B-R2).
@@ -146,7 +178,17 @@ Verified:
 
    - The Pi sends ENABLE in its first 5 frames after `on_activate`.
    - Any later request goes through the GPIO command `esp32/mode_request`, which the writer resets to 0.
-8. **Per-axis `cmd`:** TRACK follows the stream; HOLD, COAST and BRAKE clear the queue and decelerate to rest.
+8. **One stops, both stop** (Pi side, `stop_both()`). The robot never runs on one board.
+   - E-stop or fault on either board: both get HOLD in the same control cycle. ENABLE is refused until it is cleared.
+   - One board enabled and the other not, or only one watchdog tripped, for more than 30 ms: both get HOLD. A short Pi hiccup trips both watchdogs, and both recover as before.
+   - No STATE from one board for `link_timeout`, or its clock goes back (it restarted): both get HOLD and `read()` returns ERROR.
+   - Nothing re-enables by itself. The Pi must send ENABLE.
+   - The E-stop button is wired to both boards (confirmed by the student 2026-12-16). The Pi rule is the second layer, not the first.
+9. **Wrist servo with encoder.**
+   - Trim: `offset += ki · (plan − encoder)` while the plan is nearly at rest and the error is outside `band`, limited to ±`limit`.
+   - While disabled or in an E-stop the servo keeps its last command. Only if the joint was moved by more than `rebase_error` does the plan restart from the encoder, so it neither creeps nor jumps back.
+   - Plan and encoder further apart than `fault_error` for `fault_time`: FAULT `F_SERVO_TRACKING` (12). The plan stops where the joint is.
+10. **Per-axis `cmd`:** TRACK follows the stream; HOLD, COAST and BRAKE clear the queue and decelerate to rest.
 
 ## 6. Pi side (GreenhouseRobotSystem)
 
@@ -160,13 +202,18 @@ Verified:
 - A firmware fault or E-stop is reported through the GPIO states and a throttled log. The controllers then see the joints not following, and their tolerances abort the goals.
 - `write()` sends one COMMAND per cycle. A non-finite position command keeps the last reference. A missing velocity command is replaced by the finite difference of the position commands.
 
-**GPIO** (`<gpio name="esp32">` in the URDF)
+**GPIO** (in the URDF). `esp32/*` is the robot as a whole: `link_ok` and `enabled` need both boards; `estop`, `watchdog`, `fault` and `homing` come from either; the clock values are the worse link. `esp32_arm/*` and `esp32_base/*` give each board's own status.
 - State interfaces: `link_ok`, `enabled`, `estop`, `watchdog`, `fault`, `fault_code`, `position_valid_arm`, `position_valid_steer`, `homing`, `queue_depth`, `clamp_count`, `clamp_axes`, `clock_offset_us`, `link_delay_us`, `battery_v`.
 - Command interface: `mode_request`.
 
-**Parameters** (`<hardware><param>`): `transport` (serial | fake), `port`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.
+**Parameters** (`<hardware><param>`): `transport` (serial | fake), `port_arm`, `port_base`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.
 
-**Effort state** is exported as 0 because it is not measured on this robot. The IMU is in STATE, but it is not exported yet: it waits for the IMU link in the URDF (step 4).
+**Effort state** is exported as 0 because it is not measured on this robot. 
+
+**IMU** (step 4, 2026-12-16). `gyro` [rad/s] and `accel` [m/s²] of the base board's STATE, raw: no bias removed, sensor axes = `imu_link`.
+- Exported as the ros2_control sensor `imu` and published by `imu_sensor_broadcaster` on `/imu/data`. Orientation is not measured: NaN, `orientation_covariance[0] = -1`.
+- If the last base STATE is older than 2.5 frames (25 ms), the values become NaN, so an old sample never looks fresh.
+- The firmware must sample the IMU in the tick that builds the STATE frame. Part, place and axes are ASSUMED (`motors.yaml` `sim_plant.imu`, `imu_link` = `base_link`).
 
 ## 7. Running it
 
@@ -174,8 +221,8 @@ Verified:
 # fake ESP32 in-process (no hardware), the full real-robot bringup
 ros2 launch greenhouse_robot_bringup real.launch.py transport:=fake
 # the real serial path against a fake ESP32 behind a pseudo-terminal
-ros2 run greenhouse_robot_hardware fake_esp32_pty /tmp/gh_fake_esp32 &
-ros2 launch greenhouse_robot_bringup real.launch.py port:=/tmp/gh_fake_esp32
+ros2 run greenhouse_robot_hardware fake_esp32_pty /tmp/gh_fake_esp32 &      # makes ..._arm and ..._base
+ros2 launch greenhouse_robot_bringup real.launch.py port_arm:=/tmp/gh_fake_esp32_arm port_base:=/tmp/gh_fake_esp32_base
 # after editing motors.yaml (or the URDF / joint_limits.yaml / linkage)
 python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build --packages-select greenhouse_robot_hardware
 ```
@@ -192,7 +239,8 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 
 **Bench measurements** that replace the ASSUMED values:
 - microsteps (TB6600 DIP switches);
-- encoder type, placement and counts;
+- encoder type, placement and counts (now also the wrist), and how they are read: several AS5600s share one I2C address;
+- the wrist trim values;
 - servo PWM calibration;
 - the Pi 4 jitter, which sets lead_time;
 - the step-loss thresholds;
@@ -200,6 +248,12 @@ python3 src/greenhouse_robot_hardware/scripts/gen_hw_config.py && colcon build -
 
 **Later roadmap steps**
 - MuJoCo actuator models that run `firmware_core.hpp` with stepper, servo and PWM-motor physics (step 3).
-- The IMU and its sensor broadcaster (step 4).
 - The steer-hold-while-stationary guard (step 5).
 - Valve and pump outputs (item 7).
+
+## 9. Step 3 additions (2026-11-26; protocol version 1 and the frame layout are unchanged)
+
+- **Drive speed loop (`DriveLoop`, `firmware_core.hpp`)**: wheel speeds from the encoder counts over a 20 ms window; `duty = (v_ref + tau_ff a_ref)/w_c0 (V_nom/V_b) + kp e + ki int(e) + kd (v_ref - v_meas) + dead-band`, `e` = planned minus measured carrier position clamped to +-`error_limit`; anti-windup by conditional integration; BRAKE (duty 0, motor shorted) when not enabled, in E-stop or when the axis command is not TRACK; COAST on the axis command COAST. All gains are CANDIDATE (`motors.yaml hardware.axes.drive.speed_loop`). STATE carries `wheel_counts`, `wheel_vel` and `drive_duty` from it when the hardware feeds `set_wheel_counts`.
+- **Servo pulse (`servo_pwm_us`)**: `pwm_center_us + dir pwm_us_per_rad q_planned`, 1 us resolution, latched once per 20 ms frame, clamped to 500..2500 us.
+- **Step-loss recovery**: re-base instead of re-issuing the lost steps (section 5.5), with the rate / gap / jump fault rules.
+- **Simulation**: `greenhouse_esp32_sim/mujoco_esp32_sim` runs this core against MuJoCo behind a pseudo-terminal (`docs/rnd/2026-11-26/STEP3_DESIGN.md`).

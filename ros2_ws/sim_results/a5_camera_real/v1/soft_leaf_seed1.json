@@ -1,0 +1,45 @@
+{
+ "generator": "tools/tomato_aisle/soft_leaf_test.py",
+ "E_MPa": 100.0,
+ "soft_leaves": 190,
+ "L2": {
+  "beam_median_mm": 30.0,
+  "measured_median_mm": 23.5,
+  "ratio_median": 0.821,
+  "ratio_p10_p90": [
+   0.592,
+   0.922
+  ],
+  "verdict": "PASS"
+ },
+ "L3": {
+  "rest_max_mm": 0.0,
+  "pushed_median_mm": 29.6,
+  "after_release_max_mm": 1.21,
+  "verdict": "PASS"
+ },
+ "L4": {
+  "soft_on": {
+   "steps_with_contact": 16282,
+   "leaves_touched": 15,
+   "largest_total_force_N": 11.71,
+   "largest_penetration_mm": 15.5,
+   "largest_move_mm": 246.1,
+   "leaves_bent_over_45deg": 5
+  },
+  "control_soft_off": {
+   "steps_with_contact": 0,
+   "leaves_touched": 0,
+   "largest_total_force_N": 0.0,
+   "largest_penetration_mm": 0.0,
+   "largest_move_mm": 0.0,
+   "leaves_bent_over_45deg": 0
+  },
+  "verdict": "PASS"
+ },
+ "L6": {
+  "largest_difference_mm": 0.0,
+  "verdict": "PASS",
+  "note": "model level; the message path is checked in the mission run"
+ }
+}

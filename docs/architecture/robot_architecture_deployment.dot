@@ -40,24 +40,24 @@ digraph G {
       basectl  [label="Steering + drive controller\n(car-like Ackermann steering)", shape=ellipse];
       shearctl [label="Shear controller\n(open / close)", shape=ellipse];
       states   [label="Joint state + IMU publisher", shape=ellipse];
-      hwif     [label=<<B>Hardware interface</B><BR/>converts joint commands into motor set-points<BR/>(steering angle → steering-screw position, wheel speeds → one drive motor)<BR/>time-stamps every command · keeps both clocks in sync>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
+      hwif     [label=<<B>Hardware interface</B><BR/>converts joint commands into motor set-points<BR/>(steering angle → steering-screw position, wheel speeds → one drive motor)<BR/>time-stamps every command · keeps the clocks of all three boards in sync>, shape=box, style="rounded,filled", fillcolor="#b9e3dc", penwidth=2];
     }
   }
 
   // ---------------------------------------------------------------- 4. microcontroller
-  subgraph cluster_esp { label=<<B>4. Motor controller: ESP32 microcontroller</B>>; style="rounded,filled"; fillcolor="#e8eefb"; color="#3d62b5";
+  subgraph cluster_esp { label=<<B>4. Motor controllers: two ESP32 microcontrollers (arm board + base board, same firmware)</B>>; style="rounded,filled"; fillcolor="#e8eefb"; color="#3d62b5";
     link     [label="Serial link\n(checksummed frames, 100 per second each way)", shape=box, style="rounded,filled", fillcolor="#ffffff"];
-    core     [label=<<B>Motion core</B> (1 kHz)<BR/>smooth set-point interpolation · speed and acceleration limits<BR/>watchdog: no command for 200 ms → stop<BR/>E-stop logic · missed-step detection with encoders · drive speed loop>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
+    core     [label=<<B>Motion core</B> (1 kHz)<BR/>smooth set-point interpolation · speed and acceleration limits<BR/>watchdog: no command for 200 ms → stop<BR/>E-stop logic · missed-step detection and wrist correction with encoders · drive speed loop<BR/>if one board stops, both stop>, shape=box, style="rounded,filled", fillcolor="#cfdcf7", penwidth=2];
     io       [label="Input / output drivers\n(step pulses, PWM, encoder counters,\nIMU bus, switch interrupts)", shape=box, style="rounded,filled", fillcolor="#ffffff"];
   }
 
   // ---------------------------------------------------------------- 5. hardware
   subgraph cluster_hw { label=<<B>5. Motors and sensors</B>>; style="rounded,filled"; fillcolor="#f1f1f1"; color="#777777";
-    estop    [label="Emergency stop button\n(cuts motor power;\nthe lift holds its position)", shape=box, fillcolor="#ffe0e0"];
+    estop    [label="Emergency stop button\n(cuts motor power; the lift,\nwrist and shear hold)", shape=box, fillcolor="#ffe0e0"];
     steppers [label="4 stepper motors + drivers\n(lift, shoulder, elbow, steering)", shape=box];
     servos   [label="Wrist servo\n+ shear servo", shape=box];
     dc       [label="Drive motor + driver\n(one motor, differential to the rear wheels)", shape=box];
-    encoders [label="Encoders\n(arm joints, rear wheels)", shape=box];
+    encoders [label="Magnetic encoders (every arm motor)\n+ rear wheel encoders", shape=box];
     imu      [label="IMU\n(tilt and heading)", shape=box];
     switches [label="Home / limit switches", shape=box];
     sprayer  [label="Sprayer: pump + valves\n(future extension)", shape=box, style="dashed,filled"];
@@ -104,7 +104,7 @@ digraph G {
   hwif     -> states [label="measured state", color="#1d6b61", fontcolor="#1d6b61", constraint=false];
 
   // Pi ↔ ESP32 ↔ hardware
-  hwif -> link [label=<<B>USB serial, 100 Hz each way</B><BR/>down: time-stamped set-points per motor<BR/>up: positions, speeds, encoders, IMU, faults>, dir=both, color="#c0392b", fontcolor="#c0392b", penwidth=3];
+  hwif -> link [label=<<B>2 × USB serial, 100 Hz each way</B><BR/>down: time-stamped set-points per motor<BR/>up: positions, speeds, encoders, IMU, faults>, dir=both, color="#c0392b", fontcolor="#c0392b", penwidth=3];
   link -> core [label="decoded frames", dir=both, color="#3d62b5", fontcolor="#3d62b5"];
   core -> io   [label="motor targets ↓  ·  measurements ↑", dir=both, color="#3d62b5", fontcolor="#3d62b5"];
   io -> estop    [label="state", dir=back, color="#c0392b"];

@@ -1,0 +1,7 @@
+pose,drift mm/s (<= 0.05),lift holding torque sim mNm,RNE model mNm,model x eta mNm,"lift within max(5 %, 1 % T_h)",wrist droop + deadband deg (truth - cmd),Pi believes deg,margin to the 1 deg gate %,servo % stall,servo <= 50 %,pose pass
+1,0.0009,14.78,23.09,14.78,FAIL,0.303,0.000,70,2.3,PASS,FAIL
+2,0.0009,14.78,23.09,14.78,FAIL,0.785,0.000,22,11.2,PASS,FAIL
+3,0.0008,14.78,23.09,14.78,FAIL,0.747,0.000,25,9.7,PASS,FAIL
+4,0.0001,14.78,23.09,14.78,FAIL,0.303,0.000,70,2.3,PASS,FAIL
+5,0.0006,14.78,23.09,14.78,FAIL,0.785,0.000,22,11.2,PASS,FAIL
+6,0.0004,14.78,23.09,14.78,FAIL,0.747,0.000,25,9.7,PASS,FAIL

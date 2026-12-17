@@ -1,4 +1,5 @@
-// ros2_control SystemInterface for the real robot (Humble 2.x API): one serial link to the ESP32 (PROTOCOL.md).
+// ros2_control SystemInterface for the real robot (Humble 2.x API): one serial link to each of the two ESP32s (PROTOCOL.md).
+// Board "arm" and board "base" each run the axes hw_config.hpp gives them. If one stops (E-stop, fault, link, reboot) both stop.
 // Joint names are the URDF's; the mapping to the ESP32 axes is fixed (hw_config.hpp):
 //   lift/shoulder/elbow            STEP_STREAM  position (+ velocity) commands -> timestamped (q, qdot)
 //   wrist_pitch, right_blade       SERVO_PWM    position (+ velocity) commands
@@ -7,7 +8,7 @@
 //                                  table); kingpin states = table(executed nut position)
 //   rear_right/left_wheel          2 velocity commands -> ONE drive carrier (mean), integrated to a position stream
 //   front wheels                   state only (estimated from the rear wheels)
-// Hardware parameters (<hardware><param>): transport serial|fake, port, baud, lead_time [s], link_timeout [s],
+// Hardware parameters (<hardware><param>): transport serial|fake, port_arm, port_base, baud, lead_time [s], link_timeout [s],
 // steer_nut_zero_offset [m], fake_start_homed true|false.
 #pragma once
 #include <array>
@@ -23,6 +24,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
+#include "greenhouse_robot_hardware/command_shaper.hpp"
 #include "greenhouse_robot_hardware/kinematics.hpp"
 #include "greenhouse_robot_hardware/protocol.hpp"
 #include "greenhouse_robot_hardware/transport.hpp"
@@ -47,7 +49,7 @@ public:
   return_type write(const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
   // for tests
-  Transport * transport() {return transport_.get();}
+  Transport * transport(int board) {return link_[board].transport.get();}
 
 private:
   enum class Role { STEPPER, SERVO, MIMIC, KINGPIN_L, KINGPIN_R, REAR_R, REAR_L, FRONT_WHEEL };
@@ -60,29 +62,47 @@ private:
     std::string mimic; double mult = 1.0; int master = -1;
   };
 
-  void poll_link();
-  bool send_mode(gh_hw::ModeRequest m, bool hold_all);
+  // one serial link = one ESP32, with its own clock
+  struct Link
+  {
+    uint8_t board = 0; const char * name = ""; std::string port;
+    std::unique_ptr<Transport> transport; gh_hw::FrameSplitter split; gh_hw::ClockSync sync;
+    gh_hw::StateMsg st{}; bool have_state = false; uint64_t st_host_us = 0;
+    gh_hw::HelloAckMsg ack{}; bool have_ack = false;
+    uint16_t seq = 0; bool rebooted = false;
+    // clock offset used to stamp setpoints: follows ClockSync but slews at <= kSlewUs per cycle, so a better round-trip
+    // sample never makes the stamps (and the arm) jump
+    double stamp_off = 0.0;
+    bool has(uint16_t bit) const {return (st.status & bit) != 0;}
+  };
+  void poll_link(Link & l);
+  bool fresh(const Link & l, uint64_t now) const {return l.have_state && now - l.st_host_us <= link_timeout_ * 1e6;}
+  void merge_states();                                // st_ = every axis from the board that owns it
+  void update_imu(uint64_t now);                      // base board's IMU sample -> state interfaces; NaN if it is not a recent one
+  bool send_hold(Link & l);                           // HOLD request + all axes on hold
+  bool stop_both(uint64_t now);                       // true: one board stopped, so the other must too
+  void set_gpio(const std::string & gpio, const char * name, double v);
   void throttled(const char * key, const std::string & msg, bool error = true);
   int find(Role r) const;
 
   std::vector<Joint> joints_;
-  std::map<std::string, double> gpio_state_, gpio_cmd_;
-  std::unique_ptr<Transport> transport_;
-  gh_hw::FrameSplitter split_;
-  gh_hw::ClockSync sync_;
-  gh_hw::StateMsg st_{}; bool have_state_ = false; uint64_t st_host_us_ = 0;
-  gh_hw::HelloAckMsg ack_{}; bool have_ack_ = false;
-  uint16_t seq_ = 0; int enable_frames_ = 0; double last_mode_req_ = 0.0;
-  double nut_ref_ = 0.0, carrier_ = 0.0, front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
+  std::map<std::string, double> gpio_state_, gpio_cmd_, sensor_state_;
+  std::array<Link, gh_hw::kNumBoards> link_;
+  gh_hw::StateMsg st_{};                                // both boards merged
+  int enable_frames_ = 0; double last_mode_req_ = 0.0;
+  uint64_t enable_us_ = 0, differ_since_us_ = 0;         // last ENABLE sent; since when the boards disagree on enabled / watchdog
+  static constexpr uint64_t kEnableGraceUs = 100000;    // a board needs a round trip to report that it is enabled
+  static constexpr uint64_t kDifferUs = 30000;          // STATE frames of the two boards are up to 10 ms apart: shorter is not a disagreement
+  VelocityRamp drive_; PositionRamp nut_;               // what is sent to the base: ramped, see command_shaper.hpp
+  void restart_base();
+  uint64_t sample_time_us();                            // steady-clock time for which the controllers sampled this cycle's references
+  double front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
   bool active_ = false;
-  uint64_t cycle_us_ = 0, last_cycle_us_ = 0;
-  // clock offset used to stamp setpoints: follows ClockSync but slews at <= kSlewUs per cycle, so a better round-trip
-  // sample never makes the stamps (and the arm) jump
-  double stamp_off_ = 0.0;
-  static constexpr double kSlewUs = 5.0;   // host time at the start of this / the previous control cycle (read())
+  uint64_t cycle_us_ = 0, last_cycle_us_ = 0;   // host time at the start of the last read(); stamp of the previous setpoints
+  static constexpr double kSlewUs = 1.0;                // 100 ppm: follows crystal drift; more would itself ask for acceleration (step 5)
 
   // parameters
-  std::string transport_kind_ = "serial", port_ = "/dev/ttyUSB0";
+  std::string transport_kind_ = "serial";
   uint32_t baud_ = gh_hw::kBaud; double lead_time_ = gh_hw::kLeadTime, link_timeout_ = gh_hw::kWatchdog;
   double nut_zero_ = 0.0; bool fake_homed_ = true;
   std::map<std::string, uint64_t> last_log_us_;

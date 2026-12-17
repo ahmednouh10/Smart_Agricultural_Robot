@@ -1,0 +1,431 @@
+run,id,case,quantity,sim,ref,diff_pct,unit,rule,label,source,result
+base_steer_empty,D1,"empty, +5 deg, fwd",turn radius vs L/tan(delta_cmd),4.489084085946716,4.4577203980769236,0.7035813166595745,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +5 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.489084085946716,4.456592788771052,0.7290613864818394,m,,reported,,reported
+base_steer_empty,D2,"empty, +5 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.489084085946716,4.457716868050471,0.7036610629324828,m,,reported,,reported
+base_steer_empty,D4,"empty, +5 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.0660790483071626,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, +5 deg, rev",turn radius vs L/tan(delta_cmd),4.4889695606985995,4.4577203980769236,0.7010121728396645,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +5 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.4889695606985995,4.457931356045288,0.6962468053982399,m,,reported,,reported
+base_steer_empty,D2,"empty, +5 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.4889695606985995,4.457716868050471,0.7010919170780906,m,,reported,,reported
+base_steer_empty,D4,"empty, +5 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.1114535645705161,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +5 deg",steering step overshoot,0.4385911840351653,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +5 deg",steering step settling time (from the command),0.5204257965087891,,,s,"['le', 0.8099788918973696]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, +5 deg",steering step rise time 10-90 %,0.4100000858306885,,,s,,reported,,reported
+base_steer_empty,D6,"empty, +5 deg","true nut minus executed nut, max",0.014422416536135057,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, +5 deg",steering slip: |true - executed nut| max in full steps,0.3375037381894458,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, +5 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.307586645781609,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, +5 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, +5 deg",true kingpins vs the linkage table at the TRUE nut (max),0.15077054088180147,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, -5 deg, fwd",turn radius vs L/tan(delta_cmd),4.533677599310504,4.4577203980769236,1.7039471848963195,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -5 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.533677599310504,4.464392184478616,1.5519562791273973,m,,reported,,reported
+base_steer_empty,D2,"empty, -5 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.533677599310504,4.45771558101373,1.7040570874532974,m,,reported,,reported
+base_steer_empty,D4,"empty, -5 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.06579823056030856,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, -5 deg, rev",turn radius vs L/tan(delta_cmd),4.518604895086149,4.4577203980769236,1.3658213519962195,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -5 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.518604895086149,4.451842199132177,1.499664475236496,m,,reported,,reported
+base_steer_empty,D2,"empty, -5 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.518604895086149,4.45771558101373,1.3659308891701947,m,,reported,,reported
+base_steer_empty,D4,"empty, -5 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.11173292770757372,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -5 deg",steering step overshoot,0.6614120435639879,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -5 deg",steering step settling time (from the command),0.4870438575744629,,,s,"['le', 0.7689203016289152]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, -5 deg",steering step rise time 10-90 %,0.38000011444091797,,,s,,reported,,reported
+base_steer_empty,D6,"empty, -5 deg","true nut minus executed nut, max",0.01616062169631149,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, -5 deg",steering slip: |true - executed nut| max in full steps,0.33666075385435645,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, -5 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.5856994714098382,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, -5 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, -5 deg",true kingpins vs the linkage table at the TRUE nut (max),0.14890688019415496,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, +10 deg, fwd",turn radius vs L/tan(delta_cmd),2.2364779127081738,2.2117999096509067,1.1157430176928649,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +10 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.2364779127081738,2.2117568982226716,1.11770938774363,m,,reported,,reported
+base_steer_empty,D2,"empty, +10 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.2364779127081738,2.2117981772172763,1.1158222185510462,m,,reported,,reported
+base_steer_empty,D4,"empty, +10 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.2765223432615047,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, +10 deg, rev",turn radius vs L/tan(delta_cmd),2.234899039388984,2.2117999096509067,1.0443589240277689,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +10 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.234899039388984,2.2112522465306963,1.0693846844197874,m,,reported,,reported
+base_steer_empty,D2,"empty, +10 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.234899039388984,2.2117981772172763,1.0444380689729806,m,,reported,,reported
+base_steer_empty,D4,"empty, +10 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.3213979061213604,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +10 deg",steering step overshoot,0.2087125882003073,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +10 deg",steering step settling time (from the command),1.0788803100585938,,,s,"['le', 1.3576739051634015]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, +10 deg",steering step rise time 10-90 %,0.8500001430511475,,,s,,reported,,reported
+base_steer_empty,D6,"empty, +10 deg","true nut minus executed nut, max",0.01482994903078392,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, +10 deg",steering slip: |true - executed nut| max in full steps,0.3375053226674861,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, +10 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.3727918449254273,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, +10 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, +10 deg",true kingpins vs the linkage table at the TRUE nut (max),0.13822345901014513,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, -10 deg, fwd",turn radius vs L/tan(delta_cmd),2.247768230469188,2.2117999096509067,1.6262013874464003,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -10 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.247768230469188,2.2148709572994854,1.4852907372000166,m,,reported,,reported
+base_steer_empty,D2,"empty, -10 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.247768230469188,2.2117966307319086,1.6263520450962963,m,,reported,,reported
+base_steer_empty,D4,"empty, -10 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.27585756985401244,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, -10 deg, rev",turn radius vs L/tan(delta_cmd),2.240577118353301,2.2117999096509067,1.301076493259116,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -10 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.240577118353301,2.2090442838654725,1.4274423884636263,m,,reported,,reported
+base_steer_empty,D2,"empty, -10 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.240577118353301,2.2117966307319086,1.3012266689215732,m,,reported,,reported
+base_steer_empty,D4,"empty, -10 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.32189746217012855,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -10 deg",steering step overshoot,0.45425622691983614,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -10 deg",steering step settling time (from the command),0.9149720668792725,,,s,"['le', 1.1896017554550657]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, -10 deg",steering step rise time 10-90 %,0.7099997997283936,,,s,,reported,,reported
+base_steer_empty,D6,"empty, -10 deg","true nut minus executed nut, max",0.014205719763290409,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, -10 deg",steering slip: |true - executed nut| max in full steps,0.2723188961556433,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, -10 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.2729151621264654,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, -10 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, -10 deg",true kingpins vs the linkage table at the TRUE nut (max),0.19887449558534204,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, +15 deg, fwd",turn radius vs L/tan(delta_cmd),1.4762145877106585,1.4554998149518623,1.4232068287470916,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +15 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4762145877106585,1.4555299235092158,1.4211088255453301,m,,reported,,reported
+base_steer_empty,D2,"empty, +15 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4762145877106585,1.4554988314027784,1.4232753651828591,m,,reported,,reported
+base_steer_empty,D4,"empty, +15 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.5259020872888811,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, +15 deg, rev",turn radius vs L/tan(delta_cmd),1.4747317475548767,1.4554998149518623,1.321328412786533,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +15 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4747317475548767,1.4550674784840947,1.3514334806842399,m,,reported,,reported
+base_steer_empty,D2,"empty, +15 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4747317475548767,1.4554988314027784,1.3213968803782585,m,,reported,,reported
+base_steer_empty,D4,"empty, +15 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.5719772357698387,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +15 deg",steering step overshoot,0.11875808653950186,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +15 deg",steering step settling time (from the command),1.6413397789001465,,,s,"['le', 1.9430701662061454]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, +15 deg",steering step rise time 10-90 %,1.3199999332427979,,,s,,reported,,reported
+base_steer_empty,D6,"empty, +15 deg","true nut minus executed nut, max",0.016083020560936703,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, +15 deg",steering slip: |true - executed nut| max in full steps,0.3748465694872541,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, +15 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.5732832897498725,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, +15 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, +15 deg",true kingpins vs the linkage table at the TRUE nut (max),0.14747543837546462,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, -15 deg, fwd",turn radius vs L/tan(delta_cmd),1.481644344764007,1.4554998149518623,1.7962578588860518,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -15 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.481644344764007,1.457908104372582,1.6281026437973058,m,,reported,,reported
+base_steer_empty,D2,"empty, -15 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.481644344764007,1.455498296256053,1.7963640751218342,m,,reported,,reported
+base_steer_empty,D4,"empty, -15 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.524919214576699,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, -15 deg, rev",turn radius vs L/tan(delta_cmd),1.4755329225201375,1.4554998149518623,1.3763730755910606,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, -15 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4755329225201375,1.4529702974006928,1.5528621032245655,m,,reported,,reported
+base_steer_empty,D2,"empty, -15 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4755329225201375,1.455498296256053,1.3764788537107269,m,,reported,,reported
+base_steer_empty,D4,"empty, -15 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.5730094714232432,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -15 deg",steering step overshoot,0.43406938697145475,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -15 deg",steering step settling time (from the command),1.2794175148010254,,,s,"['le', 1.5506106194742786]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, -15 deg",steering step rise time 10-90 %,1.0099999904632568,,,s,,reported,,reported
+base_steer_empty,D6,"empty, -15 deg","true nut minus executed nut, max",0.017173424928249373,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, -15 deg",steering slip: |true - executed nut| max in full steps,0.34594334900578394,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, -15 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.7477479885198997,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, -15 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, -15 deg",true kingpins vs the linkage table at the TRUE nut (max),0.2726243627105285,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D1,"empty, +20 deg, fwd",turn radius vs L/tan(delta_cmd),1.0892420968193306,1.0715161935873028,1.6542823466515901,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +20 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.0892420968193306,1.0715083511272652,1.6550263629218467,m,,reported,,reported
+base_steer_empty,D2,"empty, +20 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.0892420968193306,1.071515597787701,1.6543388699360635,m,,reported,,reported
+base_steer_empty,D4,"empty, +20 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.6889783710447749,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D1,"empty, +20 deg, rev",turn radius vs L/tan(delta_cmd),1.0879006118153993,1.0715161935873028,1.5290873181527533,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D2,"empty, +20 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.0879006118153993,1.0712375538202594,1.555496064875238,m,,reported,,reported
+base_steer_empty,D2,"empty, +20 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.0879006118153993,1.071515597787701,1.529143771824476,m,,reported,,reported
+base_steer_empty,D4,"empty, +20 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.738456014442301,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +20 deg",steering step overshoot,0.08978936491468405,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +20 deg",steering step settling time (from the command),2.256485939025879,,,s,"['le', 2.5698091265130696]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, +20 deg",steering step rise time 10-90 %,1.8199999332427979,,,s,,reported,,reported
+base_steer_empty,D6,"empty, +20 deg","true nut minus executed nut, max",0.015057723331407535,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, +20 deg",steering slip: |true - executed nut| max in full steps,0.3313925444713465,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, +20 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.4092357330252057,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, +20 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, +20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.14234709836733964,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D2,"empty, -20 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.2450968293341949,1.2240063974267443,1.723065496372356,m,,reported,,reported
+base_steer_empty,D2,"empty, -20 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.2450968293341949,1.221442546358579,1.9365858055407628,m,,reported,,reported
+base_steer_empty,D4,"empty, -20 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.6340815764710613,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D2,"empty, -20 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.2385675501073785,1.2186526054477131,1.6341773341016197,m,,reported,,reported
+base_steer_empty,D2,"empty, -20 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.2385675501073785,1.221442546358579,1.4020310492583874,m,,reported,,reported
+base_steer_empty,D4,"empty, -20 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.6838337487834243,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -20 deg",steering step overshoot,0.4759241971476364,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -20 deg",steering step settling time (from the command),1.440840482711792,,,s,"['le', 1.7152685523738629]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, -20 deg",steering step rise time 10-90 %,1.1500000953674316,,,s,,reported,,reported
+base_steer_empty,D6,"empty, -20 deg","true nut minus executed nut, max",0.015565279461413799,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, -20 deg",steering slip: |true - executed nut| max in full steps,0.27967160018904647,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, -20 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.4904447138262076,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, -20 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, -20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.37802590436012445,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D5,"empty, +30 deg",steering step overshoot,0.09055830522584062,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, +30 deg",steering step settling time (from the command),3.6200406551361084,,,s,"['le', 3.9731828564311504]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, +30 deg",steering step rise time 10-90 %,2.929999828338623,,,s,,reported,,reported
+base_steer_empty,D6,"empty, +30 deg","true nut minus executed nut, max",0.01533913911311996,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, +30 deg",steering slip: |true - executed nut| max in full steps,0.3581345469816366,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, +30 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.4542622580991935,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, +30 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, +30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.245542344165618,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D5,"empty, -30 deg",steering step overshoot,0.4629942199729166,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,D5,"empty, -30 deg",steering step settling time (from the command),1.445626974105835,,,s,"['le', 1.7152685519678383]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_empty,D5,"empty, -30 deg",steering step rise time 10-90 %,1.1500000953674316,,,s,,reported,,reported
+base_steer_empty,D6,"empty, -30 deg","true nut minus executed nut, max",0.0158704869672433,,,mm,,reported,,reported
+base_steer_empty,D6b,"empty, -30 deg",steering slip: |true - executed nut| max in full steps,0.2803669117555788,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_empty,D6b,"empty, -30 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",2.5392779147589275,,,full steps,,reported,,reported
+base_steer_empty,D6b,"empty, -30 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_empty,D3,"empty, -30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.3753232413203888,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_empty,D7,empty,stepper torque peak (truth),0.20366868376731873,,,N m,"['le', 0.26]",independent,[T4],PASS
+base_steer_empty,D7,empty,"stepper torque / T_po(w) at the same instant, max",0.5537444150378634,,,-,"['le', 0.5]",independent,[T4] with the real pull-out curve,FAIL
+base_steer_empty,D7,"empty, |delta| <= 20 deg",stepper torque peak (truth),0.20366868376731873,,,N m,,reported,,reported
+base_steer_empty,D8,"empty, -30 deg",executed nut minimum (rel. straight) vs soft limit -13.0 mm,-12.977007331146336,-13.0,0.1768666834897258,mm,,independent,student 2026-11-26,PASS
+base_steer_empty,D8,"empty, -30 deg",TRUE nut minimum vs -13.5 mm,-12.982849963009357,-13.5,3.8307410147455006,mm,,independent,student 2026-11-26,PASS
+base_steer_empty,D8,"empty, -30 deg",TRUE nut never past the dead point,-12.982849963009357,-16.105088903308918,19.386660694919055,mm,,independent,[LK],PASS
+base_steer_empty,D8,"empty, -30 deg",true kingpins on the start branch (max vs table),0.3753232413203888,,,deg,"['le', 0.5]",independent,[LK],PASS
+base_steer_empty,D8,"empty, -30 deg, fwd",right-turn radius at the soft limit vs linkage radius at -13 mm,1.2450962121194247,1.2182612715365102,2.202724588713994,m,"['pct', 10]",independent,[LK],PASS
+base_steer_empty,D8,"empty, -30 deg, rev",right-turn radius at the soft limit vs linkage radius at -13 mm,1.2385667151503736,1.2182612715365102,1.666756063603135,m,"['pct', 10]",independent,[LK],PASS
+base_steer_empty,D8,"empty, +30 deg, fwd",left-turn radius at +30 deg vs L/tan(30 deg),0.6819396605124576,0.6754998149518622,0.9533452738331724,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,D8,"empty, +30 deg, rev",left-turn radius at +30 deg vs L/tan(30 deg),0.6816815552602677,0.6754998149518622,0.9151357515687989,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_empty,E2,empty,"odometry position error / path, turn sequence",0.04460170742323649,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_empty,E2,empty,"odometry heading error, turn sequence",-0.7171316820060517,,,deg,,reported,,reported
+base_steer_empty,E1,"empty, -0.2 m/s (steer run)","odometry position error / distance, straight",0.2998864277738601,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,A1,"empty, +0.2 m/s",mean acceleration 10-90 %,0.44444457395580916,0.39963999999999994,11.21123359919158,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_empty,A2,"empty, +0.2 m/s",steady-state speed error,0.3466071679767285,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,A3,"empty, +0.2 m/s",overshoot,69.30702111939272,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_empty,A4,"empty, +0.2 m/s",settling time (5 %),1.0924742221832275,,,s,"['le', 1.5004504053648284]",independent,[P],PASS
+base_drive_empty,A5,"empty, +0.2 m/s",rise time 10-90 %,0.3599998950958252,0.4003603242918628,-10.08102620244029,s,,reported,,reported
+base_drive_empty,A6,"empty, +0.2 m/s",mean axle torque while accelerating,5.7033986539011154,5.226820163781162,9.117943131511709,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_empty,C1,"empty, +0.2 m/s","axle torque, flat cruise",3.5992304355519122,3.5971308000000004,0.05836973045049788,N m,"['pct', 10]",by construction,[MM],PASS
+base_drive_empty,C2,"empty, +0.2 m/s","slip, flat cruise",0.34633157924011115,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,B7,empty,continuous motor torque (flat cruise 0.2 m/s),2.1171943738540664,2.79,-24.11489699447791,N m,,reported,[T4],reported
+base_drive_empty,B8,empty,motor speed at the continuous load,37.08455683603871,37.1,-0.04162577887141172,rpm,"['ge', 37.1]",independent,[T4],FAIL
+base_drive_empty,B8,empty,speed the SG775 line allows at that torque (margin),67.83752864066284,37.1,82.85048151122058,rpm,,reported,[SG],reported
+base_drive_empty,B7,empty,"motor current estimate I0 + T/kt, continuous",3.155978605193273,4.0,-21.100534870168175,A,,reported,[MM] Eq. 4,reported
+base_drive_empty,E1,"empty, +0.2 m/s","odometry position error / distance, straight",0.33673364562281904,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,F1,"empty, +0.2 m/s","stop distance, zero command",0.004476720528146312,0.05004504053648285,-91.05461704065803,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_empty,A1,"empty, -0.2 m/s",mean acceleration 10-90 %,0.4519775886442666,0.39963999999999994,13.096183726420453,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_empty,A2,"empty, -0.2 m/s",steady-state speed error,0.3461843995617858,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,A3,"empty, -0.2 m/s",overshoot,69.54648623153446,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_empty,A4,"empty, -0.2 m/s",settling time (5 %),1.0899996757507324,,,s,"['le', 1.5004504053648284]",independent,[P],PASS
+base_drive_empty,A5,"empty, -0.2 m/s",rise time 10-90 %,0.3539998531341553,0.4003603242918628,-11.579686683416394,s,,reported,,reported
+base_drive_empty,A6,"empty, -0.2 m/s",mean axle torque while accelerating,5.739919265347898,5.2544422220407965,9.239364004625877,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_empty,C1,"empty, -0.2 m/s","axle torque, flat cruise",3.599184418881417,3.5971308000000004,0.05709047003285004,N m,"['pct', 10]",by construction,[MM],PASS
+base_drive_empty,C2,"empty, -0.2 m/s","slip, flat cruise",0.3463206056664392,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,E1,"empty, -0.2 m/s","odometry position error / distance, straight",0.3255426207147785,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,F1,"empty, -0.2 m/s","stop distance, zero command",0.005659467608552917,0.05004504053648285,-88.69125182458956,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_empty,A1,"empty, +0.3 m/s",mean acceleration 10-90 %,0.4502814323365379,0.39963999999999994,12.671762670537973,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_empty,A2,"empty, +0.3 m/s",steady-state speed error,0.2719277949431165,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,A3,"empty, +0.3 m/s",overshoot,29.244657884255297,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_empty,A4,"empty, +0.3 m/s",settling time (5 %),2.267303228378296,,,s,"['le', 1.7506756080472425]",independent,[P],FAIL
+base_drive_empty,A5,"empty, +0.3 m/s",rise time 10-90 %,0.5329999923706055,0.6005404864377941,-11.246617937088027,s,,reported,,reported
+base_drive_empty,A6,"empty, +0.3 m/s",mean axle torque while accelerating,5.734745453816908,5.248222756091618,9.270237189543497,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_empty,C2,"empty, +0.3 m/s","slip, flat cruise",0.2714888046967734,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,E1,"empty, +0.3 m/s","odometry position error / distance, straight",0.26016342946301674,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,F1,"empty, +0.3 m/s","stop distance, zero command",0.007650377857514082,0.1126013412070864,-93.20578442894015,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_empty,A1,"empty, -0.3 m/s",mean acceleration 10-90 %,0.44859805887199955,0.39963999999999994,12.25054020418367,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_empty,A2,"empty, -0.3 m/s",steady-state speed error,0.2717289972326564,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,A3,"empty, -0.3 m/s",overshoot,29.244223819556403,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_empty,A4,"empty, -0.3 m/s",settling time (5 %),2.2574260234832764,,,s,"['le', 1.7506756080472425]",independent,[P],FAIL
+base_drive_empty,A5,"empty, -0.3 m/s",rise time 10-90 %,0.5350000858306885,0.6005404864377941,-10.913569041093206,s,,reported,,reported
+base_drive_empty,A6,"empty, -0.3 m/s",mean axle torque while accelerating,5.725432008554007,5.242050162271848,9.221236564296175,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_empty,C2,"empty, -0.3 m/s","slip, flat cruise",0.2713948694057944,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,E1,"empty, -0.3 m/s","odometry position error / distance, straight",0.25435913831517465,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_empty,F1,"empty, -0.3 m/s","stop distance, zero command",0.006753555308217745,0.1126013412070864,-94.00224257027524,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_empty,F2,empty,command loss: time from last command to |v| < 0.01 m/s,1.853025197982788,,,s,"['le', 1.5004504053648284]",independent,[CFG],FAIL
+base_drive_empty,B1,empty,"ground speed, steady 5 deg climb",0.19839253806229307,0.2,-0.8037309688534722,m/s,"['pct', 10]",independent,[SG],PASS
+base_drive_empty,B1,empty,minimum speed at the ramp toe (x 2.0-4.5 m),0.1802116168569737,0.2,-9.894191571513153,m/s,,reported,,reported
+base_drive_empty,B2,empty,"axle torque, steady 5 deg climb",6.730025955208622,6.718548697647298,0.1708294168552007,N m,"['pct', 10]",independent,[MM],PASS
+base_drive_empty,C2,"empty, climb","slip, steady 5 deg climb",0.8037448297891103,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,F3,empty,roll-back during the 4 s zero command on 5 deg,2.93160367109475,,,mm,"['le', 5.0]",independent,[P],PASS
+base_drive_empty,A1,"empty, hill start","mean acceleration 10-90 %, 5 deg",0.47337269825594736,0.39963999999999994,18.44977936541573,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_empty,B3,empty,hill start: mean axle torque while accelerating,8.970243033088128,8.454311707612206,6.102582248196276,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_empty,B4,empty,hill start: peak axle torque (50 ms mean),9.106745370574645,8.183948649647297,11.275690506282901,N m,"['pct', 10]",consistency,[MM] a = 0.4,FAIL
+base_drive_empty,B5,empty,"smallest margin to the SG775 line (driving, 50 ms)",-0.6067333086326991,,,N m,"['ge', -1e-06]",by construction,[SG],FAIL
+base_drive_empty,B6,empty,"peak motor torque, driving quadrant (50 ms)",5.356909041513282,,,N m,"['le', 9.28]",independent,[T4],PASS
+base_drive_empty,B6,"empty, braking incl.","peak motor torque, any quadrant (50 ms)",5.356909041513282,,,N m,"['le', 9.28]",independent,[T4],PASS
+base_drive_empty,B6,empty,"motor current estimate at the peak, I0 + T/kt",7.220136790428848,,,A,,reported,[MM] Eq. 4,reported
+base_drive_empty,E3,empty,"odometry path vs true 3-D path, climb (planar odometry)",9.817543169078476,9.72558942602314,0.9454824692608585,m,,reported,,reported
+base_drive_full,A1,"full, +0.2 m/s",mean acceleration 10-90 %,0.46376807748257654,0.39963999999999994,16.04646118571129,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_full,A2,"full, +0.2 m/s",steady-state speed error,0.2974454307154706,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,A3,"full, +0.2 m/s",overshoot,64.75327224578189,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_full,A4,"full, +0.2 m/s",settling time (5 %),1.1030118465423584,,,s,"['le', 1.5004504053648284]",independent,[P],PASS
+base_drive_full,A5,"full, +0.2 m/s",rise time 10-90 %,0.3450000286102295,0.4003603242918628,-13.827617853879955,s,,reported,,reported
+base_drive_full,A6,"full, +0.2 m/s",mean axle torque while accelerating,7.634941143886501,7.131028486115402,7.0664793830546575,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_full,C1,"full, +0.2 m/s","axle torque, flat cruise",4.8426593705180006,4.8419805600000005,0.014019273922900794,N m,"['pct', 10]",by construction,[MM],PASS
+base_drive_full,C2,"full, +0.2 m/s","slip, flat cruise",0.2966127376746175,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_full,B7,full,continuous motor torque (flat cruise 0.2 m/s),2.8486231591282354,2.79,2.101188499219905,N m,"['le', 2.79]",independent,[T4],FAIL
+base_drive_full,B8,full,motor speed at the continuous load,37.08455915061906,37.1,-0.04161954011036157,rpm,"['ge', 37.1]",independent,[T4],FAIL
+base_drive_full,B8,full,speed the SG775 line allows at that torque (margin),62.605077072444,37.1,68.74683847019945,rpm,,reported,[SG],reported
+base_drive_full,B7,full,"motor current estimate I0 + T/kt, continuous",4.073541597472697,4.0,1.8385399368174182,A,,reported,[MM] Eq. 4,reported
+base_drive_full,E1,"full, +0.2 m/s","odometry position error / distance, straight",0.2801123604452268,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,F1,"full, +0.2 m/s","stop distance, zero command",0.004388010908287907,0.05004504053648285,-91.2318766030591,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_full,A1,"full, -0.2 m/s",mean acceleration 10-90 %,0.48484859694246174,0.39963999999999994,21.321338440211644,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_full,A2,"full, -0.2 m/s",steady-state speed error,0.29653091280779087,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,A3,"full, -0.2 m/s",overshoot,65.13205693039292,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_full,A4,"full, -0.2 m/s",settling time (5 %),1.100569248199463,,,s,"['le', 1.5004504053648284]",independent,[P],PASS
+base_drive_full,A5,"full, -0.2 m/s",rise time 10-90 %,0.3299999237060547,0.4003603242918628,-17.574269056320215,s,,reported,,reported
+base_drive_full,A6,"full, -0.2 m/s",mean axle torque while accelerating,7.751585123559157,7.235076870844725,7.1389463019503205,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_full,C1,"full, -0.2 m/s","axle torque, flat cruise",4.843007042550422,4.8419805600000005,0.02119964212374637,N m,"['pct', 10]",by construction,[MM],PASS
+base_drive_full,C2,"full, -0.2 m/s","slip, flat cruise",0.296629946383542,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_full,E1,"full, -0.2 m/s","odometry position error / distance, straight",0.27446927380653047,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,F1,"full, -0.2 m/s","stop distance, zero command",0.005723252393678922,0.05004504053648285,-88.56379706695078,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_full,A1,"full, +0.3 m/s",mean acceleration 10-90 %,0.46783624687337044,0.39963999999999994,17.06441969606909,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_full,A2,"full, +0.3 m/s",steady-state speed error,0.24854097878229675,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,A3,"full, +0.3 m/s",overshoot,19.864910975680615,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_full,A4,"full, +0.3 m/s",settling time (5 %),2.7631139755249023,,,s,"['le', 1.7506756080472425]",independent,[P],FAIL
+base_drive_full,A5,"full, +0.3 m/s",rise time 10-90 %,0.5130000114440918,0.6005404864377941,-14.576948094367996,s,,reported,,reported
+base_drive_full,A6,"full, +0.3 m/s",mean axle torque while accelerating,7.6482343498780905,7.151107993867707,6.951738897478329,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_full,C2,"full, +0.3 m/s","slip, flat cruise",0.24756454048704413,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_full,E1,"full, +0.3 m/s","odometry position error / distance, straight",0.22587435768500255,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,F1,"full, +0.3 m/s","stop distance, zero command",0.00758498637774994,0.1126013412070864,-93.26385787554669,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_full,A1,"full, -0.3 m/s",mean acceleration 10-90 %,0.4651162498423249,0.39963999999999994,16.383807887680156,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_full,A2,"full, -0.3 m/s",steady-state speed error,0.24617173294821937,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,A3,"full, -0.3 m/s",overshoot,19.865419923503993,,,%,"['le', 10.0]",independent,[P],FAIL
+base_drive_full,A4,"full, -0.3 m/s",settling time (5 %),2.754747152328491,,,s,"['le', 1.7506756080472425]",independent,[P],FAIL
+base_drive_full,A5,"full, -0.3 m/s",rise time 10-90 %,0.5160000324249268,0.6005404864377941,-14.077394600709294,s,,reported,,reported
+base_drive_full,A6,"full, -0.3 m/s",mean axle torque while accelerating,7.635372140460768,7.137682741321753,6.972702726863601,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_full,C2,"full, -0.3 m/s","slip, flat cruise",0.24751894833396904,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_full,E1,"full, -0.3 m/s","odometry position error / distance, straight",0.23440013843930507,,,%,"['le', 2.0]",independent,[P],PASS
+base_drive_full,F1,"full, -0.3 m/s","stop distance, zero command",0.006305581551888587,0.1126013412070864,-94.400083085785,m,"['pct', 10]",independent,[CFG],FAIL
+base_drive_full,F2,full,command loss: time from last command to |v| < 0.01 m/s,1.8786051273345947,,,s,"['le', 1.5004504053648284]",independent,[CFG],FAIL
+base_drive_full,B1,full,"ground speed, steady 5 deg climb",0.1984935210962808,0.2,-0.7532394518596081,m/s,"['pct', 10]",independent,[SG],PASS
+base_drive_full,B1,full,minimum speed at the ramp toe (x 2.0-4.5 m),0.17319867116829185,0.2,-13.400664415854079,m/s,,reported,,reported
+base_drive_full,B2,full,"axle torque, steady 5 deg climb",9.055353795471317,9.043619482900521,0.12975239165008515,N m,"['pct', 10]",independent,[MM],PASS
+base_drive_full,C2,"full, climb","slip, steady 5 deg climb",0.7462706904166838,,,%,"['le', 5.0]",independent,[P],PASS
+base_drive_full,F3,full,roll-back during the 4 s zero command on 5 deg,2.8389290380108014,,,mm,"['le', 5.0]",independent,[P],PASS
+base_drive_full,A1,"full, hill start","mean acceleration 10-90 %, 5 deg",0.5387206632694019,0.39963999999999994,34.80148715579072,m/s^2,"['pct', 10]",independent,[MM],FAIL
+base_drive_full,B3,full,hill start: mean axle torque while accelerating,12.287141703562074,11.702615383839104,4.994834919809295,N m,"['pct', 10]",independent,[MM] at measured a,PASS
+base_drive_full,B4,full,hill start: peak axle torque (50 ms mean),12.574591900279048,11.01614660930052,14.146918575527947,N m,"['pct', 10]",consistency,[MM] a = 0.4,FAIL
+base_drive_full,B5,full,"smallest margin to the SG775 line (driving, 50 ms)",-0.6095348893878079,,,N m,"['ge', -1e-06]",by construction,[SG],FAIL
+base_drive_full,B6,full,"peak motor torque, driving quadrant (50 ms)",7.396818764870987,,,N m,"['le', 9.28]",independent,[T4],PASS
+base_drive_full,B6,"full, braking incl.","peak motor torque, any quadrant (50 ms)",7.396818764870987,,,N m,"['le', 9.28]",independent,[T4],PASS
+base_drive_full,B6,full,"motor current estimate at the peak, I0 + T/kt",9.779163325106973,,,A,,reported,[MM] Eq. 4,reported
+base_drive_full,E3,full,"odometry path vs true 3-D path, climb (planar odometry)",9.798158917307624,9.723673209513057,0.7660243838891536,m,,reported,,reported
+base_steer_full,D1,"full, +5 deg, fwd",turn radius vs L/tan(delta_cmd),4.492646145654255,4.4577203980769236,0.7834889687652487,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +5 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.492646145654255,4.4579005885349785,0.7794152522969264,m,,reported,,reported
+base_steer_full,D2,"full, +5 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.492646145654255,4.457716868050471,0.7835687783163179,m,,reported,,reported
+base_steer_full,D4,"full, +5 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.0684715550607526,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, +5 deg, rev",turn radius vs L/tan(delta_cmd),4.490749020062296,4.4577203980769236,0.7409307681033794,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +5 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.490749020062296,4.456651808879164,0.765085823290012,m,,reported,,reported
+base_steer_full,D2,"full, +5 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.490749020062296,4.457716868050471,0.741010543952987,m,,reported,,reported
+base_steer_full,D4,"full, +5 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.10918691907182265,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, +5 deg",steering step overshoot,0.4763952454873442,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, +5 deg",steering step settling time (from the command),0.5262508392333984,,,s,"['le', 0.8099788798251168]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, +5 deg",steering step rise time 10-90 %,0.4100000858306885,,,s,,reported,,reported
+base_steer_full,D6,"full, +5 deg","true nut minus executed nut, max",0.026630871735500335,,,mm,,reported,,reported
+base_steer_full,D6b,"full, +5 deg",steering slip: |true - executed nut| max in full steps,0.33544995135144035,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, +5 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.260939477680053,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, +5 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, +5 deg",true kingpins vs the linkage table at the TRUE nut (max),0.14451140911234625,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, -5 deg, fwd",turn radius vs L/tan(delta_cmd),4.533085464957828,4.4577203980769236,1.6906638405005574,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -5 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.533085464957828,4.463327062161177,1.5629238419035534,m,,reported,,reported
+base_steer_full,D2,"full, -5 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.533085464957828,4.45771558101373,1.6907737287033875,m,,reported,,reported
+base_steer_full,D4,"full, -5 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.06826236355061684,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, -5 deg, rev",turn radius vs L/tan(delta_cmd),4.5211788085202285,4.4577203980769236,1.4235619279908425,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -5 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],4.5211788085202285,4.452877608193015,1.5338665541029808,m,,reported,,reported
+base_steer_full,D2,"full, -5 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),4.5211788085202285,4.45771558101373,1.4236715275600063,m,,reported,,reported
+base_steer_full,D4,"full, -5 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.10932665067651051,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, -5 deg",steering step overshoot,0.663728856703684,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, -5 deg",steering step settling time (from the command),0.484605073928833,,,s,"['le', 0.7689203134191205]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, -5 deg",steering step rise time 10-90 %,0.38000011444091797,,,s,,reported,,reported
+base_steer_full,D6,"full, -5 deg","true nut minus executed nut, max",0.02633093894333343,,,mm,,reported,,reported
+base_steer_full,D6b,"full, -5 deg",steering slip: |true - executed nut| max in full steps,0.33630378863405697,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, -5 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.212950230933349,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, -5 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, -5 deg",true kingpins vs the linkage table at the TRUE nut (max),0.144800872552288,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, +10 deg, fwd",turn radius vs L/tan(delta_cmd),2.2375824520397054,2.2117999096509067,1.1656815011294603,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +10 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.2375824520397054,2.2121385306876236,1.1501956590473033,m,,reported,,reported
+base_steer_full,D2,"full, +10 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.2375824520397054,2.2117981772172763,1.1657607411029232,m,,reported,,reported
+base_steer_full,D4,"full, +10 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.27886511550977244,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, +10 deg, rev",turn radius vs L/tan(delta_cmd),2.235667889841516,2.2117999096509067,1.079120226312711,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +10 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.235667889841516,2.2108826487683872,1.121056383835465,m,,reported,,reported
+base_steer_full,D2,"full, +10 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.235667889841516,2.2117981772172763,1.079199398485384,m,,reported,,reported
+base_steer_full,D4,"full, +10 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.3191770656628332,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, +10 deg",steering step overshoot,0.2147210099980121,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, +10 deg",steering step settling time (from the command),1.0700411796569824,,,s,"['le', 1.3576739440301666]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, +10 deg",steering step rise time 10-90 %,0.8500001430511475,,,s,,reported,,reported
+base_steer_full,D6,"full, +10 deg","true nut minus executed nut, max",0.028297447389436306,,,mm,,reported,,reported
+base_steer_full,D6b,"full, +10 deg",steering slip: |true - executed nut| max in full steps,0.33552467922320417,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, +10 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.5275915823098085,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, +10 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, +10 deg",true kingpins vs the linkage table at the TRUE nut (max),0.13351045803698333,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, -10 deg, fwd",turn radius vs L/tan(delta_cmd),2.2480170555610473,2.2117999096509067,1.6374512790289792,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -10 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.2480170555610473,2.2146522588895077,1.506547880716482,m,,reported,,reported
+base_steer_full,D2,"full, -10 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.2480170555610473,2.2117966307319086,1.6376019533564858,m,,reported,,reported
+base_steer_full,D4,"full, -10 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.2783088071294126,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, -10 deg, rev",turn radius vs L/tan(delta_cmd),2.2417478352416498,2.2117999096509067,1.3540069994608985,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -10 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],2.2417478352416498,2.209264152717569,1.4703394559733094,m,,reported,,reported
+base_steer_full,D2,"full, -10 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),2.2417478352416498,2.2117966307319086,1.3541572535911681,m,,reported,,reported
+base_steer_full,D4,"full, -10 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.31956886469805384,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, -10 deg",steering step overshoot,0.4384208309683929,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, -10 deg",steering step settling time (from the command),0.911320686340332,,,s,"['le', 1.189601716489119]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, -10 deg",steering step rise time 10-90 %,0.7199997901916504,,,s,,reported,,reported
+base_steer_full,D6,"full, -10 deg","true nut minus executed nut, max",0.02806258276512319,,,mm,,reported,,reported
+base_steer_full,D6b,"full, -10 deg",steering slip: |true - executed nut| max in full steps,0.27234301808676253,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, -10 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.49001324241971,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, -10 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, -10 deg",true kingpins vs the linkage table at the TRUE nut (max),0.1858746242800296,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, +15 deg, fwd",turn radius vs L/tan(delta_cmd),1.4767591725089053,1.4554998149518623,1.4606224843626043,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +15 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4767591725089053,1.455740711013686,1.4438327743532997,m,,reported,,reported
+base_steer_full,D2,"full, +15 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4767591725089053,1.4554988314027784,1.460691046081892,m,,reported,,reported
+base_steer_full,D4,"full, +15 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.5283352945174512,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, +15 deg, rev",turn radius vs L/tan(delta_cmd),1.4751357023355682,1.4554998149518623,1.3490820941365311,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +15 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4751357023355682,1.4548645172961934,1.3933383348332693,m,,reported,,reported
+base_steer_full,D2,"full, +15 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4751357023355682,1.4554988314027784,1.3491505804827257,m,,reported,,reported
+base_steer_full,D4,"full, +15 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.5696680661559289,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, +15 deg",steering step overshoot,0.12142607048611068,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, +15 deg",steering step settling time (from the command),1.6404762268066406,,,s,"['le', 1.9430701036721858]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, +15 deg",steering step rise time 10-90 %,1.3199999332427979,,,s,,reported,,reported
+base_steer_full,D6,"full, +15 deg","true nut minus executed nut, max",0.027674570899464956,,,mm,,reported,,reported
+base_steer_full,D6b,"full, +15 deg",steering slip: |true - executed nut| max in full steps,0.3317406622710059,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, +15 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.427931343914393,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, +15 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, +15 deg",true kingpins vs the linkage table at the TRUE nut (max),0.13997364440894663,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, -15 deg, fwd",turn radius vs L/tan(delta_cmd),1.4819443470111358,1.4554998149518623,1.8168694896157056,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -15 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.4819443470111358,1.4578774153724439,1.650819978752707,m,,reported,,reported
+base_steer_full,D2,"full, -15 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.4819443470111358,1.455498296256053,1.8169757273580727,m,,reported,,reported
+base_steer_full,D4,"full, -15 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.5274199867759748,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, -15 deg, rev",turn radius vs L/tan(delta_cmd),1.476204956528155,1.4554998149518623,1.4225451191127387,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, -15 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.476204956528155,1.4530079890644125,1.5964790034416056,m,,reported,,reported
+base_steer_full,D2,"full, -15 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.476204956528155,1.455498296256053,1.4226509454092315,m,,reported,,reported
+base_steer_full,D4,"full, -15 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.5706294806813695,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, -15 deg",steering step overshoot,0.43101238859170543,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, -15 deg",steering step settling time (from the command),1.277909755706787,,,s,"['le', 1.5506105806354082]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, -15 deg",steering step rise time 10-90 %,1.0099999904632568,,,s,,reported,,reported
+base_steer_full,D6,"full, -15 deg","true nut minus executed nut, max",0.02769198422649397,,,mm,,reported,,reported
+base_steer_full,D6b,"full, -15 deg",steering slip: |true - executed nut| max in full steps,0.3461329049822548,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, -15 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.4307174762390344,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, -15 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, -15 deg",true kingpins vs the linkage table at the TRUE nut (max),0.25168544853163116,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D1,"full, +20 deg, fwd",turn radius vs L/tan(delta_cmd),1.0896169868666057,1.0715161935873028,1.6892692231466626,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +20 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.0896169868666057,1.0716701492445064,1.6746605879384815,m,,reported,,reported
+base_steer_full,D2,"full, +20 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.0896169868666057,1.071515597787701,1.689325765885045,m,,reported,,reported
+base_steer_full,D4,"full, +20 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.6917518276994027,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D1,"full, +20 deg, rev",turn radius vs L/tan(delta_cmd),1.0881532813792514,1.0715161935873028,1.5526678823443363,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D2,"full, +20 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.0881532813792514,1.0710824378676964,1.59379361550727,m,,reported,,reported
+base_steer_full,D2,"full, +20 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.0881532813792514,1.071515597787701,1.5527243491276652,m,,reported,,reported
+base_steer_full,D4,"full, +20 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.735831491057334,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, +20 deg",steering step overshoot,0.09900624371403863,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, +20 deg",steering step settling time (from the command),2.257288694381714,,,s,"['le', 2.5698091654139286]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, +20 deg",steering step rise time 10-90 %,1.8199999332427979,,,s,,reported,,reported
+base_steer_full,D6,"full, +20 deg","true nut minus executed nut, max",0.028197382104810237,,,mm,,reported,,reported
+base_steer_full,D6b,"full, +20 deg",steering slip: |true - executed nut| max in full steps,0.3317402472421504,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, +20 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.511581136769638,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, +20 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, +20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.1425753404063628,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D2,"full, -20 deg, fwd",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.2454366408025066,1.2240629389265454,1.7461276864329462,m,,reported,,reported
+base_steer_full,D2,"full, -20 deg, fwd (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.2454366408025066,1.221442546358579,1.9644063092005386,m,,reported,,reported
+base_steer_full,D4,"full, -20 deg, fwd",outer-wheel error vs ideal Ackermann (true kingpins),0.6366473621718515,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D2,"full, -20 deg, rev",turn radius vs L/tan(true kingpins) [Pi-believed in the extra row],1.2390523879133883,1.2186058020960533,1.6778670987915913,m,,reported,,reported
+base_steer_full,D2,"full, -20 deg, rev (Pi kingpins)",turn radius vs L/tan(kingpins the Pi believes),1.2390523879133883,1.221442546358579,1.4417249184014962,m,,reported,,reported
+base_steer_full,D4,"full, -20 deg, rev",outer-wheel error vs ideal Ackermann (true kingpins),0.681392833658744,,,deg,"['le', 1.0]",independent,[P],PASS
+base_steer_full,D5,"full, -20 deg",steering step overshoot,0.5073824494932269,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, -20 deg",steering step settling time (from the command),1.4456510543823242,,,s,"['le', 1.7152685133583254]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, -20 deg",steering step rise time 10-90 %,1.1400001049041748,,,s,,reported,,reported
+base_steer_full,D6,"full, -20 deg","true nut minus executed nut, max",0.027814537998995317,,,mm,,reported,,reported
+base_steer_full,D6b,"full, -20 deg",steering slip: |true - executed nut| max in full steps,0.27975128572943486,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, -20 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.45032607983925,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, -20 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, -20 deg",true kingpins vs the linkage table at the TRUE nut (max),0.36872535370279647,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D5,"full, +30 deg",steering step overshoot,0.09225399007510207,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, +30 deg",steering step settling time (from the command),3.6273674964904785,,,s,"['le', 3.9731828954125943]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, +30 deg",steering step rise time 10-90 %,2.929999828338623,,,s,,reported,,reported
+base_steer_full,D6,"full, +30 deg","true nut minus executed nut, max",0.028421212728124007,,,mm,,reported,,reported
+base_steer_full,D6b,"full, +30 deg",steering slip: |true - executed nut| max in full steps,0.3576608981603613,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, +30 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.547394036499841,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, +30 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, +30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.2463928452836635,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D5,"full, -30 deg",steering step overshoot,0.49933620862436073,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,D5,"full, -30 deg",steering step settling time (from the command),1.4432473182678223,,,s,"['le', 1.715268513274641]",independent,[P] travel / 9.17 mm/s + 0.3 s,PASS
+base_steer_full,D5,"full, -30 deg",steering step rise time 10-90 %,1.1400001049041748,,,s,,reported,,reported
+base_steer_full,D6,"full, -30 deg","true nut minus executed nut, max",0.027863863060790736,,,mm,,reported,,reported
+base_steer_full,D6b,"full, -30 deg",steering slip: |true - executed nut| max in full steps,0.2797393091824585,,,full steps,"['le', 1.0]",independent,"new, A12",PASS
+base_steer_full,D6b,"full, -30 deg","the same seen by the Pi, with its timing offset (the measurement before A12)",4.458218089726517,,,full steps,,reported,,reported
+base_steer_full,D6b,"full, -30 deg",slipped electrical cycles in the block,0.0,,,cycles,"['le', 0.0]",independent,new,PASS
+base_steer_full,D3,"full, -30 deg",true kingpins vs the linkage table at the TRUE nut (max),0.37040181910454834,,,deg,"['le', 0.5]",independent,[P],PASS
+base_steer_full,D7,full,stepper torque peak (truth),0.22353318333625793,,,N m,"['le', 0.26]",independent,[T4],PASS
+base_steer_full,D7,full,"stepper torque / T_po(w) at the same instant, max",0.5312245094284083,,,-,"['le', 0.5]",independent,[T4] with the real pull-out curve,FAIL
+base_steer_full,D7,"full, |delta| <= 20 deg",stepper torque peak (truth),0.22353318333625793,,,N m,,reported,,reported
+base_steer_full,D8,"full, -30 deg",executed nut minimum (rel. straight) vs soft limit -13.0 mm,-12.977007331146336,-13.0,0.1768666834897258,mm,,independent,student 2026-11-26,PASS
+base_steer_full,D8,"full, -30 deg",TRUE nut minimum vs -13.5 mm,-12.982849963009357,-13.5,3.8307410147455006,mm,,independent,student 2026-11-26,PASS
+base_steer_full,D8,"full, -30 deg",TRUE nut never past the dead point,-12.982849963009357,-16.105088903308918,19.386660694919055,mm,,independent,[LK],PASS
+base_steer_full,D8,"full, -30 deg",true kingpins on the start branch (max vs table),0.37040181910454834,,,deg,"['le', 0.5]",independent,[LK],PASS
+base_steer_full,D8,"full, -30 deg, fwd",right-turn radius at the soft limit vs linkage radius at -13 mm,1.2454362559125636,1.2182612715365102,2.2306368109181873,m,"['pct', 10]",independent,[LK],PASS
+base_steer_full,D8,"full, -30 deg, rev",right-turn radius at the soft limit vs linkage radius at -13 mm,1.2390519127466444,1.2182612715365102,1.706583119392145,m,"['pct', 10]",independent,[LK],PASS
+base_steer_full,D8,"full, +30 deg, fwd",left-turn radius at +30 deg vs L/tan(30 deg),0.6830213842665939,0.6754998149518622,1.1134820688689155,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,D8,"full, +30 deg, rev",left-turn radius at +30 deg vs L/tan(30 deg),0.6822346056722163,0.6754998149518622,0.9970085218800598,m,"['pct', 10]",independent,[ACK],PASS
+base_steer_full,E2,full,"odometry position error / path, turn sequence",0.04545503588773819,,,%,"['le', 5.0]",independent,[P],PASS
+base_steer_full,E2,full,"odometry heading error, turn sequence",-0.5556044635027427,,,deg,,reported,,reported
+base_steer_full,E1,"full, -0.2 m/s (steer run)","odometry position error / distance, straight",0.2485539856373663,,,%,"['le', 2.0]",independent,[P],PASS
+base_watchdog_empty,F2b,empty,deceleration after the watchdog (0.25-0.65 s after the freeze start),-0.33193833024387703,-0.44,,m/s^2,"['abs', 0.044]",new,clamp 0.44,FAIL
+base_watchdog_empty,F2b,empty,"deceleration from 90 % to 10 % of the cruise speed (it starts when the setpoints run out, before the watchdog)",-0.42715658661770683,-0.44,,m/s^2,,new,A13,reported
+base_watchdog_empty,F2b,empty,largest backward speed after the Pi is back,-0.1379432153288189,0.0,,m/s,,new,A13,reported
+base_watchdog_empty,F2b,empty,speed never above cruise +5 %,0.19937169291355303,0.19930984263863885,,m/s,"['le', 0.2092753347705708]",new,,PASS
+base_watchdog_empty,F2b,empty,time to |v| < 0.01 from the freeze start,0.4691162109375,1.1529769150878155,,s,"['le', 1.1529769150878155]",new,,PASS
+base_watchdog_empty,F2b,empty,firmware watchdog flag seen by the Pi,1.0,1.0,,-,,new,,reported

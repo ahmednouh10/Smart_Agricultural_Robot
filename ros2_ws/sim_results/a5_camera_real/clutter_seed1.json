@@ -1,0 +1,32 @@
+{
+ "edge_holes": [
+  0.311,
+  0.333,
+  0.361
+ ],
+ "near_cover": [
+  0.35,
+  0.456,
+  0.5
+ ],
+ "jumps": [
+  0.075,
+  0.097,
+  0.127
+ ],
+ "layers": [
+  37.0,
+  46.0,
+  55.0
+ ],
+ "holes": [
+  0.396,
+  0.444,
+  0.495
+ ],
+ "noise": "real-fitted (0.045 px, exponent -0.6), far fade [0.3, 1.0, 0.1], random holes 0.08, edge holes 0.0",
+ "note": "25th, 50th, 75th percentile per view",
+ "views": 40,
+ "scene": "real",
+ "seed": 1
+}

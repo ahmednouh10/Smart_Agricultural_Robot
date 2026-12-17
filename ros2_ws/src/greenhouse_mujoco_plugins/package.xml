@@ -7,5 +7,10 @@
   <license>BSD-3-Clause</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>mujoco_vendor</depend>
+  <depend>rclcpp</depend>
+  <depend>pluginlib</depend>
+  <depend>sensor_msgs</depend>
+  <depend>realtime_tools</depend>
+  <depend>mujoco_ros2_control_plugins</depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

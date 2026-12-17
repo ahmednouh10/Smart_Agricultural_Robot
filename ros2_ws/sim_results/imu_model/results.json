@@ -1,0 +1,133 @@
+{
+ "git": "9eb023c2b86042568ee6464aca92c9bf5ea037d6",
+ "dirty": false,
+ "date": "2026-12-16 02:22:36",
+ "rows": [
+  {
+   "rule": "valid",
+   "what": "ideal run: real time, link, clock",
+   "value": "speed min 0.9997",
+   "limit": "V4, V6, V7 of step 3",
+   "PASS": true
+  },
+  {
+   "rule": "valid",
+   "what": "noisy run: real time, link, clock",
+   "value": "speed min 0.9996",
+   "limit": "V4, V6, V7 of step 3",
+   "PASS": true
+  },
+  {
+   "rule": "I1",
+   "what": "standing: specific force along world-up",
+   "value": "9.8100 m/s2",
+   "limit": "9.81 +- 0.5 %",
+   "PASS": true
+  },
+  {
+   "rule": "I1",
+   "what": "standing: largest mean rate",
+   "value": "0.0000 deg/s",
+   "limit": "< 0.02",
+   "PASS": true
+  },
+  {
+   "rule": "I2",
+   "what": "left turn: integrated rate z / true yaw change",
+   "value": "+49.373 / +49.373 deg",
+   "limit": "sign, 1 % or 0.2 deg",
+   "PASS": true
+  },
+  {
+   "rule": "I2",
+   "what": "right turn: integrated rate z / true yaw change",
+   "value": "-50.476 / -50.476 deg",
+   "limit": "sign, 1 % or 0.2 deg",
+   "PASS": true
+  },
+  {
+   "rule": "PC1",
+   "what": "z axis flipped: I2 must fail",
+   "value": "fails",
+   "limit": "both turns fail",
+   "PASS": true
+  },
+  {
+   "rule": "I3",
+   "what": "on the ramp: pitch from accelerometer / true",
+   "value": "-4.865 / -4.865 deg",
+   "limit": "0.3 deg",
+   "PASS": true
+  },
+  {
+   "rule": "I8",
+   "what": "rate over 60 s",
+   "value": "100.00 Hz",
+   "limit": "95 to 105",
+   "PASS": true
+  },
+  {
+   "rule": "I8",
+   "what": "longest gap (stamp and arrival)",
+   "value": "28.2 ms",
+   "limit": "<= 50",
+   "PASS": true
+  },
+  {
+   "rule": "I8",
+   "what": "frame, known to TF, orientation unavailable",
+   "value": "imu_link, True, cov -1, NaN True",
+   "limit": "imu_link, True, -1, True",
+   "PASS": true
+  },
+  {
+   "rule": "I10",
+   "what": "delay of rate z, ideal (correlation 1.0000)",
+   "value": "3.0 ms",
+   "limit": "<= 30",
+   "PASS": true
+  },
+  {
+   "rule": "I10",
+   "what": "delay of rate z, configured filter (correlation 0.9999)",
+   "value": "10.5 ms",
+   "limit": "<= 30",
+   "PASS": true
+  },
+  {
+   "rule": "reported",
+   "what": "heading drift, 60 s parked, raw gyro",
+   "value": "+60.05 deg",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "what": "same, bias measured in the first 5 s removed (55 s)",
+   "value": "-0.427 deg",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "what": "accelerometer spread x / y / z, arm moving",
+   "value": "0.036 / 0.031 / 0.032 m/s2",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "what": "the same, parked",
+   "value": "0.031 / 0.032 / 0.032 m/s2",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "what": "gyro spread z, arm moving / parked",
+   "value": "0.040 / 0.040 deg/s",
+   "limit": "-",
+   "PASS": null
+  }
+ ]
+}

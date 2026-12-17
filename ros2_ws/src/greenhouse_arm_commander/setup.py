@@ -9,7 +9,7 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
-        ("share/" + package_name + "/config", ["config/dls_selected.json"]),
+        ("share/" + package_name + "/config", ["config/dls_selected.json", "config/real_robot.yaml"]),
     ],
     install_requires=["setuptools"],
     tests_require=["pytest"],
