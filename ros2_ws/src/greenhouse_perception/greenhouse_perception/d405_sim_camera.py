@@ -46,8 +46,8 @@ class D405SimCamera(Node):
         self.manifest = json.load(open(manifest)) if manifest else None
         seed = int(p("noise_seed", -1).value); self.noise = None            # -1 = perfect images (default); >= 0 = imperfections of a real D405
         if seed >= 0:
-            from .d405_noise import D405Noise
-            self.noise = D405Noise(seed, self.intr.fx)
+            from .d405_noise import D405Noise, FIELD_2026_12_17
+            self.noise = D405Noise(seed, self.intr.fx, **FIELD_2026_12_17)          # measured on the real camera (RULES a5_camera_real amendment 3)
         self.joint_msg = self.odom_msg = None; self.leaf_n = 0; self.t_wall_last = None
         self.create_subscription(JointState, "/joint_states", lambda m: setattr(self, "joint_msg", m), BEST_EFFORT)
         self.create_subscription(Odometry, "/ground_truth", lambda m: setattr(self, "odom_msg", m), BEST_EFFORT)

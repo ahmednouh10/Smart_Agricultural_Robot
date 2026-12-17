@@ -33,3 +33,12 @@ def test_holes_share_and_scale():
 def test_same_seed_same_images():
     z = np.full(S, 0.3, np.float32); im = np.full((*S, 3), 120, np.uint8); a, b, c = D405Noise(5, F), D405Noise(5, F), D405Noise(6, F)
     assert (a.depth(z) == b.depth(z)).all() and (a.colour(im) == b.colour(im)).all() and not (c.depth(z) == D405Noise(5, F).depth(z)).all()
+
+
+def test_measured_profile_grows_slower_than_z_squared():
+    n = D405Noise(1, F, disp_px=0.045, disp_exp=-0.6); assert n.sigma(0.23) / n.sigma(0.115) == pytest.approx(2 ** 1.4, rel=1e-9)
+
+
+def test_far_fade_keeps_the_given_share():
+    z = np.full(S, 1.5, np.float32); n = D405Noise(2, F, disp_px=0, scale_sd=0, patch_share=0, edge_share=0, far=(0.3, 1.0, 0.1)); v = np.mean([(n.depth(z) > 0).mean() for _ in range(6)])
+    assert 0.05 < v < 0.17 and (D405Noise(2, F, disp_px=0, scale_sd=0, patch_share=0, edge_share=0, far=(0.3, 1.0, 0.1)).depth(np.full(S, 0.2, np.float32)) > 0).all()

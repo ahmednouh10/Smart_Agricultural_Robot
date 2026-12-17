@@ -1,0 +1,32 @@
+{
+ "edge_holes": [
+  0.125,
+  0.176,
+  0.205
+ ],
+ "near_cover": [
+  0.312,
+  0.436,
+  0.498
+ ],
+ "jumps": [
+  0.263,
+  0.324,
+  0.392
+ ],
+ "layers": [
+  23.75,
+  30.5,
+  40.25
+ ],
+ "holes": [
+  0.147,
+  0.187,
+  0.229
+ ],
+ "noise": "old (0.08 px)",
+ "note": "25th, 50th, 75th percentile per view",
+ "views": 40,
+ "scene": "real",
+ "seed": 1
+}

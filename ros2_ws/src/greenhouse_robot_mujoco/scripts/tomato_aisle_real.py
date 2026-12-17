@@ -96,6 +96,34 @@ def plate(v, o):
     return c + R.T @ ((lo + hi) / 2 * [1, 1, 0]), R.T, [0.45 * float(hi[0] - lo[0]), 0.45 * float(hi[1] - lo[1]), 0.0015]
 
 
+def field_specs(rng, L, at, F):
+    """Leaflets of a field tomato leaf along the stalk (sampler `at`): the FIRST pair close to the main stem (student's plant: 19.4 mm from the stem
+    surface), then larger pairs, small leaflets in between, one tip leaflet. Every main leaflet sits on its own short stalk (petiolule)."""
+    out = []; first = F["stem_r"] + rng.uniform(*F["first_branch_m"]); last = 0.93 * L; n = int(rng.integers(F["pairs"][0], F["pairs"][1] + 1))
+    pos = [first] + list(np.linspace(first + 0.22 * (last - first), last, n)); size = lambda i: (0.55 if i == 0 else 0.75 + 0.35 * math.sin(math.pi * i / (n + 1))) * F["leaflet"] * L
+    def add(sa, side, ln, kind, beta, plen):
+        b, ph = at(min(sa, L * 0.999)); p2, _ = at(min(sa + 0.004, L * 0.999)); t = unit(p2 - b + np.array([1e-9, 0, 0])); y = np.cross([0, 0, 1.0], t); y = y / max(np.linalg.norm(y), 1e-9)
+        tip = b + plen * unit(math.cos(beta) * t + math.sin(beta) * side * y) if plen else b
+        sp = dict(p=tip, phi=ph, side=side, length=ln, beta=beta, droop=math.radians(rng.uniform(10, 35)), cup=rng.uniform(0.08, 0.3), curl=rng.uniform(0.05, 0.22),
+                  twist=rng.uniform(-0.5, 0.5), rows=11 if kind != "small" else 7, sa=float(sa), kind=kind)
+        if plen: sp["base"] = b
+        out.append(sp)
+    for i, sa in enumerate(pos):
+        for side in (1, -1): add(sa + rng.uniform(-0.004, 0.004), side, size(i) * rng.uniform(0.85, 1.12), "main", math.radians(rng.uniform(55, 80) - 3 * i), rng.uniform(*F["petiolule_m"]))
+    for a_, b_ in zip(pos[1:-1], pos[2:]):
+        for side in (1, -1):
+            if rng.random() < F["small_share"]: add((a_ + b_) / 2, side, 0.10 * L * rng.uniform(0.7, 1.2), "small", math.radians(rng.uniform(60, 85)), 0.0)
+    add(0.985 * L, 1, 1.05 * F["leaflet"] * L * rng.uniform(0.9, 1.1), "tip", 0.0, 0.0)
+    return out
+
+
+def crinkle(m, rng, amp):
+    """Crinkled leaf blade: smooth bumps along the normal (field leaves are not flat)."""
+    if amp <= 0: return m
+    V, N = np.array(m.v), np.array(m.n); k = rng.uniform(250, 450, (3, 3)); ph = rng.uniform(0, 6.3, 3)
+    d = amp * sum(np.sin(V @ k[i] + ph[i]) for i in range(3)) / 3; m.v = list(V + N * d[:, None]); return m
+
+
 def bend_deg(s, P, s1=0.10):
     """Angle between the direction at the joint (first 1 cm) and at s1."""
     at = lambda v: np.array([np.interp(v, s, P[:, k]) for k in range(3)])
@@ -128,25 +156,29 @@ class RealAisle(TomatoAisle):
         Q = self.R["petiole"]; U = lambda k: rng.uniform(*Q[k]); rc = 0.85 * U("radius") if radius is None else radius
         s, P, s_cut = stalk_curve(rng, L, rise, s_c, math.radians(U("bend_deg")), math.radians(U("side_bend_deg")), math.radians(rng.uniform(40, 75)))
         r = rc * (1 - 0.6 * np.clip((s - s_c) / (L - s_c), 0, 1)) * (1 + Q["flare"] * np.exp(-s / Q["flare_length"])) * (1 + Q["ripple"] * smooth_noise(rng, s, 0.02).clip(-2, 2))
-        specs = []; compound_leaf(rng, L, rise, 1.0, specs=specs); at = sampler(s, P)
-        for sp in specs: sp["p"], sp["phi"] = at(min(sp["sa"], L * 0.999))
+        at = sampler(s, P)
+        if self.R.get("field"): specs = field_specs(rng, L, at, self.R["field"])
+        else:
+            specs = []; compound_leaf(rng, L, rise, 1.0, specs=specs)
+            for sp in specs: sp["p"], sp["phi"] = at(min(sp["sa"], L * 0.999))
         names = [n for c in classes for n in self.photo.by_class[c]]; ph = [names[int(i)] for i in rng.choice(len(names), n_photos, replace=False)]
         return dict(s=s, P=P, r=r, rc=rc, flat=float(U("flat")), s_cut=s_cut, L=L, specs=specs, photos=[ph[i % n_photos] for i in range(len(specs))], at=at, grid=grid, name=name)
 
     def _library_leaf(self, rng, L, classes, name, n_photos=2):
         e = self._leaf(rng, L, math.radians(rng.uniform(5, 50)), 0.050, classes, 20, name, n_photos); pc = self.pc; by = {}
         for sp, ph in zip(e["specs"], e["photos"]):
-            by.setdefault(ph, []).append(photo_leaflet(self.photo, ph, 10 if sp["kind"] == "small" else e["grid"], sp, pc["width_scale"] * rng.uniform(0.9, 1.15), rng.uniform(0.95, 1.2)))
+            m = photo_leaflet(self.photo, ph, 10 if sp["kind"] == "small" else e["grid"], sp, (self.R.get("field") or {}).get("width_scale", pc["width_scale"]) * rng.uniform(0.9, 1.15), rng.uniform(0.95, 1.2))
+            by.setdefault(ph, []).append(crinkle(m, rng, (self.R.get("field") or {}).get("crinkle_mm", 0.0) * 1e-3))
         e["blades"] = []
         e["by"] = by
         for i, (ph, ms) in enumerate(by.items()):
             self.photo.declare(self.asset, ph); m = merge(ms); e["blades"].append((m.asset(self.asset, f"{name}_b{i}"), f"ph_{ph}")); e.setdefault("pts", []).extend(m.v[::9])
-        e["rachis"] = tube(e["P"][::2], e["r"][::2], 8, e["flat"], 0.2).asset(self.asset, name + "_r"); e["pts"] = np.array(e["pts"]); return e
+        e["rachis"] = merge([tube(e["P"][::2], e["r"][::2], 8, e["flat"], 0.2)] + [tube(np.array([sp["base"], sp["p"]]), np.full(2, 0.55 * e["r"][-1] + 0.0006), 6) for sp in e["specs"] if "base" in sp]).asset(self.asset, name + "_r"); e["pts"] = np.array(e["pts"]); return e
 
     def add_assets(self, asset):
         super().add_assets(asset); rng = np.random.default_rng([self.seed, 78]); lo, hi = self.R["leaf_lengths"]
         for n, rgba in (("stalk_green", "0.45 0.56 0.24 1"), ("stem_real", "0.42 0.50 0.25 1"), ("cut_end", "0.52 0.40 0.22 1"), ("clip", "0.92 0.94 0.92 0.85"),
-                        ("drip", "0.05 0.05 0.05 1"), ("plastic_wall", "0.84 0.88 0.86 1")):
+                        ("drip", "0.05 0.05 0.05 1"), ("plastic_wall", "0.84 0.88 0.86 1"), ("grass", "0.42 0.55 0.22 1")):
             ET.SubElement(asset, "material", name=n, rgba=rgba, specular="0.15", shininess="0.25", **({"emission": "0.55"} if n == "plastic_wall" else {}))
         n = self.R["library_leaves"]
         for i, L in enumerate(np.linspace(lo, hi, n)): self.lib.append(self._library_leaf(rng, float(L), ["healthy"], f"real_leaf_{i:02d}"))
@@ -169,7 +201,7 @@ class RealAisle(TomatoAisle):
 
     def _plant(self, world, name, xy, sgn, targets, far=False, photo=None):
         C, P, lay, rng, z0 = self.R, self.cfg["plant"], self.cfg["layout"], self.rr, self.bed_top
-        body = ET.SubElement(world, "body", name=name, pos=f4([xy[0], xy[1], z0])); V = dict(contype="0", conaffinity="0", group="1"); H = rng.uniform(*P["height"])
+        self._plant_y = float(xy[1]); body = ET.SubElement(world, "body", name=name, pos=f4([xy[0], xy[1], z0])); V = dict(contype="0", conaffinity="0", group="1"); H = rng.uniform(*P["height"])
         tz = sorted(t["r"]["S"][2] - z0 for t in targets); lean, wave = C["stem"]["lean"], C["stem"]["wave"]
         # stem centre line: random bends, exactly on the designed axis where a target stalk starts
         free = [h for h in np.arange(0.0, H + 0.05, 0.10) if all(abs(h - z) > 0.06 for z in tz)]; d = rng.uniform(-lean, lean, 2); piv = float(np.mean(tz)) if tz else H / 2
@@ -212,6 +244,7 @@ class RealAisle(TomatoAisle):
             ET.SubElement(body, "geom", type="sphere", pos=f4(p1 + 0.0012 * u), size="0.0026", material="cut_end", **V)
             if not far: self._record("stub", name, [p0 + o_w, p1 + o_w], 0.0026)
         self._trusses(body, name, o_w, off, H, sgn, far, rng)
+        if not far and self.R.get("grass_per_plant"): self._grass(body, name, rng)
         # twine: wound loosely around the stem, then straight to the crop wire; clips
         hw = np.arange(0.02, 0.85 * H, 0.03 if not far else 0.09); turns = rng.uniform(1.2, 2.6); a0 = rng.uniform(0, 6.3)
         pts = [off(h) + (rad_at(h) + 0.0018) * np.array([math.cos(a0 + turns * 2 * math.pi * h / H), math.sin(a0 + turns * 2 * math.pi * h / H), 0]) for h in hw] + [np.array([0.0, 0.0, lay["wire_height"] - z0])]
@@ -304,6 +337,16 @@ class RealAisle(TomatoAisle):
         for b in world.findall("body"):
             if b.find("joint") is not None or b.find("freejoint") is not None: b.set("sleep", "allowed" if b.get("name", "").startswith("soft_") else "never")
 
+    def _grass(self, body, name, rng):
+        """Grass and weed blades from the bed around the plant (visual only), kept out of the robot's path."""
+        ms = []
+        for _ in range(int(rng.integers(*self.R["grass_per_plant"]))):
+            p0 = np.array([rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), 0.0]); h = rng.uniform(0.06, 0.32); w = rng.uniform(0.003, 0.009); a_ = rng.uniform(0, 6.3); lean = rng.uniform(0.2, 1.1)
+            d = np.array([math.cos(a_), math.sin(a_), 0.0]); t = np.linspace(0, 1, 6)[:, None]; C = p0 + t * h * (np.array([0, 0, 1.0]) * (1 - 0.5 * lean * t) + d * lean * t)
+            if np.min(np.abs(C[:, 1] + self._plant_y)) < self.R["clearance_y"] + 0.02: continue
+            s_ = np.cross(d, [0, 0, 1.0]); G = np.stack([C - s_ * w * (1 - t) / 2, C, C + s_ * w * (1 - t) / 2], 1); m = Mesh(); m.grid(G); ms.append(m)
+        if ms: ET.SubElement(body, "geom", type="mesh", mesh=merge(ms).asset(self.asset, f"grass_{name}"), material="grass", contype="0", conaffinity="0", group="1")
+
     def _trusses(self, body, name, o_w, off, H, sgn, far, rng):
         P = self.cfg["plant"]; V = dict(contype="0", conaffinity="0", group="1"); ripe = ["tomato_red", "tomato_orange", "tomato_breaker", "tomato_mature_green", "tomato_green"]
         for k, hh in enumerate(sorted(rng.uniform(0.14, H - 0.14, int(rng.integers(P["trusses"][0], P["trusses"][1] + 1))))):
@@ -381,9 +424,12 @@ class RealAisle(TomatoAisle):
             bounds = [0.0, 0.43 * L, 0.69 * L, L + 1e-9]; seg_parent, prev_o, parts = world, np.zeros(3), []
             for k in range(3):
                 lo, hi = bounds[k], bounds[k + 1]; o = at(lo)[0] if k else np.zeros(3)
-                pm = [(photo_leaflet(self.photo, ph, self.pc["grid_target"] if sp["kind"] != "small" else 16, sp, self.pc["width_scale"], self.pc["length_scale"]), ph, i, sp)
+                Fd = self.R.get("field") or {}
+                pm = [(crinkle(photo_leaflet(self.photo, ph, self.pc["grid_target"] if sp["kind"] != "small" else 16, sp, Fd.get("width_scale", self.pc["width_scale"]), self.pc["length_scale"]), rng, Fd.get("crinkle_mm", 0.0) * 1e-3), ph, i, sp)
                       for i, (sp, ph) in enumerate(zip(e["specs"], e["photos"])) if lo <= min(sp["sa"], L) < hi]
-                j = np.where((s_all >= lo - 0.003) & (s_all <= min(hi, L) + 0.003))[0]; parts.append((o, pm, tube(e["P"][j], e["r"][j], 12, e["flat"], 0.22), lo, hi))
+                j = np.where((s_all >= lo - 0.003) & (s_all <= min(hi, L) + 0.003))[0]
+                stalks = [tube(np.array([sp["base"], sp["p"]]), np.full(2, 0.55 * e["r"][-1] + 0.0006), 6) for _, _, _, sp in pm if "base" in sp]
+                parts.append((o, pm, merge([tube(e["P"][j], e["r"][j], 12, e["flat"], 0.22)] + stalks), lo, hi))
             nv = [sum(len(m_[0].v) for m_ in p_[1]) + len(p_[2].v) for p_ in parts]; tot = sum(nv)
             for k, (o, pm, rach, lo, hi) in enumerate(parts):
                 name = f"leaf_{tid}" if k == 0 else f"leaf_{tid}_s{k + 1}"

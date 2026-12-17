@@ -12,16 +12,19 @@ import cv2
 import numpy as np
 
 BASELINE_M = 0.018
+# fitted to the student's D405 recordings of 2026-12-17 (real_results/d405_field_2026-12-17, RULES a5_camera_real amendment 3): noise of smooth surfaces
+# at 0.085-0.21 m within 7 % (fit recording) and 9 % (check recording); random holes and far-depth fade chosen so that the share of pixels without depth matches
+FIELD_2026_12_17 = dict(disp_px=0.045, disp_exp=-0.6, patch_share=0.08, far=(0.3, 1.0, 0.1))
 
 
 class D405Noise:
-    def __init__(self, seed, f_px, disp_px=0.08, scale_sd=0.005, patch_share=0.02, edge_share=0.5, colour=True):
-        self.rng = np.random.default_rng([int(seed), 405]); self.f, self.disp_px, self.patch, self.edge, self.col = float(f_px), disp_px, patch_share, edge_share, colour
+    def __init__(self, seed, f_px, disp_px=0.08, scale_sd=0.005, patch_share=0.02, edge_share=0.5, colour=True, disp_exp=0.0, z_ref=0.115, far=None, edge_hole=0.0):
+        self.disp_exp, self.z_ref, self.far, self.edge_hole = disp_exp, z_ref, far, edge_hole; self.rng = np.random.default_rng([int(seed), 405]); self.f, self.disp_px, self.patch, self.edge, self.col = float(f_px), disp_px, patch_share, edge_share, colour
         self.scale = 1.0 + float(np.clip(self.rng.normal(0, scale_sd), -2 * scale_sd, 2 * scale_sd)) if scale_sd > 0 else 1.0
         self.gain, self.wb = float(self.rng.uniform(0.8, 1.2)), self.rng.uniform(0.94, 1.06, 3); self.n = 0
 
     def sigma(self, z):
-        return np.asarray(z, float) ** 2 * self.disp_px / (self.f * BASELINE_M)
+        z = np.asarray(z, float); return z ** 2 * self.disp_px * (z / self.z_ref) ** self.disp_exp / (self.f * BASELINE_M)
 
     def _field(self, shape, s):
         """Gaussian random field, standard deviation 1, smooth over about s pixels."""
@@ -40,11 +43,15 @@ class D405Noise:
         if self.edge > 0:
             u = self._field(z.shape, 1.2); grow = jump & (u > 0.0); out[grow] = lo[grow]
             fly = jump & (np.abs(u + 1.0) < 0.35 * self.edge); w = self.rng.random(z.shape, np.float32); out[fly] = (lo + w * (hi - lo))[fly]; bad &= ~grow
-        if self.disp_px > 0: out = self.f * BASELINE_M / np.maximum(self.f * BASELINE_M / np.maximum(out, 1e-3) + self.disp_px * self._field(z.shape, 1.3), 1e-3)
+        if self.edge_hole > 0:                                     # matching fails at leaf edges: no value in a band around depth steps (measured on the real camera)
+            band = cv2.dilate(jump.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool); bad |= band & (self._field(z.shape, 1.5) > math.sqrt(2) * _erfinv(1 - 2 * self.edge_hole))
+        if self.disp_px > 0: out = self.f * BASELINE_M / np.maximum(self.f * BASELINE_M / np.maximum(out, 1e-3) + self.disp_px * (np.maximum(out, 1e-3) / self.z_ref) ** self.disp_exp * self._field(z.shape, 1.3), 1e-3)
         steep = (np.abs(cv2.Sobel(z, cv2.CV_32F, 1, 0, ksize=3)) / 8 > 0.012 * np.maximum(z, 0.05) / 0.25) & ~jump
         if self.patch > 0:
             bad |= steep; bad |= self._field(z.shape, 5.0) > math.sqrt(2) * _erfinv(1 - 2 * self.patch)
             if rgb is not None: bad |= cv2.erode((rgb.min(2) > 246).astype(np.uint8), k).astype(bool)
+        if self.far is not None:                                   # the real camera rarely measures far: valid share fades from far[0] m to far[2] at far[1] m (blobs)
+            a, b, keep = self.far; f = np.clip((z - a) / (b - a), 0, 1); bad |= self._field(z.shape, 6.0) > math.sqrt(2) * _erfinv_np(1 - 2 * np.clip(f * (1 - keep), 1e-6, 1 - 1e-6))
         out = out * self.scale; out[bad] = 0.0; return out
 
     def colour(self, rgb):
@@ -58,3 +65,7 @@ class D405Noise:
 
 def _erfinv(y):
     a = 0.147; l = math.log(1 - y * y); t = 2 / (math.pi * a) + l / 2; return math.copysign(math.sqrt(math.sqrt(t * t - l / a) - t), y)
+
+
+def _erfinv_np(y):
+    a = 0.147; l = np.log(1 - y * y); t = 2 / (np.pi * a) + l / 2; return np.sign(y) * np.sqrt(np.sqrt(t * t - l / a) - t)

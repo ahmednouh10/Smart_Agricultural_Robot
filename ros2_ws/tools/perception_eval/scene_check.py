@@ -13,8 +13,8 @@ from greenhouse_perception.camera_model import Intrinsics                    # n
 
 
 class View:
-    def __init__(self, xml):
-        self.M = MirrorModel(xml, zfar_m=12.0); self.m, self.d = self.M.model, self.M.data; self.M.set_base_pose(-3.0, 0, 0); self.M.update()      # robot out of the way
+    def __init__(self, xml, size=None):
+        self.M = MirrorModel(xml, zfar_m=12.0, **({'size': size} if size else {})); self.m, self.d = self.M.model, self.M.data; self.M.set_base_pose(-3.0, 0, 0); self.M.update()      # robot out of the way
         self.intr = Intrinsics.from_fovy(*self.M.size, fovy_deg=float(self.m.cam_fovy[self.M.cam_id])); self.r = self.M.renderer
 
     def look(self, at, dist, el, az):

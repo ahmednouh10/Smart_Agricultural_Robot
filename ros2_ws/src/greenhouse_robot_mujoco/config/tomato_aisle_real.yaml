@@ -3,7 +3,7 @@
 plant:
   height: [0.56, 0.70]            # m above the bed top
   stem_radius: [0.0070, 0.0038]   # m, base -> top
-  node_spacing: [0.042, 0.062]    # m: more leaves per plant than the clean scene (0.055-0.075)
+  node_spacing: [0.034, 0.050]    # m: more leaves per plant (field recordings: leaves overlap in many layers)
   first_node: 0.05
   trusses: [2, 4]
 target:
@@ -24,13 +24,23 @@ real:
     flat: [0.72, 0.95]            # height / width of the cross section (real stalks are not round; there is a groove on top)
     bend_deg: [8, 48]             # arch between the joint and 10 cm out (up and over)
     side_bend_deg: [-22, 22]      # sideways bend over the same length
-  library_leaves: 16              # different background leaves
-  leaf_lengths: [0.12, 0.30]      # m
+  library_leaves: 24              # different background leaves
+  leaf_lengths: [0.16, 0.34]      # m (field leaves in the student's recordings are long and broad)
+  field:                          # leaf build like the student's field recordings (RULES amendment 3); remove this block for the leaves of before
+    stem_r: 0.0065                # m, main-stem radius at a leaf joint (first branch is measured from the stem surface)
+    first_branch_m: [0.015, 0.030]   # m from the stem surface to the first side branch (student's plant: 19.4 mm)
+    pairs: [4, 6]                 # leaflet pairs after the first one
+    leaflet: 0.21                 # leaflet length / leaf length
+    petiolule_m: [0.006, 0.018]   # short stalk of each main leaflet
+    small_share: 0.9              # chance of a small leaflet between two pairs
+    width_scale: 1.0              # broad leaflets
+    crinkle_mm: 1.0               # bumps on the leaf blade
   tint: 0.16                      # colour spread between leaves
-  suckers_per_plant: [1, 4]       # side shoots in the leaf joints
+  suckers_per_plant: [2, 5]       # side shoots in the leaf joints
   stubs_per_plant: [0, 3]         # 8-25 mm rests of leaves cut earlier
   clips_per_plant: [1, 3]         # plastic string clips
   litter_per_m: 5                 # dry leaves on the beds, per metre of bed
+  grass_per_plant: [25, 45]       # grass and weed blades around each near-line plant (field recordings)
   clearance_y: 0.275              # m: no background leaf closer to the aisle centre (robot half width 0.245)
   # leaves that hang in front of the sick leaves' stalks; used in turn: open, half hidden, strongly hidden
   hiding: [0, 1, 2]

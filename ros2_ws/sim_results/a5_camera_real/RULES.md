@@ -69,3 +69,21 @@ New reported value: largest force of a single leaflet contact (expected below 0.
   (a1_L1, 24 mm short). The shoulder motor's limit (1.48 N m) is about 3.5 N at the wrist. Not cured by softer leaves.
 - Leaflet contacts still reach 0.9 N when a plate is 4 cm deep in the wrist (expected below 0.1 N): the model is harder on the arm than a real leaf blade. Left as it is.
 - The wrist touches with one box around the whole CAD part (13 x 8 x 13 cm), which is larger than the part itself: also on the hard side.
+
+## Amendment 3 (2026-12-17, before the new plants are built): plants and camera like the real field recordings
+Student, 2026-12-17: "update the tree and leaves model with something similar to what you saw in the recordings, same level of complexity and clutter". Reference: the student's D405 recordings
+(`real_results/d405_field_2026-12-17`, clutter numbers in `clutter_real.json`, computed by `greenhouse_perception/clutter_metrics.py`). The greenhouse layout (rows, plant heights, robot path) stays, so the arm can still reach.
+First measurement, scene as of commit 551c44d, same views and the same code (`tools/perception_eval/clutter_sim.py`): depth steps 0.378 (real 0.035), separate surfaces 28 (real 52.5), holes 0.17 (real 0.43), close plant cover 0.44 (real 0.44).
+
+| Rule | What | Pass | Label |
+|---|---|---|---|
+| C1 | Depth noise like the real camera | spread around a plane in 7 x 7 patches (method of F3) within 25 % of the real value at 0.085, 0.115, 0.15 and 0.21 m | fitted to recording 112735, checked on 112103 |
+| C2 | Clutter like the field | median per view of depth steps, separate surfaces and holes inside the real 25-75 % range; close plant cover as well | independent for the plants; the far-depth fade is fitted |
+| C3 | Field leaves | first side branch of every leaf stalk 15-30 mm from the main-stem surface (student's plant: 19.4 mm), more and larger leaflets, crinkled | by construction |
+| C4 | Nothing else broken | clean scene byte-identical; S3-S8 and L1-L7 repeated on the new plants | independent |
+- 2026-12-17, amendment 3 results (views rendered at the real camera size 848 x 480; real numbers from `real_results/d405_field_2026-12-17/clutter_real.json`):
+  C1 PASS: noise of smooth surfaces fitted to recording 112735 (within 7 %), checked on 112103 (within 9 %): `d405_noise.FIELD_2026_12_17`.
+  C2 (median per view; real 25-75 % range in brackets), seed 1: close cover 0.456 (0.345-0.504) in, holes 0.444 (0.361-0.547) in, edge holes 0.333 (0.225-0.351) in,
+  separate surfaces 46 (46-64) in, depth steps 0.097 (0.013-0.084) OUT. Seed 2: 0.471 in, 0.422 in, 0.322 in, 41 OUT, 0.100 OUT.
+  The two real recordings differ a lot in depth steps (0.087 and 0.019); 0.097 is close to the first. Not tuned further. Before the change (old plants, old noise): 0.436, 0.187, 0.176, 30.5, 0.324.
+  C3 by construction (field_specs). C4: clean scene byte-identical; S3-S8 and L1-L7 still to repeat with the new cut rule (amendment 4).
