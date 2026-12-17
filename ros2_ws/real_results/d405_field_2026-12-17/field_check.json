@@ -1,0 +1,126 @@
+{
+ "generator": "tools/real_d405/field_check.py",
+ "recordings": {
+  "20261217_112103.db3": {
+   "frames": 543,
+   "frames_checked": 55,
+   "F1_depth_m": {
+    "median": 0.116,
+    "p10_p90": [
+     0.089,
+     0.203
+    ]
+   },
+   "F2_stalk_depth_valid": {
+    "stalks": 25,
+    "median": 1.0,
+    "below_half": 3,
+    "fully": 14,
+    "median_length_px": 41.9
+   },
+   "F3_noise": [
+    {
+     "depth_m": "0.07-0.1",
+     "patches": 5638,
+     "measured_mm": 0.044,
+     "model_mm": 0.076
+    },
+    {
+     "depth_m": "0.1-0.13",
+     "patches": 2784,
+     "measured_mm": 0.065,
+     "model_mm": 0.139
+    },
+    {
+     "depth_m": "0.13-0.17",
+     "patches": 1203,
+     "measured_mm": 0.092,
+     "model_mm": 0.236
+    },
+    {
+     "depth_m": "0.17-0.25",
+     "patches": 1061,
+     "measured_mm": 0.158,
+     "model_mm": 0.463
+    }
+   ],
+   "F4_holes": {
+    "whole_picture": 0.361,
+    "near_depth_jumps": 0.208
+   },
+   "F5_per_frame": {
+    "stalks_median": 0.0,
+    "frames_without_stalk": 36,
+    "sick_leaf_boxes_median": 1.0,
+    "frames_with_sick_box": 31,
+    "best_pt_boxes_by_class": {
+     "Healthy": 45,
+     "Early Blight": 15,
+     "Late Blight": 28,
+     "Powdery Mildew": 8
+    }
+   }
+  },
+  "20261217_112735.db3": {
+   "frames": 1284,
+   "frames_checked": 129,
+   "F1_depth_m": {
+    "median": 0.1,
+    "p10_p90": [
+     0.086,
+     0.182
+    ]
+   },
+   "F2_stalk_depth_valid": {
+    "stalks": 85,
+    "median": 0.77,
+    "below_half": 19,
+    "fully": 20,
+    "median_length_px": 61.1
+   },
+   "F3_noise": [
+    {
+     "depth_m": "0.07-0.1",
+     "patches": 7922,
+     "measured_mm": 0.042,
+     "model_mm": 0.076
+    },
+    {
+     "depth_m": "0.1-0.13",
+     "patches": 3556,
+     "measured_mm": 0.062,
+     "model_mm": 0.139
+    },
+    {
+     "depth_m": "0.13-0.17",
+     "patches": 2838,
+     "measured_mm": 0.089,
+     "model_mm": 0.236
+    },
+    {
+     "depth_m": "0.17-0.25",
+     "patches": 3760,
+     "measured_mm": 0.135,
+     "model_mm": 0.463
+    }
+   ],
+   "F4_holes": {
+    "whole_picture": 0.509,
+    "near_depth_jumps": 0.334
+   },
+   "F5_per_frame": {
+    "stalks_median": 1.0,
+    "frames_without_stalk": 56,
+    "sick_leaf_boxes_median": 0.0,
+    "frames_with_sick_box": 50,
+    "best_pt_boxes_by_class": {
+     "Healthy": 59,
+     "Powdery Mildew": 5,
+     "Early Blight": 54,
+     "Late Blight": 9,
+     "Septoria Leaf Spot": 2
+    }
+   }
+  }
+ }
+}
