@@ -3,7 +3,7 @@
 Keypoints per leaf stalk (YOLO pose, 5 points): Mtop, JP, Mdown (main stem 2 cm above / at / below the joint), edge (stalk at the stem surface), FB (first side branch).
 The first four match the Tomato Greenhouse Dataset (their 'Pd' is not used); FB is new. Visibility: 2 = the camera sees the point (depth test, 6 mm), 1 = hidden, 0 = outside.
 Views: 0.10-0.30 m from a leaf joint, aisle side, random angles; colour with the fitted D405 colour model, 848 x 480 like the real recordings.
-usage: ~/venvs/yolo/bin/python sim_labels.py <robot_mission.xml> <out dir> <split> <n views> <seed>"""
+usage: ~/venvs/yolo/bin/python sim_labels.py <robot_mission.xml> <out dir> <split> <n views> <seed> [dmin dmax]"""
 import json, math, os, sys
 import numpy as np, cv2
 WS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."); sys.path.insert(0, os.path.join(WS, "src", "greenhouse_perception")); sys.path.insert(0, os.path.join(WS, "tools", "perception_eval"))
@@ -19,6 +19,7 @@ def stem_points(stems, joint):
 
 def main():
     xml, out, split, n, seed = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+    dmin, dmax = (float(sys.argv[6]), float(sys.argv[7])) if len(sys.argv) > 7 else (0.10, 0.30)          # camera distance from the joint, m
     V = View(xml, (848, 480)); man = json.load(open(os.path.splitext(xml)[0] + ".aisle.json")); P = man["plants"]; rng = np.random.default_rng(seed); N = D405Noise(seed, V.intr.fx, **FIELD_2026_12_17)
     S = [s for s in P["stalks"] if "first_branch_world" in s]
     for ar in man["areas"]:
@@ -29,7 +30,7 @@ def main():
     stats = dict(views=0, stalks=0, fb_visible=0)
     for i in range(n):
         s0 = S[int(rng.integers(len(S)))]; j0 = np.array(s0["joint_world"]); sg = -1 if j0[1] > 0 else 1                 # look from the aisle side
-        at = j0 + rng.normal(0, 0.015, 3); rgb, D, R, tc = V.look(at, rng.uniform(0.10, 0.30), rng.uniform(-35, 45), math.degrees(math.atan2(sg, 0)) + rng.uniform(-50, 50))
+        at = j0 + rng.normal(0, 0.015, 3); rgb, D, R, tc = V.look(at, rng.uniform(dmin, dmax), rng.uniform(-35, 45), math.degrees(math.atan2(sg, 0)) + rng.uniform(-50, 50))
         rgb = N.colour(rgb); lines = []
         for s in S:
             pts = [*stem_points(P["stems"], np.array(s["joint_world"])), np.array(s["joint_world"]), np.array(s["edge_world"]), np.array(s["first_branch_world"])]

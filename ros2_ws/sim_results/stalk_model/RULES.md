@@ -50,3 +50,11 @@ Simulated pictures stay in the training only if T5/T6 on the real frames are bet
 The exam script first measured the joint distance against the box of the three marks + 40 px; T1-T3 and the training labels use a box that includes 2 cm of main stem above and below the
 joint. With the small box the present model (`real_s960`) found 0 of 14 (`exam_marks_real_s960.json`, kept); its nearest joints were 20-45 px away with confidence 0.84-0.96 on 5 stalks.
 The script now uses the box the rule describes. T5 and T6 thresholds unchanged.
+- 2026-12-17/18, `fb_mix_s960` (real greenhouse photos + 750 simulated pictures 0.10-0.30 m, started from `real_s960`, 100 passes): greenhouse-photo exam T1 0.899, T2 0.946 (better than
+  `real_s960`: 0.843, 0.960 -> T8 PASS); **student's marks: T5 FAIL, 0 of 14 found (also at confidence 0.10), T6 not measurable**. Picture check: it finds few, small, distant stalks; the
+  marked stalks are close (7-14 cm) and their main stem often lies sideways, unlike all training pictures (upright stems, 10-60 cm).
+
+## Amendment 4 (2026-12-18, AFTER that result): closer simulated pictures, any stem direction
+Change: simulated pictures at 0.06-0.18 m from the joint (was 0.10-0.30), training with random rotation up to 180 degrees and vertical flips. The second exam on the SAME marked frames
+is no longer independent (the change was chosen after looking at them): it is reported as "informed". An independent exam needs marks on recording 112103 (other camera angles), asked
+from the student; until then T5/T6 verdicts are provisional.
