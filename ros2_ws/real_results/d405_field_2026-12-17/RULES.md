@@ -15,3 +15,10 @@ The colour image comes from the left imager: 0.01 mm from the depth origin, rota
 | F6 | Cut point against the black marks | waits for the student's notes (which leaf, distance of the mark from the joint) | pending |
 
 **What this cannot show:** accuracy in mm of the stalk model (no true positions), whether the robot can reach these stalks, how the plants look in a greenhouse (this is an open field).
+
+## Amendment 1 (2026-12-17, after the first results): what the marks are, F6 measured by hand
+Student: the leaves were picked at random (healthy or sick not known), so F5 is not a false-alarm count. The black mark = the point where the student would cut (no fixed distance);
+recording 112735 is the one with marks, 112103 without (other angles). Marks shown by the student at frames 0, 240, 427, 855, 1283 of 112735.
+F6 is now: distance from the joint to the middle of the mark, measured in 3D with the depth. The two points were picked by hand in the colour picture (`tools/real_d405/manual/`),
+so the result depends on where the joint is put (here: the centre of the crossing stalk). Picking error about 2 px = 0.4 mm per point, depth error below 0.2 mm.
+Result: frame 240: 11.9 mm, frame 855: 13.4 mm (`marks_measured.jpg`). Frames 427 (same mark as 240) and 1283 not measured yet.
