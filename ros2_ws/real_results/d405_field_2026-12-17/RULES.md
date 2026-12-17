@@ -22,3 +22,6 @@ recording 112735 is the one with marks, 112103 without (other angles). Marks sho
 F6 is now: distance from the joint to the middle of the mark, measured in 3D with the depth. The two points were picked by hand in the colour picture (`tools/real_d405/manual/`),
 so the result depends on where the joint is put (here: the centre of the crossing stalk). Picking error about 2 px = 0.4 mm per point, depth error below 0.2 mm.
 Result: frame 240: 11.9 mm, frame 855: 13.4 mm (`marks_measured.jpg`). Frames 427 (same mark as 240) and 1283 not measured yet.
+- 2026-12-17, the student's annotated picture (`~/Assem6_urdf/marks_measured.png`, red = main stem, green = leaf stalk with the mark, blue = a side branch on that stalk): the mark is put
+  BETWEEN the main stem and the first side branch, so that one cut removes the stalk with its branch. Frame 240, measured with depth (points by hand):
+  main-stem surface -> middle of mark 9.4 mm; main-stem surface -> side branch 19.4 mm. The gap available for the blades is about 19 mm, the mark is in its middle.
