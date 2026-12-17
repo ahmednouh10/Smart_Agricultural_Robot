@@ -6,8 +6,10 @@ plant:
   node_spacing: [0.034, 0.050]    # m: more leaves per plant (field recordings: leaves overlap in many layers)
   first_node: 0.05
   trusses: [2, 4]
+layout:
+  line_from_edge: 0.11           # m: stems 0.46 m from the aisle centre (clean scene 0.50): the cut close to the stem is 4 cm further out (RULES amendment 4)
 target:
-  # cut_distance stays 0.060 (reach design of the clean scene; at 0.048 no parking spot reaches both sides with the stop-error margin)
+  cut_distance: 0.0175            # m from the stem axis: design point inside the gap stem -> first side branch (cut rule, student 2026-12-17); the true cut point per leaf = middle of its gap
   petiole_rise_deg: [-4, 18]      # direction joint -> cut point; the stalk itself arches around this line
   length: [0.19, 0.23]
 real:
@@ -53,6 +55,10 @@ real:
     area_mass: 0.40               # kg/m^2 = 0.04 g/cm^2, ASSUMED (as the sick leaves)
     friction: 0.5                 # ASSUMED, leaf on the painted arm
     split: 0.45                   # second hinge at this share of the leaf length
+    blades_touch: false           # leaf blades fold away with ~0.01 N: not touchable (amendment 5); stalks are
+  cut_rule:                       # cut between the main stem and the first side branch (student, 2026-12-17; RULES a5_camera_real amendment 4)
+    enabled: true
+    margin_m: 0.002               # touchable piece of the stalk: from the stem surface + margin to the first branch - margin
   light:
     sun: [0.30, 0.75]             # direct light
     ambient: [0.18, 0.40]

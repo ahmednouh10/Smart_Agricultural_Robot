@@ -87,3 +87,35 @@ First measurement, scene as of commit 551c44d, same views and the same code (`to
   separate surfaces 46 (46-64) in, depth steps 0.097 (0.013-0.084) OUT. Seed 2: 0.471 in, 0.422 in, 0.322 in, 41 OUT, 0.100 OUT.
   The two real recordings differ a lot in depth steps (0.087 and 0.019); 0.097 is close to the first. Not tuned further. Before the change (old plants, old noise): 0.436, 0.187, 0.176, 30.5, 0.324.
   C3 by construction (field_specs). C4: clean scene byte-identical; S3-S8 and L1-L7 still to repeat with the new cut rule (amendment 4).
+
+## Amendment 4 (2026-12-17, before the cut tests): cut between the main stem and the first side branch
+Student, 2026-12-17 (final): "cut between the stem and the first branch"; the final gripper is much thinner, the current CAD stays the test platform (blade thickness and stem clearance are not limits).
+**Model:** every sick leaf's first side branch sits 15-30 mm from the main-stem surface (student's plant: 19.4 mm); the true cut point is the middle of that gap (manifest `cut_point_world`,
+also `stem_surface_world`, `first_branch_world`, `gap_mm`); the touchable piece of the stalk spans the gap minus 2 mm at each end; the stalk spring is the beam at the cut point.
+**Reach (finding, not a choice):** with the plant rows at 0.50 m from the aisle centre no cut point close to the stem can be reached (analytic IK, same stop-error margins). The rows of the realistic
+scene move to 0.46 m (`layout: line_from_edge: 0.11`); 0.44 m works as well. For the real robot: drive about 4 cm closer to the plants, or a final arm with about 5 cm more reach.
+
+| Rule | What | Pass | Label |
+|---|---|---|---|
+| G1 | The rule is built | for every sick leaf: gap 15-30 mm, cut point in the middle, touchable piece inside the gap | by construction |
+| G2 | Still cuttable | `cut_test.py` 12 of 12 at seeds 1 and 2, true positions; E / 2 and E * 2 at seed 1 | independent |
+| G3 | Soft leaves still behave | L2, L3, L4, L6 repeated | independent |
+| G4 | Clean scene untouched | byte-identical | independent |
+Reported: distance of the closed jaws to the main stem at each cut (the current CAD's jaws are expected to pass into the stem; the stems cannot be touched in the simulation).
+
+## Amendment 5 (2026-12-17, AFTER results): leaf blades no longer push the arm
+G2 first result (kept in `v2_cutrule/`): **FAIL**, 4 of 12 (seed 1), 2 of 12 (seed 2), 4 of 12 (E / 2), 1 of 12 (E * 2); the arm stops 15-75 mm short. Contacts at the blocked pose
+(a1_R2, seed 1): five soft leaves on the wrist box, stalks 0.4-1.15 N each, leaf blades 0.3-0.66 N each at 15-20 mm depth; sum above the shoulder's ~3.5 N at the wrist.
+The blade force contradicts the model's own premise (amendment 2: a 0.3 mm blade folds at far below 1 N/m, ~0.01 N). Change: leaf blades (ellipsoids) of soft and sick leaves are no longer
+touchable; stalks keep their contact. This removes an error of the model; it is not tuned to a pass. If G2 still fails, the stalks block the arm: a finding about the current wrist and arm.
+- Amendment 5 result: G2 still FAIL (seed 1: 4/12, seed 2: 4/12, E/2: 4/12, E*2: 1/12). Control: the same seed with soft leaves off reaches a1_R2 within 0.17 mm. Contact forces at the blocked
+  pose act sideways on stalks (|cos| 0.06-0.22 to the stalk axis); the largest, 2.5 N, on a leaf of a SIDE SHOOT whose hinge sat at the shoot tip, 2-6 cm out, with a rigid shoot.
+
+## Amendment 6 (2026-12-17, AFTER results): side-shoot leaves bend from the shoot's base
+A side shoot is a thin flexible stem that bends where it leaves the main stem; the model had its hinge at the shoot tip, so the arm pushed right next to the hinge. Now the hinge of a
+side-shoot leaf sits at the shoot's base (same springs). Model error, not tuning. If G2 still fails, the remaining stalks are the finding.
+- Amendment 6 result: G2 still FAIL: 3/12 (seed 1), 4/12 (seed 2), 5/12 (E / 2), 1/12 (E * 2) (`cut_test_soft_seed*.json`).
+- Diagnostic (not a rule, `tools/tomato_aisle/diag_no_wrist_contact.py`): the same seed-1 model, only the wrist's collision box (one box 13 x 8 x 13 cm around the whole CAD part)
+  made unable to touch plants: **12 of 12 cut, TCP error at the cut 0.18-0.2 mm**. FINDING: to cut about 1 cm from the main stem the wrist must go into the plant, and the bulky wrist
+  then presses on several stalks at once; their sum exceeds what the shoulder motor (1.48 N m) can push. The blades and the forearm alone get through. G2 stays FAIL for the current CAD;
+  the student's final design (much thinner gripper) has to be tested with its own collision shapes.

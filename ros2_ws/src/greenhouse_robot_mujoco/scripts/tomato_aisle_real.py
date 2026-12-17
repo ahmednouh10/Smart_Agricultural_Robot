@@ -96,10 +96,10 @@ def plate(v, o):
     return c + R.T @ ((lo + hi) / 2 * [1, 1, 0]), R.T, [0.45 * float(hi[0] - lo[0]), 0.45 * float(hi[1] - lo[1]), 0.0015]
 
 
-def field_specs(rng, L, at, F):
+def field_specs(rng, L, at, F, first=None):
     """Leaflets of a field tomato leaf along the stalk (sampler `at`): the FIRST pair close to the main stem (student's plant: 19.4 mm from the stem
     surface), then larger pairs, small leaflets in between, one tip leaflet. Every main leaflet sits on its own short stalk (petiolule)."""
-    out = []; first = F["stem_r"] + rng.uniform(*F["first_branch_m"]); last = 0.93 * L; n = int(rng.integers(F["pairs"][0], F["pairs"][1] + 1))
+    out = []; first = F["stem_r"] + rng.uniform(*F["first_branch_m"]) if first is None else first; last = 0.93 * L; n = int(rng.integers(F["pairs"][0], F["pairs"][1] + 1))
     pos = [first] + list(np.linspace(first + 0.22 * (last - first), last, n)); size = lambda i: (0.55 if i == 0 else 0.75 + 0.35 * math.sin(math.pi * i / (n + 1))) * F["leaflet"] * L
     def add(sa, side, ln, kind, beta, plen):
         b, ph = at(min(sa, L * 0.999)); p2, _ = at(min(sa + 0.004, L * 0.999)); t = unit(p2 - b + np.array([1e-9, 0, 0])); y = np.cross([0, 0, 1.0], t); y = y / max(np.linalg.norm(y), 1e-9)
@@ -151,13 +151,13 @@ class RealAisle(TomatoAisle):
         self.cfg["seed"] = self.seed
 
     # -------------------------------------------------------------- leaves
-    def _leaf(self, rng, L, rise, s_c, classes, grid, name, n_photos=2, radius=None):
+    def _leaf(self, rng, L, rise, s_c, classes, grid, name, n_photos=2, radius=None, first=None):
         """One compound leaf with a bent stalk: dict(curve, blades [(mesh name, photo)], rachis mesh, leaflets, pts)."""
         Q = self.R["petiole"]; U = lambda k: rng.uniform(*Q[k]); rc = 0.85 * U("radius") if radius is None else radius
         s, P, s_cut = stalk_curve(rng, L, rise, s_c, math.radians(U("bend_deg")), math.radians(U("side_bend_deg")), math.radians(rng.uniform(40, 75)))
         r = rc * (1 - 0.6 * np.clip((s - s_c) / (L - s_c), 0, 1)) * (1 + Q["flare"] * np.exp(-s / Q["flare_length"])) * (1 + Q["ripple"] * smooth_noise(rng, s, 0.02).clip(-2, 2))
         at = sampler(s, P)
-        if self.R.get("field"): specs = field_specs(rng, L, at, self.R["field"])
+        if self.R.get("field"): specs = field_specs(rng, L, at, self.R["field"], first)
         else:
             specs = []; compound_leaf(rng, L, rise, 1.0, specs=specs)
             for sp in specs: sp["p"], sp["phi"] = at(min(sp["sa"], L * 0.999))
@@ -235,7 +235,7 @@ class RealAisle(TomatoAisle):
             a_ = rng.uniform(0, 6.3); u = np.array([math.cos(a_) * 0.6, math.sin(a_) * 0.6, 0.8]); l = rng.uniform(0.025, 0.06); p0 = off(hh); p1 = p0 + l * u
             if not far and abs(xy[1] + p1[1]) < C["clearance_y"] + 0.1: continue
             ET.SubElement(body, "geom", type="capsule", fromto=f4([*p0, *p1]), size="0.002", material="stalk_green", **V)
-            for k in range(2): self._put_leaf(body, name, o_w, p1, a_ + (k - 0.5) * 1.8, 0.0, self.lib[int(rng.integers(3))], far, None, sgn, role="shoot", tilt=0.5)
+            for k in range(2): self._put_leaf(body, name, o_w, p1, a_ + (k - 0.5) * 1.8, 0.0, self.lib[int(rng.integers(3))], far, None, sgn, role="shoot", tilt=0.5, hinge=p0)
         # stubs of leaves cut earlier
         for hh in (free_nodes + list(rng.uniform(0.03, 0.6 * H, 4)))[: int(rng.integers(C["stubs_per_plant"][0], C["stubs_per_plant"][1] + 1))]:
             if any(abs(hh - z) < 0.02 for z in tz): continue
@@ -252,7 +252,7 @@ class RealAisle(TomatoAisle):
         for hh in rng.uniform(0.10, 0.9 * H, int(rng.integers(C["clips_per_plant"][0], C["clips_per_plant"][1] + 1))):
             if all(abs(hh - z) > 0.03 for z in tz): ET.SubElement(body, "geom", type="cylinder", pos=f4(off(hh)), size=f4([rad_at(hh) + 0.003, 0.004]), material="clip", **V)
 
-    def _put_leaf(self, body, plant, o_w, p, az, roll, e, far, photo, sgn, turn=24, role="healthy", tilt=0.0, avoid=None):
+    def _put_leaf(self, body, plant, o_w, p, az, roll, e, far, photo, sgn, turn=24, role="healthy", tilt=0.0, avoid=None, hinge=None):
         """Hang library leaf e at p (plant frame); turned away from the aisle until it keeps the robot's path free. False = no room."""
         rng = self.rr; C_y = self.R["clearance_y"]
         for k in range(turn + 1):
@@ -265,7 +265,7 @@ class RealAisle(TomatoAisle):
             cl = self.pc["target_classes"]; n = sum(l["role"] == "distractor" for l in self.photo_leaves); e2 = self.sick_lib[cl[n % 3]][n // 3 % 2]; c2 = wp(e2["at"](0.050)[0])
             if not self._reachable(c2) and (far or np.min(np.abs((e2["pts"] @ Rm.T + p + o_w)[:, 1])) >= C_y): photo["quota"] -= 1; e, cut, role, tint = e2, c2, "distractor", None
         pw = e["pts"] @ Rm.T + p + o_w
-        if not far and self._touchable(pw): self.soft_leaves.append(dict(e=e, pos=p + o_w, R=Rm, tint=tint, plant=plant, role=role))
+        if not far and self._touchable(pw): self.soft_leaves.append(dict(e=e, pos=p + o_w, R=Rm, tint=tint, plant=plant, role=role, hinge=None if hinge is None else hinge + o_w))
         else: self._place(body, e, p, Rm, tint)
         if role in ("healthy", "distractor") and not (far and role == "healthy"):
             n = sum(l["role"] == role for l in self.photo_leaves)
@@ -316,20 +316,23 @@ class RealAisle(TomatoAisle):
         C, CB = self._contact_attr(), self._contact_attr(blade=True); V = dict(contype="0", conaffinity="0", group="1", mass="0"); z_ = self.soft["damping_ratio"]; self.rec_soft = []
         for n, lf in enumerate(self.soft_leaves):
             e = lf["e"]; parts, ks = self._soft_parts(e), self._springs(e); col = {"rgba": f4(lf["tint"])} if lf["tint"] is not None else {}; parent, prev, names, joints = world, np.zeros(3), [], []
+            sh = lf.get("hinge") is not None; hz = lf["R"].T @ (lf["pos"] - lf["hinge"]) if sh else np.zeros(3)          # side-shoot leaf: first hinge at the shoot's base (amendment 6)
             for k, p in enumerate(parts):
-                nm = f"soft_{n:03d}" + ("" if k == 0 else "_tip"); b = ET.SubElement(parent, "body", name=nm, gravcomp="1", pos=f4(lf["pos"] if k == 0 else p["o"] - prev, 6), **({"quat": f4(quat(lf["R"]), 9)} if k == 0 else {}))
-                v, ms = p["var"], p["mass"]; ET.SubElement(b, "inertial", pos=f4(p["com"], 6), mass=f4(ms, 7), diaginertia=f4([ms * (v[1] + v[2]), ms * (v[0] + v[2]), ms * (v[0] + v[1])], 12))
-                beyond = [(q["mass"], q["com"] + q["o"] - p["o"], q["var"]) for q in parts[k:]]; J = sum(m * (float(c @ c) + float(np.sum(vv))) for m, c, vv in beyond)
+                g0 = hz if k == 0 else np.zeros(3); pos = (lf["hinge"] if sh else lf["pos"]) if k == 0 else p["o"] - prev + (hz if k == 1 else 0)
+                nm = f"soft_{n:03d}" + ("" if k == 0 else "_tip"); b = ET.SubElement(parent, "body", name=nm, gravcomp="1", pos=f4(pos, 6), **({"quat": f4(quat(lf["R"]), 9)} if k == 0 else {}))
+                v, ms = p["var"], p["mass"]; ET.SubElement(b, "inertial", pos=f4(p["com"] + g0, 6), mass=f4(ms, 7), diaginertia=f4([ms * (v[1] + v[2]), ms * (v[0] + v[2]), ms * (v[0] + v[1])], 12))
+                beyond = [(q["mass"], q["com"] + q["o"] - p["o"] + g0, q["var"]) for q in parts[k:]]; J = sum(m * (float(c @ c) + float(np.sum(vv))) for m, c, vv in beyond)
                 for ax, kk, t in zip(p["axes"], ks[k], ("pitch", "yaw")):
                     ET.SubElement(b, "joint", name=f"{nm}_{t}", type="hinge", axis=f4(ax, 6), stiffness=f4(kk, 7), damping=f4(2 * z_ * math.sqrt(kk * J), 8), armature="1e-6", limited="false"); joints.append(f"{nm}_{t}")
-                for mesh, pm in p["blades"]: ET.SubElement(b, "geom", type="mesh", mesh=mesh, material=pm, **col, **V)
-                ET.SubElement(b, "geom", type="mesh", mesh=p["rachis"], material="stalk_green", **V)
-                for a_, b_, rr in p["caps"]: ET.SubElement(b, "geom", type="capsule", fromto=f4([*a_, *b_], 6), size=f4(rr, 6), **C)
-                for c, R_, h in p["plates"]: ET.SubElement(b, "geom", type="ellipsoid", pos=f4(c, 6), quat=f4(quat(R_), 6), size=f4(h, 6), **CB)
+                for mesh, pm in p["blades"]: ET.SubElement(b, "geom", type="mesh", mesh=mesh, material=pm, pos=f4(g0, 6), **col, **V)
+                ET.SubElement(b, "geom", type="mesh", mesh=p["rachis"], material="stalk_green", pos=f4(g0, 6), **V)
+                for a_, b_, rr in p["caps"]: ET.SubElement(b, "geom", type="capsule", fromto=f4([*(a_ + g0), *(b_ + g0)], 6), size=f4(rr, 6), **C)
+                if k == 0 and sh: ET.SubElement(b, "geom", type="capsule", fromto=f4([0, 0, 0, *hz], 6), size="0.002", **C)          # the shoot bends with its leaf
+                if self.soft.get("blades_touch"): [ET.SubElement(b, "geom", type="ellipsoid", pos=f4(c, 6), quat=f4(quat(R_), 6), size=f4(h, 6), **CB) for c, R_, h in [(c + g0, R_, h) for c, R_, h in p["plates"]]]   # amendment 5: off
                 parent, prev = b, p["o"]; names.append(nm)
             self.qpos_extra += [0.0] * 4
             self.rec_soft.append(dict(bodies=names, joints=joints, plant=lf["plant"], role=lf["role"], leaf_type=e["name"], length=round(e["L"], 4), mass_g=round(1e3 * sum(p["mass"] for p in parts), 2), stiffness_Nm_per_rad=[[round(v, 5) for v in q] for q in ks],
-                                      tip_body=names[-1], push_point_local=[round(float(v), 5) for v in e["at"](0.9 * e["L"])[0] - parts[1]["o"]]))
+                                      tip_body=names[-1], push_point_local=[round(float(v), 5) for v in e["at"](0.9 * e["L"])[0] - parts[1]["o"]], hinge_at_shoot_base=sh))
 
         # (limit 1e-6: the default 1e-4 froze slow leaves at the end of a swing, 3 mm from their place)
         # an untouched leaf sleeps (no computing time) until the robot touches it; the robot and the sick leaves never sleep
@@ -403,16 +406,20 @@ class RealAisle(TomatoAisle):
         T, Q = self.cfg["target"], self.R["petiole"]; rng = np.random.default_rng([self.seed, 80]); kh, dh = T["hinge_stiffness"], T["hinge_damping"]
         for ti, t in enumerate(self.targets):
             r, s = t["r"], t["spec"]; tid, L, S, Rl, rise, sc = t["id"], s["L"], t["r"]["S"], Rz(t["r"]["psi"]), s["rise"], T["cut_distance"]; ql = quat(Rl)
-            cls = self.pc["target_classes"][(ti + self.seed) % 3]; e = self._leaf(rng, L, rise, sc, [cls], self.pc["grid_target"], tid, n_photos=4, radius=rng.uniform(*Q["radius"]))
+            cls = self.pc["target_classes"][(ti + self.seed) % 3]; CR = self.R.get("cut_rule") or {}; Fd = self.R.get("field") or {}
+            if CR.get("enabled"):                         # cut between the main stem and the first side branch (student, 2026-12-17): the gap decides the cut point
+                g = rng.uniform(*Fd["first_branch_m"]); sa1 = Fd["stem_r"] + g; s_mid = Fd["stem_r"] + g / 2
+            else: g = sa1 = s_mid = None
+            e = self._leaf(rng, L, rise, sc, [cls], self.pc["grid_target"], tid, n_photos=4, radius=rng.uniform(*Q["radius"]), first=sa1)
             for ph in dict.fromkeys(e["photos"]): self.photo.declare(self.asset, ph)
             self.target_photo[tid] = dict(photo_class=cls, leaflets=[]); at, s_all = e["at"], e["s"]
             # touchable piece: straight capsule fitted to the bent stalk around the cut
-            lo_, hi_ = Q["touch"]; hl = (hi_ - lo_) / 2; m = np.linspace(lo_, hi_, 21); X = np.array([at(v)[0] for v in m]); c0 = X.mean(0); u = unit(np.linalg.svd(X - c0)[2][0]); u = u if u[0] > 0 else -u
-            gap = float(np.linalg.norm((X - c0) - np.outer((X - c0) @ u, u), axis=1).max()); rc = e["rc"] * math.sqrt(e["flat"]); cp = at(e["s_cut"])[0]
+            lo_, hi_ = (Fd["stem_r"] + CR["margin_m"], sa1 - CR["margin_m"]) if sa1 else Q["touch"]; hl = (hi_ - lo_) / 2; m = np.linspace(lo_, hi_, 21); X = np.array([at(v)[0] for v in m]); c0 = X.mean(0); u = unit(np.linalg.svd(X - c0)[2][0]); u = u if u[0] > 0 else -u
+            gap = float(np.linalg.norm((X - c0) - np.outer((X - c0) @ u, u), axis=1).max()); rc = e["rc"] * math.sqrt(e["flat"]); s_cut = s_mid if s_mid else e["s_cut"]; cp = at(s_cut)[0]
             pb = ET.SubElement(world, "body", name=f"petiole_body_{tid}", pos=f4(S, 7), quat=f4(ql, 9)); ET.SubElement(pb, "inertial", pos=f4(cp), mass=f4(T["petiole_mass"]), diaginertia="1e-7 1e-7 1e-7")
             kp = {a: (T["petiole_stiffness"], {}) for a in "xyz"}
             if self.soft.get("enabled"):                 # sideways and up/down: the beam between stem and cut; the spring's rest position carries the weight
-                q = np.linspace(0, e["s_cut"], 200); I = math.pi / 4 * np.interp(q, s_all, e["r"]) ** 4; b_ = float(np.trapz((e["s_cut"] - q) ** 2 / (self.soft["E_MPa"] * 1e6 * I), q)); ky, kz = e["flat"] / b_, e["flat"] ** 3 / b_
+                q = np.linspace(0, s_cut, 200); I = math.pi / 4 * np.interp(q, s_all, e["r"]) ** 4; b_ = float(np.trapz((s_cut - q) ** 2 / (self.soft["E_MPa"] * 1e6 * I), q)); ky, kz = e["flat"] / b_, e["flat"] ** 3 / b_
                 kp.update(y=(ky, {}), z=(kz, dict(springref=f4((T["mass"] + T["petiole_mass"]) * 9.81 / kz, 6)))); self.k_cut[tid] = [round(ky, 1), round(kz, 1)]
             for ax, nm in (("1 0 0", "x"), ("0 1 0", "y"), ("0 0 1", "z")):
                 ET.SubElement(pb, "joint", name=f"petiole_{tid}_{nm}", type="slide", axis=ax, stiffness=f4(kp[nm][0]), damping=f4(T["petiole_damping"]), armature="0.001", limited="false", **kp[nm][1])
@@ -421,6 +428,11 @@ class RealAisle(TomatoAisle):
             cw = np.array([at(v)[0] for v in CURVE_S]) @ Rl.T + S
             self.target_curve[tid] = dict(petiole_curve_world=[[round(float(v), 5) for v in p] for p in cw], petiole_radius=round(rc, 5), petiole_fit_gap_mm=round(1e3 * gap, 2),
                                           petiole_bend_deg=round(bend_deg(s_all, e["P"]), 1), leaves_in_front=self.n_hidden.get(tid, 0))
+            if sa1:
+                wp = lambda v: [round(float(x), 5) for x in at(v)[0] @ Rl.T + S]; fb = [sp for sp in e["specs"] if abs(sp["sa"] - sa1) < 0.006 and sp["kind"] == "main"]
+                self.target_curve[tid].update(cut_rule="between the main stem and the first side branch (student, 2026-12-17)", cut_point_world=wp(s_mid), stem_surface_world=wp(Fd["stem_r"]),
+                                              first_branch_world=wp(sa1), gap_mm=round(1e3 * g, 2), cut_from_stem_surface_mm=round(1e3 * g / 2, 2),
+                                              first_branch_leaflet_bases_world=[[round(float(x), 5) for x in sp["p"] @ Rl.T + S] for sp in fb])
             bounds = [0.0, 0.43 * L, 0.69 * L, L + 1e-9]; seg_parent, prev_o, parts = world, np.zeros(3), []
             for k in range(3):
                 lo, hi = bounds[k], bounds[k + 1]; o = at(lo)[0] if k else np.zeros(3)
@@ -446,7 +458,7 @@ class RealAisle(TomatoAisle):
                     self.target_photo[tid]["leaflets"].append(dict(index=i, photo=ph, photo_class=cls, kind=sp["kind"], segment_body=name, base_local=[round(float(v), 5) for v in sp["p"] - o],
                                                                    base_design_world=[round(float(v), 5) for v in S + Rl @ sp["p"]]))
                     ET.SubElement(b, "geom", type="sphere", pos=f4(np.mean(np.array(m_.v), 0) - o), size="0.006", **L_)
-                    if self.soft.get("enabled") and sp["kind"] != "small":
+                    if self.soft.get("enabled") and self.soft.get("blades_touch") and sp["kind"] != "small":
                         c_, R_, h_ = plate(m_.v, o); ET.SubElement(b, "geom", type="ellipsoid", pos=f4(c_, 6), quat=f4(quat(R_), 6), size=f4(h_, 6), **self._contact_attr(blade=True))
                 ET.SubElement(b, "geom", type="mesh", mesh=rach.shift(o).asset(self.asset, f"{name}_rachis"), material="stalk_green", **G)
                 ET.SubElement(b, "geom", type="capsule", fromto=f4([*(at(lo)[0] - o), *(at(min(hi, L))[0] - o)]), size="0.004", **L_)
@@ -462,7 +474,10 @@ class RealAisle(TomatoAisle):
         m = super().manifest(); m.update(scene="real", scene_seed=self.seed, light=self.light)
         for a in m["areas"]:
             for side in ("left", "right"):
-                for t in a["sides"][side]: t.update(self.target_curve[t["id"]])
+                for t in a["sides"][side]:
+                    if "cut_rule" in self.target_curve[t["id"]]: t["design_cut_point_world"] = t["cut_point_world"]
+                    t.update(self.target_curve[t["id"]])
+                    if "cut_rule" in t: t["precut_point_world"] = [round(float(c - m["approach_offset"] * a_), 5) for c, a_ in zip(t["cut_point_world"], t["approach_dir_world"])]
         m["plants"] = dict(note="centre lines in the world frame: stems; stalks every 5 mm from the joint (healthy / distractor leaves), stubs, trusses", stems=self.rec_stems, stalks=self.rec_stalks)
         if self.soft.get("enabled"): m["soft_leaves"] = dict(E_MPa=self.soft["E_MPa"], note="leaves in the arm's reach: two spring hinges, touch only the robot", target_stalk_N_per_m=self.k_cut, leaves=self.rec_soft)
         return m

@@ -11,12 +11,12 @@
    "area": 1,
    "mimic_fix_applied": null,
    "stop_pose": {
-    "x": 1.365,
+    "x": 1.35,
     "y": 0.0,
     "yaw": 0.0
    },
    "base_measured": [
-    1.3652,
+    1.3502,
     0.0,
     0.2227
    ],
@@ -25,85 +25,105 @@
      "id": "a1_R2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.81
+      34.56,
+      34.51,
+      34.75,
+      35.11
      ],
      "tcp_error_mm_cut": [
-      0.5
+      34.41,
+      34.4,
+      34.51,
+      34.82
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.536,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.2,
-      20.3
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.426,
-     "other_attached_leaves_max_drift_mm": 0.01,
-     "pass": true
+     "leaf_drop_m": -0.0,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": false
     },
     {
      "id": "a1_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      2.78,
-      0.63
+      17.3,
+      17.59,
+      17.24,
+      16.93
      ],
      "tcp_error_mm_cut": [
-      3.14,
-      0.42
+      19.66,
+      19.74,
+      18.48,
+      18.6
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.803,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.3,
-      20.1
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.421,
+     "leaf_drop_m": -0.0,
      "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "pass": false
     },
     {
      "id": "a1_R1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.43
+      35.53,
+      35.46,
+      35.53,
+      35.8
      ],
      "tcp_error_mm_cut": [
-      0.21
+      33.45,
+      34.32,
+      34.76,
+      35.54
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.244,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.2,
-      20.5
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.252,
+     "leaf_drop_m": -0.0,
      "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "pass": false
     },
     {
      "id": "a1_L1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      2.51,
-      0.75
+      32.49,
+      32.96,
+      35.36,
+      39.06
      ],
      "tcp_error_mm_cut": [
-      2.82,
-      0.6
+      37.07,
+      42.49,
+      50.47,
+      48.74
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.904,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.2,
-      20.1
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.231,
-     "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "leaf_drop_m": 0.0,
+     "other_attached_leaves_max_drift_mm": 0.17,
+     "pass": false
     }
    ]
   },
@@ -111,12 +131,12 @@
    "area": 2,
    "mimic_fix_applied": null,
    "stop_pose": {
-    "x": 3.16,
+    "x": 3.15,
     "y": 0.0,
     "yaw": 0.0
    },
    "base_measured": [
-    3.1602,
+    3.1502,
     0.0,
     0.2227
    ],
@@ -125,39 +145,44 @@
      "id": "a2_R2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.4
+      0.59
      ],
      "tcp_error_mm_cut": [
-      0.18
+      0.56
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.989,
+     "t_cut_after_close_s": 1.828,
      "jaw_force_peak_N": [
       20.2,
-      20.1
+      21.5
      ],
-     "leaf_drop_m": 0.44,
-     "other_attached_leaves_max_drift_mm": 0.01,
+     "leaf_drop_m": 0.39,
+     "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
     {
      "id": "a2_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.24
+      3.05,
+      1.83,
+      0.09
      ],
      "tcp_error_mm_cut": [
-      0.19
+      3.54,
+      2.74,
+      2.6,
+      2.65
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.374,
+     "t_cut_after_close_s": 0.938,
      "jaw_force_peak_N": [
-      20.3,
-      20.2
+      20.9,
+      20.3
      ],
-     "leaf_drop_m": 0.38,
+     "leaf_drop_m": 0.397,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -165,39 +190,48 @@
      "id": "a2_R1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.37
+      5.54,
+      7.3,
+      7.0,
+      7.53
      ],
      "tcp_error_mm_cut": [
-      0.23
+      27.45,
+      30.99,
+      30.97,
+      31.19
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.9,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.1,
-      20.2
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.285,
+     "leaf_drop_m": -0.0,
      "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "pass": false
     },
     {
      "id": "a2_L1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.39
+      3.62,
+      1.24
      ],
      "tcp_error_mm_cut": [
-      0.27
+      2.18,
+      1.53,
+      1.34
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.965,
+     "t_cut_after_close_s": 1.072,
      "jaw_force_peak_N": [
-      20.4,
+      23.2,
       20.3
      ],
-     "leaf_drop_m": 0.262,
+     "leaf_drop_m": 0.204,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     }
@@ -207,12 +241,12 @@
    "area": 3,
    "mimic_fix_applied": null,
    "stop_pose": {
-    "x": 4.96,
+    "x": 4.95,
     "y": 0.0,
     "yaw": 0.0
    },
    "base_measured": [
-    4.9602,
+    4.9502,
     0.0,
     0.2227
    ],
@@ -221,89 +255,83 @@
      "id": "a3_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      2.72,
-      0.49
+      13.78,
+      2.09,
+      1.0
      ],
      "tcp_error_mm_cut": [
-      2.89,
-      0.04
+      5.02,
+      4.38,
+      4.31,
+      4.27
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 2.086,
+     "t_cut_after_close_s": 1.976,
      "jaw_force_peak_N": [
-      20.2,
-      20.1
+      21.2,
+      20.2
      ],
-     "leaf_drop_m": 0.443,
-     "other_attached_leaves_max_drift_mm": 0.01,
+     "leaf_drop_m": 0.564,
+     "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
     {
      "id": "a3_R2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      1.95,
-      0.47
+      3.15,
+      1.23
      ],
      "tcp_error_mm_cut": [
-      2.74,
-      0.44
+      1.46
      ],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.826,
+     "P_cut": false,
+     "t_cut_after_close_s": 1.428,
      "jaw_force_peak_N": [
-      20.1,
-      20.3
+      20.2,
+      22.3
      ],
-     "leaf_drop_m": 0.419,
-     "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "leaf_drop_m": -0.0,
+     "other_attached_leaves_max_drift_mm": 563.69,
+     "pass": false
     },
     {
      "id": "a3_R1",
      "N2_closed_in_air_cut": false,
-     "tcp_error_mm_precut": [
-      1.12
-     ],
-     "tcp_error_mm_cut": [
-      0.9
-     ],
+     "tcp_error_mm_precut": [],
+     "tcp_error_mm_cut": [],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.384,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.2,
-      20.3
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.267,
+     "leaf_drop_m": 0.0,
      "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "pass": false
     },
     {
      "id": "a3_L1",
      "N2_closed_in_air_cut": false,
-     "tcp_error_mm_precut": [
-      0.36
-     ],
-     "tcp_error_mm_cut": [
-      0.7
-     ],
+     "tcp_error_mm_precut": [],
+     "tcp_error_mm_cut": [],
      "N1_open_jaws_cut": false,
-     "P_cut": true,
-     "t_cut_after_close_s": 1.956,
+     "P_cut": false,
+     "t_cut_after_close_s": null,
      "jaw_force_peak_N": [
-      20.2,
-      20.1
+      0.0,
+      0.0
      ],
-     "leaf_drop_m": 0.282,
+     "leaf_drop_m": -0.0,
      "other_attached_leaves_max_drift_mm": 0.0,
-     "pass": true
+     "pass": false
     }
    ]
   }
  ],
- "all_pass": true,
+ "all_pass": false,
  "recording": ""
 }
