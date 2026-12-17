@@ -119,3 +119,20 @@ side-shoot leaf sits at the shoot's base (same springs). Model error, not tuning
   made unable to touch plants: **12 of 12 cut, TCP error at the cut 0.18-0.2 mm**. FINDING: to cut about 1 cm from the main stem the wrist must go into the plant, and the bulky wrist
   then presses on several stalks at once; their sum exceeds what the shoulder motor (1.48 N m) can push. The blades and the forearm alone get through. G2 stays FAIL for the current CAD;
   the student's final design (much thinner gripper) has to be tested with its own collision shapes.
+
+## Amendment 7 (2026-12-17, before the run): the arm touches plants with its real outer shape; realistic scene = default
+Student, 2026-12-17: "use the latest greenhouse model as the default one and test the robot inside it from now. continue testing the cutting approach and goal estimation and improving
+the model". The wrist decision was left open; my recommendation is taken (reversible): in the realistic scene the wrist and both arm links touch plants with the tight convex wrap of their
+CAD part instead of the one box of the robot description. Measured: wrap / box volume = wrist 0.51, arm_link1 0.25, arm_link2 0.30 (the wrist part itself fills 0.14 of its box: thin walls).
+A leaf cannot pass through the middle of the part, so the wrap is the honest outer shape. Blades keep their boxes (the leaf cutter is calibrated on them). Clean scene unchanged.
+`scene:=real` becomes the default of the launch files and of `cut_test.py` (`--clean` for the old scene). G2 is repeated unchanged.
+- Amendment 7 result (kept in `v3_hull/`): G2 seed 1 12/12, E / 2 12/12, **seed 2 9/12, E * 2 4/12 = FAIL**. All failures: the simulation went numerically unstable (MuJoCo "NaN in QACC" at the
+  stalk slide of a sick leaf, then a reset that throws the robot back to the start of the row: "wrong" leaves fall, IK finds no solution 5 m away).
+
+## Amendment 8 (2026-12-17, AFTER results): the stalk near the stem moves with its whole leaf
+Cause: near the stem the beam spring of a sick leaf's stalk is 10 000-25 000 N/m; with only the 2 g stalk piece (+1 g armature) moving, omega * dt = 1.8-2.9, above the limit 2 of an explicit
+spring at dt = 1 ms. Physically the leaf (15 g) is fixed to that piece and moves with it; the model joined them by a soft weld, so at high frequency only 3 g moved. Change: the stalk slides carry
+the leaf's mass as armature (omega * dt <= 1.3 at 25 000 N/m). Numerical fix of a physical fact, not tuning; G2 repeated unchanged.
+- Amendment 8 result: G2 seed 1 12/12, seed 2 12/12, E / 2 12/12, **E * 2 11/12 (FAIL, kept as a finding)**: with stalks twice as stiff, several stalks hold the wrist 26 mm short of one cut.
+  TCP error at the cut in all cut leaves at most 1.4 mm. G3: L2 PASS (ratio 0.80), L3 PASS (0.51 mm), L4 PASS (17 leaves touched; control 0), L6 PASS; 267 soft leaves, physics alone 2.9 x real time.
+  G4: clean scene byte-identical.

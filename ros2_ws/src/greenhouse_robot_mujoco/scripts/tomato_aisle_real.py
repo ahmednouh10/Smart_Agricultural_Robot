@@ -422,7 +422,7 @@ class RealAisle(TomatoAisle):
                 q = np.linspace(0, s_cut, 200); I = math.pi / 4 * np.interp(q, s_all, e["r"]) ** 4; b_ = float(np.trapz((s_cut - q) ** 2 / (self.soft["E_MPa"] * 1e6 * I), q)); ky, kz = e["flat"] / b_, e["flat"] ** 3 / b_
                 kp.update(y=(ky, {}), z=(kz, dict(springref=f4((T["mass"] + T["petiole_mass"]) * 9.81 / kz, 6)))); self.k_cut[tid] = [round(ky, 1), round(kz, 1)]
             for ax, nm in (("1 0 0", "x"), ("0 1 0", "y"), ("0 0 1", "z")):
-                ET.SubElement(pb, "joint", name=f"petiole_{tid}_{nm}", type="slide", axis=ax, stiffness=f4(kp[nm][0]), damping=f4(T["petiole_damping"]), armature="0.001", limited="false", **kp[nm][1])
+                ET.SubElement(pb, "joint", name=f"petiole_{tid}_{nm}", type="slide", axis=ax, stiffness=f4(kp[nm][0]), damping=f4(T["petiole_damping"]), armature=f4(T["mass"] if sa1 else 0.001), limited="false", **kp[nm][1])          # amendment 8: the leaf moves with the stalk near the stem
             ET.SubElement(pb, "geom", name=f"petiole_{tid}", type="capsule", fromto=f4([*(c0 - hl * u), *(c0 + hl * u)], 7), size=f4(rc), contype="0", conaffinity="1", condim="3",
                           friction="0.8 0.005 0.0001", solref=f4(T["petiole_contact_solref"]), solimp=f4(T["petiole_contact_solimp"]), priority="1", group="3", rgba="0.9 0.2 0.2 0.5")
             cw = np.array([at(v)[0] for v in CURVE_S]) @ Rl.T + S

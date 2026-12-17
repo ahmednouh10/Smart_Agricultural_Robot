@@ -263,7 +263,7 @@ def generate_launch_description():
             ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),
-            ("scene", "clean", "clean = the original greenhouse; real = cluttered, bent stalks, imperfect D405 (RULES a5_camera_real)"),
+            ("scene", "real", "real (default since 2026-12-17) = field-like plants, soft leaves, imperfect D405 (RULES a5_camera_real); clean = the original greenhouse"),
             ("scene_seed", "1", "scene:=real: another number = another greenhouse"),
             ("camera_python", "~/venvs/yolo/bin/python", "interpreter with rclpy + mujoco 3.17 for the camera"),
             ("safety_bypass", "false", "true = DIAGNOSTIC: every BT safety guard log-only + the sim operator auto-resets SafeStop (sim only; context only)"),

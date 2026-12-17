@@ -167,10 +167,10 @@ def idle_test(xml, T=6.0):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--area", type=int, default=1); ap.add_argument("--all", action="store_true")
-    ap.add_argument("--scene-seed", type=int, help="realistic scene with this seed (results in sim_results/a5_camera_real); default: the clean scene")
+    ap.add_argument("--scene-seed", type=int, default=1, help="realistic scene with this seed (the default scene since 2026-12-17; results in sim_results/a5_camera_real)"); ap.add_argument("--clean", action="store_true", help="the original clean scene")
     ap.add_argument("--leaf-stiffness", type=float, help="MPa, sensitivity run of the realistic scene")
     a = ap.parse_args()
-    tag = f"_E{a.leaf_stiffness:g}" if a.leaf_stiffness else ""; real = a.scene_seed is not None; out_dir = os.path.join(WS, "sim_results", "a5_camera_real") if real else OUT
+    tag = f"_E{a.leaf_stiffness:g}" if a.leaf_stiffness else ""; real = not a.clean; out_dir = os.path.join(WS, "sim_results", "a5_camera_real") if real else OUT
     os.makedirs(os.path.join(out_dir, "raw"), exist_ok=True); xml = os.path.join(out_dir, "raw", f"robot_B_real_{a.scene_seed}{tag}.xml" if real else "robot_B_tomato_aisle.xml")
     generate(xml, f"--scene real --scene-seed {a.scene_seed}" + (f" --leaf-stiffness {a.leaf_stiffness}" if a.leaf_stiffness else "") if real else "")
     out = dict(model=xml, idle=idle_test(xml)); print(json.dumps(out["idle"]), flush=True)

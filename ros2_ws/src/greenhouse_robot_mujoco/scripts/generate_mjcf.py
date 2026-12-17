@@ -323,6 +323,8 @@ def build(args):
     ET.SubElement(base, "site", name="base_footprint", pos=fmt(-R0.T @ xyz0), quat=fmt(R_quat(R0.T)), size="0.01")
     jorder, meshes, geoms = [], {}, {}
 
+    TIGHT = ("wrist_link", "arm_link1", "arm_link2")       # links whose CAD wrap touches plants in the realistic scene
+
     def add_link(link, body):
         l = links[link]
         i = l.find("inertial")
@@ -337,7 +339,13 @@ def build(args):
                 m_, xyz, Ib = subtract_parts(m_, xyz, Ib, linkage.y["parts"].values())
             ET.SubElement(body, "inertial", pos=fmt(xyz), mass=fmt(m_),
                           fullinertia=fmt([Ib[0, 0], Ib[1, 1], Ib[2, 2], Ib[0, 1], Ib[0, 2], Ib[1, 2]]))
-        for k, col in enumerate(l.findall("collision")):
+        if link in TIGHT and getattr(args, "scene", "clean") == "real":      # realistic scene: the CAD part's convex wrap touches plants (RULES a5_camera_real amendment 7)
+            for k, vis in enumerate(l.findall("visual")):
+                gm = vis.find("geometry")[0]; f = mesh_for_mujoco(gm.get("filename"), os.path.join(os.path.dirname(os.path.abspath(args.out)), "meshes_obj")); n = f"{link}_col{k}"
+                if f not in meshes: meshes[f] = f"m_{len(meshes)}"; ET.SubElement(asset, "mesh", name=meshes[f], file=f, scale=gm.get("scale", "1 1 1"))
+                xyz, R = origin(vis); ET.SubElement(body, "geom", name=n, type="mesh", mesh=meshes[f], pos=fmt(xyz), quat=fmt(R_quat(R)), contype="1", conaffinity="1", rgba="0.6 0.6 0.6 0.4", group="3")
+                geoms.setdefault(link, []).append(n)
+        for k, col in enumerate([] if (link in TIGHT and getattr(args, "scene", "clean") == "real") else l.findall("collision")):
             xyz, R = origin(col); gm = col.find("geometry")[0]; n = f"{link}_col{k}"
             a = dict(name=n, pos=fmt(xyz), quat=fmt(R_quat(R)), contype="1", conaffinity="1", rgba="0.6 0.6 0.6 0.4", group="3")
             if gm.tag == "box": a.update(type="box", size=fmt(0.5 * np.array([float(v) for v in gm.get("size").split()])))
