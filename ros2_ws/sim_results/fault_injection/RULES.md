@@ -38,3 +38,12 @@ The firmware's own detection of these faults is tested in `greenhouse_robot_hard
 Change: a run in which the tree is in SafeStop before the injection is not valid for its fault row and is counted separately ("already stopped"); the first verdict
 (F1: FI1 9 of 10, FI2 9 of 10) stays recorded here. Separate FINDING: a stale-status SafeStop at start-up under full load (the status message of the simulated ESP32
 stand-in arrived 210 ms apart); it is reported with the campaign, not hidden. Missing runs are not added in this campaign.
+
+## Amendment 3 (2026-12-18, AFTER 44 runs): two errors in the test tools
+1. **F5 was never injected** in runs `fi_F5_1` to `fi_F5_5`: the command used an option that ROS 2 Humble does not have and its error was not looked at. First report: FI1 0 of 4,
+   FI2 0 of 4, FI3 2 of 4, FI4 0 of 4 - the robot kept working because nothing was wrong. Change: the injector calls the controller manager's service directly and proves the effect
+   (`/joint_states` silent for 0.5 s); it also proves F6 (no gateway process left) and records the service answer for the others. An F5 run without this proof is not valid. The five
+   runs are kept as `old_fi_F5_k` and repeated with the same seeds.
+2. **F4:** FI1 was 0 of 10 because the report looked for the safety record under the wrong field name (`kind` instead of `src`); the records show `position_valid_arm` false
+   0.02 s after the fault. The report is corrected; no run is repeated.
+3. In F5 runs the arm speed for FI3 and FI4 comes from the arm controller's state topic, because `/joint_states` is silent.
