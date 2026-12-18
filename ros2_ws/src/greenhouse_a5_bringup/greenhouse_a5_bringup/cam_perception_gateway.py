@@ -256,6 +256,8 @@ class CamPerceptionGateway(Node):
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
+        self.seen = C.Seen()                             # all depth points of this stop: which close-up views are blocked
+        self.look_used = {}                              # leaf id -> close-up poses already tried
         self.covered = {"left": [], "right": []}       # scanned band heights since the side's last detached leaf
         self.scan_plans = {}
         self.refined = {}                              # leaf id -> refine result (odom)
@@ -383,6 +385,7 @@ class CamPerceptionGateway(Node):
             self._event("capture", side=side, z_level=z, index=k, view=kind, ok=False)
             return res
         rgb, depth, T, t = fr
+        self.seen.add(C.cloud_from_depth(depth, self.intr, T, 2, self.cfg.max_range))
         n_new, n_det = 0, 0
         with self._lock:
             if kind == "wide":
@@ -464,6 +467,21 @@ class CamPerceptionGateway(Node):
         self._event("requeue", n=int(res.n_requeued), side=req.side)
         return res
 
+    def _close_up(self, lid, pl, base):
+        """The best close-up view MoveIt accepts that was not tried for this leaf yet, or None."""
+        tr = self.tracker.tracks.get(lid)
+        if tr is None:
+            return None
+        used = self.look_used.setdefault(lid, [])
+        views = C.close_up_views(self.kin, self.fk, tr, base["p"], quat_wxyz_R(*base["quat"]), self.seen, self.cfg, used=used, q_near=pl.q_pre)
+        for v in views[:12]:
+            if v["visible"] <= 0.0:
+                break
+            if self.valid(v["q"]):
+                used.append(v["q"])
+                return dict(v, n=len(views))
+        return None
+
     def _srv_look(self, req, res):
         res.success = False
         with self._lock:
@@ -489,6 +507,14 @@ class CamPerceptionGateway(Node):
                 res.message = f"{LABEL}: leaf {req.leaf_id!r} has no plan"
                 return res
             backup = req.mode == GetLookPose.Request.BACKUP
+            if self.cfg.cut_method == "trace":           # the least blocked view of the stalk's first piece; BACKUP = another one, knowing the first picture
+                v = self._close_up(req.leaf_id, pl, base)
+                if v is not None:
+                    res.success, res.joint_goal, res.pitch = True, [float(x) for x in v["q"]], float(v["q"][3])
+                    res.message = f"{LABEL}: close-up of {req.leaf_id}, {v['visible'] * 100:.0f} % of the stalk expected visible"
+                    self._event("look_pose", leaf=req.leaf_id, ok=True, backup=backup, visible=v["visible"], side=v["side"], standoff=v["standoff"],
+                                pitch=v["pitch"], q=[float(x) for x in v["q"]], n=v["n"])
+                    return res
             lp = self.planner.look_pose(pl, backup=backup)
             if lp is None:
                 res.message = f"{LABEL}: no feasible look pose for {req.leaf_id}"
@@ -519,6 +545,7 @@ class CamPerceptionGateway(Node):
             return res
         rgb, depth, T, t = fr
         traced = self.cfg.cut_method == "trace"
+        self.seen.add(C.cloud_from_depth(depth, self.intr, T, 2, self.cfg.max_range))
         if traced:                                       # fuse a few frames: the camera stands still at the look pose
             frames = [depth]
             for _ in range(int(self.cfg.fuse_frames) - 1):
@@ -595,6 +622,7 @@ class CamPerceptionGateway(Node):
         if res.detached:
             with self._lock:
                 self.state.cut.add(lid)
+                self.seen = C.Seen()                     # the fallen leaf no longer blocks anything
                 self.memory[tr.side] = C.ScanMemory()    # the cut leaf is gone: its points must not stay
                 self.covered[tr.side] = []               # lower bands of this side are scanned again (top-down: they are visible now)
                 self.scan_plans = {k: v for k, v in self.scan_plans.items() if k[0] != tr.side}

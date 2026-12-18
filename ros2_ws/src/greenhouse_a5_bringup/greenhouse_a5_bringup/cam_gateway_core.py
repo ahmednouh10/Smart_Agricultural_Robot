@@ -25,7 +25,7 @@ from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOL
 from greenhouse_perception.stalk_tracer import TracerConfig, trace, trace_vote
 from greenhouse_perception.stalk_tracker import refit_known
 from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
-from greenhouse_perception.viewsearch import ArmCameraFK, solve_views
+from greenhouse_perception.viewsearch import ArmCameraFK, VoxelOccupancy, solve_views, visibility
 
 from .gateway_core import Leaf
 
@@ -54,6 +54,9 @@ class CamConfig:
     near_joint: float = 0.06                 # m: only depth within this of the joint is traced
     max_start: float = 0.025                 # m: the traced stalk must start this close to the joint (stem radius + error of the coarse estimate)
     min_stem_gap: float = 0.004              # m: the cut is at least this far from the stem axis plus its radius (the final gripper's blades are thin)
+    look_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0, 60.0)    # close-up views tried around the joint
+    look_standoff: tuple = (0.13, 0.16, 0.20)                   # m, the D405 measures from 0.07 m; nearer = more pixels on the stalk
+    look_min_side: float = 0.5               # sine of the angle between line of sight and stalk: below this the camera looks along the stalk
     fuse_frames: int = 5                     # close-up depth frames fused before the trace (the camera stands still)
 
 
@@ -395,6 +398,43 @@ def majority_class(classes, scores):
     for c, s in zip(classes, scores):
         w[c] = w.get(c, 0.0) + float(s)
     return max(w, key=w.get) if w else ""
+
+
+# ------------------------------------------------------------------------------------------------ close-up viewpoint
+class Seen(VoxelOccupancy):
+    """Everything the camera has seen from this stop (5 mm voxels, odom): tells which close-up views are blocked by a leaf. Places never seen count as
+    free, so a wrong guess costs one look, and that look adds the blocking leaf."""
+
+    def __init__(self, vs=0.005):
+        super().__init__(np.zeros((0, 3)), vs)
+
+    def add(self, cloud):
+        if len(cloud):
+            self.keys.update(map(tuple, np.unique(np.floor(np.asarray(cloud, float) / self.vs).astype(int), axis=0)))
+
+
+def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamConfig, used=(), q_near=None, rng_seed=0):
+    """Reachable camera poses that look at the first piece of the stalk from the side, the least blocked first:
+    [dict(q, visible 0..1, side, standoff, pitch)]. used: joint vectors already tried (near copies are left out)."""
+    d = np.asarray(track.dir, float) / np.linalg.norm(track.dir)
+    samples = [track.junction + a * d for a in (0.008, 0.012, 0.016, 0.020, 0.025)]
+    to_bl = lambda p: base_R.T @ (np.asarray(p, float) - base_p)
+    tgt, d_bl = to_bl(samples[1]), base_R.T @ d
+    az = math.atan2(tgt[1], max(tgt[0], 1e-3)) if abs(tgt[1]) < 0.05 else math.copysign(math.pi / 2, tgt[1])
+    sol = solve_views(fk, tgt, np.radians(cfg.look_pitches_deg), cfg.look_standoff, [az - 0.8, az, az + 0.8], seeds=4, iters=30, w_az=0.01, rng=np.random.default_rng(rng_seed))
+    out = []
+    for i in range(len(sol["q"])):
+        q = sol["q"][i]
+        if any(np.abs(q - np.asarray(o, float)).max() < 0.15 for o in [*used, *(v["q"] for v in out)]):
+            continue
+        ray = tgt - sol["pos"][i]
+        side = float(np.linalg.norm(np.cross(ray / np.linalg.norm(ray), d_bl)))
+        if side < cfg.look_min_side:
+            continue
+        vis = visibility(base_R @ sol["pos"][i] + base_p, samples, seen, ignore_line=(np.asarray(track.junction, float), d), ignore_r=0.008)
+        move = float(np.abs(q[1:3] - np.asarray(q_near, float)[1:3]).max()) if q_near is not None else 0.0
+        out.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i]))
+    return sorted(out, key=lambda v: v["cost"])
 
 
 # ------------------------------------------------------------------------------------------------ close-up refinement

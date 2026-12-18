@@ -1,8 +1,11 @@
 """Unit tests of the camera perception gateway core (step 6, Phase 2). Synthetic data only: no simulator, no model, no ROS."""
 import math
+import os
+import subprocess
 
 import numpy as np
 import pytest
+from ament_index_python.packages import get_package_prefix
 
 from greenhouse_a5_bringup import cam_gateway_core as C
 
@@ -145,6 +148,28 @@ def test_refine_cut_trace_refuses_a_stalk_behind_a_leaf():
     dep, intr, T, tr, cut, d = trace_view(leaf=True)
     r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
     assert r is None and reason == "PETIOLE_NOT_FOUND", note
+
+
+@pytest.fixture(scope="module")
+def kin_fk():
+    pre = get_package_prefix("greenhouse_robot_description")
+    urdf = subprocess.run(["xacro", os.path.join(pre, "share", "greenhouse_robot_description", "urdf", "greenhouse_robot.urdf.xacro"), "sim_mode:=mock"],
+                          capture_output=True, text=True, check=True).stdout
+    return C.make_camera_fk(urdf)
+
+
+def test_close_up_views_go_around_a_blocking_leaf(kin_fk):
+    kin, fk = kin_fk
+    J = np.array([0.22, 0.46 - kin.bf_bl[1], float(kin.fk(np.array([0.24, 0.0, 0.0, C.CamConfig().cut_pitch]))[0][2])]); d = np.array([0.7, -0.5, -0.5]); d /= np.linalg.norm(d)
+    tr = C.Track("cam0_left_0", "left", J + 0.045 * d, J, d, J[:2].copy()); seen = C.Seen(); a = C.close_up_views(kin, fk, tr, np.zeros(3), np.eye(3), seen, C.CamConfig())
+    assert a and a[0]["visible"] == 1.0 and a[0]["side"] >= 0.5
+    cam = fk.pose(a[0]["q"][None])[0][0]                                     # a 5 cm leaf half way between the best camera pose and the stalk
+    m = 0.5 * (cam + J + 0.012 * d); n = (J - cam) / np.linalg.norm(J - cam); e1 = np.cross(n, [0, 0, 1.0]); e1 /= np.linalg.norm(e1); e2 = np.cross(n, e1)
+    g = np.random.default_rng(0).uniform(-0.025, 0.025, (4000, 2)); seen.add(m + g[:, :1] * e1 + g[:, 1:] * e2)
+    b = C.close_up_views(kin, fk, tr, np.zeros(3), np.eye(3), seen, C.CamConfig(), used=[a[0]["q"]])
+    assert b and b[0]["visible"] >= 0.8 and np.abs(b[0]["q"] - a[0]["q"]).max() >= 0.15
+    old = [v for v in C.close_up_views(kin, fk, tr, np.zeros(3), np.eye(3), seen, C.CamConfig()) if np.abs(v["q"] - a[0]["q"]).max() < 1e-6]
+    assert not old or old[0]["visible"] <= 0.2                               # the blocked view is known to be blocked
 
 
 def test_fuse_depth_fills_single_frame_holes():
