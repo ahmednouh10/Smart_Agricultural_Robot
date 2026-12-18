@@ -54,6 +54,7 @@ class CamConfig:
     #                                          "axis": 4-5 cm out on a straight stalk (rule of 2026-12-04, clean scene only)
     near_joint: float = 0.06                 # m: only depth within this of the joint is traced
     max_start: float = 0.025                 # m: the traced stalk must start this close to the joint (stem radius + error of the coarse estimate)
+    stem_r_min: float = 0.005                # m: a thinner fitted main stem is not believed when the room beside it is checked
     min_stem_gap: float = 0.004              # m: the cut is at least this far from the stem axis plus its radius (the final gripper's blades are thin)
     look_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0, 60.0)    # close-up views tried around the joint
     look_standoff: tuple = (0.13, 0.16, 0.20)                   # m, the D405 measures from 0.07 m; nearer = more pixels on the stalk
@@ -690,7 +691,13 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
         return None, "PETIOLE_NOT_FOUND", f"only {len(near[best])} of {len(tries)} starts lead to the same cut point"
     mid = np.median([o["cut"] for o in near[best]], axis=0)
     r = min(near[best], key=lambda o: float(np.linalg.norm(o["cut"] - mid)))
-    return dict(r, junction=J, stem_xy=xy, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
+    # room to the main stem: the smaller of both estimates. The stem fitted in the close-up can tilt away: mission real_c5 believed 15 mm, the scan's stem said
+    # 5.7 mm, the truth was 9.5 mm from the stem's axis (3 mm from its surface), and the blade closed there.
+    room = min(r["clearance"], float(np.hypot(*(r["cut"][:2] - np.asarray(track.stem_xy, float)))))
+    need = max(float(r["stem_r"]), cfg.stem_r_min) + cfg.min_stem_gap
+    if room < need:
+        return None, "WINDOW_OR_B8_VIOLATION", f"the cut is only {1e3 * room:.1f} mm from the main stem's axis (needs {1e3 * need:.1f})"
+    return dict(r, clearance=room, junction=J, stem_xy=xy, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
 
 
 def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):

@@ -150,6 +150,25 @@ def test_refine_cut_trace_refuses_a_stalk_behind_a_leaf():
     assert r is None and reason == "PETIOLE_NOT_FOUND", note
 
 
+def test_refine_cut_trace_refuses_a_cut_beside_the_main_stem():
+    """real_c5: the stem fitted in the close-up was believed, the scan's stem was only 5.7 mm from the cut. The smaller of both counts."""
+    dep, intr, T, tr, cut, d = trace_view()
+    good, _, _ = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+    assert good is not None
+    tr.stem_xy = good["cut"][:2] - np.array([0.0057, 0.0])
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+    assert r is None and reason == "WINDOW_OR_B8_VIOLATION", note
+
+
+def test_unconfirmed_cut_is_looked_at_once_more_from_the_close_up():
+    import types
+    from greenhouse_a5_bringup.cam_perception_gateway import lid_again
+    n = types.SimpleNamespace(look_again={"a", "b"}, look_done=set(), good_view={"a": [0, 0, 0, 0]})
+    assert lid_again(n, "a") and n.look_done == {"a"}
+    assert not lid_again(n, "a")                                           # once only
+    assert not lid_again(n, "b")                                           # no close-up view known
+
+
 @pytest.fixture(scope="module")
 def kin_fk():
     pre = get_package_prefix("greenhouse_robot_description")

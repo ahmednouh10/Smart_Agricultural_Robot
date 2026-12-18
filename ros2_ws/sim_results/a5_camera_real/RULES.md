@@ -251,3 +251,19 @@ It was still refused twice, because the last check wants 4 fresh measurements of
 Points 2 and 3 were chosen on the replayed plants of `real_c4` (`tools/a5_sim/close_up_bench.py`, 12 leaves, 3 views each): 15 of 28 views answered instead of 13, 1 of them wrong (about 25 mm, a2_L2) in both. This is tuning data and a small difference.
 **Runs:** `real_c5` (scene seed 1) with `align_unseen:=true`, then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail on the number of leaves.
 **Expected weak point:** the wrong point on a2_L2 could lead to a cut 25 mm too far out on the right leaf.
+
+### Result of `real_c5` (2026-12-18, scene seed 1, simulation, `align_unseen:=true`): VALID, FAIL, 2 of 12 cut, 1 wrong blade closing, row finished in 27 min, no safe stop
+Full table: `../a5_camera/real_c5/SUMMARY.md`. First camera-guided cuts in the realistic scene (a1_L2, a2_R2), both between the main stem and the first side branch.
+- **Both correct cuts used the relaxed check** (stalk hidden at the pre-cut pose). The wrong one passed the normal check with 4 fresh frames.
+- **Wrong blade closing (cam2_left_0):** 9.5 mm from the true axis of the main stem, whose radius is about 6.5 mm, so about 3 mm from its surface. The present jaws would overlap the stem there. The simulation does not show this damage, because the
+  main stem is only drawn. Cause 1: best.pt marked a leaf that is not a target from 3 places (scores 0.50, 0.33, 0.39). Cause 2: the stem fitted again in the close-up was tilted and gave 15.0 mm of room; the stem from the scan gave 5.7 mm.
+- **The robot did not recognise its own two cuts:** it looked from the cut pose, where 0 % of the place was visible, reported "not confirmed" and tried to cut the same leaves again.
+- K6 chart: 7 state changes are not in the allowed list (for example RetractToSafe to Blacklist). They follow from the unconfirmed cuts and the refused look poses. Not changed here.
+
+## Amendment 17 (2026-12-18, before any run with it)
+1. **Room to the main stem = the smaller of two estimates** (stem from the scan, stem fitted in the close-up), and a fitted stem radius below 5 mm counts as 5 mm. Less than radius + 4 mm = no cut. Replay of the three close-ups of `real_c5`, 7 repeats
+   with new noise each: both correct leaves pass 7 of 7; the wrong one is refused 5 of 7, and the 2 accepted points are 17 to 18 mm from the true stem axis. This protects the stem, it does not stop a healthy leaf from being cut.
+2. **Detachment is checked a second time from the close-up view** when the cut pose cannot confirm it. The rule itself (30 % judged, stalk gone) is unchanged. Replay of `real_c5`: the two cut leaves are seen as gone, the wrong one as still there.
+3. best.pt and the 3-places rule are unchanged.
+**Runs:** `real_c6` (scene seed 1, tuning scene), `align_unseen:=true`. `real_d1` (seed 2, unseen) was not run after `real_c5`, because a blade beside the main stem had to be fixed first; it follows when this version is frozen.
+**Expected weak points:** K2, K4, K5 on the number of leaves; healthy leaves marked by best.pt can still be cut.

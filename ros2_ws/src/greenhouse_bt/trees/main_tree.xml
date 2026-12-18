@@ -151,7 +151,13 @@
           <LinearRetract length_mm="30"/>
         </Sequence>
       </ScopedAllowOctomap>
-      <VerifyDetached leaf="{leaf}"/>
+      <Fallback name="Detached">
+        <VerifyDetached leaf="{leaf}"/>
+        <Sequence name="LookAgain">              <!-- the cut pose often cannot see it (mission real_c5): once more from the close-up view -->
+          <MoveToLookPose leaf="{leaf}"/>
+          <VerifyDetached leaf="{leaf}"/>
+        </Sequence>
+      </Fallback>
       <RetractToSafe side="{side}"/>
     </Sequence>
   </BehaviorTree>

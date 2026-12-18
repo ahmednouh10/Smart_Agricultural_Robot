@@ -77,6 +77,15 @@ class History:
             return self.v[-1] if self.v else None
 
 
+def lid_again(node, lid):
+    """True once, when the detachment of `lid` could not be confirmed and its close-up view is known."""
+    if lid not in node.look_again or lid not in node.good_view:
+        return False
+    node.look_again.discard(lid)
+    node.look_done.add(lid)
+    return True
+
+
 class CamPerceptionGateway(Node):
     def __init__(self, **kwargs):
         super().__init__("cam_perception_gateway", **kwargs)
@@ -273,6 +282,9 @@ class CamPerceptionGateway(Node):
         self.covered = {"left": [], "right": []}       # scanned band heights since the side's last detached leaf
         self.scan_plans = {}
         self.refined = {}                              # leaf id -> refine result (odom)
+        self.good_view = {}                            # leaf id -> joints of the close-up that gave its cut point
+        self.look_done = set()                         # leaves looked at again: the second check is the last one
+        self.look_again = set()                        # leaves whose cut could not be confirmed: the next look pose is that close-up
         self.n_ref = {}                                # leaf id -> petiole points beyond the cut in the close-up
 
     def _check_station(self):
@@ -523,6 +535,12 @@ class CamPerceptionGateway(Node):
                 res.message = f"{LABEL}: leaf {req.leaf_id!r} has no plan"
                 return res
             backup = req.mode == GetLookPose.Request.BACKUP
+            if lid_again(self, req.leaf_id):             # after the cut: the view that showed the stalk before (jaws and leaves hide it from the cut pose)
+                q = self.good_view[req.leaf_id]
+                res.success, res.joint_goal, res.pitch = True, [float(x) for x in q], float(q[3])
+                res.message = f"{LABEL}: the close-up view of {req.leaf_id} again, to see whether it is detached"
+                self._event("look_pose", leaf=req.leaf_id, ok=True, backup=False, again=True)
+                return res
             if self.cfg.cut_method == "trace":           # the least blocked view of the stalk's first piece; BACKUP = another one, knowing the first picture
                 v = self._close_up(req.leaf_id, pl, base)
                 if v is not None:
@@ -598,6 +616,9 @@ class CamPerceptionGateway(Node):
             tr.cut, tr.dir, tr.junction, tr.stem_xy, tr.refined = r["cut"], r["dir"], r["junction"], r["stem_xy"], True
             self.refined[lid] = r
             self.n_ref[lid] = C.petiole_points_beyond(cloud, r["cut"], r["dir"])
+            if self.look_used.get(lid):
+                self.good_view[lid] = self.look_used[lid][-1]
+            self.look_again.discard(lid)
             plans, base = self.plans()
             pl = plans.get(lid)
         if pl is None:
@@ -628,6 +649,8 @@ class CamPerceptionGateway(Node):
             res.reason, res.message = RC.STILL_ATTACHED, f"{LABEL}: {lid} was never refined"
             return res
         n_ref = max(self.n_ref.get(lid, 0), 1)
+        second = lid in self.look_done
+        self.look_done.discard(lid)
         t_end = time.monotonic() + max(0.5, float(self.get_parameter("verify_wait_s").value) * 4)
         n, there, judged = None, 1.0, 0.0
         while time.monotonic() < t_end:
@@ -649,6 +672,8 @@ class CamPerceptionGateway(Node):
             res.success, res.reason = True, RC.OK
             res.message = f"{LABEL}: {lid} detached ({n} petiole points beyond the cut, {n_ref} before)"
         else:
+            if lid in self.good_view and not second:
+                self.look_again.add(lid)
             res.reason, res.message = RC.STILL_ATTACHED, f"{LABEL}: {lid} {'still attached' if judged >= 0.3 else 'cannot see whether it is detached'} ({n} points beyond the cut, {n_ref} before; {judged * 100:.0f} % of the place visible)"
         dbg = str(self.get_parameter("debug_dir").value)
         if dbg and n is not None:
