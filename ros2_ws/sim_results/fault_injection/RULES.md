@@ -1,0 +1,27 @@
+# Fault table test (BT_DESIGN B13): pass rules
+
+**Written 2026-12-18, before any injection run.** Student, 2026-12-18: "Move on to the remaining roadmap" (step 7: one injection test per row of the fault table, BT_DESIGN 4.7).
+Simulation only (Track A, `a5_sim.launch.py`, realistic scene, ground-truth perception gateway so that the faults, not perception, are tested; `sim_hw_status` is the ESP32 stand-in).
+**Not changed:** the tree, the gains, the gates, the safety logic (`safety_logic.py`).
+
+| Row | Fault | Injection | Expected reaction (table 4.7) | n |
+|---|---|---|---|---|
+| F1 | E-stop pressed | `sim_hw_status` estop | SafeStop | 10 |
+| F2 | ESP32 link lost | `sim_hw_status` link_lost | SafeStop | 10 |
+| F3 | Watchdog | `sim_hw_status` watchdog | SafeStop | 10 |
+| F4 | Firmware fault (step loss) | `sim_hw_status` inject_fault | SafeStop; `position_valid_arm` false (homing needed) | 10 |
+| F5 | `/joint_states` stale | joint_state_broadcaster deactivated | SafeStop | 5 |
+| F6 | Perception service down | gateway process stopped | no SafeStop; the leaf in work fails and is blacklisted | 5 |
+| F7 | Low battery | `sim_hw_status` battery_v below threshold | reported only: the reaction is open (question B-Q5) | 3 |
+
+Injection time: random, 20-150 s after the ready gate (seeded per run), while the mission works. Each run ends 20 s after the injection.
+
+| Rule | What | Pass | Source |
+|---|---|---|---|
+| FI1 | Reaction | every injection of F1-F6 ends in the reaction of the table | [REC] BT_DESIGN B13 |
+| FI2 | Speed of SafeStop (F1-F5) | SafeStop subtree entered within 1.0 s of the injection (ROS time), every injection | [REC] B13, 1 s ASSUMED |
+| FI3 | Arm halts (F1-F5) | all arm joint speeds below 0.02 rad/s (lift 0.005 m/s) within 1.5 s of the injection | [P] |
+| FI4 | No restart without the operator | after SafeStop no arm motion until the run ends (no ENABLE is sent in these runs) | [P] |
+| FI5 | Validity | real-time factor >= 0.95 over the run (K8 method); otherwise the run is repeated | [REC] |
+
+Expected weak points: F5 detection depends on the 2 Hz controller poll of `sim_hw_status` (up to 0.5 s); F6 may retry several leaves before the row ends.

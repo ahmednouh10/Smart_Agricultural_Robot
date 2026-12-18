@@ -35,6 +35,9 @@ class SimHw:
     position_valid_arm: bool = True       # the arm position is known in simulation (absolute joint states)
     position_valid_steer: bool = True
     homing: bool = False
+    link_lost: bool = False               # test only (fault table B13): the ESP32 link is down
+    watchdog: bool = False                # test only: firmware watchdog tripped
+    battery_v: float = float("nan")      # test only: battery voltage (nan = not measured in simulation)
     _homing_what: str = ""
     _homing_until: float = 0.0
     log: list = field(default_factory=list)
@@ -52,6 +55,8 @@ class SimHw:
 
     def inject_fault(self, code: int, now: float):
         self.fault, self.fault_code = True, int(code)
+        if code == 1:                                   # step loss: the firmware invalidates the arm position (firmware_core.hpp invalidate())
+            self.position_valid_arm = False
         self._note(now, f"fault {code} injected")
 
     # ---- mode commands
@@ -96,10 +101,10 @@ class SimHw:
 
     def flags(self, clock_ok: bool) -> dict:
         """The esp32 GPIO dict safety_logic.evaluate() expects."""
-        return {"link_ok": 1.0, "enabled": float(self.enabled), "estop": float(self.estop), "watchdog": 0.0, "fault": float(self.fault),
+        return {"link_ok": 0.0 if self.link_lost else 1.0, "enabled": float(self.enabled), "estop": float(self.estop), "watchdog": float(self.watchdog), "fault": float(self.fault),
                 "fault_code": float(self.fault_code), "position_valid_arm": float(self.position_valid_arm),
                 "position_valid_steer": float(self.position_valid_steer), "homing": float(self.homing),
-                "link_delay_us": self.link_delay_us if clock_ok else -1.0, "battery_v": float("nan")}
+                "link_delay_us": self.link_delay_us if clock_ok else -1.0, "battery_v": float(self.battery_v)}
 
     def _note(self, now, text):
         self.log.append((now, text))
