@@ -6,11 +6,13 @@ Option B ("the model decides WHICH leaf, depth geometry decides WHERE", PERCEPTI
   analyse_scan                       YOLO detections + depth -> not-healthy leaf candidates -> stem / petiole fit -> coarse cut (odom frame)
   LeafTracker                        incremental fusion with STABLE ids; candidates -> gateway_core.Leaf records (odom = "world" of Planner)
   refine_cut                         one close-up frame -> local re-fit -> cut point 4-5 cm from the stem axis with the B8 clearance
+  refine_cut_trace                   fused close-up depth -> cut point between the stem and the first side branch (default)
   petiole_points_beyond              VERIFY_DETACHED evidence: petiole points on the leaf side of the cut
 Nothing here reads the aisle manifest, /ground_truth or /leaf_states (RULES a5_camera K1). Coordinates: odom frame, z up, metres."""
 from __future__ import annotations
 
 import math
+import warnings
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
@@ -20,6 +22,7 @@ from greenhouse_arm_commander.kinematics import ArmKinematics, rpy_matrix
 from greenhouse_perception.estimator_core import find_stems
 from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOLE_D, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
                                                 leaf_candidates)
+from greenhouse_perception.stalk_tracer import TracerConfig, trace, trace_vote
 from greenhouse_perception.stalk_tracker import refit_known
 from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
 from greenhouse_perception.viewsearch import ArmCameraFK, solve_views
@@ -46,6 +49,12 @@ class CamConfig:
     cloud_stride: int = 1                    # every pixel: a 5 mm petiole has too few points with every second one
     max_range: float = 0.50                  # m, depth beyond this is not used (D405 model range)
     min_reach_margin: float = 0.0
+    cut_method: str = "trace"                # "trace": between the stem and the first side branch (student 2026-12-17, stalk_tracer.py, graded on real photos);
+    #                                          "axis": 4-5 cm out on a straight stalk (rule of 2026-12-04, clean scene only)
+    near_joint: float = 0.06                 # m: only depth within this of the joint is traced
+    max_start: float = 0.025                 # m: the traced stalk must start this close to the joint (stem radius + error of the coarse estimate)
+    min_stem_gap: float = 0.004              # m: the cut is at least this far from the stem axis plus its radius (the final gripper's blades are thin)
+    fuse_frames: int = 5                     # close-up depth frames fused before the trace (the camera stands still)
 
 
 # ------------------------------------------------------------------------------------------------ camera kinematics (URDF only)
@@ -413,6 +422,111 @@ def refine_cut(cloud, track: Track, cam_pos, cfg: CamConfig, crop=0.14):
     return dict(cut=np.asarray(ch["cut"], float), dir=d, junction=np.asarray(ch["junction"], float),
                 stem_xy=np.asarray(stem["xy_at"](ch["junction"][2]), float), inliers=int(ch["inliers"]), clearance=clearance,
                 d=float(ch["d"]), r=float(pet["r"])), "OK", ""
+
+
+def fuse_depth(frames):
+    """Pixel-wise median of the valid depths of several frames from one camera pose; 0 where no frame has a value."""
+    Z = np.stack([np.asarray(f, float) for f in frames])
+    if len(Z) == 1:
+        return np.nan_to_num(Z[0], nan=0.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)                  # pixels without any value
+        return np.nan_to_num(np.nanmedian(np.where(Z > 0, Z, np.nan), axis=0), nan=0.0)
+
+
+def keep_near(depth, intr, T, centre, radius):
+    """The depth image with only the points within `radius` of `centre` (odom): leaves hanging in front of the joint are no stalk."""
+    d = np.where(np.isfinite(depth), depth, 0.0)
+    v, u = np.nonzero(d > 0)
+    P = intr.unproject(u.astype(float), v.astype(float), d[v, u])
+    far = np.linalg.norm(P - T[:3, :3].T @ (np.asarray(centre, float) - T[:3, 3]), axis=1) > radius
+    d = d.copy()
+    d[v[far], u[far]] = 0.0
+    return d
+
+
+def _trace_input(intr, T, junction, d):
+    """(K, seed pixel, unit hint, share of the stalk seen from the side) of a stalk that starts at `junction` (odom) along d."""
+    R, p = T[:3, :3], T[:3, 3]
+    a, b = (R.T @ (np.asarray(x, float) - p) for x in (junction, np.asarray(junction, float) + 0.02 * np.asarray(d, float)))
+    if a[2] <= 0.01 or b[2] <= 0.01:
+        return None
+    px = [np.array([intr.fx * q[0] / q[2] + intr.cx, intr.fy * q[1] / q[2] + intr.cy]) for q in (a, b)]
+    v = px[1] - px[0]
+    side = float(np.linalg.norm(v)) * a[2] / intr.fx / 0.02
+    return (intr.fx, intr.fy, intr.cx, intr.cy), px[0], v / max(float(np.linalg.norm(v)), 1e-9), side
+
+
+def _axis_point(p_cam, radius):
+    """The tracer measures the stalk's front surface; the axis is one radius further along the line of sight."""
+    return p_cam + radius * p_cam / np.linalg.norm(p_cam)
+
+
+def _path_points(path, intr, T, radius):
+    """The traced centre line (odom), on the stalk's axis."""
+    return np.array([T[:3, :3] @ _axis_point(np.array([(u - intr.cx) * z / intr.fx, (v - intr.cy) * z / intr.fy, z]), radius) + T[:3, 3] for u, v, _, z in path])
+
+
+def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
+    """One (fused) close-up depth image -> cut point between the main stem and the first side branch, on the stalk's axis (odom).
+    Same return as refine_cut. The stem is fitted again in the close-up to place the start of the trace on its axis."""
+    P = cloud_from_depth(depth, intr, T, 1, cfg.max_range)
+    if len(P):
+        P = P[np.linalg.norm(P - track.cut, axis=1) <= crop]
+    if len(P) < 60:
+        return None, "BLIND_ZONE_OR_OUT_OF_FOV", f"{len(P)} depth points within {crop} m of the coarse cut point"
+    zj = float(track.junction[2])
+    stem = steady_stem(P, track.stem_xy, zj)
+    xy = np.asarray(stem["xy_at"](zj), float)
+    if np.hypot(*(xy - track.stem_xy)) > 0.02:                           # the close-up does not show this stem clearly
+        xy = np.asarray(track.stem_xy, float)
+    J = np.array([xy[0], xy[1], zj])
+    inp = _trace_input(intr, T, J, track.dir)
+    if inp is None or not (0 <= inp[1][0] < depth.shape[1] and 0 <= inp[1][1] < depth.shape[0]):
+        return None, "BLIND_ZONE_OR_OUT_OF_FOV", "the joint is outside the picture"
+    if inp[3] < 0.35:
+        return None, "PETIOLE_NOT_FOUND", "the camera looks along the stalk"
+    r = trace_vote(keep_near(depth, intr, T, J, cfg.near_joint), *inp[:3], TracerConfig())
+    if not r.ok:
+        return None, "PETIOLE_NOT_FOUND", f"stalk trace: {r.reason}"
+    e = T[:3, :3] @ r.edge_3d + T[:3, 3]
+    if np.linalg.norm(e - J) > cfg.max_start:
+        return None, "PETIOLE_NOT_FOUND", f"the traced stalk starts {1e3 * np.linalg.norm(e - J):.0f} mm from the joint"
+    rad = 0.5e-3 * float(np.median([q[2] for q in r.path[:10]]))
+    Q = _path_points(r.path, intr, T, rad)
+    out = np.hypot(*(Q[:, :2] - np.array([stem["xy_at"](q[2]) for q in Q], float)).T) >= float(stem["r"])
+    if not out.any():
+        return None, "PETIOLE_NOT_FOUND", "the trace stays on the main stem"
+    e = Q[int(np.argmax(out))]                                           # a thin stem looks like a stalk to the tracer: start where the trace leaves the fitted stem
+    if r.branch_seen:
+        b = T[:3, :3] @ _axis_point(r.branch_3d, rad) + T[:3, 3]
+        cut, d, gap = 0.5 * (e + b), b - e, float(np.linalg.norm(b - e))
+        if gap < 1e-3 * TracerConfig().min_gap or d @ (T[:3, :3] @ r.direction) <= 0:
+            return None, "PETIOLE_NOT_FOUND", f"the first branch is only {1e3 * gap:.0f} mm from the stem"
+    else:
+        d = T[:3, :3] @ r.direction
+        cut = e + 1e-3 * TracerConfig().default_cut * d / np.linalg.norm(d)
+    clearance = float(np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))))
+    return dict(cut=cut, dir=d / np.linalg.norm(d), junction=J, stem_xy=xy, inliers=len(r.path) * 10, clearance=clearance,
+                d=float(np.linalg.norm(cut - J)), r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
+
+
+def measure_cut_trace(depth, intr, T, refined, reach=0.008, max_move=0.006):
+    """One fresh measurement of an already refined cut point from one depth frame: the traced stalk near that point, or None when this frame does not
+    show it. Like measure_cut it never falls back to the old point."""
+    inp = _trace_input(intr, T, refined["junction"], refined["dir"])
+    if inp is None or inp[3] < 0.35:
+        return None
+    r = trace(keep_near(depth, intr, T, refined["junction"], 0.06), *inp[:3], TracerConfig(fan=(-12, 0, 12)))
+    if len(r.path) < 5:
+        return None
+    Q = _path_points(r.path, intr, T, refined["r"])
+    near = Q[np.linalg.norm(Q - refined["cut"], axis=1) <= reach]
+    if len(near) < 5:
+        return None
+    c = np.median(near, axis=0)
+    p = nearest_point_on_axis(c, refined["dir"], refined["cut"])
+    return p if np.linalg.norm(p - refined["cut"]) <= max_move else None
 
 
 def measure_cut(cloud, refined, max_angle_deg=10.0, rms_max=0.00035):

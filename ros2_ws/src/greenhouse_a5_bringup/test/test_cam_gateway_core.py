@@ -112,6 +112,47 @@ def test_refine_cut_reports_blind_zone():
     assert r is None and reason == "BLIND_ZONE_OR_OUT_OF_FOV"
 
 
+def trace_view(leaf=False, n_gap=0.020):
+    """Close-up depth image of a stem with one stalk and its first side branch n_gap from the stem surface, seen from 13 cm. Returns (depth, intr, T, track, true cut, d)."""
+    from greenhouse_perception.camera_model import Intrinsics
+    intr = Intrinsics.from_fovy()
+    d = np.array([0.80, 0.0, -0.60]); J = np.array([1.0, 0.46, 0.40]); rs, rp = 0.005, 0.0025
+    edge = J + rs / d[0] * d; B = edge + n_gap * d
+    side = np.array([0.35, 0.0, 0.94])
+    P = [cylinder([1.0, 0.46, 0.30], [0, 0, 1], rs, 0.20, 250000), cylinder(J, d, rp, 0.07, 90000), cylinder(B, side, 0.002, 0.03, 40000)]
+    if leaf:
+        g = np.random.default_rng(1); P.append(np.c_[g.uniform(1.004, 1.06, 250000), np.full(250000, 0.425), g.uniform(0.34, 0.41, 250000)])
+    P = np.vstack(P)
+    T = np.eye(4); T[:3, :3] = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]]); T[:3, 3] = [1.01, 0.33, 0.395]      # looks along +y, image right = +x
+    u, v, z = intr.project((P - T[:3, 3]) @ T[:3, :3]); u, v = np.rint(u).astype(int), np.rint(v).astype(int)
+    ok = (u >= 0) & (u < intr.width) & (v >= 0) & (v < intr.height) & (z > 0.07); o = np.argsort(-z[ok])
+    dep = np.zeros((intr.height, intr.width)); dep[v[ok][o], u[ok][o]] = z[ok][o]
+    tr = C.Track("cam0_left_0", "left", J + 0.045 * d, J + np.array([0.0, 0.0, 0.002]), d, J[:2] + np.array([0.002, 0.0]))
+    return dep, intr, T, tr, 0.5 * (edge + B), d
+
+
+def test_refine_cut_trace_cuts_between_stem_and_first_branch():
+    dep, intr, T, tr, cut, d = trace_view()
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+    assert reason == "OK", note
+    assert np.linalg.norm(r["cut"] - cut) < 0.004 and r["branch_seen"]
+    assert np.degrees(np.arccos(abs(r["dir"] @ d))) < 12
+    p = C.measure_cut_trace(dep, intr, T, r)                              # the alignment check sees the same point again
+    assert p is not None and np.linalg.norm(p - r["cut"]) < 0.002
+
+
+def test_refine_cut_trace_refuses_a_stalk_behind_a_leaf():
+    dep, intr, T, tr, cut, d = trace_view(leaf=True)
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+    assert r is None and reason == "PETIOLE_NOT_FOUND", note
+
+
+def test_fuse_depth_fills_single_frame_holes():
+    a = np.full((4, 4), 0.2); b = a.copy(); b[1, 1] = 0.0; c = a.copy(); c[1, 1] = np.nan; c[2, 2] = 0.0; b[2, 2] = 0.0; a[2, 2] = 0.0
+    z = C.fuse_depth([a, b, c])
+    assert z[1, 1] == 0.2 and z[2, 2] == 0.0 and np.isfinite(z).all()
+
+
 def test_measure_cut_never_repeats_the_old_point():
     d = np.array([0.2, -1.0, 0.05]); d /= np.linalg.norm(d)
     J = np.array([1.0, 0.5, 0.40]); off = np.array([0, 0, 0.0015])

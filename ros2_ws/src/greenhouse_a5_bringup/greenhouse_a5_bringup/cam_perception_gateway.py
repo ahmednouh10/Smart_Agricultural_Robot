@@ -518,8 +518,19 @@ class CamPerceptionGateway(Node):
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason))
             return res
         rgb, depth, T, t = fr
+        traced = self.cfg.cut_method == "trace"
+        if traced:                                       # fuse a few frames: the camera stands still at the look pose
+            frames = [depth]
+            for _ in range(int(self.cfg.fuse_frames) - 1):
+                f2 = self.capture(attempts=1)
+                if f2 is not None and np.linalg.norm(f2[2][:3, 3] - T[:3, 3]) < 5e-4:
+                    frames.append(f2[1])
+            depth = C.fuse_depth(frames)
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
-        r, reason, note = self.fits.call(C.refine_cut, cloud, tr, T[:3, 3], self.cfg)
+        if traced:
+            r, reason, note = self.fits.call(C.refine_cut_trace, depth, self.intr, T, tr, self.cfg)
+        else:
+            r, reason, note = self.fits.call(C.refine_cut, cloud, tr, T[:3, 3], self.cfg)
         dbg = self.get_parameter("debug_dir").value
         if dbg:                                          # every close-up input, for offline diagnosis (never read by the loop)
             try:
@@ -532,7 +543,8 @@ class CamPerceptionGateway(Node):
             res.reason, res.message = getattr(RC, reason), f"{LABEL}: {note}"
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note=note, dt=time.monotonic() - t0)
             return res
-        if r["clearance"] < float(self.get_parameter("b8_min_m").value):
+        b8 = r.get("stem_r", 0.005) + self.cfg.min_stem_gap if traced else float(self.get_parameter("b8_min_m").value)
+        if r["clearance"] < b8:
             res.reason, res.message = RC.WINDOW_OR_B8_VIOLATION, f"{LABEL}: jaw-stem clearance {r['clearance'] * 1e3:.1f} mm < B8"
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), clearance=r["clearance"])
             return res
@@ -631,7 +643,7 @@ class CamPerceptionGateway(Node):
             return
         _, depth, T, t = fr
         cloud = C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range)
-        p = self.fits.call(C.measure_cut, cloud, r)
+        p = self.fits.call(C.measure_cut_trace, depth, self.intr, T, r) if self.cfg.cut_method == "trace" else self.fits.call(C.measure_cut, cloud, r)
         base = self.base_link_pose(t)
         self._event("target", leaf=lid, out="not_clear" if p is None else "no_base" if base is None else "sent", stamp=t, capture=t1 - t0,
                     fit=time.monotonic() - t1, dt=time.monotonic() - t0)
