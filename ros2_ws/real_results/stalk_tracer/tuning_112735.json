@@ -2,173 +2,175 @@
  "generator": "tools/real_d405/eval_tracer.py",
  "recording": "20261217_112735.db3",
  "seed": 1,
+ "fuse": 2,
  "marked": 14,
- "answers": 7,
+ "answers": 6,
  "G1": {
-  "share": 0.5,
+  "share": 0.429,
   "verdict": "FAIL"
  },
  "G2": {
-  "median_mm": 6.4,
-  "within_6mm": 0.429,
-  "verdict": "FAIL"
+  "median_mm": 2.21,
+  "within_6mm": 0.833,
+  "verdict": "PASS"
  },
  "G3": {
-  "inside": 0.714,
-  "verdict": "FAIL"
+  "inside": 0.833,
+  "verdict": "PASS"
  },
  "G4": {
-  "median_deg": 15.3,
-  "verdict": "FAIL"
+  "median_deg": 11.4,
+  "verdict": "PASS"
  },
  "G5": {
-  "share_over_10mm": 0.143,
+  "share_over_10mm": 0.167,
   "verdict": "FAIL"
  },
  "reasons": {
+  "lost the stalk": 4,
   "no depth at the seed": 1,
-  "lost the stalk": 6
+  "no branch found (look again)": 1,
+  "too close for the camera": 2
  },
- "ms_median": 5.199999999999999,
+ "ms_median": 782.5,
  "stalks": [
   {
    "frame": 30,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 2.3,
+   "ms": 655.7,
    "truth_depth": true
   },
   {
    "frame": 150,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 1.7,
+   "ms": 706.8,
    "truth_depth": true
   },
   {
    "frame": 210,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 2.5,
+   "ms": 637.7,
    "truth_depth": true
   },
   {
    "frame": 270,
    "ok": true,
    "reason": "",
-   "ms": 12.7,
+   "ms": 1259.3,
    "truth_depth": true,
-   "cut_mm": 4.02,
-   "along": 0.322,
-   "side_mm": 0.36,
-   "gap_mm": 22.5,
-   "found_gap_mm": 5.8,
-   "dir_deg": 6.8,
+   "cut_mm": 1.87,
+   "along": 0.562,
+   "side_mm": 1.46,
+   "gap_mm": 18.8,
+   "branch_seen": true,
+   "edge_mm": 3.8,
+   "dir_deg": 5.4,
    "inside": true
   },
   {
    "frame": 330,
    "ok": true,
    "reason": "",
-   "ms": 12.0,
+   "ms": 1426.1,
    "truth_depth": true,
-   "cut_mm": 4.22,
-   "along": 0.31,
-   "side_mm": 0.47,
-   "gap_mm": 22.1,
-   "found_gap_mm": 5.8,
-   "dir_deg": 9.6,
+   "cut_mm": 2.55,
+   "along": 0.496,
+   "side_mm": 2.55,
+   "gap_mm": 19.3,
+   "branch_seen": true,
+   "edge_mm": 3.9,
+   "dir_deg": 11.4,
    "inside": true
   },
   {
    "frame": 390,
    "ok": true,
-   "reason": "",
-   "ms": 7.2,
+   "reason": "branch not seen",
+   "ms": 1116.8,
    "truth_depth": true,
-   "cut_mm": 12.06,
-   "along": 0.909,
-   "side_mm": 7.37,
-   "gap_mm": 23.3,
-   "found_gap_mm": 34.3,
-   "dir_deg": 20.6,
-   "inside": false
+   "cut_mm": 2.56,
+   "along": 0.567,
+   "side_mm": 2.16,
+   "gap_mm": 20.3,
+   "branch_seen": false,
+   "edge_mm": 3.3,
+   "dir_deg": 1.7,
+   "inside": true
   },
   {
    "frame": 450,
-   "ok": true,
-   "reason": "",
-   "ms": 6.1,
-   "truth_depth": true,
-   "cut_mm": 1.11,
-   "along": 0.463,
-   "side_mm": 0.66,
-   "gap_mm": 24.2,
-   "found_gap_mm": 6.5,
-   "dir_deg": 16.0,
-   "inside": true
+   "ok": false,
+   "reason": "no branch found (look again)",
+   "ms": 1101.8,
+   "truth_depth": true
   },
   {
    "frame": 810,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 2.6,
-   "truth_depth": false
+   "ms": 1174.2,
+   "truth_depth": true
   },
   {
    "frame": 930,
-   "ok": false,
-   "reason": "lost the stalk",
-   "ms": 2.9,
-   "truth_depth": true
+   "ok": true,
+   "reason": "",
+   "ms": 1918.0,
+   "truth_depth": true,
+   "cut_mm": 26.09,
+   "along": 0.11,
+   "side_mm": 6.3,
+   "gap_mm": 65.0,
+   "branch_seen": true,
+   "edge_mm": 8.0,
+   "dir_deg": 56.9,
+   "inside": false
   },
   {
    "frame": 990,
    "ok": false,
-   "reason": "lost the stalk",
-   "ms": 4.3,
-   "truth_depth": false
+   "reason": "too close for the camera",
+   "ms": 0.5,
+   "truth_depth": true
   },
   {
    "frame": 1050,
-   "ok": true,
-   "reason": "",
-   "ms": 13.5,
-   "truth_depth": true,
-   "cut_mm": 6.84,
-   "along": 0.251,
-   "side_mm": 2.35,
-   "gap_mm": 25.8,
-   "found_gap_mm": 9.6,
-   "dir_deg": 34.2,
-   "inside": true
+   "ok": false,
+   "reason": "too close for the camera",
+   "ms": 0.5,
+   "truth_depth": true
   },
   {
    "frame": 1110,
    "ok": true,
    "reason": "",
-   "ms": 8.3,
+   "ms": 858.2,
    "truth_depth": true,
-   "cut_mm": 7.01,
-   "along": 0.665,
-   "side_mm": 5.63,
-   "gap_mm": 25.2,
-   "found_gap_mm": 17.0,
-   "dir_deg": 15.3,
-   "inside": false
+   "cut_mm": 1.43,
+   "along": 0.453,
+   "side_mm": 1.08,
+   "gap_mm": 20.2,
+   "branch_seen": true,
+   "edge_mm": 1.0,
+   "dir_deg": 11.4,
+   "inside": true
   },
   {
    "frame": 1170,
    "ok": true,
    "reason": "",
-   "ms": 7.9,
+   "ms": 671.0,
    "truth_depth": true,
-   "cut_mm": 6.4,
-   "along": 0.277,
-   "side_mm": 1.18,
-   "gap_mm": 28.2,
-   "found_gap_mm": 7.4,
-   "dir_deg": 4.4,
+   "cut_mm": 1.74,
+   "along": 0.48,
+   "side_mm": 1.68,
+   "gap_mm": 23.5,
+   "branch_seen": true,
+   "edge_mm": 2.4,
+   "dir_deg": 14.9,
    "inside": true
   },
   {

@@ -33,3 +33,17 @@ def rows(c, topic, limit=None):
             if limit and len(out) >= limit: break
     except sqlite3.DatabaseError: pass
     return out
+
+def rows_at(c, topic, idx):
+    """{i: (timestamp, data)} of the i-th messages of one topic, in the same file order as rows(), without reading the other messages' data."""
+    tid = c.execute("select id from topics where name=?", (topic,)).fetchone()[0]; ids, want, out = [], set(idx), {}
+    try:
+        for (i,) in c.execute("select id from messages where topic_id=? order by id", (tid,)):
+            ids.append(i)
+            if want and len(ids) > max(want): break
+    except sqlite3.DatabaseError: pass
+    for k in sorted(want):
+        if 0 <= k < len(ids):
+            try: out[k] = c.execute("select timestamp, data from messages where id=?", (ids[k],)).fetchone()
+            except sqlite3.DatabaseError: pass
+    return out

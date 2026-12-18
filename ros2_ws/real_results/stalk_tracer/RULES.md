@@ -33,3 +33,17 @@ Method in development (`greenhouse_perception/stalk_tracer.py`). Tuning results:
 fusing frames k-2..k+2 (robot holds the camera still): 7 answers, median 3.4 mm, 57 % within 6 mm, 71 % inside; k-4..k+4: 9 answers, 3.7 mm, 56 % inside.
 Main failure: long depth holes along the stalk (tape, shadows) -> "lost the stalk". Drawn-scene positive control: clean scene PASS, scene with a depth hole FAIL (open).
 Not frozen; the grading run waits until the method is frozen and its commit recorded here.
+
+## Amendment 1 (2026-12-18, BEFORE the grading run; nothing of the method has been run on recording 112103)
+1. **Order of the marks corrected.** In 37 of the 38 marked stalks the point named "edge" is farther from the branch than "joint", and the student said two stalks share one
+   "edge" with different joints: the two names were clicked the other way round ("edge" = stem centre, "joint" = where the stalk leaves the stem). The surface point lies between
+   stem centre and branch by definition, so the order now comes from the geometry (`tools/real_d405/marks.py`); the mark files are unchanged. This moves the true cut points by
+   about 2-3 mm. Earlier gap sizes are replaced (`student_marks_gaps.json`, `student_marks_112103_gaps.json`): 112735 median 20.6 mm (was 25.2), 112103 median 14.2 mm, 8.4-31.3 (was 18.7).
+   The seed is the stem-centre mark moved by up to 5 mm, as the rule intended.
+2. **Frame fusion:** the depth given to the method is the median of 5 frames (k-2..k+2); the robot holds the camera still.
+3. **Hidden branch:** a stalk followed clearly for 12 mm without a visible branch is answered with a cut point 9 mm past the stem surface (the student's own tape: 11.9 and 13.4 mm from
+   the stem centre, minus a stem radius of about 3.6 mm). It counts as an answer and is graded by G2-G5 like any other.
+4. **Vote:** 9 shifted starts; an answer needs 4 that agree within 4 mm.
+5. Disclosure: the gap sizes of the grading marks were known to me (they were measured for the simulated plants) when the 9 mm and the 8 mm smallest believed gap were set; both
+   numbers come from the tuning recording and the student's tape, not from the grading marks, but the knowledge cannot be undone.
+**Expected weak point, stated before the run:** G1. On the tuning recording 3 of 14 stalks are closer than the camera can measure (under 7 cm) and 3 are covered by a leaf.

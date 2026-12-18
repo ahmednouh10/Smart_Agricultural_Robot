@@ -2,17 +2,17 @@
  "generator": "tools/real_d405/gap_from_marks.py",
  "stalks": 14,
  "with_depth": 11,
- "gap_mm_median": 25.2,
+ "gap_mm_median": 20.6,
  "gap_mm_min_max": [
-  22.1,
-  62.1
+  18.7,
+  65.2
  ],
  "stalks_list": [
   {
    "frame": 30,
    "joint_edge_mm": 2.1,
-   "gap_edge_branch_mm": 43.3,
-   "depth_m": 0.126
+   "gap_edge_branch_mm": 41.6,
+   "depth_m": 0.124
   },
   {
    "frame": 150,
@@ -23,68 +23,68 @@
   {
    "frame": 210,
    "joint_edge_mm": 3.4,
-   "gap_edge_branch_mm": 22.8,
-   "depth_m": 0.107
+   "gap_edge_branch_mm": 19.5,
+   "depth_m": 0.105
   },
   {
    "frame": 270,
    "joint_edge_mm": 3.6,
-   "gap_edge_branch_mm": 22.4,
-   "depth_m": 0.075
+   "gap_edge_branch_mm": 18.9,
+   "depth_m": 0.074
   },
   {
    "frame": 330,
    "joint_edge_mm": 3.4,
-   "gap_edge_branch_mm": 22.1,
-   "depth_m": 0.095
+   "gap_edge_branch_mm": 18.7,
+   "depth_m": 0.094
   },
   {
    "frame": 390,
    "joint_edge_mm": 3.9,
-   "gap_edge_branch_mm": 23.3,
-   "depth_m": 0.141
+   "gap_edge_branch_mm": 19.5,
+   "depth_m": 0.14
   },
   {
    "frame": 450,
    "joint_edge_mm": 3.2,
-   "gap_edge_branch_mm": 24.4,
-   "depth_m": 0.104
+   "gap_edge_branch_mm": 21.3,
+   "depth_m": 0.102
   },
   {
    "frame": 810,
    "joint_edge_mm": 6.4,
    "gap_edge_branch_mm": null,
-   "depth_m": 0.103
+   "depth_m": 0.097
   },
   {
    "frame": 930,
    "joint_edge_mm": 5.6,
-   "gap_edge_branch_mm": 62.1,
-   "depth_m": 0.081
+   "gap_edge_branch_mm": 65.2,
+   "depth_m": 0.076
   },
   {
    "frame": 990,
    "joint_edge_mm": 2.8,
    "gap_edge_branch_mm": null,
-   "depth_m": 0.069
+   "depth_m": 0.068
   },
   {
    "frame": 1050,
    "joint_edge_mm": 7.0,
-   "gap_edge_branch_mm": 25.8,
-   "depth_m": 0.068
+   "gap_edge_branch_mm": 20.6,
+   "depth_m": 0.063
   },
   {
    "frame": 1110,
    "joint_edge_mm": 7.0,
-   "gap_edge_branch_mm": 25.2,
-   "depth_m": 0.095
+   "gap_edge_branch_mm": 20.2,
+   "depth_m": 0.089
   },
   {
    "frame": 1170,
    "joint_edge_mm": 4.2,
-   "gap_edge_branch_mm": 28.2,
-   "depth_m": 0.126
+   "gap_edge_branch_mm": 24.3,
+   "depth_m": 0.124
   },
   {
    "frame": 1230,
