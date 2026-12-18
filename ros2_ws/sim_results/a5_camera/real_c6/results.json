@@ -1,0 +1,358 @@
+{
+ "run": "real_c6",
+ "generator": "ros2_ws/tools/a5_sim/camera_report.py",
+ "rules": "ros2_ws/sim_results/a5_camera/RULES.md",
+ "K2": {
+  "selected": [
+   "a1_L2",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2"
+  ],
+  "not_targets": [],
+  "verdict": "FAIL"
+ },
+ "K3": {
+  "per_leaf_mm": {
+   "a1_L2": 8.5,
+   "a1_R2": 5.8,
+   "a2_L1": 14.6,
+   "a2_L2": 7.0,
+   "a2_R1": 2.0,
+   "a2_R2": 3.4
+  },
+  "median_mm": 6.4,
+  "verdict": "PASS"
+ },
+ "K4": {
+  "per_leaf_mm": {
+   "a1_L2": 1.6,
+   "a2_L2": 2.69,
+   "a2_R1": 0.2,
+   "a2_R2": 0.11
+  },
+  "within": 3,
+  "verdict": "FAIL"
+ },
+ "K5": {
+  "aligned_unseen": 2,
+  "cut": [
+   "a1_L2",
+   "a2_R1",
+   "a2_R2"
+  ],
+  "missed": [
+   "a1_L1",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R1",
+   "a3_R2"
+  ],
+  "collateral": [],
+  "blade_on_other_stalk": [],
+  "stem_distance_mm": {
+   "a1_L2": 14.4,
+   "a2_R1": 13.8,
+   "a2_R2": 19.2
+  },
+  "verdict": "FAIL"
+ },
+ "K6": {
+  "a2": {
+   "station_ready": 6,
+   "safe_stops": 0,
+   "safe_stop_times": [],
+   "unhealthy_after_start": [],
+   "areas_stowed": 3,
+   "row_complete": true,
+   "verdict": "PASS"
+  },
+  "a3": {
+   "move_arm_goals": 251,
+   "jtc_goals": 258,
+   "jtc_goals_outside_move_arm": [],
+   "servo_not_paused_before": [],
+   "servo_paused_pct": 100.0,
+   "halt_violations": 0,
+   "acm_without_octomap_at_end": true,
+   "verdict": "PASS"
+  },
+  "chart": {
+   "n_states": 296,
+   "vocabulary_bad": [],
+   "edges_bad": [
+    {
+     "t": 580.046,
+     "prev": "SideDone",
+     "state": "Blacklist"
+    },
+    {
+     "t": 582.284,
+     "prev": "Blacklist",
+     "state": "StowArm"
+    },
+    {
+     "t": 1161.41,
+     "prev": "Blacklist",
+     "state": "MoveToPreCut"
+    },
+    {
+     "t": 1200.39,
+     "prev": "RetractToSafe",
+     "state": "Blacklist"
+    },
+    {
+     "t": 1203,
+     "prev": "Blacklist",
+     "state": "StowArm"
+    }
+   ],
+   "base_parked": [
+    {
+     "area": 1,
+     "max_disp_mm": 5.222,
+     "max_dyaw_deg": 0.2609,
+     "nonzero_cmd": 0,
+     "ok": false
+    },
+    {
+     "area": 2,
+     "max_disp_mm": 6.436,
+     "max_dyaw_deg": 0.6218,
+     "nonzero_cmd": 0,
+     "ok": false
+    },
+    {
+     "area": 3,
+     "max_disp_mm": 4.329,
+     "max_dyaw_deg": 0.0056,
+     "nonzero_cmd": 0,
+     "ok": true
+    }
+   ],
+   "stowed_while_driving": [
+    {
+     "t0": 587.563,
+     "t1": 598.03,
+     "max_err": [
+      1e-05,
+      0.00026,
+      0.00141,
+      0.00017
+     ],
+     "ok": true
+    },
+    {
+     "t0": 1213.67,
+     "t1": 1224,
+     "max_err": [
+      1e-05,
+      0.00394,
+      0.00319,
+      0.00019
+     ],
+     "ok": true
+    }
+   ],
+   "left_then_right": [
+    {
+     "area": 1,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 2,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 3,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    }
+   ],
+   "verdict": "FAIL"
+  },
+  "verdict": "FAIL"
+ },
+ "K7": {
+  "leaves": [
+   {
+    "leaf": "a1_L2",
+    "t_jaws": 280.906,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.255,
+    "T_leaf_s": 195.865,
+    "T_cam_s": 27.017,
+    "T_motor_s": 168.848,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R2",
+    "t_jaws": 986.718,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.2653,
+    "T_leaf_s": 190.321,
+    "T_cam_s": 25.443,
+    "T_motor_s": 164.878,
+    "repositioning": true
+   },
+   {
+    "leaf": "a2_R1",
+    "t_jaws": 1176.11,
+    "jaws": "reached",
+    "first_of_station": false,
+    "side_change": false,
+    "band_change": true,
+    "lift_m": 0.1269,
+    "T_leaf_s": 189.392,
+    "T_cam_s": 136.469,
+    "T_motor_s": 52.923,
+    "repositioning": true
+   }
+  ],
+  "cutleaf_windows": [
+   {
+    "t0": 240.507,
+    "t1": 294.578,
+    "dur_s": 54.071,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 487.003,
+    "t1": 504.693,
+    "dur_s": 17.69,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 578.039,
+    "t1": 580.044,
+    "dur_s": 2.005,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 723.687,
+    "t1": 775.005,
+    "dur_s": 51.318,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 780.425,
+    "t1": 781.75,
+    "dur_s": 1.325,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 948.799,
+    "t1": 1000.95,
+    "dur_s": 52.151,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1043.79,
+    "t1": 1075.57,
+    "dur_s": 31.78,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 1095.82,
+    "t1": 1135.43,
+    "dur_s": 39.61,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 1142.13,
+    "t1": 1191.58,
+    "dur_s": 49.45,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 1191.62,
+    "t1": 1200.39,
+    "dur_s": 8.77,
+    "status": "FAILURE"
+   }
+  ],
+  "scan": {
+   "1 left": {
+    "views": 25,
+    "camera_s": 57.8
+   },
+   "1 right": {
+    "views": 33,
+    "camera_s": 85.8
+   },
+   "2 left": {
+    "views": 17,
+    "camera_s": 37.2
+   },
+   "2 right": {
+    "views": 34,
+    "camera_s": 70.2
+   },
+   "3 left": {
+    "views": 2,
+    "camera_s": 9.0
+   },
+   "3 right": {
+    "views": 47,
+    "camera_s": 113.8
+   }
+  }
+ },
+ "K8": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true",
+   "perception": "camera",
+   "scene": "real",
+   "scene_seed": "1"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 1.0,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 1.0
+   },
+   {
+    "area": 2,
+    "rtf": 1.0
+   },
+   {
+    "area": 3,
+    "rtf": 1.0
+   }
+  ],
+  "stopped": "requested 1646 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ }
+}

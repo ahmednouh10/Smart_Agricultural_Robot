@@ -37,6 +37,7 @@ COARSE_CUT_DIST = 0.045          # m along the petiole from the junction: middle
 @dataclass
 class CamConfig:
     cut_pitch: float = 1.0471976             # rad, 60 deg nose down: the cut-pitch design rule (the manifest has this one value for every leaf)
+    plant_spacing: float = 0.45              # m between plants in a row (the grower's planting distance): only says where to look for a stem that no wide view showed
     stem_line_y: float = 0.50                # m, |y| of the plant stems from the aisle centre line (row layout, not a leaf position)
     scan_y_inset: float = 0.0                # m, scan targets this far in front of the stem line (towards the aisle, where leaves hang)
     scan_x: tuple = (0.10, 0.35)             # m, base_link x of the scan targets (in front of the shoulder, covering the arm's reach)
@@ -184,6 +185,20 @@ def find_row_stems(cloud, side, cfg: CamConfig, line_tol=0.02, min_n=400, sep=0.
         if any(abs(xy[0] - o[0]) < sep for o in out):
             continue
         out.append(xy)
+    return sorted(out, key=lambda p: p[0])
+
+
+def expected_stems(found, base_x, side, cfg: CamConfig, reach=0.40):
+    """Where a plant should stand within `reach` along the row of the base, from the stems that were found and the planting distance. Used only to aim the camera
+    when leaves hid every stem in reach from the wide views (missions real_c5 and real_c6 skipped such a side without a word); never as a measured stem."""
+    d, y = cfg.plant_spacing, side_sign(side) * cfg.stem_line_y
+    xs = [s[0] + k * d for s in found for k in range(-3, 4) if abs(s[0] + k * d - base_x) <= reach]
+    if not found:
+        xs = [base_x - d / 4, base_x + d / 4]
+    out = []
+    for x in sorted(xs, key=lambda x: abs(x - base_x)):
+        if all(abs(x - o[0]) > d / 3 for o in out):
+            out.append(np.array([x, y]))
     return sorted(out, key=lambda p: p[0])
 
 

@@ -84,6 +84,14 @@ def test_find_row_stems_on_a_synthetic_row():
     assert np.allclose([s[0] for s in stems], [1.15, 1.60, 2.05], atol=0.01)
 
 
+def test_expected_stems_fill_the_hidden_plant():
+    """real_c6, stop 3 left: only the plant at 5.66 was found, out of reach; the hidden one stands at 5.20."""
+    cfg = C.CamConfig(stem_line_y=0.46)
+    g = C.expected_stems([np.array([5.657, 0.4495])], 4.98, "left", cfg)
+    assert len(g) == 2 and min(abs(p[0] - 5.20) for p in g) < 0.02 and all(p[1] == 0.46 for p in g)
+    assert len(C.expected_stems([], 1.0, "right", cfg)) == 2 and C.expected_stems([], 1.0, "right", cfg)[0][1] == -0.46
+
+
 def test_find_row_stems_positive_control_off_line():
     stems = C.find_row_stems(cylinder([1.5, 0.60, 0.25], [0, 0, 1], 0.005, 0.5), "left", C.CamConfig())
     assert stems == []                                                                  # 10 cm behind the stem line: not a row stem

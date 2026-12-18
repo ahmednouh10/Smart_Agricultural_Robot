@@ -267,3 +267,15 @@ Full table: `../a5_camera/real_c5/SUMMARY.md`. First camera-guided cuts in the r
 3. best.pt and the 3-places rule are unchanged.
 **Runs:** `real_c6` (scene seed 1, tuning scene), `align_unseen:=true`. `real_d1` (seed 2, unseen) was not run after `real_c5`, because a blade beside the main stem had to be fixed first; it follows when this version is frozen.
 **Expected weak points:** K2, K4, K5 on the number of leaves; healthy leaves marked by best.pt can still be cut.
+
+### Result of `real_c6` (2026-12-18, scene seed 1, simulation, `align_unseen:=true`): VALID, FAIL, 3 of 12 cut, no wrong blade closing, row finished in 27 min, no safe stop
+Full table: `../a5_camera/real_c6/SUMMARY.md`. 6 target leaves chosen, 0 wrong ones. Cut: a1_L2, a2_R2 (both with the relaxed check), a2_R1 (normal check). The second look confirmed all three as detached; the first look from the cut pose confirmed none.
+The other 9 targets:
+- **6 never chosen.** Stop 3 left (a3_L1, a3_L2) was skipped without a warning, in `real_c5` too: leaves hid the main stem from both wide pictures, only a stem out of reach was found, so no close scan was made.
+  Of the others, a1_L1 and a3_R2 were marked by best.pt in 1 picture, a3_R1 in 2, a1_R1 in none; 3 camera places are needed.
+- **3 chosen, not cut.** a1_R2 and a2_L1: no usable close-up or the look pose was not reached. a2_L2: refined 2.69 mm from the true axis (limit 2.39), and the final check with fresh frames refused it twice (1.14 and 1.96 mm, not steady enough).
+
+## Amendment 18 (2026-12-18, before any run with it)
+1. **Hidden stem:** when no measured stem is within reach at a height, the camera looks where the next plant should stand (found stems plus the planting distance, 0.45 m, a number the grower knows). The stem must then be measured in these nearer
+   pictures; a guessed position is never used as a stem. Replay of stop 3 left of `real_c6`: the stem is found in the 3rd picture and a3_L2 is followed to 2 mm from its true cut point, marked from 1 place.
+2. Nothing else is changed. **Run:** `real_c7` (scene seed 1, tuning scene), `align_unseen:=true`; then `real_d1` (seed 2, unseen) when this version is frozen. Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail.

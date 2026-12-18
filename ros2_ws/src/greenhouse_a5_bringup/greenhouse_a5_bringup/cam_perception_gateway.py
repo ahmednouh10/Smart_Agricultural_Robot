@@ -276,6 +276,7 @@ class CamPerceptionGateway(Node):
         self.tracker = C.LeafTracker(self.cfg, self.station)
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
+        self.stem_guess = {"left": [], "right": []}    # places to look for a stem that the wide views did not show
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
         self.seen = C.Seen()                             # all depth points of this stop: which close-up views are blocked
         self.look_used = {}                              # leaf id -> close-up poses already tried
@@ -377,10 +378,16 @@ class CamPerceptionGateway(Node):
             return
         pl["aimed_added"] = True
         base = self.base_link_pose()
-        if base is None or not self.stems[side]:
+        if base is None or self.stems[side] is None:
             return
         cfg = C.CamConfig(**{**self.cfg.__dict__, "scan_lifts": (self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))],)})
-        for v in C.drop_repeated(self._valid_views(C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg), side, "aimed")):
+        views = C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg)
+        self.stem_guess[side] = []
+        if not views:                                    # no found stem within reach at this height: look where the next plant should stand
+            self.stem_guess[side] = C.expected_stems(self.stems[side], float(base["p"][0]), side, self.cfg)
+            views = C.stem_views(self.kin, self.fk, self.stem_guess[side], base, side, cfg)
+            self._event("stems_expected", side=side, z_level=int(z_level), stems=[[float(s[0]), float(s[1])] for s in self.stem_guess[side]], views=len(views))
+        for v in C.drop_repeated(self._valid_views(views, side, "aimed")):
             pl["views"].append(v)
             pl["kinds"].append("steep" if v["steep"] else "aimed")
 
@@ -418,6 +425,13 @@ class CamPerceptionGateway(Node):
                     self.stems[side] = C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
                     self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]])
             else:
+                if self.stem_guess[side]:                # the stem itself must be measured in these nearer pictures before a leaf can belong to it
+                    self.wide_clouds[side].append(C.cloud_from_depth(depth, self.intr, T, 2, 0.6))
+                    new = [s for s in C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
+                           if any(abs(s[0] - g[0]) < 0.15 for g in self.stem_guess[side]) and all(abs(s[0] - o[0]) > 0.10 for o in self.stems[side])]
+                    if new:
+                        self.stems[side] = sorted(list(self.stems[side]) + new, key=lambda p: p[0])
+                        self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], nearer=True)
                 dets = self.det.detect(rgb)
                 n_det = len(dets)
                 cands, self.memory[side] = self.fits.call(scan_job, dets, depth, self.intr, T, self.cfg, self.stems[side] or (), self.memory[side])
