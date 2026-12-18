@@ -4,18 +4,18 @@
  "seed": 1,
  "fuse": 2,
  "marked": 14,
- "answers": 6,
+ "answers": 5,
  "G1": {
-  "share": 0.429,
+  "share": 0.357,
   "verdict": "FAIL"
  },
  "G2": {
-  "median_mm": 2.21,
-  "within_6mm": 0.833,
+  "median_mm": 1.87,
+  "within_6mm": 1.0,
   "verdict": "PASS"
  },
  "G3": {
-  "inside": 0.833,
+  "inside": 1.0,
   "verdict": "PASS"
  },
  "G4": {
@@ -23,43 +23,44 @@
   "verdict": "PASS"
  },
  "G5": {
-  "share_over_10mm": 0.167,
-  "verdict": "FAIL"
+  "share_over_10mm": 0.0,
+  "verdict": "PASS"
  },
  "reasons": {
-  "lost the stalk": 4,
+  "too close for the camera": 2,
+  "points away from the leaf": 1,
+  "no branch found (look again)": 2,
   "no depth at the seed": 1,
-  "no branch found (look again)": 1,
-  "too close for the camera": 2
+  "lost the stalk": 3
  },
- "ms_median": 782.5,
+ "ms_median": 982.15,
  "stalks": [
   {
    "frame": 30,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 655.7,
+   "ms": 798.8,
    "truth_depth": true
   },
   {
    "frame": 150,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 706.8,
+   "ms": 874.2,
    "truth_depth": true
   },
   {
    "frame": 210,
    "ok": false,
-   "reason": "lost the stalk",
-   "ms": 637.7,
+   "reason": "no branch found (look again)",
+   "ms": 804.5,
    "truth_depth": true
   },
   {
    "frame": 270,
    "ok": true,
    "reason": "",
-   "ms": 1259.3,
+   "ms": 1567.0,
    "truth_depth": true,
    "cut_mm": 1.87,
    "along": 0.562,
@@ -74,7 +75,7 @@
    "frame": 330,
    "ok": true,
    "reason": "",
-   "ms": 1426.1,
+   "ms": 1769.7,
    "truth_depth": true,
    "cut_mm": 2.55,
    "along": 0.496,
@@ -89,7 +90,7 @@
    "frame": 390,
    "ok": true,
    "reason": "branch not seen",
-   "ms": 1116.8,
+   "ms": 1416.1,
    "truth_depth": true,
    "cut_mm": 2.56,
    "along": 0.567,
@@ -104,50 +105,42 @@
    "frame": 450,
    "ok": false,
    "reason": "no branch found (look again)",
-   "ms": 1101.8,
+   "ms": 1360.5,
    "truth_depth": true
   },
   {
    "frame": 810,
    "ok": false,
    "reason": "lost the stalk",
-   "ms": 1174.2,
+   "ms": 1509.5,
    "truth_depth": true
   },
   {
    "frame": 930,
-   "ok": true,
-   "reason": "",
-   "ms": 1918.0,
-   "truth_depth": true,
-   "cut_mm": 26.09,
-   "along": 0.11,
-   "side_mm": 6.3,
-   "gap_mm": 65.0,
-   "branch_seen": true,
-   "edge_mm": 8.0,
-   "dir_deg": 56.9,
-   "inside": false
+   "ok": false,
+   "reason": "points away from the leaf",
+   "ms": 2370.3,
+   "truth_depth": true
   },
   {
    "frame": 990,
    "ok": false,
    "reason": "too close for the camera",
-   "ms": 0.5,
+   "ms": 0.6,
    "truth_depth": true
   },
   {
    "frame": 1050,
    "ok": false,
    "reason": "too close for the camera",
-   "ms": 0.5,
+   "ms": 0.7,
    "truth_depth": true
   },
   {
    "frame": 1110,
    "ok": true,
    "reason": "",
-   "ms": 858.2,
+   "ms": 1090.1,
    "truth_depth": true,
    "cut_mm": 1.43,
    "along": 0.453,
@@ -162,7 +155,7 @@
    "frame": 1170,
    "ok": true,
    "reason": "",
-   "ms": 671.0,
+   "ms": 831.7,
    "truth_depth": true,
    "cut_mm": 1.74,
    "along": 0.48,

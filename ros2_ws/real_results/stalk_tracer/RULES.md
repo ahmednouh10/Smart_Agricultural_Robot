@@ -44,6 +44,7 @@ Not frozen; the grading run waits until the method is frozen and its commit reco
 3. **Hidden branch:** a stalk followed clearly for 12 mm without a visible branch is answered with a cut point 9 mm past the stem surface (the student's own tape: 11.9 and 13.4 mm from
    the stem centre, minus a stem radius of about 3.6 mm). It counts as an answer and is graded by G2-G5 like any other.
 4. **Vote:** 9 shifted starts; an answer needs 4 that agree within 4 mm.
-5. Disclosure: the gap sizes of the grading marks were known to me (they were measured for the simulated plants) when the 9 mm and the 8 mm smallest believed gap were set; both
+5. **Direction limit:** an answer more than 35 degrees away from the hint is refused (tuning frame 930: the trace followed the main stem, a cut into the stem).
+6. Disclosure: the gap sizes of the grading marks were known to me (they were measured for the simulated plants) when the 9 mm and the 8 mm smallest believed gap were set; both
    numbers come from the tuning recording and the student's tape, not from the grading marks, but the knowledge cannot be undone.
 **Expected weak point, stated before the run:** G1. On the tuning recording 3 of 14 stalks are closer than the camera can measure (under 7 cm) and 3 are covered by a leaf.

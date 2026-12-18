@@ -55,6 +55,7 @@ class TracerConfig:
     vote_mm: float = 3.0            # vote: starts shifted by this much ...
     vote_deg: float = 12.0          # ... and turned by this much; an answer needs vote_share of them within agree_mm of their middle
     vote_share: float = 0.34
+    max_dev: float = 35.0           # deg: an answer pointing further from the hint is refused (it would follow the main stem)
     agree_mm: float = 4.0
     min_depth: float = 0.07         # m: closer than the D405 can measure
     seed_search_px: int = 12
@@ -197,6 +198,9 @@ def trace_vote(z, K, seed_px, hint, cfg: TracerConfig | None = None) -> TraceRes
     for i, (a, b) in enumerate((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
         t = math.radians(cfg.vote_deg * ((i * 2) % 3 - 1)); ht = np.array([h[0] * math.cos(t) - h[1] * math.sin(t), h[0] * math.sin(t) + h[1] * math.cos(t)])
         R.append(trace(z, K, o + ppm * cfg.vote_mm * (a * h + b * n), ht, cfg))
+    def off_hint(r):
+        q = np.array([p[:2] for p in r.path]); m = min(len(q), round(cfg.clear / cfg.ds)); v = q[m - 1] - q[0]; return math.degrees(math.acos(max(-1.0, min(1.0, float(v @ h) / max(float(np.linalg.norm(v)), 1e-9)))))
+    R = [TraceResult(False, "points away from the leaf", path=r.path) if r.ok and off_hint(r) > cfg.max_dev else r for r in R]
     A = [r for r in R if r.ok]
     if len(A) >= cfg.vote_share * len(R):
         C = np.array([r.cut_3d for r in A]); D = np.linalg.norm(C[:, None] - C[None], axis=2); near = D <= 1e-3 * cfg.agree_mm; k = int(np.argmax(near.sum(1)))
