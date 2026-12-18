@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 import rclpy
+from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
 from control_msgs.msg import JointTolerance, JointTrajectoryControllerState
 from moveit_msgs.action import MoveGroup
@@ -25,6 +26,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import JointState
+from trajectory_msgs.msg import JointTrajectoryPoint
 
 from greenhouse_interfaces.action import MoveArm
 
@@ -55,6 +57,10 @@ class ArmError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code, self.message = code, message
+
+
+class GoalToleranceError(ArmError):
+    """The controller stopped waiting: the arm stands beside its goal (a leaf pushes it)."""
 
 
 def _share(pkg, *parts):
@@ -139,7 +145,9 @@ class MoveArmServer(Node):
         d("servo_gate_enabled", True)
         d("retract_rest_tcp_speed_m_s", 0.002)   # CANDIDATE, RULES A5-P3 amendment 3: retract-only at-rest test (<= 0: per-joint limits)
         d("servo_required", True)       # False: a missing servo_node does not refuse goals (bench without Servo)
-        d("gate_timeout_s", 1.0)
+        d("gate_timeout_s", 2.5)                 # was 1.0 (RULES a5_camera_real amendment 15): a leaf against the wrist keeps it moving for longer; the speed limits stay
+        d("contact_corrections", 4)              # CANDIDATE, amendment 15: position corrections after a move that a leaf holds off its goal (0 = off)
+        d("contact_offset_max", [0.003, 0.03, 0.03, 0.03])   # largest offset of the command (m, rad): bounds the extra push to about 3 N at the TCP
         d("server_wait_s", 2.0)
         d("start_bounds_tolerance", 0.002)   # m / rad: start state this far outside a limit is clamped onto it (start_state.py), more = refused
         # CANDIDATE (RULES A5-P3 amendment 6, speed-up B): plan the announced next transit (/arm_commander/prefetch) while a retract runs.
@@ -631,6 +639,8 @@ class MoveArmServer(Node):
             self._monitor = mon
         try:
             return self._run_goal(gh, g, tr, on_fb, on_path, deadline)
+        except GoalToleranceError as e:
+            return self._correct_position(gh, tr["Q"][-1], goal_tol or self.cut_goal_tol, deadline, e)
         finally:
             with self._lock:
                 self._monitor = None
@@ -643,10 +653,47 @@ class MoveArmServer(Node):
         self._jtc_handle = h          # stays set on cancel / timeout so _cancel_subgoals can reach it
         r = self._wait(h.get_result_async(), gh, deadline, "the trajectory result", on_path)
         self._jtc_handle = None
+        if r.result.error_code == FollowJointTrajectory.Result.GOAL_TOLERANCE_VIOLATED:
+            raise GoalToleranceError(R.EXECUTION_FAILED, f"arm_controller error {r.result.error_code}: {r.result.error_string}")
         if r.result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
             raise ArmError(R.EXECUTION_FAILED, f"arm_controller error {r.result.error_code}: {r.result.error_string}")
         q = self.current_q()
         return (q if q is not None else tr["Q"][-1]), "executed"
+
+    def _correct_position(self, gh, q_goal, tol, deadline, err):
+        """The arm stands still a little beside its goal because a leaf pushes it: move the command by the measured error (joint encoders), at most contact_offset_max,
+        until the measured joints are within the SAME tolerance. Otherwise the original error stands. Works with the approved gains (effort control) and with steppers."""
+        n, lim = int(self.get_parameter("contact_corrections").value), np.array(self.get_parameter("contact_offset_max").value, float)
+        if n <= 0 or not tol:
+            raise err
+        tol, cmd = np.array([float(tol[j]) for j in ARM]), np.array(q_goal, float)
+        for k in range(n + 1):
+            q = self.current_q()
+            if q is None:
+                raise err
+            e = np.asarray(q_goal, float) - q
+            if np.all(np.abs(e) <= tol):
+                return q, f"executed, {k} position corrections against contact"
+            if k == n or np.any(np.abs(e) > 2.0 * lim + tol):              # far off = something solid in the way: do not push
+                break
+            new = np.asarray(q_goal, float) + np.clip(cmd - q_goal + e, -lim, lim)
+            g = FollowJointTrajectory.Goal()
+            g.trajectory.joint_names = list(ARM)
+            for t, p in ((0.02, cmd), (0.42, new)):
+                g.trajectory.points.append(JointTrajectoryPoint(positions=[float(v) for v in p], velocities=[0.0] * 4, time_from_start=Duration(nanosec=int(t * 1e9))))
+            g.goal_tolerance = [JointTolerance(name=j, position=0.2, velocity=1.0) for j in ARM]      # judged here against q_goal, not by the controller against the shifted command
+            g.goal_time_tolerance = Duration(nanosec=300000000)
+            h = self._wait_accept(self._jtc.send_goal_async(g), gh, deadline, "the correction goal acceptance")
+            if not h.accepted:
+                raise err
+            self._jtc_handle = h
+            self._wait(h.get_result_async(), gh, deadline, "the correction result")
+            self._jtc_handle = None
+            cmd = new
+            t_end = time.monotonic() + 0.15
+            while time.monotonic() < t_end:
+                time.sleep(0.01)
+        raise ArmError(err.code, f"{err.message}; {k} position corrections did not help")
 
     def _cancel_subgoals(self):
         for h in (self._jtc_handle, self._mg_handle):

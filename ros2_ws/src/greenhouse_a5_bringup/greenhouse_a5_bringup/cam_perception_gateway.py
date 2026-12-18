@@ -476,6 +476,7 @@ class CamPerceptionGateway(Node):
     def _srv_requeue(self, req, res):
         sides = {tid: tr.side for tid, tr in self.tracker.tracks.items()}
         res.n_requeued = self.state.requeue(self.station, req.side.lower(), sides)
+        self.look_used = {}                              # second round: every view may be tried again (leaves moved, more was seen)
         self._event("requeue", n=int(res.n_requeued), side=req.side)
         return res
 
@@ -486,12 +487,15 @@ class CamPerceptionGateway(Node):
             return None
         used = self.look_used.setdefault(lid, [])
         views = C.close_up_views(self.kin, self.fk, tr, base["p"], quat_wxyz_R(*base["quat"]), self.seen, self.cfg, used=used, q_near=pl.q_pre)
-        for v in views[:30]:
-            if v["visible"] < self.cfg.look_min_free:
-                continue
-            if self.valid(v["q"]):
-                used.append(v["q"])
-                return dict(v, n=len(views))
+        n = 0
+        for least in (self.cfg.look_min_free, 0.15):     # first the clearly free views, then partly free ones
+            for v in views:
+                if v["visible"] >= least and (least < self.cfg.look_min_free) == (v["visible"] < self.cfg.look_min_free) and n < 30:
+                    n += 1
+                    if self.valid(v["q"]):
+                        used.append(v["q"])
+                        return dict(v, n=len(views))
+        self._event("no_close_up", leaf=lid, views=len(views), checked=n, best=max([v["visible"] for v in views], default=0.0))
         return None
 
     def _srv_look(self, req, res):
@@ -527,6 +531,9 @@ class CamPerceptionGateway(Node):
                     self._event("look_pose", leaf=req.leaf_id, ok=True, backup=backup, visible=v["visible"], side=v["side"], standoff=v["standoff"], push=v["push"],
                                 pitch=v["pitch"], q=[float(x) for x in v["q"]], n=v["n"])
                     return res
+                res.message = f"{LABEL}: no free view of the stalk of {req.leaf_id}"     # the old look pose has no rule for a free view: 0 of 15 of its pictures were usable in real_c3
+                self._event("look_pose", leaf=req.leaf_id, ok=False, backup=backup)
+                return res
             lp = self.planner.look_pose(pl, backup=backup)
             if lp is None:
                 res.message = f"{LABEL}: no feasible look pose for {req.leaf_id}"

@@ -62,7 +62,7 @@ class Mocks(Node):
         self.mg_requests, self.jtc_goals, self.jtc_cancels, self.mg_cancels, self.val_calls = [], [], 0, 0, 0
         self.mg_delay, self.mg_code, self.mg_q_end = 0.05, EC.SUCCESS, None      # mg_q_end: override path end (Pilz)
         self.jtc_duration, self.jtc_error, self.jtc_accept = 0.3, FollowJointTrajectory.Result.SUCCESSFUL, True
-        self.valid = True
+        self.valid, self.push = True, None       # push: joint offset by which a leaf holds the arm off its command
         self.pub = self.create_publisher(JointState, "/joint_states", 10)
         self.create_timer(0.02, self._pub_js, callback_group=cb)
         ActionServer(self, MoveGroup, "/move_action", self._mg, cancel_callback=self._mg_cancel, callback_group=cb)
@@ -80,7 +80,7 @@ class Mocks(Node):
         self.mg_requests, self.jtc_goals, self.jtc_cancels, self.mg_cancels, self.val_calls = [], [], 0, 0, 0
         self.mg_delay, self.mg_code, self.mg_q_end = 0.05, EC.SUCCESS, None
         self.jtc_duration, self.jtc_error, self.jtc_accept = 0.3, FollowJointTrajectory.Result.SUCCESSFUL, True
-        self.valid = True
+        self.valid, self.push = True, None
         self.pause_ok, self.publish_jt = True, False
 
     def _pub_js(self):
@@ -147,6 +147,17 @@ class Mocks(Node):
                 gh.canceled()
                 return res
             time.sleep(0.01)
+        if self.push is not None:                                # a leaf pushes: the arm stands beside the command, as measured in mission real_c3
+            cmd = np.array(gh.request.trajectory.points[-1].positions)
+            self.q = cmd + self.push
+            tol = {t.name: t.position for t in gh.request.goal_tolerance} or dict(zip(ARM, (0.002, 0.00358, 0.00554, 0.01276)))
+            time.sleep(0.1)
+            if all(abs(p) <= tol[j] for j, p in zip(ARM, self.push)):
+                gh.succeed()
+            else:
+                res.error_code, res.error_string = FollowJointTrajectory.Result.GOAL_TOLERANCE_VIOLATED, "mock goal tolerance"
+                gh.abort()
+            return res
         res.error_code = self.jtc_error
         if self.jtc_error == FollowJointTrajectory.Result.SUCCESSFUL:
             self.q = np.array(gh.request.trajectory.points[-1].positions)
@@ -594,3 +605,20 @@ def test_B12d_off_by_default_no_prefetch(H, kin):
     r, _, _ = H.send(joints_goal(Q_GOAL))
     assert H.server.prefetch_stats["started"] == 0 and "prefetched" not in r.message and len(H.mocks.mg_requests) == n_mg1 + 1
     assert n_mg1 - n_mg0 <= 1                                  # only the retract line's own Pilz request, if any
+
+
+def test_B13_leaf_pushes_the_arm_off_its_goal(H):
+    """RULES a5_camera_real amendment 15: the command is moved by the measured error until the JOINTS are within the same 2 mm tolerance; never by more than the limit."""
+    H.mocks.push = np.array([0.0, -0.012, -0.015, 0.0])
+    r, _, _ = H.send(joints_goal(Q_GOAL))
+    assert r.success and "position corrections" in r.message and np.abs(H.mocks.q - Q_GOAL)[1] <= 0.00358 and np.abs(H.mocks.q - Q_GOAL)[2] <= 0.00554
+    off = np.array(H.mocks.jtc_goals[-1].trajectory.points[-1].positions) - Q_GOAL
+    assert np.all(np.abs(off) <= np.array([0.003, 0.03, 0.03, 0.03]) + 1e-9)
+    H.mocks.reset(); time.sleep(0.2)          # let the reset pose arrive at the server
+    H.mocks.push = np.array([0.0, -0.045, 0.0, 0.0])                      # more than the limit can hold: still a failure, command stays bounded
+    r, _, _ = H.send(joints_goal(Q_GOAL))
+    assert not r.success and r.error_code == R.EXECUTION_FAILED and max(abs(g.trajectory.points[-1].positions[1] - Q_GOAL[1]) for g in H.mocks.jtc_goals) <= 0.03 + 1e-9
+    H.mocks.reset(); time.sleep(0.2)          # let the reset pose arrive at the server
+    H.mocks.push = np.array([0.0, -0.2, 0.0, 0.0])                        # something solid in the way: no push at all
+    r, _, _ = H.send(joints_goal(Q_GOAL))
+    assert not r.success and len(H.mocks.jtc_goals) == 1

@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 BASELINE_M = 0.018
+SWAPPED_LOSS = 0.38            # extra share without depth where the order of near and far swaps between the two pictures: 1 - mean(0.492 / 0.757, 0.496 / 0.834)
 # fitted to the student's D405 recordings of 2026-12-17 (real_results/d405_field_2026-12-17, RULES a5_camera_real amendment 3): noise of smooth surfaces
 # at 0.085-0.21 m within 7 % (fit recording) and 9 % (check recording); random holes and far-depth fade chosen so that the share of pixels without depth matches
 FIELD_2026_12_17 = dict(disp_px=0.045, disp_exp=-0.6, patch_share=0.08, far=(0.3, 1.0, 0.1))
@@ -31,15 +32,22 @@ class D405Noise:
         g = cv2.GaussianBlur(self.rng.standard_normal(shape, np.float32), (0, 0), s); return g / max(float(g.std()), 1e-9)
 
     def hidden_from_second_eye(self, z):
-        """True where the second imager (baseline to the right) does not see the point: something nearer covers it."""
-        x = np.arange(z.shape[1], dtype=np.float32)[None, :] - self.f * BASELINE_M / np.maximum(z, 1e-3)
-        nearest = np.minimum.accumulate(x[:, ::-1], axis=1)[:, ::-1]; out = np.zeros(z.shape, bool); out[:, :-1] = nearest[:, 1:] <= x[:, :-1] - 0.5
-        return out
+        """True where the second imager (baseline to the right) does not see the point: a nearer surface lies in front of it in the second picture."""
+        z = np.maximum(np.asarray(z, float), 1e-3); h, w = z.shape; d = self.f * BASELINE_M / z; xr = np.arange(w)[None, :] - d; buf = np.zeros((h, w + 1)); r = np.broadcast_to(np.arange(h)[:, None], z.shape)
+        for k in (np.floor(xr).astype(int), np.ceil(xr).astype(int)):
+            m = (k >= 0) & (k < w); np.maximum.at(buf, (r[m], k[m]), d[m])
+        return (xr >= 0) & (buf[r, np.clip(np.rint(xr).astype(int), 0, w)] > d + 2.0)
+
+    def swapped_order(self, z):
+        """True where a nearer surface further right appears LEFT of the point in the second picture without covering it. Both eyes see the point, but the real camera measures it
+        less often: field recordings 2026-12-17, share with depth 0.49 / 0.50 here, 0.76 / 0.83 where nothing is near (tools/real_d405/second_eye_check.py)."""
+        z = np.maximum(np.asarray(z, float), 1e-3); x = np.arange(z.shape[1])[None, :] - self.f * BASELINE_M / z; near = np.minimum.accumulate(x[:, ::-1], axis=1)[:, ::-1]
+        out = np.zeros(z.shape, bool); out[:, :-1] = near[:, 1:] <= x[:, :-1] - 0.5; return out & ~self.hidden_from_second_eye(z)
 
     def depth(self, z, rgb=None):
         """Depth image in metres (0 = no value) from a perfect one."""
         z = np.asarray(z, np.float32); k = np.ones((3, 3), np.uint8); lo, hi = cv2.erode(z, k), cv2.dilate(z, k); out = z.copy()
-        bad = self.hidden_from_second_eye(z); jump = hi - lo > 0.01 + 0.03 * z
+        bad = self.hidden_from_second_eye(z) | (self.swapped_order(z) & (self._field(z.shape, 3.0) > math.sqrt(2) * _erfinv(1 - 2 * SWAPPED_LOSS))); jump = hi - lo > 0.01 + 0.03 * z
         if self.edge > 0:
             u = self._field(z.shape, 1.2); grow = jump & (u > 0.0); out[grow] = lo[grow]
             fly = jump & (np.abs(u + 1.0) < 0.35 * self.edge); w = self.rng.random(z.shape, np.float32); out[fly] = (lo + w * (hi - lo))[fly]; bad &= ~grow

@@ -219,3 +219,19 @@ Full table: `../a5_camera/real_c2/SUMMARY.md`. What happened:
 **Runs:** `real_c3` (scene seed 1, tuning scene), then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged.
 **Expected weak points:** in the replay only 2 to 5 leaves per mission reach 3 places, so K2, K4 and K5 (10 of 12 leaves) are **expected to fail**; the aim of `real_c3` is correct cuts without a wrong one. Looking from above at 11 cm
 pushes the wrist through the leaves; many of these leaves are only drawn in the simulation, so on a real plant the contact would be stronger than measured here.
+
+### Result of `real_c3` (2026-12-18, scene seed 1, simulation): VALID, FAIL, 0 of 12 cut, row finished, no safe stop, no blade on a healthy stalk
+Full table: `../a5_camera/real_c3/SUMMARY.md`. 5 target leaves chosen and 2 wrong ones (`real_c2`: 2 and 6). Two leaves got a confirmed cut point, 0.49 and 0.39 mm from the true stalk axis; both were given up in the fine alignment,
+because a leaf held the arm beside its goal (controller time-out) or kept it moving (wrist 5 to 30 mrad/s for 1 s). Other close-ups: 15 of 23 used the old look pose, none of them was usable.
+
+## Amendment 15 (2026-12-18, before any run with it)
+1. **Simulated D405, second eye: the rule was too strict; corrected with REAL data.** Until now everything left of a nearer surface could lose its depth. Decision rule written before looking (in `tools/real_d405/second_eye_check.py`):
+   if the field recordings have depth in "hidden only by the strict rule" at least half as often as in free places, the strict rule is wrong. Result (`real_results/second_eye_2026-12-18/`), recordings 112103 / 112735: free 0.834 / 0.757,
+   really covered 0.035 / 0.024, strict rule only **0.496 / 0.492**. New rule: no depth where a nearer surface really covers the point in the second picture, and 38 % extra loss where the order of near and far swaps.
+   This makes the simulated picture better, so results before and after are not directly comparable.
+2. **Position correction against contact (CANDIDATE):** when a move ends beside its goal, the command is shifted by the error the joint encoders measure (at most 4 times, at most 3 mm / 0.03 rad, about 3 N at the TCP), until the joints are
+   within the **same** 2 mm tolerance; otherwise the move fails as before. No gain is changed. Reason: the simulated arm is softer than the real one (stepper 50 x 0.52 N m x 3^2 = 234 N m/rad at the joint, calculated, without belt stretch;
+   approved simulation gains 60 shoulder, 30 elbow), but a real leaf pushes too.
+3. **Waiting for the arm to stand still before the next move: 2.5 s instead of 1.0 s** (CANDIDATE). The speed limits stay.
+4. **Close-ups:** the old look pose is not used any more on real plants; free views first (>= 40 % of the stalk), then partly free ones (>= 15 %); the second round may use all views again.
+**Runs:** `real_c4` (scene seed 1), then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail on the number of leaves.

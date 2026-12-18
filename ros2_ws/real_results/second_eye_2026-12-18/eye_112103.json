@@ -1,0 +1,18 @@
+{
+ "generator": "tools/real_d405/second_eye_check.py",
+ "recordings": {
+  "20261217_112103.db3": {
+   "pixels": {
+    "free": 4975583,
+    "covered": 391635,
+    "strict_only": 36997
+   },
+   "share_with_depth": {
+    "free": 0.834,
+    "covered": 0.035,
+    "strict_only": 0.496
+   },
+   "strict_rule_wrong": true
+  }
+ }
+}

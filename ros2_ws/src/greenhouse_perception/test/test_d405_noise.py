@@ -42,3 +42,11 @@ def test_measured_profile_grows_slower_than_z_squared():
 def test_far_fade_keeps_the_given_share():
     z = np.full(S, 1.5, np.float32); n = D405Noise(2, F, disp_px=0, scale_sd=0, patch_share=0, edge_share=0, far=(0.3, 1.0, 0.1)); v = np.mean([(n.depth(z) > 0).mean() for _ in range(6)])
     assert 0.05 < v < 0.17 and (D405Noise(2, F, disp_px=0, scale_sd=0, patch_share=0, edge_share=0, far=(0.3, 1.0, 0.1)).depth(np.full(S, 0.2, np.float32)) > 0).all()
+
+
+def test_thin_near_object_does_not_hide_everything_beside_it():
+    """Real D405 (field recordings 2026-12-17): only what the near object really covers in the second picture has no depth; the strip between keeps depth, a bit less often."""
+    z = np.full(S, 0.4, np.float32); z[:, 300:306] = 0.08; n = D405Noise(1, F, disp_px=0, scale_sd=0, patch_share=0, edge_share=0)      # a 6 pixel thin tip close to the lens
+    h, o = n.hidden_from_second_eye(z)[50], n.swapped_order(z)[50]; shift = int(round(F * 0.018 * (1 / 0.08 - 1 / 0.4)))
+    assert 4 <= h.sum() <= 9 and abs(int(np.flatnonzero(h).mean()) - (303 - shift)) <= 3 and o.sum() >= shift - 15 and not (h & o).any()
+    d = n.depth(z); strip = d[:, 303 - shift + 8:296]; assert 0.5 < (strip > 0).mean() < 0.75
