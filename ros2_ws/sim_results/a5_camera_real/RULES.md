@@ -301,3 +301,16 @@ Full table: `../a5_camera/real_c8/SUMMARY.md`. Cut: a2_R2 and a2_R1, both confir
 - **Chosen but not cut:** a1_L2 and a3_L2 were refused at the last check (the arm did not hold within 1.2 mm, or the second look move failed), a2_L2 and a1_R2 got no usable close-up.
 
 **Student decision (2026-12-19):** the trial setting of amendment 16 (`align_unseen:=true`) stays on for the SIMULATION missions. Not decided for the real robot; the default stays off.
+
+### Amendment 20 (2026-12-19, after `real_c8`, before `real_c9`; simulation)
+Pass rules K1 to K8 are unchanged. best.pt, the stalk tracer and every gain are unchanged. Three changes:
+1. **Strong marks (tightens the leaf choice).** A leaf may be cut only if best.pt marked it from 3 camera places (as before) AND at least 2 of the marks score 0.47 or more.
+   Source: the marks of `real_c5` to `real_c8`. The same healthy leaf passed the old rule twice, with scores 0.50 0.33 0.39 and 0.30 0.45 0.61 0.31 (one strong mark each).
+   The 0.47 was chosen ON these four missions, so they cannot prove it: only new missions and unseen plants can. Known cost: a2_L2 had weak marks in `real_c6` and `real_c8` and would be refused.
+2. **Extra pictures.** A leaf marked from exactly 2 places gets up to 4 pictures of the leaf itself, once, at the end of the scan of that side. Aim: leaves lost for one mark. They can also confirm a wrong leaf; rule 1 applies to them too.
+   Replay on the plants of `real_c5` and `real_c8`: up to 7 new views of each marked place. The healthy leaf that was cut was called sick in 0 of 7 new views (both missions);
+   true sick leaves got between 0 and 4 sick answers. A majority vote would lose most true leaves, so it is NOT used.
+3. **One more correction before the check without fresh pictures (only with `align_unseen`).** In `real_c8` the arm slid 2.7 mm (a1_L2) and 3.7 mm (a3_L2) beside its point during the 15 s wait: against a leaf the shifted command of the
+   move server and the integral part of the approved controller add up. The aligner now sends one more correction to the SAME point and repeats the SAME check (1.2 mm, speed limit, 4 samples). The check itself is not relaxed. Tests N16c (still refused after the second correction) and N16d.
+   N16c now expects 2 moves instead of 1; its refusal is unchanged.
+Expected weak points, stated before the run: fewer leaves may pass rule 1; leaves without a usable close-up (a2_L2, a1_R2) are not helped; the scan gets longer.

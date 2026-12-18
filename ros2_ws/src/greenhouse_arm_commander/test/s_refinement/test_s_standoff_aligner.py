@@ -189,7 +189,18 @@ def test_N16c_arm_beside_the_refined_point_still_fails(make):
     real = rig.tcp.at
     rig.tcp.at = lambda t=None: (lambda a: None if a is None else (a[0] + (2.0 * MM * rig.R[:, 0] if rig.world.move_goals else 0.0), *a[1:]))(real(t))
     res, status, t_rx, fb, _ = rig.run(g)
-    assert len(rig.world.move_goals) == 1 and not res.aligned and res.reason == R_.TARGET_LOST
+    assert len(rig.world.move_goals) == 2 and not res.aligned and res.reason == R_.TARGET_LOST      # one more correction (amendment 20), never a third
+
+
+def test_N16d_arm_that_slid_away_is_corrected_once_more(make):
+    rig = make("oneshot", params={"accept_unseen": True}, world_kw=dict(move_time_s=0.3))
+    rig.world.stream_on = False
+    g = rig.goal(timeout_s=1.5)
+    real = rig.tcp.at
+    rig.tcp.at = lambda t=None: (lambda a: None if a is None else (a[0] + (2.7 * MM * rig.R[:, 0] if len(rig.world.move_goals) == 1 else 0.0), *a[1:]))(real(t))
+    res, status, t_rx, fb, _ = rig.run(g)
+    assert len(rig.world.move_goals) == 2 and res.aligned and res.message.startswith("unseen") and res.final_error_m <= 1.2 * MM
+    assert_always_paused(rig, res, t_rx)
 
 
 def test_N4_arm_busy(make):

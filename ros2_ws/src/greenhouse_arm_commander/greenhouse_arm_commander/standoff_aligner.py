@@ -440,13 +440,38 @@ class StandoffAligner(Node):
                 if crit.met:
                     return R.ALIGNED
             time.sleep(0.01)
-        if not got_frame and self.p["accept_unseen"] and self._holds_refined_point(cut, ctx):
-            ctx.message = "unseen: no fresh stalk measurement from here, arm holds the close-up's cut point"
-            return R.ALIGNED
+        if not got_frame and self.p["accept_unseen"]:
+            held = self._holds_refined_point(cut, ctx)
+            if not held and ctx.final_error > ctx.tol:
+                # real_c8: against a leaf the shifted command (move_arm contact correction) and the controller's integral term add up, and the arm slid 3-4 mm
+                # past its goal during the wait. One more correction to the SAME point, then the same check.
+                code = self._correct_again(gh, cut, ctx)
+                if code != R.ALIGNED:
+                    return code
+                held = self._holds_refined_point(cut, ctx)
+            if held:
+                ctx.message = "unseen: no fresh stalk measurement from here, arm holds the close-up's cut point"
+                return R.ALIGNED
         ctx.message = "verification frames: %d in tolerance, %d unusable (no TCP pose at the frame stamp)" % (crit.frames_in_tolerance, ctx.unusable)
         if got_frame and ctx.unusable > 0 and crit.frames_in_tolerance == 0:
             ctx.final_error = float("nan")          # no frame was scored: do not report the pre-correction error as the result
         return R.TIMEOUT if got_frame else R.TARGET_LOST
+
+    def _correct_again(self, gh, cut, ctx: _Ctx) -> int:
+        pose = self.tcp.at(None)
+        if pose is None:
+            ctx.message = "tcp pose unavailable (tf)"
+            return R.TARGET_LOST
+        corr = one_shot_correction(cut, pose[0], pose[1], standoff_m=self.p["standoff"], aim_y=self.p["aim_y"],
+                                   lateral_only=self.p["lateral_only"], max_total_m=ctx.max_total, tol_m=ctx.tol)
+        self.get_logger().info("arm slid to %.2f mm beside the refined point while waiting: one more correction" % (corr.lateral_norm_m * 1e3))
+        if not corr.within_limit:
+            ctx.message = "second correction %.2f mm above the limit %.2f mm" % (corr.total_m * 1e3, ctx.max_total * 1e3)
+            return R.CORRECTION_LIMIT
+        code = self._send_move(gh, corr, ctx) if corr.needs_move else R.ALIGNED
+        if code == R.ALIGNED:
+            ctx.total_corr = max(ctx.total_corr, corr.total_m)
+        return code
 
     def _holds_refined_point(self, cut, ctx: _Ctx) -> bool:
         """True when the TCP stays within the tolerance of the refined cut point, at rest, for n samples one speed window apart."""

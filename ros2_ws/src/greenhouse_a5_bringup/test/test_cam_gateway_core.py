@@ -66,6 +66,19 @@ def test_healthy_or_cutless_candidates_are_not_tracked():
     assert tr.add("left", [c, c2]) == 0 and not tr.tracks
 
 
+def marked(scores, classes=None, places=3):
+    return C.Track("cam1_left_0", "left", np.zeros(3), np.zeros(3), np.array([0, -1.0, 0]), np.zeros(2), classes=classes or ["Early Blight"] * len(scores),
+                   scores=list(scores), views=[np.array([0.05 * k, 0.0, 0.0]) for k in range(places)])
+
+
+def test_a_leaf_needs_three_places_and_two_strong_marks():
+    cfg = C.CamConfig()
+    assert marked([0.63, 0.37, 0.50]).confirmed(cfg)
+    assert not marked([0.63, 0.50], places=2).confirmed(cfg)
+    assert not marked([0.30, 0.45, 0.61, 0.31], places=4).confirmed(cfg)                                          # the healthy leaf of real_c8
+    assert not marked([0.60, 0.60, 0.40], ["Early Blight", "Healthy", "Early Blight"]).confirmed(cfg)             # a strong "Healthy" is no mark
+
+
 def cylinder(axis_p0, axis_d, r, length, n=4000, rng=None):
     rng = rng or np.random.default_rng(0)
     d = np.asarray(axis_d, float) / np.linalg.norm(axis_d)
@@ -284,3 +297,19 @@ def test_own_gripper_is_not_remembered_as_a_leaf(kin_fk):
         c = ct[0].T @ (np.array(p_tool) - ct[1]); D = np.full((480, 848), 0.4); u, v = int(round(intr.fx * c[0] / c[2] + intr.cx)), int(round(intr.fy * c[1] / c[2] + intr.cy)); D[v, u] = c[2]; return D, u, v
     D, u, v = picture([-0.02, 0.01, -0.01]); out = C.without_own_gripper(D, intr, ct); assert np.isnan(out[v, u]) and np.isfinite(out).sum() == out.size - 1      # the jaw goes, the plant stays
     D, u, v = picture([-0.06, 0.0, -0.01]); out = C.without_own_gripper(D, intr, ct); assert np.isfinite(out[v, u])                                            # a stalk 11 cm in front of the lens stays
+
+
+def test_leaf_views_look_at_the_leaf_from_new_places(kin_fk):
+    kin, fk = kin_fk
+    cfg = C.CamConfig()
+    tr = marked([0.6, 0.5], places=2)
+    base = dict(p=np.zeros(3), quat=np.array([1.0, 0, 0, 0]))
+    tr.centre = np.array([0.30, 0.36, 0.45])
+    tr.views = [np.array([0.30, 0.15, 0.50]), np.array([0.36, 0.15, 0.50])]
+    v = C.leaf_views(fk, tr, base, cfg)
+    assert 1 <= len(v) <= cfg.check_views
+    pos, R = fk.pose(np.array([x["q"] for x in v]))
+    for p, r in zip(pos, R):
+        d = tr.centre - p
+        assert np.degrees(np.arccos(r[:, 2] @ d / np.linalg.norm(d))) < 3                  # the leaf is in the middle of the picture
+        assert min(np.linalg.norm(p - o) for o in tr.views) > 0.04

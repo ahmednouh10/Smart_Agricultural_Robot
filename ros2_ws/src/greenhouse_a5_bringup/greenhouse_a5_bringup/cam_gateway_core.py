@@ -64,6 +64,9 @@ class CamConfig:
     scan_method: str = "follow"              # leaf seen -> joint: "follow" = along the depth points back to the stem (leaf_follow.py, bent stalks, amendment 13);
     #                                          "tube" = straight piece 12-65 mm out (clean scene only)
     coarse_out: float = 0.009                # m from the stem surface: coarse cut point of "follow" (the close-up measures the real one)
+    strong_score: float = 0.47               # ... and at least strong_marks of the marks have this score: a healthy leaf marked from 3 and 4 places had one (real_c5, real_c8)
+    strong_marks: int = 2
+    check_views: int = 4                     # extra pictures of a leaf that was marked from one place too few
     confirm_views: int = 3                   # a leaf is cut only when best.pt marked it as sick from this many camera places (amendment 14: one picture also marks healthy leaves)
     confirm_apart: float = 0.03              # m between two camera places that count as different
     eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
@@ -246,6 +249,24 @@ def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, belo
                     views.append(dict(poses[0], target=tgt, others=poses[1:], stem=np.asarray(s, float), steep=True))
     views.sort(key=lambda v: (v["target"][0], -v["target"][2], v["steep"]))
     return views
+
+
+def leaf_views(fk, track, base, cfg: CamConfig, apart=0.04):
+    """Extra pictures of a leaf that best.pt marked from one place too few: up to check_views camera places around the marked leaflets, far apart from each other
+    and from the places used before."""
+    R, p0 = _quat_R(base["quat"]), np.asarray(base["p"], float)
+    tgt = R.T @ (np.asarray(track.centre, float) - p0)
+    az = [side_sign(track.side) * math.pi / 2 + a for a in (-0.9, -0.45, 0.0, 0.45, 0.9)]
+    sol = solve_views(fk, tgt, np.radians([0.0, 20.0, 40.0, 55.0]), (0.20, 0.26), az, seeds=4, iters=30, rng=np.random.default_rng(0))
+    P, used, out = sol["pos"], [R.T @ (np.asarray(v, float) - p0) for v in track.views], []
+    while len(P) and len(out) < cfg.check_views:
+        D = np.min(np.linalg.norm(P[:, None] - np.array(used)[None], axis=2), axis=1)
+        j = int(D.argmax())
+        if D[j] < apart:
+            break
+        used.append(P[j])
+        out.append(dict(q=sol["q"][j], target=tgt, steep=False))
+    return out
 
 
 def drop_repeated(views, same=0.02):
@@ -437,6 +458,7 @@ class Track:
     scores: list = field(default_factory=list)
     plausible: bool = False
     refined: bool = False
+    centre: np.ndarray | None = None               # the marked leaflets themselves (odom), where the extra pictures look
     views: list = field(default_factory=list)      # camera places (odom) from which best.pt marked this leaf
 
     def seen_from(self, ce, apart=0.03):
@@ -446,10 +468,14 @@ class Track:
 
     def confirmed(self, cfg):
         """Enough different views (candidates of the older straight-piece search carry no camera place and are not gated)."""
-        return self.refined or not self.views or len(self.views) >= cfg.confirm_views
+        strong = sum(s >= cfg.strong_score and str(c).lower() != "healthy" for c, s in zip(self.classes, self.scores))
+        return self.refined or not self.views or (len(self.views) >= cfg.confirm_views and strong >= cfg.strong_marks)
 
     def add(self, ce):
         w = self.n
+        if ce.get("centre") is not None:
+            c = np.asarray(ce["centre"], float)
+            self.centre = c if self.centre is None else (self.centre * w + c) / (w + 1)
         self.cut = (self.cut * w + ce["coarse_cut"]) / (w + 1)
         self.junction = (self.junction * w + ce["junction"]) / (w + 1)
         d = self.dir * w + ce["petiole_dir"]
@@ -497,7 +523,8 @@ class LeafTracker:
             self._k[side] += 1
             self.tracks[tid] = Track(tid, side, np.array(ce["coarse_cut"], float), np.array(ce["junction"], float),
                                      np.array(ce["petiole_dir"], float), np.array(ce["stem_xy"], float), 1, list(ce["classes"]),
-                                     list(ce["scores"]), bool(ce.get("plausible", False)))
+                                     list(ce["scores"]), bool(ce.get("plausible", False)),
+                                     centre=None if ce.get("centre") is None else np.array(ce["centre"], float))
             self.tracks[tid].seen_from(ce)
             n_new += 1
         return n_new

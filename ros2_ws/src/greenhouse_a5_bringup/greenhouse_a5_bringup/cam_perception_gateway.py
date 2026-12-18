@@ -277,6 +277,7 @@ class CamPerceptionGateway(Node):
         self.row_dy = getattr(self, "row_dy", 0.0)       # m: measured sideways shift of the plant rows in odom (heading drift), kept from stop to stop
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
+        self.leaf_checked = set()                      # leaves that had their extra pictures
         self.stem_guess = {"left": [], "right": []}    # places to look for a stem that the wide views did not show
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
         self.seen = C.Seen()                             # all depth points of this stop: which close-up views are blocked
@@ -398,10 +399,27 @@ class CamPerceptionGateway(Node):
             pl["views"].append(v)
             pl["kinds"].append("steep" if v["steep"] else "aimed")
 
+    def _add_leaf_checks(self, side, pl):
+        """Leaves marked from one camera place too few: a few more pictures of the leaf itself, once per leaf."""
+        base = self.base_link_pose()
+        if base is None:
+            return
+        for tr in list(self.tracker.tracks.values()):
+            if tr.side != side or tr.id in self.leaf_checked or tr.centre is None or len(tr.views) != self.cfg.confirm_views - 1:
+                continue
+            self.leaf_checked.add(tr.id)
+            views = self._valid_views(C.leaf_views(self.fk, tr, base, self.cfg), side, "check")
+            self._event("leaf_check", leaf=tr.id, side=side, views=len(views), marks=len(tr.scores), best=max(tr.scores, default=0.0))
+            pl["views"] += views
+            pl["kinds"] += ["check"] * len(views)
+
     def _scan_view(self, side, z_level, k):
         pl = self._scan_plan(side, z_level)
         if k >= len(pl["views"]) and all(kd == "wide" for kd in pl["kinds"]) and self.stems[side] is not None:
             self._add_aimed(side, z_level, pl)
+        if k >= len(pl["views"]) and not pl.get("leaf_checks"):
+            pl["leaf_checks"] = True
+            self._add_leaf_checks(side, pl)
         if k < len(pl["views"]):
             return pl["views"][k], pl["kinds"][k]
         return None, None

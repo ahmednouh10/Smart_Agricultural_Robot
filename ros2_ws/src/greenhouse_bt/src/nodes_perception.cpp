@@ -386,7 +386,7 @@ protected:
     }
     return BT::NodeStatus::RUNNING;
   }
-  double goalTimeoutS() const override {double t = 2.0; getInput("timeout_s", t); return t + 2.0;}
+  double goalTimeoutS() const override {double t = 2.0; getInput("timeout_s", t); return t + 8.0;}   // margin: the move before the check and, with accept_unseen, one more correction after it
   void onHaltedExtra(bool sent) override
   {
     // cancel is already requested; the server pauses Servo before it answers. We also pause it ourselves (a message, no motion).
