@@ -314,3 +314,21 @@ Pass rules K1 to K8 are unchanged. best.pt, the stalk tracer and every gain are 
    move server and the integral part of the approved controller add up. The aligner now sends one more correction to the SAME point and repeats the SAME check (1.2 mm, speed limit, 4 samples). The check itself is not relaxed. Tests N16c (still refused after the second correction) and N16d.
    N16c now expects 2 moves instead of 1; its refusal is unchanged.
 Expected weak points, stated before the run: fewer leaves may pass rule 1; leaves without a usable close-up (a2_L2, a1_R2) are not helped; the scan gets longer.
+
+### `real_c9` (2026-12-19): STOPPED by request after 803 s, no result
+The student rejected the stricter leaf rule of amendment 20 while it ran. In its first station no leaf was cut; one sick leaf was dropped twice because one arm move to one viewing angle failed.
+
+### Amendment 21 (2026-12-19, before `real_c10`; student decision)
+Student, 2026-12-19: no strict rules that lose real leaves; go to an angle, cut if the stalk and the way to it are clear, otherwise go to the next angle; wrong marks of best.pt are normal and about 70 % correct is a good range for now. Changes, camera mode only:
+1. **Leaf choice looser:** marked from 2 camera places (was 3). The strong-mark rule and the extra pictures of amendment 20 are OFF. Marks of `real_c5` to `real_c8` (the same data chose the number, so it is not a proof):
+   1 place 36 % right, 2 places 76 % right (22 sick, 7 healthy), 3 places 90 % right (19 sick, 2 healthy).
+2. **Next angle:** up to 6 viewing angles per attempt (was 2). A failed move, close-up, pre-cut move or alignment ends only that angle. The first angle that works leads to the cut. Bench on the plants of `real_c8`: a cut point within 6 mm on 6 of 12 leaves
+   (5 with 2 angles), wrong on 1 leaf in both.
+3. **Arm position check looser:** 2.0 mm and 2 samples (was 1.2 mm and 4). The present jaws catch a stalk within about 2.4 mm sideways, so it is not opened further.
+4. Kept: the room to the main stem (protects the plant), the safety stops, the single extra correction of amendment 20, all approved gains, best.pt, the stalk tracer.
+The mission with true leaf positions (`perception:=gt`) is unchanged (1.2 mm, 4 samples, 2 angles).
+
+**New success measure, next to K1 to K8 (which stay as written and keep their verdicts), fixed before `real_c10`:**
+- **S1 cut correctness:** at least 70 % of the blade closings that detach or close on a leaf are on true sick leaves.
+- **S2 yield:** at least 70 % of the sick leaves that the robot CHOSE are cut. Reported too, without a rule: cut leaves out of all 12.
+- **S3 plant and robot safe:** no blade closing on a main stem, no safe stop.

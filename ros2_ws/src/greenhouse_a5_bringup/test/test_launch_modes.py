@@ -29,6 +29,14 @@ def test_launch_builds_and_sets_the_alignment_time_of_its_mode(tmp_path, percept
     tree = open(tmp_path / "main_tree.xml").read()
     assert re.findall(r'<RefineTargetAtStandoff\b[^>]*?\btimeout_s="([0-9.]+)"', tree) == [align_s]
     assert ('ID="ScanBand"' in tree) == (perception == "camera")
+    cut = re.search(r'<BehaviorTree ID="CutLeaf">.*?</BehaviorTree>', tree, re.S).group(0)
+    order = re.findall(r"<(RetryUntilSuccessful|MoveToLookPose|CloseUpConfirm|MoveToPreCut|RefineTargetAtStandoff|RecoverRetract|AlwaysFailure|ScopedAllowOctomap|SubTree)", cut)
+    if perception == "camera":                                # student 2026-12-19: an angle that does not work = the next angle; the cut itself is outside the loop
+        assert order[:8] == ["RetryUntilSuccessful", "MoveToLookPose", "CloseUpConfirm", "MoveToPreCut", "RefineTargetAtStandoff", "RecoverRetract", "AlwaysFailure", "ScopedAllowOctomap"]
+        assert 'num_attempts="6"' in cut and 'tol_mm="2.0"' in cut and 'n_frames="2"' in cut
+        assert cut.index("</RetryUntilSuccessful>") < cut.index("<ActuateShear")
+    else:                                                     # the proven program with the true leaf positions is not changed
+        assert order[:2] == ["MoveToLookPose", "CloseUpConfirm"] and "RetryUntilSuccessful" not in cut and 'tol_mm="1.2"' in cut and 'n_frames="4"' in cut
 
 
 def test_unknown_perception_mode_is_refused(tmp_path):

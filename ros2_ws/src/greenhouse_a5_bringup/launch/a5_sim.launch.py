@@ -88,6 +88,35 @@ SCAN_BAND_TREE = """
 """
 
 
+# camera mode (student 2026-12-19, RULES a5_camera_real amendment 21): go to an angle; stalk and path clear = cut, otherwise the next angle. A move, close-up or alignment
+# that fails ends only this angle. The gateway never hands out the same angle twice for a leaf.
+NEXT_ANGLE = """<RetryUntilSuccessful num_attempts="%d">
+        <Sequence name="OneAngle">
+          <MoveToLookPose leaf="{leaf}"/>
+          <CloseUpConfirm leaf="{leaf}" cut_plan="{cut_plan}"/>
+          <Fallback name="ReachOrBackOff">
+            <Sequence name="ReachCutPoint">
+              <MoveToPreCut cut_plan="{cut_plan}" tool="tcp"/>
+              <RefineTargetAtStandoff cut_plan="{cut_plan}" tol_mm="%.1f" timeout_s="%s" n_frames="%d" max_correction_mm="6.0"/>
+            </Sequence>
+            <Sequence name="BackOff"><RecoverRetract side="{side}"/><AlwaysFailure/></Sequence>
+          </Fallback>
+        </Sequence>
+      </RetryUntilSuccessful>"""
+
+
+def next_angle_tree(path, angles, tol_mm, n_frames):
+    """Camera mode: the steps from the look pose to the alignment become a loop over viewing angles. Exactly one replacement."""
+    xml = open(path).read()
+    t = re.search(r'<RefineTargetAtStandoff\b[^>]*?\btimeout_s="([0-9.]+)"', xml).group(1)
+    loop = NEXT_ANGLE % (angles, tol_mm, t, n_frames)
+    xml, n = re.subn(r'<MoveToLookPose leaf="\{leaf\}"/>(?:(?!<BehaviorTree)(?!<ScopedAllowOctomap).)*?<RefineTargetAtStandoff\b[^>]*/>', lambda _m: loop, xml, count=1, flags=re.S)
+    if n != 1 or xml.count("<RefineTargetAtStandoff") != 1:
+        raise RuntimeError("next_angle_tree: expected exactly one look-to-alignment block in CutLeaf")
+    open(path, "w").write(xml)
+    return path
+
+
 def camera_tree(path):
     """Camera mode: insert ScanBand after SettlePose in ProcessLevel and add its definition. Exactly one insertion each."""
     xml = open(path).read()
@@ -230,7 +259,7 @@ def launch_setup(context):
                                  lc("camera_align_timeout" if perception == "camera" else "align_timeout"))
         bt_params = dict(BT_OVERRIDES)
         if perception == "camera":
-            tree = camera_tree(tree)
+            tree = next_angle_tree(camera_tree(tree), int(lc("camera_angles")), float(lc("camera_align_tol_mm")), int(lc("camera_align_frames")))
             bt_params["cut_timeout_ms"] = 600000     # student D2 2026-12-14: no time limit fails a cut in camera mode (10 min hang guard only)
             bt_params["refine_timeout_s"] = 30.0         # amendment 1: same rule, hang guard of one close-up fit
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
@@ -267,6 +296,9 @@ def generate_launch_description():
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_unseen", "false", "true = CANDIDATE: when the stalk is hidden at the pre-cut pose, align on the close-up's cut point (camera missions only)"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
+            ("camera_angles", "6", "camera mode: viewing angles tried per leaf and attempt before it is skipped (student 2026-12-19)"),
+            ("camera_align_tol_mm", "2.0", "camera mode: the arm must stand this close to the cut point (was 1.2; the present jaws catch a stalk within about 2.4 mm)"),
+            ("camera_align_frames", "2", "camera mode: samples inside that tolerance (was 4)"),
             ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),

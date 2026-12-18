@@ -402,7 +402,7 @@ class CamPerceptionGateway(Node):
     def _add_leaf_checks(self, side, pl):
         """Leaves marked from one camera place too few: a few more pictures of the leaf itself, once per leaf."""
         base = self.base_link_pose()
-        if base is None:
+        if base is None or self.cfg.check_views < 1:
             return
         for tr in list(self.tracker.tracks.values()):
             if tr.side != side or tr.id in self.leaf_checked or tr.centre is None or len(tr.views) != self.cfg.confirm_views - 1:

@@ -64,10 +64,11 @@ class CamConfig:
     scan_method: str = "follow"              # leaf seen -> joint: "follow" = along the depth points back to the stem (leaf_follow.py, bent stalks, amendment 13);
     #                                          "tube" = straight piece 12-65 mm out (clean scene only)
     coarse_out: float = 0.009                # m from the stem surface: coarse cut point of "follow" (the close-up measures the real one)
-    strong_score: float = 0.47               # ... and at least strong_marks of the marks have this score: a healthy leaf marked from 3 and 4 places had one (real_c5, real_c8)
-    strong_marks: int = 2
-    check_views: int = 4                     # extra pictures of a leaf that was marked from one place too few
-    confirm_views: int = 3                   # a leaf is cut only when best.pt marked it as sick from this many camera places (amendment 14: one picture also marks healthy leaves)
+    confirm_views: int = 2                   # a leaf is cut when best.pt marked it as sick from this many camera places. Student 2026-12-19: about 70 % right is good
+    #                                          (real_c5 to real_c8: 1 place 36 % right, 2 places 76 %, 3 places 90 % but fewer sick leaves)
+    strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
+    strong_marks: int = 0
+    check_views: int = 0                     # OFF (amendment 21): extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different
     eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
     look_min_free: float = 0.4               # a close-up with less of the stalk visible is not worth a look

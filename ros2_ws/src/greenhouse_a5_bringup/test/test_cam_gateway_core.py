@@ -71,12 +71,12 @@ def marked(scores, classes=None, places=3):
                    scores=list(scores), views=[np.array([0.05 * k, 0.0, 0.0]) for k in range(places)])
 
 
-def test_a_leaf_needs_three_places_and_two_strong_marks():
+def test_a_leaf_needs_two_places():
     cfg = C.CamConfig()
-    assert marked([0.63, 0.37, 0.50]).confirmed(cfg)
-    assert not marked([0.63, 0.50], places=2).confirmed(cfg)
-    assert not marked([0.30, 0.45, 0.61, 0.31], places=4).confirmed(cfg)                                          # the healthy leaf of real_c8
-    assert not marked([0.60, 0.60, 0.40], ["Early Blight", "Healthy", "Early Blight"]).confirmed(cfg)             # a strong "Healthy" is no mark
+    assert marked([0.30, 0.45], places=2).confirmed(cfg)                                                          # student 2026-12-19: about 70 % right is good enough
+    assert not marked([0.63, 0.50], places=1).confirmed(cfg)
+    strict = C.CamConfig(strong_marks=2, confirm_views=3)                                                         # the stricter rule stays available
+    assert marked([0.63, 0.37, 0.50]).confirmed(strict) and not marked([0.30, 0.45, 0.61, 0.31], places=4).confirmed(strict)
 
 
 def cylinder(axis_p0, axis_d, r, length, n=4000, rng=None):
@@ -247,13 +247,13 @@ def _cand(view, cut=(1.6, 0.42, 0.5)):
                 scores=[0.5], plausible=True, view=np.array(view, float))
 
 
-def test_leaf_needs_three_different_views():
+def test_leaf_needs_two_different_views():
     cfg = C.CamConfig(); t = C.LeafTracker(cfg, 1)
     for v in ([1.5, 0.2, 0.5], [1.5, 0.2, 0.51], [1.5, 0.2, 0.5]):                # three pictures from the same place are one opinion
         t.add("left", [_cand(v)])
     assert len(t.tracks) == 1 and not t.leaves(cfg)
-    t.add("left", [_cand([1.5, 0.2, 0.6])]); assert not t.leaves(cfg)
-    t.add("left", [_cand([1.6, 0.2, 0.6])]); assert len(t.leaves(cfg)) == 1
+    assert not t.leaves(cfg)
+    t.add("left", [_cand([1.5, 0.2, 0.6])]); assert len(t.leaves(cfg)) == 1                        # two places are enough (student 2026-12-19, amendment 21)
     t.add("left", [_cand([1.6, 0.2, 0.6], (1.6, 0.42, 0.7))]); assert len(t.leaves(cfg)) == 1      # another leaf, one view: waits
 
 
@@ -301,7 +301,7 @@ def test_own_gripper_is_not_remembered_as_a_leaf(kin_fk):
 
 def test_leaf_views_look_at_the_leaf_from_new_places(kin_fk):
     kin, fk = kin_fk
-    cfg = C.CamConfig()
+    cfg = C.CamConfig(check_views=4)
     tr = marked([0.6, 0.5], places=2)
     base = dict(p=np.zeros(3), quat=np.array([1.0, 0, 0, 0]))
     tr.centre = np.array([0.30, 0.36, 0.45])
