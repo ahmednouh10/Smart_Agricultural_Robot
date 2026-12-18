@@ -25,19 +25,19 @@
      "id": "a1_R2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      2.63,
-      0.5
+      2.82,
+      0.53
      ],
      "tcp_error_mm_cut": [
-      2.4,
-      0.29
+      2.33,
+      1.14
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.267,
+     "t_cut_after_close_s": 1.353,
      "jaw_force_peak_N": [
-      34.7,
-      33.4
+      24.6,
+      21.9
      ],
      "leaf_drop_m": 0.437,
      "other_attached_leaves_max_drift_mm": 0.0,
@@ -47,19 +47,19 @@
      "id": "a1_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.24
+      0.18
      ],
      "tcp_error_mm_cut": [
       0.22
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.345,
+     "t_cut_after_close_s": 1.35,
      "jaw_force_peak_N": [
-      34.7,
-      34.7
+      35.7,
+      35.6
      ],
-     "leaf_drop_m": 0.363,
+     "leaf_drop_m": 0.527,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -67,19 +67,19 @@
      "id": "a1_R1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      1.71,
-      0.44
+      1.72,
+      0.48
      ],
      "tcp_error_mm_cut": [
-      1.89,
-      1.13
+      1.93,
+      1.16
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.595,
+     "t_cut_after_close_s": 1.586,
      "jaw_force_peak_N": [
-      28.7,
-      32.0
+      28.4,
+      31.7
      ],
      "leaf_drop_m": 0.249,
      "other_attached_leaves_max_drift_mm": 0.0,
@@ -89,21 +89,21 @@
      "id": "a1_L1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      1.79,
-      0.31
+      1.97,
+      0.23
      ],
      "tcp_error_mm_cut": [
-      3.14,
-      0.54
+      2.71,
+      0.76
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.512,
+     "t_cut_after_close_s": 1.589,
      "jaw_force_peak_N": [
-      33.8,
-      28.7
+      40.5,
+      33.8
      ],
-     "leaf_drop_m": 0.23,
+     "leaf_drop_m": 0.232,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     }
@@ -130,13 +130,13 @@
       1.07
      ],
      "tcp_error_mm_cut": [
-      1.14
+      1.15
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.043,
+     "t_cut_after_close_s": 1.041,
      "jaw_force_peak_N": [
-      28.1,
+      28.0,
       29.6
      ],
      "leaf_drop_m": 0.382,
@@ -147,19 +147,19 @@
      "id": "a2_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.29
+      0.31
      ],
      "tcp_error_mm_cut": [
-      0.41
+      0.5
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.319,
+     "t_cut_after_close_s": 1.448,
      "jaw_force_peak_N": [
-      35.5,
-      36.0
+      34.4,
+      38.1
      ],
-     "leaf_drop_m": 0.346,
+     "leaf_drop_m": 0.35,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -167,19 +167,19 @@
      "id": "a2_R1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.38
+      0.39
      ],
      "tcp_error_mm_cut": [
-      0.69
+      0.71
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.232,
+     "t_cut_after_close_s": 1.373,
      "jaw_force_peak_N": [
-      21.7,
-      25.3
+      26.8,
+      29.6
      ],
-     "leaf_drop_m": 0.285,
+     "leaf_drop_m": 0.28,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -187,22 +187,22 @@
      "id": "a2_L1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      2.02,
-      0.3
+      2.01,
+      0.29
      ],
      "tcp_error_mm_cut": [
-      4.21,
-      1.81,
-      0.12
+      4.14,
+      1.7,
+      0.06
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.217,
+     "t_cut_after_close_s": 1.218,
      "jaw_force_peak_N": [
-      34.4,
-      33.9
+      34.1,
+      33.7
      ],
-     "leaf_drop_m": 0.192,
+     "leaf_drop_m": 0.19,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     }
@@ -238,7 +238,7 @@
       20.4,
       21.4
      ],
-     "leaf_drop_m": 0.398,
+     "leaf_drop_m": 0.399,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -246,21 +246,22 @@
      "id": "a3_L2",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      4.23,
-      0.15
+      4.57,
+      0.21
      ],
      "tcp_error_mm_cut": [
-      4.45,
-      1.36
+      4.73,
+      1.94,
+      1.24
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.541,
+     "t_cut_after_close_s": 1.666,
      "jaw_force_peak_N": [
-      32.0,
-      27.6
+      33.3,
+      27.3
      ],
-     "leaf_drop_m": 0.377,
+     "leaf_drop_m": 0.379,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -268,19 +269,20 @@
      "id": "a3_L1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      0.27
+      0.38
      ],
      "tcp_error_mm_cut": [
-      1.4
+      2.2,
+      0.65
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.053,
+     "t_cut_after_close_s": 1.128,
      "jaw_force_peak_N": [
-      27.0,
-      22.7
+      36.5,
+      29.1
      ],
-     "leaf_drop_m": 0.218,
+     "leaf_drop_m": 0.248,
      "other_attached_leaves_max_drift_mm": 0.0,
      "pass": true
     },
@@ -288,20 +290,19 @@
      "id": "a3_R1",
      "N2_closed_in_air_cut": false,
      "tcp_error_mm_precut": [
-      4.28,
-      0.55
+      4.66,
+      0.31
      ],
      "tcp_error_mm_cut": [
-      1.73,
-      1.61,
-      0.15
+      2.0,
+      0.37
      ],
      "N1_open_jaws_cut": false,
      "P_cut": true,
-     "t_cut_after_close_s": 1.102,
+     "t_cut_after_close_s": 1.125,
      "jaw_force_peak_N": [
-      25.2,
-      29.7
+      22.0,
+      25.0
      ],
      "leaf_drop_m": 0.263,
      "other_attached_leaves_max_drift_mm": 0.0,

@@ -170,3 +170,8 @@ together 35, median 16.6 mm, 32 of them 8.4-31.3 mm (`student_marks_gaps.json`, 
 **Expected weak points, stated before the runs:** (1) at an 8 mm gap the cut point lies 4 mm from the stem: the present test gripper is thicker than that (student 2026-12-17: the final gripper is
 much thinner, so this is no limit for the design), so stem contact or a missed cut at the smallest gaps is expected and counted as it is; results are also reported by gap size.
 (2) 11 of the 12 close-ups of mission `real_b2` gave "look again" offline, mostly because a leaf hid the stalk; whether the new viewpoint choice helps is what `real_c1` shows.
+- **Amendment 12 result, cut tests (2026-12-18):** G2 seed 1 12/12, seed 2 12/12, E / 2 12/12, **E * 2 9/12 (FAIL, kept as a finding)**: the arm is held 26 to 30 mm short at three leaves of area 3 by stiff
+  stalks (11/12 with the wider gaps before, `v4_gap18_45/`). By gap size: `GAP_REPORT.md`.
+  **Correction of the expected weak point above:** it said stem contact would be "counted as it is". It cannot be: the main stem is only drawn in this scene and the jaws pass through it. Measured from the
+  geometry instead (`tools/tomato_aisle/gap_report.py`, no pass rule): the closed jaws of the present CAD overlap the stem at 13 of 24 leaves (all gaps up to 20.0 mm), worst 5.9 mm; none from 23.8 mm on.
+  The mission has the same limit: a cut there does not show that the present gripper fits beside the stem.
