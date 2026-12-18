@@ -63,3 +63,7 @@ from the student; until then T5/T6 verdicts are provisional.
   the model finds the upper one and puts its first branch there; it never detects the marked lower stalk, which carries the black tape exactly between edge and branch. Letting
   overlapping detections through (iou 0.9) changes nothing. Two gaps to the real plants: (1) simulated junctions have one stalk, real ones often two; (2) the taped exam stalks hide
   the part the model must see. A fair exam needs marks on recording 112103 (no tape), asked from the student.
+- 2026-12-18, **independent exam** on the student's marks of recording 112103 (no tape; 24 stalks on 13 frames, `real_results/d405_field_2026-12-17/student_marks_112103.json`;
+  gap stem surface -> first branch median 18.7 mm, 6.8-23.5 mm): **T5 FAIL for all three models, 0 of 24 found** (`exam_marks112103_*.json`). Their nearest joints are 64-426 px from
+  the marked ones; they detect other, small, distant stalks. Conclusion: neither the greenhouse photos nor the simulated pictures teach the model what close field stalks look like.
+  Real close-up field pictures with marks are needed for TRAINING, not only for the exam.
