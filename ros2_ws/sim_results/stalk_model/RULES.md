@@ -67,3 +67,11 @@ from the student; until then T5/T6 verdicts are provisional.
   gap stem surface -> first branch median 18.7 mm, 6.8-23.5 mm): **T5 FAIL for all three models, 0 of 24 found** (`exam_marks112103_*.json`). Their nearest joints are 64-426 px from
   the marked ones; they detect other, small, distant stalks. Conclusion: neither the greenhouse photos nor the simulated pictures teach the model what close field stalks look like.
   Real close-up field pictures with marks are needed for TRAINING, not only for the exam.
+
+## Amendment 5 (2026-12-18, before training): train on the student's real frames, exam on the other recording
+Student, 2026-12-18: no new recordings possible; "How about training on real photos and images if this data is not enough?". Public 2D sets with stalk / joint marks beyond the Tomato
+Greenhouse Dataset were not found (searched; TomatoWUR / TomatoPGT are 3D point clouds). The student's marks are multiplied by following each marked stalk through +-20 neighbouring frames
+(optical flow with forward-backward check, `tools/stalk_model/track_marks.py`): recording 112735 -> 502 frames, 112103 -> 472 frames (918 stalks). Checked by eye on frames 20 away.
+**Model A**: greenhouse photos + tracked frames of 112735 -> exam T5/T6 on the marks of 112103. **Model B**: greenhouse photos + tracked 112103 -> exam on the marks of 112735 (taped stalks).
+Selection only on the greenhouse-photo val split; the exam recording is never seen in training. Same thresholds (T5 >= 60 % found; T6 median <= 4 mm, 80 % within 6 mm).
+Known limit: about 38 different stalks of one field; a pass shows the method works on these plants, not that it generalises to every greenhouse.
