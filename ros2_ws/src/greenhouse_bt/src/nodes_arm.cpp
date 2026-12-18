@@ -196,7 +196,9 @@ protected:
           new_level_ = std::max(0, z - 1);
           return safePose(g, levelLift(new_level_));
         }
-      case Kind::RetractToSafe: case Kind::RecoverRetract: return safePose(g, ctx_->current_lift_m.load());
+      case Kind::RetractToSafe: case Kind::RecoverRetract:
+        g.view_tolerance = true;
+        return safePose(g, ctx_->current_lift_m.load());
       case Kind::StowArm:
         g.mode = MoveArm::Goal::NAMED;
         g.named_target = "stow";
@@ -204,6 +206,7 @@ protected:
       case Kind::MoveToLookPose: case Kind::MoveToBackupView: case Kind::MoveToScanView:
         g.mode = MoveArm::Goal::JOINTS;
         g.joint_goal = look_joints_;
+        g.view_tolerance = true;
         return !look_joints_.empty();
       case Kind::MoveToPreCut: {
           CutPlan plan;

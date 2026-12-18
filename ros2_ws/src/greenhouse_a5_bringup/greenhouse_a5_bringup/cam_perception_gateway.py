@@ -102,6 +102,7 @@ class CamPerceptionGateway(Node):
         if not urdf:
             raise RuntimeError("cam_perception_gateway: set robot_description (or urdf_file)")
         self.kin, self.fk = C.make_camera_fk(urdf)
+        self.cam_tool = C.camera_in_tool(self.kin, self.fk)
         self.cfg = C.CamConfig(**{k: tuple(v) if isinstance(v, list) else v for k, v in json.loads(gp("cam_config")).items()})
         self.gcfg = gc.GatewayConfig()
         self.planner = gc.Planner(self.kin, self.gcfg)
@@ -250,7 +251,7 @@ class CamPerceptionGateway(Node):
         T = self.T_odom_cam(t)
         if T is None or self.intr is None:
             return None
-        return image_to_array(cm), depth, T, t
+        return image_to_array(cm), C.without_own_gripper(depth, self.intr, self.cam_tool), T, t
 
     def _srv_ready(self, _req, res):
         """Camera check before every drive (student 2026-12-18): true only with a fresh colour + depth picture that has depth in it."""
@@ -486,8 +487,8 @@ class CamPerceptionGateway(Node):
         used = self.look_used.setdefault(lid, [])
         views = C.close_up_views(self.kin, self.fk, tr, base["p"], quat_wxyz_R(*base["quat"]), self.seen, self.cfg, used=used, q_near=pl.q_pre)
         for v in views[:30]:
-            if v["visible"] <= 0.0:
-                break
+            if v["visible"] < self.cfg.look_min_free:
+                continue
             if self.valid(v["q"]):
                 used.append(v["q"])
                 return dict(v, n=len(views))
@@ -523,7 +524,7 @@ class CamPerceptionGateway(Node):
                 if v is not None:
                     res.success, res.joint_goal, res.pitch = True, [float(x) for x in v["q"]], float(v["q"][3])
                     res.message = f"{LABEL}: close-up of {req.leaf_id}, {v['visible'] * 100:.0f} % of the stalk expected visible"
-                    self._event("look_pose", leaf=req.leaf_id, ok=True, backup=backup, visible=v["visible"], side=v["side"], standoff=v["standoff"],
+                    self._event("look_pose", leaf=req.leaf_id, ok=True, backup=backup, visible=v["visible"], side=v["side"], standoff=v["standoff"], push=v["push"],
                                 pitch=v["pitch"], q=[float(x) for x in v["q"]], n=v["n"])
                     return res
             lp = self.planner.look_pose(pl, backup=backup)
@@ -621,15 +622,16 @@ class CamPerceptionGateway(Node):
             return res
         n_ref = max(self.n_ref.get(lid, 0), 1)
         t_end = time.monotonic() + max(0.5, float(self.get_parameter("verify_wait_s").value) * 4)
-        n = None
+        n, there, judged = None, 1.0, 0.0
         while time.monotonic() < t_end:
             fr = self.capture()
             if fr is not None:
                 _, depth, T, _ = fr
                 n = C.petiole_points_beyond(C.cloud_from_depth(depth, self.intr, T, 1, self.cfg.max_range), r["cut"], r["dir"])
-                if n <= max(5, 0.25 * n_ref):
+                judged, there = C.leaf_still_there(depth, self.intr, T, r["cut"], r["dir"])
+                if judged >= 0.3 and there <= 0.25 and n <= max(5, 0.25 * n_ref):
                     break
-        res.detached = n is not None and n <= max(5, 0.25 * n_ref)
+        res.detached = n is not None and judged >= 0.3 and there <= 0.25 and n <= max(5, 0.25 * n_ref)      # seen to be gone, not just "nothing measured"
         if res.detached:
             with self._lock:
                 self.state.cut.add(lid)
@@ -640,8 +642,15 @@ class CamPerceptionGateway(Node):
             res.success, res.reason = True, RC.OK
             res.message = f"{LABEL}: {lid} detached ({n} petiole points beyond the cut, {n_ref} before)"
         else:
-            res.reason, res.message = RC.STILL_ATTACHED, f"{LABEL}: {lid} still attached ({n} points beyond the cut, {n_ref} before)"
-        self._event("verify", leaf=lid, detached=bool(res.detached), n=n, n_ref=n_ref, dt=time.monotonic() - t0)
+            res.reason, res.message = RC.STILL_ATTACHED, f"{LABEL}: {lid} {'still attached' if judged >= 0.3 else 'cannot see whether it is detached'} ({n} points beyond the cut, {n_ref} before; {judged * 100:.0f} % of the place visible)"
+        dbg = str(self.get_parameter("debug_dir").value)
+        if dbg and n is not None:
+            try:
+                np.savez_compressed(os.path.join(dbg, f"verify_{lid}_{int(time.time())}.npz"), rgb=fr[0] if fr else [], depth_mm=np.nan_to_num(1e3 * depth).astype(np.uint16),
+                                    cam=T, cut=r["cut"], dir=r["dir"], detached=bool(res.detached))
+            except (OSError, ValueError):
+                pass
+        self._event("verify", leaf=lid, detached=bool(res.detached), n=n, n_ref=n_ref, judged=round(judged, 2), there=round(there, 2), dt=time.monotonic() - t0)
         return res
 
     # ------------------------------------------------------------------------------------------------------------------ action

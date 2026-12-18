@@ -33,7 +33,9 @@ def test_frame_stamped_just_before_the_request_is_asked_again():
     import types
 
     import numpy as np
-    f = types.SimpleNamespace(_depth_ev=threading.Condition(), _last_depth=(9.0, None), _color={10.2: "img"}, _lock=threading.RLock(), intr=1, sent=0)
+    from greenhouse_perception.camera_model import Intrinsics
+    f = types.SimpleNamespace(_depth_ev=threading.Condition(), _last_depth=(9.0, None), _color={10.2: "img"}, _lock=threading.RLock(), intr=Intrinsics.from_fovy(8, 6),
+                              cam_tool=(np.eye(3), np.zeros(3)), sent=0)
     f._now = lambda: 10.0
     f.T_odom_cam = lambda t: np.eye(4)
 
@@ -43,7 +45,7 @@ def test_frame_stamped_just_before_the_request_is_asked_again():
 
         def answer():
             with f._depth_ev:
-                f._last_depth = (stamp, "depth")
+                f._last_depth = (stamp, np.full((6, 8), 0.4))
                 f._depth_ev.notify_all()
         threading.Timer(0.02, answer).start()
     f._pub_req = types.SimpleNamespace(publish=publish)
@@ -53,7 +55,7 @@ def test_frame_stamped_just_before_the_request_is_asked_again():
         r = G._capture_once(f, timeout=1.0)
     finally:
         M.image_to_array = keep
-    assert r is not None and r[3] == 10.2 and f.sent == 2
+    assert r is not None and r[3] == 10.2 and f.sent == 2 and np.isfinite(r[1]).all()
 
 
 def test_given_up_leaf_is_not_measured_any_more():

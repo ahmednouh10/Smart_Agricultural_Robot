@@ -166,9 +166,10 @@ class MoveArmServer(Node):
         self.cart = P.load_cartesian_limits(gp("cartesian_limits_file"))
         self.named = P.load_srdf_group_states(gp("srdf_file"))
         self.dls_prm = P.load_dls_selected(gp("dls_params_file"))
-        self.cut_path_tol = self.cut_goal_tol = None
+        self.cut_path_tol = self.cut_goal_tol = self.view_goal_tol = None
         if gp("cut_tolerances_file"):
             self.cut_path_tol, self.cut_goal_tol = P.load_cut_tolerances(gp("cut_tolerances_file"))
+            self.view_goal_tol = P.load_view_tolerance(gp("cut_tolerances_file"))
 
         self._cb = ReentrantCallbackGroup()
         self._lock = threading.Lock()
@@ -595,6 +596,8 @@ class MoveArmServer(Node):
         path_tol = goal_tol = None
         if plan.get("tol") == "cut":
             path_tol, goal_tol = self.cut_path_tol, self.cut_goal_tol
+        elif gh.request.view_tolerance:
+            goal_tol = self.view_goal_tol
         if not self._jtc.wait_for_server(timeout_sec=float(self.get_parameter("server_wait_s").value)):
             raise ArmError(R.EXECUTION_FAILED, "arm_controller action server not available")
         g = FollowJointTrajectory.Goal()

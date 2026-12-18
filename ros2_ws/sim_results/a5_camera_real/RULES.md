@@ -197,3 +197,25 @@ stop can reach (the scene has 21).
 **Runs:** mission `real_c2` (scene seed 1, the tuning scene), then `real_d1` (scene seed 2, never used for the camera part). Same limits K1-K8.
 **Expected weak points, stated before the runs:** (1) best.pt saw only 7 of 12 sick leaves with the old picture size, so K5 (all cut) is not expected; (2) the new search can end at a wrong stalk: a healthy leaf
 cut by mistake counts as collateral in K5; (3) the main stem is only drawn, see the amendment 12 result.
+
+### Result of `real_c2` (2026-12-18, scene seed 1, simulation): VALID, FAIL, 0 of 12 cut, ended in a safe stop after 14 min at stop 2
+Full table: `../a5_camera/real_c2/SUMMARY.md`. What happened:
+- **Blade closed on a healthy stalk** (cam1_left_1), and the robot reported that leaf as detached. The first report said "0 collateral", because healthy stalks are only drawn in the simulation and never fall.
+  The report now counts every blade closing on a stalk that is not a target.
+- **Wrong stalks come from best.pt, not from the new search.** Replay of the 74 pictures: when the marked leaf is a target, the search ended on the right stalk in 13 of 14 answers. The other choices began with a
+  mark on a leaf that is not a target, most of them from one or two camera places only.
+- **Moves given up:** soft leaves push the wrist and the jaws with 1-3 N (measured by replaying the recorded motion), the arm stays 4-48 mrad off and misses the 2 mm arrival tolerance, also when it only wants to take a picture.
+  The safe stop came from such a retract.
+- **Visible stalk refused** (a1_L2): a leaf about 5 cm in front of the lens covered the stalk for the second eye of the stereo camera, so it had no depth there. The viewpoint choice only checked the first eye.
+
+## Amendment 14 (2026-12-18, before any run with it)
+1. A leaf is cut only after best.pt marked it from **3 camera places** at least 3 cm apart. Chosen on the saved pictures of `real_b2`, `real_c1`, `real_c2` (tuning data): 8 right and 2 wrong leaves stay, with 1 place 11 right and 13 wrong,
+   with 2 places 10 right and 5 wrong. best.pt is unchanged.
+2. Close-up views must be free for **both eyes** (18 mm apart), prefer poses where the gripper pushes fewer leaves, and a second try must be at least 4 cm away from the first.
+3. **Arrival tolerance of looking / backing-away moves: 10 mm and 3 deg** (CANDIDATE, for the student to confirm; `cut_tolerances.yaml`, `view`). The cut, the pre-cut pose and the folded arm keep 2 mm and 1 deg. No controller gain changed.
+4. **"Detached" must be seen:** at least 30 % of the place beyond the cut is measured, and the stalk is gone from it. No depth there = not confirmed.
+5. The robot's own gripper is removed from the depth pictures (it was stored as about 750 leaf points per picture; small effect in the replay).
+6. Report: a blade closing on a stalk that is not a target = wrong cut, K5 FAIL.
+**Runs:** `real_c3` (scene seed 1, tuning scene), then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged.
+**Expected weak points:** in the replay only 2 to 5 leaves per mission reach 3 places, so K2, K4 and K5 (10 of 12 leaves) are **expected to fail**; the aim of `real_c3` is correct cuts without a wrong one. Looking from above at 11 cm
+pushes the wrist through the leaves; many of these leaves are only drawn in the simulation, so on a real plant the contact would be stronger than measured here.

@@ -31,6 +31,12 @@ def load_cut_tolerances(path):
     return {j: float(d["path"][j]) for j in ARM}, {j: float(d["goal"][j]) for j in ARM}
 
 
+def load_view_tolerance(path):
+    """dict joint -> goal tolerance of moves that only look or back away (cut_tolerances.yaml 'view'), None when the file has none."""
+    d = yaml.safe_load(open(path)).get("view")
+    return {j: float(d["goal"][j]) for j in ARM} if d else None
+
+
 def load_srdf_group_states(path, group="arm"):
     """name -> np.array([lift, shoulder, elbow, wrist_pitch]) from the SRDF <group_state> entries of the group."""
     out = {}

@@ -1,0 +1,335 @@
+{
+ "run": "real_c2",
+ "generator": "ros2_ws/tools/a5_sim/camera_report.py",
+ "rules": "ros2_ws/sim_results/a5_camera/RULES.md",
+ "K2": {
+  "selected": [
+   "a1_L2",
+   "a1_R2"
+  ],
+  "not_targets": [
+   {
+    "t": 206.685,
+    "leaf": "cam1_left_1",
+    "cut_world": [
+     1.61118288703952,
+     0.45896091563165986,
+     0.6420021352065276
+    ]
+   },
+   {
+    "t": 432.684,
+    "leaf": "cam1_right_0",
+    "cut_world": [
+     1.5132331775690306,
+     -0.4542166565629511,
+     0.6523577061306113
+    ]
+   },
+   {
+    "t": 473.602,
+    "leaf": "cam1_right_2",
+    "cut_world": [
+     1.6448395561078872,
+     -0.4526535652660875,
+     0.654452087313814
+    ]
+   },
+   {
+    "t": 658.16,
+    "leaf": "cam1_right_2",
+    "cut_world": [
+     1.646687786816041,
+     -0.45110158509163595,
+     0.654450689271143
+    ]
+   },
+   {
+    "t": 690.983,
+    "leaf": "cam1_right_0",
+    "cut_world": [
+     1.515768422005111,
+     -0.4528306933813396,
+     0.6523603417047241
+    ]
+   },
+   {
+    "t": 837.007,
+    "leaf": "cam2_left_0",
+    "cut_world": [
+     3.395464596421701,
+     0.45778474161889904,
+     0.6358667425407867
+    ]
+   }
+  ],
+  "verdict": "FAIL"
+ },
+ "K3": {
+  "per_leaf_mm": {
+   "a1_L2": 9.4,
+   "a1_R2": 6.1
+  },
+  "median_mm": 7.8,
+  "verdict": "PASS"
+ },
+ "K4": {
+  "per_leaf_mm": {},
+  "within": 0,
+  "verdict": "FAIL"
+ },
+ "K5": {
+  "cut": [],
+  "missed": [
+   "a1_L1",
+   "a1_L2",
+   "a1_R1",
+   "a1_R2",
+   "a2_L1",
+   "a2_L2",
+   "a2_R1",
+   "a2_R2",
+   "a3_L1",
+   "a3_L2",
+   "a3_R1",
+   "a3_R2"
+  ],
+  "collateral": [],
+  "blade_on_other_stalk": [
+   {
+    "t": 230.793,
+    "leaf": "cam1_left_1",
+    "cut_world": [
+     1.614,
+     0.4604,
+     0.6434
+    ]
+   }
+  ],
+  "stem_distance_mm": {},
+  "verdict": "FAIL"
+ },
+ "K6": {
+  "a2": {
+   "station_ready": 3,
+   "safe_stops": 1,
+   "safe_stop_times": [
+    855.172
+   ],
+   "unhealthy_after_start": [],
+   "areas_stowed": 1,
+   "row_complete": false,
+   "verdict": "FAIL"
+  },
+  "a3": {
+   "move_arm_goals": 126,
+   "jtc_goals": 126,
+   "jtc_goals_outside_move_arm": [],
+   "servo_not_paused_before": [],
+   "servo_paused_pct": 100.0,
+   "halt_violations": 0,
+   "acm_without_octomap_at_end": true,
+   "verdict": "PASS"
+  },
+  "chart": {
+   "n_states": 128,
+   "vocabulary_bad": [],
+   "edges_bad": [
+    {
+     "t": 683.389,
+     "prev": "SideDone",
+     "state": "Blacklist"
+    },
+    {
+     "t": 704.973,
+     "prev": "Blacklist",
+     "state": "MoveToPreCut"
+    },
+    {
+     "t": 747.215,
+     "prev": "Blacklist",
+     "state": "StowArm"
+    },
+    {
+     "t": 855.172,
+     "prev": "StepDown",
+     "state": "SafeStop"
+    },
+    {
+     "t": 855.322,
+     "prev": "SafeStop",
+     "state": "HoldChassis"
+    }
+   ],
+   "base_parked": [
+    {
+     "area": 1,
+     "max_disp_mm": 5.187,
+     "max_dyaw_deg": 0.3924,
+     "nonzero_cmd": 0,
+     "ok": false
+    },
+    {
+     "area": 2,
+     "ok": null,
+     "why": "no end of the parked interval"
+    }
+   ],
+   "stowed_while_driving": [
+    {
+     "t0": 753.851,
+     "t1": 764.235,
+     "max_err": [
+      1e-05,
+      0.00067,
+      0.00109,
+      0.00017
+     ],
+     "ok": true
+    }
+   ],
+   "left_then_right": [
+    {
+     "area": 1,
+     "order": [
+      "left",
+      "right"
+     ],
+     "ok": true
+    },
+    {
+     "area": 2,
+     "order": [
+      "left"
+     ],
+     "ok": false
+    }
+   ],
+   "verdict": "FAIL"
+  },
+  "verdict": "FAIL"
+ },
+ "K7": {
+  "leaves": [
+   {
+    "leaf": "cam1_left_1",
+    "t_jaws": 230.797,
+    "jaws": "reached",
+    "first_of_station": true,
+    "side_change": false,
+    "band_change": false,
+    "lift_m": 0.332,
+    "T_leaf_s": 144.248,
+    "T_cam_s": 12.023,
+    "T_motor_s": 132.225,
+    "repositioning": true
+   }
+  ],
+  "cutleaf_windows": [
+   {
+    "t0": 206.705,
+    "t1": 237.717,
+    "dur_s": 31.012,
+    "status": "SUCCESS"
+   },
+   {
+    "t0": 237.78,
+    "t1": 255.657,
+    "dur_s": 17.877,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 432.7,
+    "t1": 437.825,
+    "dur_s": 5.125,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 473.62,
+    "t1": 492.679,
+    "dur_s": 19.059,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 532.829,
+    "t1": 539.332,
+    "dur_s": 6.503,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 658.177,
+    "t1": 683.387,
+    "dur_s": 25.21,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 691.002,
+    "t1": 719.699,
+    "dur_s": 28.697,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 727.835,
+    "t1": 733.001,
+    "dur_s": 5.166,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 736.244,
+    "t1": 742.657,
+    "dur_s": 6.413,
+    "status": "FAILURE"
+   },
+   {
+    "t0": 837.024,
+    "t1": 845.465,
+    "dur_s": 8.441,
+    "status": "FAILURE"
+   }
+  ],
+  "scan": {
+   "1 left": {
+    "views": 25,
+    "camera_s": 71.0
+   },
+   "1 right": {
+    "views": 41,
+    "camera_s": 99.0
+   },
+   "2 left": {
+    "views": 8,
+    "camera_s": 15.4
+   }
+  }
+ },
+ "K8": {
+  "meta": {
+   "gl": "nvidia",
+   "aligner": "oneshot",
+   "align_verify": "true",
+   "safety_bypass": "false",
+   "octomap": "false",
+   "relay": "true",
+   "perception": "camera",
+   "scene": "real",
+   "scene_seed": "1"
+  },
+  "diagnostic_flags": [],
+  "rtf_run": 1.0,
+  "rtf_per_area": [
+   {
+    "area": 1,
+    "rtf": 1.0
+   },
+   {
+    "area": 2,
+    "rtf": 1.0
+   }
+  ],
+  "stopped": "requested 894 s",
+  "thermal_stop": false,
+  "processes_died": [],
+  "valid": true,
+  "verdict": "VALID"
+ }
+}

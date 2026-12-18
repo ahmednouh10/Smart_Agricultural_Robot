@@ -186,3 +186,16 @@ def test_U9_tcp_levers_and_speed_bound(kin):
             qd[j] = 0.01
             assert tcp_speed_bound(lev, qd) == pytest.approx(float(np.linalg.norm(J @ qd)), rel=1e-6)
     print(f"\nU9 bound - true speed, smallest gap over 1000 samples: {worst_gap:.2e} m/s")
+
+
+def test_view_tolerance_is_wider_than_the_cut_and_never_used_for_it():
+    """Amendment 14: looking / backing away may arrive within 10 mm, the cut keeps 2 mm."""
+    import inspect
+    import os
+    from ament_index_python.packages import get_package_share_directory
+    from greenhouse_arm_commander import move_arm_server, params
+    f = os.path.join(get_package_share_directory("greenhouse_robot_bringup"), "config", "cut_tolerances.yaml")
+    view, (_, cut) = params.load_view_tolerance(f), params.load_cut_tolerances(f)
+    assert set(view) == set(cut) and all(view[j] > cut[j] for j in cut) and view["shoulder_joint"] * 0.559 < 0.0101 and cut["lift_joint"] == 0.002
+    src = inspect.getsource(move_arm_server)
+    assert src.index('plan.get("tol") == "cut"') < src.index("elif gh.request.view_tolerance")      # a cut stroke never takes the wide tolerance

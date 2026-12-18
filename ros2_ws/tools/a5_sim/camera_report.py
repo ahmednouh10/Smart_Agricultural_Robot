@@ -85,8 +85,15 @@ def evaluate(R):
             stem[c["leaf"]] = 1e3 * math.hypot(p["p"][0] - tg[c["leaf"]]["stem_xy_world"][0], p["p"][1] - tg[c["leaf"]]["stem_xy_world"][1])
     coll = P.collateral(cuts, looks, set(tg))
     near = [k for k, v in stem.items() if v < 1e3 * MIN_STEM_M]
-    k5 = dict(cut=cut, missed=sorted(set(tg) - set(cut)), collateral=coll, stem_distance_mm={k: round(v, 1) for k, v in sorted(stem.items())},
-              verdict=P.verdict(len(cut) >= MIN_LEAVES and not coll and not near and len(stem) == len(cuts)))
+    # healthy stalks are only drawn in the simulation, they never fall: a blade that closes on one shows up here, not in the cut list (found in real_c2)
+    wrong_blade, fits = [], [e for e in gateway(R, "refine") if e.get("ok")]
+    for j in P.bt_events(R, "jaws_through"):
+        last = [e for e in fits if e["t_sim"] <= j["t_sim"]]
+        p = world(R, last[-1]) if last else None
+        if p is not None and match(p, tg)[0] is None:
+            wrong_blade.append(dict(t=j["t_sim"], leaf=last[-1]["leaf"], cut_world=[round(float(v), 4) for v in p]))
+    k5 = dict(cut=cut, missed=sorted(set(tg) - set(cut)), collateral=coll, blade_on_other_stalk=wrong_blade, stem_distance_mm={k: round(v, 1) for k, v in sorted(stem.items())},
+              verdict=P.verdict(len(cut) >= MIN_LEAVES and not coll and not wrong_blade and not near and len(stem) == len(cuts)))
     a2, a3, ch, va = P.check_a2(R), P.check_a3(R), P.check_chart(R), P.check_validity(R)
     parts = [a2.get("verdict"), a3.get("verdict"), ch.get("verdict")]
     k6 = dict(a2=a2, a3=a3, chart=ch, verdict="FAIL" if "FAIL" in parts else ("PASS" if parts == ["PASS"] * 3 else "NOT EVALUATED"))
@@ -113,7 +120,7 @@ def summary(r, graded):
          f"| K2 leaf selection | {k2['verdict']} | {len(k2['selected'])} target leaves selected, {len(k2['not_targets'])} selections that are not targets |",
          f"| K3 coarse cut point | {k3['verdict']} | median {k3['median_mm']} mm |",
          f"| K4 refined cut point | {k4['verdict']} | {k4['within']} within {REFINED_MM} mm; per leaf {k4['per_leaf_mm']} |",
-         f"| K5 end to end | {k5['verdict']} | {len(k5['cut'])} cut, missed {k5['missed'] or 'none'}, {len(k5['collateral'])} collateral; distance to the stem {k5['stem_distance_mm']} mm |",
+         f"| K5 end to end | {k5['verdict']} | {len(k5['cut'])} cut, missed {k5['missed'] or 'none'}, {len(k5['collateral'])} collateral, blade closed on {len(k5['blade_on_other_stalk'])} stalks that are not targets; distance to the stem {k5['stem_distance_mm']} mm |",
          f"| K6 mission integrity | {k6['verdict']} | row finished and no SafeStop: {k6['a2'].get('verdict')}; arm ownership: {k6['a3'].get('verdict')}; chart: {k6['chart'].get('verdict')} |",
          f"| K8 validity | {v['verdict']} | real-time factor {v['rtf_run']}, processes died {v['processes_died']}, end: {v['stopped']} |", "",
          "## K7 time (reported, no rule)", "", "| Leaf | from the leaf before, s | camera part, s | motion and other, s |", "|---|---|---|---|"]

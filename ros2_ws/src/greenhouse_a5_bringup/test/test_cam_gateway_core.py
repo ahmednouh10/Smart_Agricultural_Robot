@@ -188,3 +188,62 @@ def test_measure_cut_never_repeats_the_old_point():
     assert C.measure_cut(np.zeros((0, 3)), ref) is None                                  # nothing seen: no value, not the old one
     blob = np.random.default_rng(1).uniform(-0.005, 0.005, (3000, 3)) + J + 0.045 * d
     assert C.measure_cut(blob, ref) is None                                              # something seen that is not a petiole
+
+
+# ---- amendment 14 (causes found in mission real_c2)
+def _cand(view, cut=(1.6, 0.42, 0.5)):
+    c = np.array(cut)
+    return dict(not_healthy=True, coarse_cut=c, junction=c + [0, 0.02, 0], petiole_dir=np.array([0, -1.0, 0]), stem_xy=np.array([1.6, 0.46]), classes=["Early Blight"],
+                scores=[0.5], plausible=True, view=np.array(view, float))
+
+
+def test_leaf_needs_three_different_views():
+    cfg = C.CamConfig(); t = C.LeafTracker(cfg, 1)
+    for v in ([1.5, 0.2, 0.5], [1.5, 0.2, 0.51], [1.5, 0.2, 0.5]):                # three pictures from the same place are one opinion
+        t.add("left", [_cand(v)])
+    assert len(t.tracks) == 1 and not t.leaves(cfg)
+    t.add("left", [_cand([1.5, 0.2, 0.6])]); assert not t.leaves(cfg)
+    t.add("left", [_cand([1.6, 0.2, 0.6])]); assert len(t.leaves(cfg)) == 1
+    t.add("left", [_cand([1.6, 0.2, 0.6], (1.6, 0.42, 0.7))]); assert len(t.leaves(cfg)) == 1      # another leaf, one view: waits
+
+
+def _cam_looking(p, at):
+    z = np.array(at, float) - p; z /= np.linalg.norm(z); x = np.cross(z, [0, 0, 1.0]); x /= np.linalg.norm(x); T = np.eye(4); T[:3, :3] = np.c_[x, np.cross(z, x), z]; T[:3, 3] = p; return T
+
+
+def test_detached_only_when_seen_to_be_gone():
+    intr = C.Intrinsics.from_fovy(848, 480) if hasattr(C, "Intrinsics") else __import__("greenhouse_perception.camera_model", fromlist=["x"]).Intrinsics.from_fovy(848, 480)
+    cut, d = np.array([1.0, 0.45, 0.5]), np.array([0, -1.0, 0]); T = _cam_looking(np.array([1.12, 0.43, 0.55]), cut + 0.02 * d); wall = np.full((480, 848), 0.45)
+    img = wall.copy(); P = np.vstack([cut + t * d + [0.0015 * a, 0, 0.0015 * b] for t in np.linspace(0, 0.05, 300) for a in np.linspace(-1, 1, 5) for b in np.linspace(-1, 1, 5)])
+    q = (P - T[:3, 3]) @ T[:3, :3]; u = np.rint(intr.fx * q[:, 0] / q[:, 2] + intr.cx).astype(int); v = np.rint(intr.fy * q[:, 1] / q[:, 2] + intr.cy).astype(int); img[v, u] = q[:, 2]
+    judged, there = C.leaf_still_there(img, intr, T, cut, d); assert judged > 0.8 and there > 0.8         # still attached
+    judged, there = C.leaf_still_there(wall, intr, T, cut, d); assert judged > 0.8 and there == 0.0       # gone, background seen
+    for empty in (np.full_like(wall, np.nan), np.zeros_like(wall), np.full_like(wall, 0.06)):               # no depth / hidden by a near leaf: not judged
+        assert C.leaf_still_there(empty, intr, T, cut, d)[0] == 0.0
+    away = _cam_looking(np.array([1.12, 0.43, 0.55]), np.array([1.6, 0.0, 0.9])); assert C.leaf_still_there(wall, intr, away, cut, d)[0] == 0.0
+
+
+def test_close_up_is_free_for_both_eyes(kin_fk):
+    kin, fk = kin_fk
+    J = np.array([0.22, 0.46 - kin.bf_bl[1], float(kin.fk(np.array([0.24, 0.0, 0.0, C.CamConfig().cut_pitch]))[0][2])]); d = np.array([0.7, -0.5, -0.5]); d /= np.linalg.norm(d)
+    tr = C.Track("cam0_left_0", "left", J + 0.045 * d, J, d, J[:2].copy()); cfg = C.CamConfig(); a = C.close_up_views(kin, fk, tr, np.zeros(3), np.eye(3), C.Seen(), cfg)[0]
+    pos, R = fk.pose(a["q"][None]); eye2 = pos[0] + cfg.eye_base * R[0][:, 0]; s = J + 0.012 * d; seen = C.Seen()
+    m = eye2 + 0.25 * (s - eye2); g = np.random.default_rng(0).uniform(-0.004, 0.004, (500, 2)); seen.add(m + g[:, :1] * R[0][:, 0] + g[:, 1:] * R[0][:, 1])      # a leaf tip close to the second eye only
+    same = [v for v in C.close_up_views(kin, fk, tr, np.zeros(3), np.eye(3), seen, cfg) if np.abs(v["q"] - a["q"]).max() < 1e-6]
+    assert not same or same[0]["visible"] < a["visible"]
+
+
+def test_close_up_keeps_the_gripper_away_from_known_leaves(kin_fk):
+    kin, _ = kin_fk
+    q = np.array([0.2, 0.9, 0.8, 0.5]); p, R = kin.fk(q); block = p + R @ np.array([-0.03, 0.0, -0.10])
+    assert C.points_touched(kin, q, np.array([block, p])) == 2 and C.points_touched(kin, q, np.array([p + R @ np.array([0, 0, 0.10]), p + R @ np.array([0.2, 0, -0.1])])) == 0
+    assert C.points_touched(kin, q, np.zeros((0, 3))) == 0
+
+
+def test_own_gripper_is_not_remembered_as_a_leaf(kin_fk):
+    from greenhouse_perception.camera_model import Intrinsics
+    kin, fk = kin_fk; intr = Intrinsics.from_fovy(848, 480); ct = C.camera_in_tool(kin, fk); assert np.allclose(ct[1], [-0.0608, 0, -0.1198], atol=2e-3)
+    def picture(p_tool):
+        c = ct[0].T @ (np.array(p_tool) - ct[1]); D = np.full((480, 848), 0.4); u, v = int(round(intr.fx * c[0] / c[2] + intr.cx)), int(round(intr.fy * c[1] / c[2] + intr.cy)); D[v, u] = c[2]; return D, u, v
+    D, u, v = picture([-0.02, 0.01, -0.01]); out = C.without_own_gripper(D, intr, ct); assert np.isnan(out[v, u]) and np.isfinite(out).sum() == out.size - 1      # the jaw goes, the plant stays
+    D, u, v = picture([-0.06, 0.0, -0.01]); out = C.without_own_gripper(D, intr, ct); assert np.isfinite(out[v, u])                                            # a stalk 11 cm in front of the lens stays

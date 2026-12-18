@@ -61,6 +61,11 @@ class CamConfig:
     scan_method: str = "follow"              # leaf seen -> joint: "follow" = along the depth points back to the stem (leaf_follow.py, bent stalks, amendment 13);
     #                                          "tube" = straight piece 12-65 mm out (clean scene only)
     coarse_out: float = 0.009                # m from the stem surface: coarse cut point of "follow" (the close-up measures the real one)
+    confirm_views: int = 3                   # a leaf is cut only when best.pt marked it as sick from this many camera places (amendment 14: one picture also marks healthy leaves)
+    confirm_apart: float = 0.03              # m between two camera places that count as different
+    eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
+    look_min_free: float = 0.4               # a close-up with less of the stalk visible is not worth a look
+    look_apart: float = 0.04                 # m: another close-up of the same leaf must be at least this far from the ones tried
     look_min_side: float = 0.5               # sine of the angle between line of sight and stalk: below this the camera looks along the stalk
     fuse_frames: int = 5                     # close-up depth frames fused before the trace (the camera stands still)
 
@@ -349,7 +354,7 @@ def analyse_scan_follow(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(
     new = []
     for c in leaf_candidates(dets, depth_m, intr, T_odom_cam):
         new.append(dict(centre=np.asarray(c["centre"], float), not_healthy=bool(c["not_healthy"]), classes=list(c["classes"]), scores=list(c["scores"]),
-                        bases=leaflet_bases(c, dets, depth_m, intr, T_odom_cam) if c["not_healthy"] else []))
+                        view=np.asarray(T_odom_cam, float)[:3, 3].copy(), bases=leaflet_bases(c, dets, depth_m, intr, T_odom_cam) if c["not_healthy"] else []))
     new, memory.pending = memory.pending + new, []
     out, graphs = [], {}
     for ce in new:
@@ -396,6 +401,16 @@ class Track:
     scores: list = field(default_factory=list)
     plausible: bool = False
     refined: bool = False
+    views: list = field(default_factory=list)      # camera places (odom) from which best.pt marked this leaf
+
+    def seen_from(self, ce, apart=0.03):
+        v = ce.get("view")
+        if v is not None and all(np.linalg.norm(v - o) > apart for o in self.views):
+            self.views.append(np.asarray(v, float))
+
+    def confirmed(self, cfg):
+        """Enough different views (candidates of the older straight-piece search carry no camera place and are not gated)."""
+        return self.refined or not self.views or len(self.views) >= cfg.confirm_views
 
     def add(self, ce):
         w = self.n
@@ -438,6 +453,7 @@ class LeafTracker:
                 if tr.side == side and d < bd:
                     best, bd = tr, d
             if best is not None:
+                best.seen_from(ce, self.cfg.confirm_apart)
                 if not best.refined:
                     best.add(ce)
                 continue
@@ -446,13 +462,14 @@ class LeafTracker:
             self.tracks[tid] = Track(tid, side, np.array(ce["coarse_cut"], float), np.array(ce["junction"], float),
                                      np.array(ce["petiole_dir"], float), np.array(ce["stem_xy"], float), 1, list(ce["classes"]),
                                      list(ce["scores"]), bool(ce.get("plausible", False)))
+            self.tracks[tid].seen_from(ce)
             n_new += 1
         return n_new
 
     def leaves(self, cfg: CamConfig, area=0):
         """gateway_core.Leaf records (cut_world = odom), top-down order (upper leaves first, student decision 2026-12-06)."""
         out = []
-        for k, tr in enumerate(sorted(self.tracks.values(), key=lambda t: -float(t.cut[2]))):
+        for k, tr in enumerate(sorted((t for t in self.tracks.values() if t.confirmed(self.cfg)), key=lambda t: -float(t.cut[2]))):
             out.append(Leaf(id=tr.id, area=area, side=tr.side, leaf_body="", cut_world=tr.cut.copy(), pitch=cfg.cut_pitch,
                             ref_q=np.zeros(4), petiole_dir_world=tr.dir.copy(), stem_xy=tr.stem_xy.copy(),
                             photo_class=majority_class(tr.classes, tr.scores), order=k))
@@ -479,6 +496,49 @@ class Seen(VoxelOccupancy):
             self.keys.update(map(tuple, np.unique(np.floor(np.asarray(cloud, float) / self.vs).astype(int), axis=0)))
 
 
+def to_bl_all(P, base_p, base_R):
+    return (np.asarray(P, float) - base_p) @ base_R
+
+
+# gripper in the tool frame (TCP, z = approach direction), m: boxes of the CAD parts, with 8 / 5 mm of room. CAD test platform: replace with the final design.
+GRIPPER_BOXES = ((np.array([-0.091, -0.037, -0.178]), np.array([0.048, 0.049, -0.037])),          # wrist block
+                 (np.array([-0.009, -0.012, -0.030]), np.array([0.011, 0.014, 0.018])))           # the two jaws
+
+
+# the part of the gripper the camera itself sees (measured in 40 pictures of real_c2: x -35..0, y -25..25, z -50..15 mm), 5 mm of room
+OWN_GRIPPER = (np.array([-0.040, -0.030, -0.055]), np.array([0.012, 0.030, 0.020]))
+
+
+def camera_in_tool(kin, fk):
+    """(R, p): camera frame -> tool frame (constant: both sit on the wrist link)."""
+    q = np.array([0.2, 0.3, 0.6, 0.4])
+    p, Rm = kin.fk(q)
+    cp, cR = fk.pose(q[None])
+    return Rm.T @ cR[0], Rm.T @ (cp[0] - p)
+
+
+def without_own_gripper(depth, intr, cam_tool):
+    """Depth picture without the robot's own gripper (NaN there): it must not be remembered as a leaf that blocks the view."""
+    A, b = cam_tool
+    v, u = np.indices(depth.shape)
+    ray = np.stack([(u - intr.cx) / intr.fx, (v - intr.cy) / intr.fy, np.ones(depth.shape)], -1) @ A.T
+    with np.errstate(invalid="ignore"):
+        X = depth[..., None] * ray + b
+        own = np.all((X >= OWN_GRIPPER[0]) & (X <= OWN_GRIPPER[1]), axis=-1)
+    out = np.array(depth, float)
+    out[own] = np.nan
+    return out
+
+
+def points_touched(kin, q, pts_bl):
+    """How many of these points (base_link) the gripper would push at this arm pose."""
+    if not len(pts_bl):
+        return 0
+    p, Rm = kin.fk(q)
+    X = (pts_bl - p) @ Rm
+    return int(sum(np.all((X >= lo) & (X <= hi), axis=1) for lo, hi in GRIPPER_BOXES).astype(bool).sum())
+
+
 def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamConfig, used=(), q_near=None, rng_seed=0):
     """Reachable camera poses that look at the first piece of the stalk from the side, the least blocked first:
     [dict(q, visible 0..1, side, standoff, pitch)]. used: joint vectors already tried (near copies are left out)."""
@@ -491,19 +551,24 @@ def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamCo
     if cfg.look_samples > 0:                                             # many more poses: every wrist pitch and azimuth the arm can reach
         more = solve_views_seeded(fk, tgt, n_samples=cfg.look_samples, dist=(0.07, 0.25), standoff=(min(cfg.look_standoff) - 0.02, max(cfg.look_standoff)), max_angle_deg=40.0,
                                   max_seeds=400, iters=20, rng=np.random.default_rng(rng_seed))
-        sol = {k: np.concatenate([sol[k], more[k]]) for k in ("q", "pos", "standoff", "pitch")}
+        sol = {k: np.concatenate([sol[k], more[k]]) for k in ("q", "pos", "standoff", "pitch", "R")}
+    tried = [fk.pose(np.asarray(o, float))[0][0] for o in used]
+    occ = (np.array(sorted(seen.keys), float).reshape(-1, 3) + 0.5) * seen.vs
+    occ = to_bl_all(occ[np.linalg.norm(occ - samples[1], axis=1) < 0.35], base_p, base_R) if len(occ) else occ
     cand = []
     for i in range(len(sol["q"])):
         q = sol["q"][i]
-        if any(np.abs(q - np.asarray(o, float)).max() < 0.15 for o in used):
+        if any(np.linalg.norm(sol["pos"][i] - o) < cfg.look_apart for o in tried):
             continue
         ray = tgt - sol["pos"][i]
         side = float(np.linalg.norm(np.cross(ray / np.linalg.norm(ray), d_bl)))
         if side < cfg.look_min_side:
             continue
-        vis = visibility(base_R @ sol["pos"][i] + base_p, samples, seen, ignore_line=(np.asarray(track.junction, float), d), ignore_r=0.008)
+        line = (np.asarray(track.junction, float), d)
+        vis = min(visibility(base_R @ (sol["pos"][i] + e * sol["R"][i][:, 0]) + base_p, samples, seen, ignore_line=line, ignore_r=0.008) for e in (0.0, cfg.eye_base))
+        push = points_touched(kin, q, occ)
         move = float(np.abs(q[1:3] - np.asarray(q_near, float)[1:3]).max()) if q_near is not None else 0.0
-        cand.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i]))
+        cand.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), push=push, cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i] + min(2.0, push / 800.0)))      # push: leaf points in the gripper's way, 0..1700 in the dense scene
     out = []
     for v in sorted(cand, key=lambda v: v["cost"]):                      # best first, near copies left out
         if not any(np.abs(v["q"] - o["q"]).max() < 0.15 for o in out):
@@ -652,6 +717,32 @@ def measure_cut(cloud, refined, max_angle_deg=10.0, rms_max=0.00035):
     if abs(float(loc["d"] @ refined["dir"])) < np.cos(np.radians(max_angle_deg)):
         return None
     return nearest_point_on_axis(loc["p0"], loc["d"], refined["cut"])
+
+
+def leaf_still_there(depth, intr, T, cut, d, lo=0.008, hi=0.035, tol=0.012):
+    """(share of the stalk beyond the cut that this picture can judge, share of the judged part where the stalk is still there). A place counts as judged only
+    when the camera measured something there: at the stalk's distance (still there) or further away (gone). No depth, a nearer leaf or outside the picture
+    = not judged, so an empty picture is never taken for a detached leaf (mission real_c2)."""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    n, seen_n, there = 0, 0, 0
+    for t in np.arange(lo, hi + 1e-9, 0.002):
+        a = T[:3, :3].T @ (np.asarray(cut, float) + t * d - T[:3, 3])
+        n += 1
+        if a[2] <= 0.02:
+            continue
+        u, v = int(round(intr.fx * a[0] / a[2] + intr.cx)), int(round(intr.fy * a[1] / a[2] + intr.cy))
+        if not (3 <= u < depth.shape[1] - 3 and 3 <= v < depth.shape[0] - 3):
+            continue
+        w = depth[v - 3:v + 4, u - 3:u + 4]
+        w = w[np.isfinite(w) & (w > 0)]
+        if len(w) < 10:
+            continue
+        near = np.abs(w - a[2]) <= tol
+        if near.mean() >= 0.2:
+            seen_n, there = seen_n + 1, there + 1
+        elif np.median(w) > a[2] + tol:
+            seen_n += 1
+    return seen_n / max(n, 1), there / max(seen_n, 1)
 
 
 def petiole_points_beyond(cloud, cut, d, r=0.004, lo=0.008, hi=0.035):
