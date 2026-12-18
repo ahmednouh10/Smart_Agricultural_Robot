@@ -539,9 +539,13 @@ class CamPerceptionGateway(Node):
         used = self.look_used.setdefault(lid, [])
         views = C.close_up_views(self.kin, self.fk, tr, base["p"], quat_wxyz_R(*base["quat"]), self.seen, self.cfg, used=used, q_near=pl.q_pre)
         n = 0
-        for least in (self.cfg.look_min_free, 0.15):     # first the clearly free views, then partly free ones
-            for v in views:
-                if v["visible"] >= least and (least < self.cfg.look_min_free) == (v["visible"] < self.cfg.look_min_free) and n < 30:
+        # first the clearly free views, then partly free ones, then the ones expected to be hidden: the forecast uses a joint that is 7 mm off, so the picture decides
+        # (student 2026-12-19: go to the angle and look; real_c10 refused 6 to 12 reachable angles of a leaf without looking)
+        top = 1.01
+        for least in (self.cfg.look_min_free, 0.15, 0.0):
+            tier, top = [v for v in views if least <= v["visible"] < top], least
+            for v in tier:
+                if n < 30:
                     n += 1
                     if self.valid(v["q"]):
                         used.append(v["q"])

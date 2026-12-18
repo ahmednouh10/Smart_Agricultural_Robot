@@ -332,3 +332,14 @@ The mission with true leaf positions (`perception:=gt`) is unchanged (1.2 mm, 4 
 - **S1 cut correctness:** at least 70 % of the blade closings that detach or close on a leaf are on true sick leaves.
 - **S2 yield:** at least 70 % of the sick leaves that the robot CHOSE are cut. Reported too, without a rule: cut leaves out of all 12.
 - **S3 plant and robot safe:** no blade closing on a main stem, no safe stop.
+
+### Result of `real_c10` (2026-12-19, scene seed 1, simulation, amendment 21, `align_unseen:=true`): VALID, FAIL, 0 of 12 cut, 1 healthy leaf: blade closed, still attached; row finished in 30 min, no safe stop
+Full table: `../a5_camera/real_c10/SUMMARY.md`. Verdicts: S1 not met (0 of 1), S2 not met (0 of 6 chosen), S3 met. This run says little about the looser rules, because of a software fault:
+- **24 of 30 viewing angles were lost without a picture.** The mission program waited 2 s for the next angle; planning one took about 3 s. It gave up, and the angle counted as used. Missions `real_c4` to `real_c9` lost 1 to 3 angles each the same way.
+- For five leaves the arm could reach 6 to 12 angles, but the forecast said "stalk hidden" for all of them and the robot never looked.
+- Odometry heading drift 1.2 deg: at stop 3 the robot stood about 7 cm beside the middle of the aisle. Left row line 2.4 cm off, the working plant was missed; no leaf was tried at stop 3.
+
+### Amendment 22 (2026-12-19, after `real_c10`, before `real_c11`; simulation)
+1. The mission program waits up to 30 s (hang guard) for a viewing angle in camera mode (parameter `look_timeout_ms`, was 2 s). Unit test `SlowLookPoseAnswerIsAwaitedWhenTheLimitAllowsIt`.
+2. Angles forecast as hidden are tried too, after the free and the partly free ones: the picture decides, not the forecast (student 2026-12-19).
+Nothing else changes; pass rules K1 to K8 and S1 to S3 stay. Expected weak points: more pictures per leaf, so a longer mission; the heading drift is not fixed by this.

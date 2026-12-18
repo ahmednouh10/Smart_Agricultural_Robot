@@ -126,7 +126,7 @@ protected:
           look_sent_ = true;
           mark();
         }
-        if (!look_.done()) {return timedOut(ctx_->p.service_timeout_ms) ? BT::NodeStatus::FAILURE : BT::NodeStatus::RUNNING;}
+        if (!look_.done()) {return timedOut(ctx_->p.look_timeout_ms) ? BT::NodeStatus::FAILURE : BT::NodeStatus::RUNNING;}
         auto r = look_.response();
         if (!r || !r->success) {return BT::NodeStatus::FAILURE;}
         look_joints_ = r->joint_goal;

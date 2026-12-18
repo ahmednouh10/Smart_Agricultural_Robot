@@ -166,6 +166,22 @@ TEST(ArmNodes, FailedScanMotionSkipsOnlyThatView)
   EXPECT_EQ(fx.ctx->arm.state(), ArmState::Idle);
 }
 
+// mission real_c10: planning a close-up angle took 3 s, the tree gave up after 2 s and 24 of 30 angles were lost without a picture
+TEST(ArmNodes, SlowLookPoseAnswerIsAwaitedWhenTheLimitAllowsIt)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  const auto quick = fx.world->look_pose->handler;
+  fx.world->look_pose->handler = [quick](const gi::srv::GetLookPose::Request & q, gi::srv::GetLookPose::Response & r) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(2600));
+      quick(q, r);
+    };
+  fx.ctx->p.look_timeout_ms = 30000;
+  auto t = mk(fx, "<MoveToLookPose leaf=\"leaf0\"/>");
+  EXPECT_EQ(fx.run(t, 8.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(fx.ctx->arm.state(), ArmState::Idle);
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- A4
 TEST(ArmNodes, HaltFromTimeoutTimerThread)
 {
