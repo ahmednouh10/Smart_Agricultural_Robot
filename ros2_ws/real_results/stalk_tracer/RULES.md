@@ -48,3 +48,21 @@ Not frozen; the grading run waits until the method is frozen and its commit reco
 6. Disclosure: the gap sizes of the grading marks were known to me (they were measured for the simulated plants) when the 9 mm and the 8 mm smallest believed gap were set; both
    numbers come from the tuning recording and the student's tape, not from the grading marks, but the knowledge cannot be undone.
 **Expected weak point, stated before the run:** G1. On the tuning recording 3 of 14 stalks are closer than the camera can measure (under 7 cm) and 3 are covered by a leaf.
+
+**Frozen method: commit `e9ad471`.** Grading command: `eval_tracer.py 20261217_112103.db3 student_marks_112103.json grading_112103.json --fuse 2 --seed 1`, once.
+
+(The line above was saved only after the run, because the commit command failed on a flag; the frozen code itself, `e9ad471`, was committed before the run.)
+
+## Grading result (2026-12-18, recording 112103, one run, `grading_112103.json`): **G1-G5 PASS**
+| Rule | Result | Verdict |
+|---|---|---|
+| G1 answers | 18 of 24 (75%) | PASS |
+| G2 cut point | median 2.21 mm, 94% within 6 mm | PASS |
+| G3 inside the gap | 89% | PASS |
+| G4 blade direction | median 5.8 deg | PASS |
+| G5 more than 10 mm off | 5.6% | PASS |
+
+Reported only (after the grading, nothing changed): two other random seeds also pass G1-G5. Run time 1.6-1.9 s per stalk on the loaded laptop at low priority, not measured on the robot computer.
+**Limits:** the 24 marks are repeated views of a handful of different stalks (mostly one junction seen from frame 150 to 430), one field, one day: the sample of plants is small.
+The one answer more than 10 mm off (frame 190) starts the stalk 13 mm too late. Early frames (30-110) and frame 510 give "look again". The seed point and the leaf direction were
+taken from the student's marks with added error, not from best.pt and the stem finder; that chain is tested next, in the gateway. Recording 112103 is now used: it cannot serve as an unseen exam again.
