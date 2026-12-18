@@ -5,7 +5,7 @@ the simulator's truth channels), the per-run validity checks V4 / V6 / V7, and t
 
 System Python 3.10 + ROS 2 Humble, workspace sourced. ROS_DOMAIN_ID is fixed to 80 for every campaign run and printed at each run start.
 Process rule: the launch is started with start_new_session=True and stopped ONLY by signalling its own process group (no pkill)."""
-import glob, json, math, os, signal, subprocess, sys, threading, time
+import glob, json, math, os, shutil, signal, subprocess, sys, tempfile, threading, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(HERE); WS = os.path.dirname(TOOLS)
@@ -84,9 +84,11 @@ class SimRun:
 
     def __enter__(self):
         self.thermal = Thermal.guard()
-        self.log = os.path.join(self.dir, "launch.log"); self.truth = os.path.join(self.dir, "truth.bin")
+        self.log = os.path.join(self.dir, "launch.log")
+        # the simulator writes its logs inside the real-time loop: in memory during the run (a disk write stalls it up to 37 ms every 5 s, 2026-12-18), moved to the run folder at the end
+        self.live = tempfile.mkdtemp(prefix="gh_run_", dir="/dev/shm"); self.truth = os.path.join(self.live, "truth.bin")
         cmd = ["ros2", "launch", "greenhouse_esp32_sim", "deployable_sim.launch.py", f"world:={self.world}", f"tank_fill:={self.tank_fill}",
-               f"keyframe:={self.keyframe}", f"out_dir:={self.dir}", f"log:={self.truth}", f"monitor:={'true' if self.monitor else 'false'}"]
+               f"keyframe:={self.keyframe}", f"out_dir:={self.live}", f"log:={self.truth}", f"monitor:={'true' if self.monitor else 'false'}"]
         if self.sets: cmd.append(f"sets:={self.sets}")
         if self.use_ekf: cmd.append("use_ekf:=true")
         self.cmd = cmd
@@ -118,6 +120,9 @@ class SimRun:
             try: self.p.wait(timeout=wait); time.sleep(1)
             except subprocess.TimeoutExpired: pass
             if not subprocess.run(["ps", "-o", "pid=", "-g", str(self.pgid)], capture_output=True, text=True).stdout.split(): break
+        for f in (sorted(os.listdir(self.live)) if os.path.isdir(self.live) else []):
+            if os.path.isfile(os.path.join(self.live, f)): shutil.move(os.path.join(self.live, f), os.path.join(self.dir, f))
+        shutil.rmtree(self.live, ignore_errors=True)
         Thermal.last_end = time.time()
 
     def __exit__(self, *a): self.stop(); return False
@@ -129,7 +134,7 @@ class SimRun:
         if "config 0x" in txt: h = txt.split("config 0x")[1][:8]
         rtf = []
         try:
-            rows = [l.strip().split(",") for l in open(os.path.join(self.dir, "rtf.csv")).read().strip().split("\n")[1:]]
+            rows = [l.strip().split(",") for l in open(os.path.join(self.live if os.path.isdir(self.live) else self.dir, "rtf.csv")).read().strip().split("\n")[1:]]
             rtf = [[float(x) for x in r] for r in rows if len(r) >= 6]
         except OSError: pass
         return dict(tag=self.tag, git=git_commit(), git_dirty=git_dirty(), config_hash=h, cmd=" ".join(self.cmd), ros_domain_id=DOMAIN,

@@ -1,0 +1,319 @@
+{
+ "git": "e73ec525176139a750ce74797b5ee53285c55cd8",
+ "dirty": false,
+ "date": "2026-12-18 19:28:27",
+ "rows": [
+  {
+   "rule": "V",
+   "run": "zero",
+   "what": "real time, link, clock",
+   "value": "speed min 1.000",
+   "limit": "V4, V6, V7",
+   "PASS": false
+  },
+  {
+   "rule": "E1",
+   "run": "zero",
+   "what": "stop error along the row, 4 segments [mm]",
+   "value": "+2.4 / +2.8 / +1.9 / +1.7",
+   "limit": "20",
+   "PASS": true
+  },
+  {
+   "rule": "E2",
+   "run": "zero",
+   "what": "estimate - truth, sideways [mm]",
+   "value": "+0.7 / -0.5 / +0.5 / +0.2",
+   "limit": "20",
+   "PASS": true
+  },
+  {
+   "rule": "E3",
+   "run": "zero",
+   "what": "estimate - truth, heading [deg]",
+   "value": "+0.06 / -0.02 / +0.07 / -0.01",
+   "limit": "0.5",
+   "PASS": true
+  },
+  {
+   "rule": "E4",
+   "run": "zero",
+   "what": "parked 50 s: heading [deg], position [mm] range of the estimate",
+   "value": "0.0000, 0.000",
+   "limit": "0.05, 1",
+   "PASS": true
+  },
+  {
+   "rule": "E5",
+   "run": "zero",
+   "what": "estimate rate [Hz], longest gap [ms], TF odom->base rate [Hz], publishers of the estimate",
+   "value": "50.0, 38, 50.0, 1",
+   "limit": ">= 45, <= 100, one source",
+   "PASS": true
+  },
+  {
+   "rule": "E6",
+   "run": "zero",
+   "what": "gyro program killed while driving: end code, after [s], movement afterwards [mm]",
+   "value": "4, 0.55, 0.01",
+   "limit": "4 (ODOM_LOST), 0.8, 1",
+   "PASS": true
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "wheel-only heading error [deg]",
+   "value": "-0.12 / -0.12 / -0.12 / +0.09",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "true sideways drift per segment [mm]",
+   "value": "+2 / +2 / +2 / +1",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "true heading change per segment [deg]",
+   "value": "+0.12 / +0.12 / +0.12 / -0.09",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "after all 4 segments (7.2 m), fused minus truth: position [mm], heading [deg]",
+   "value": "14, +0.11",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "after all 4 segments (7.2 m), wheel-only minus truth: position [mm], heading [deg]",
+   "value": "16, -0.28",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "zero",
+   "what": "learned gyro bias at the end [deg/s]",
+   "value": "0.991",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "V",
+   "run": "plus",
+   "what": "real time, link, clock",
+   "value": "speed min 1.000",
+   "limit": "V4, V6, V7",
+   "PASS": false
+  },
+  {
+   "rule": "E1",
+   "run": "plus",
+   "what": "stop error along the row, 4 segments [mm]",
+   "value": "+2.6 / +0.9 / +0.2 / +2.5",
+   "limit": "20",
+   "PASS": true
+  },
+  {
+   "rule": "E2",
+   "run": "plus",
+   "what": "estimate - truth, sideways [mm]",
+   "value": "+9.0 / +20.1 / +20.2 / -25.4",
+   "limit": "20",
+   "PASS": false
+  },
+  {
+   "rule": "E3",
+   "run": "plus",
+   "what": "estimate - truth, heading [deg]",
+   "value": "-0.01 / -0.07 / -0.05 / +0.06",
+   "limit": "0.5",
+   "PASS": true
+  },
+  {
+   "rule": "E4",
+   "run": "plus",
+   "what": "parked 50 s: heading [deg], position [mm] range of the estimate",
+   "value": "0.0000, 0.000",
+   "limit": "0.05, 1",
+   "PASS": true
+  },
+  {
+   "rule": "E5",
+   "run": "plus",
+   "what": "estimate rate [Hz], longest gap [ms], TF odom->base rate [Hz], publishers of the estimate",
+   "value": "49.9, 201, 49.9, 1",
+   "limit": ">= 45, <= 100, one source",
+   "PASS": false
+  },
+  {
+   "rule": "E6",
+   "run": "plus",
+   "what": "gyro program killed while driving: end code, after [s], movement afterwards [mm]",
+   "value": "4, 0.55, 0.01",
+   "limit": "4 (ODOM_LOST), 0.8, 1",
+   "PASS": true
+  },
+  {
+   "rule": "PC1",
+   "run": "plus",
+   "what": "wheel-only heading error [deg] (must be too large)",
+   "value": "+4.99 / +5.04 / +5.04 / -5.08",
+   "limit": "> 0.5 somewhere",
+   "PASS": true
+  },
+  {
+   "rule": "reported",
+   "run": "plus",
+   "what": "true sideways drift per segment [mm]",
+   "value": "+3 / -124 / -124 / -79",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "plus",
+   "what": "true heading change per segment [deg]",
+   "value": "-2.65 / -6.47 / -6.47 / +6.51",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "plus",
+   "what": "after all 4 segments (7.2 m), fused minus truth: position [mm], heading [deg]",
+   "value": "30, -0.07",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "plus",
+   "what": "after all 4 segments (7.2 m), wheel-only minus truth: position [mm], heading [deg]",
+   "value": "347, +9.99",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "plus",
+   "what": "learned gyro bias at the end [deg/s]",
+   "value": "0.990",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "V",
+   "run": "minus",
+   "what": "real time, link, clock",
+   "value": "speed min 1.000",
+   "limit": "V4, V6, V7",
+   "PASS": false
+  },
+  {
+   "rule": "E1",
+   "run": "minus",
+   "what": "stop error along the row, 4 segments [mm]",
+   "value": "-0.1 / +1.0 / +0.5 / +2.9",
+   "limit": "20",
+   "PASS": true
+  },
+  {
+   "rule": "E2",
+   "run": "minus",
+   "what": "estimate - truth, sideways [mm]",
+   "value": "-14.0 / -15.5 / -14.6 / +18.8",
+   "limit": "20",
+   "PASS": true
+  },
+  {
+   "rule": "E3",
+   "run": "minus",
+   "what": "estimate - truth, heading [deg]",
+   "value": "-0.00 / +0.03 / +0.11 / -0.05",
+   "limit": "0.5",
+   "PASS": true
+  },
+  {
+   "rule": "E4",
+   "run": "minus",
+   "what": "parked 50 s: heading [deg], position [mm] range of the estimate",
+   "value": "0.0000, 0.000",
+   "limit": "0.05, 1",
+   "PASS": true
+  },
+  {
+   "rule": "E5",
+   "run": "minus",
+   "what": "estimate rate [Hz], longest gap [ms], TF odom->base rate [Hz], publishers of the estimate",
+   "value": "50.0, 39, 50.0, 1",
+   "limit": ">= 45, <= 100, one source",
+   "PASS": true
+  },
+  {
+   "rule": "E6",
+   "run": "minus",
+   "what": "gyro program killed while driving: end code, after [s], movement afterwards [mm]",
+   "value": "4, 0.55, 0.01",
+   "limit": "4 (ODOM_LOST), 0.8, 1",
+   "PASS": true
+  },
+  {
+   "rule": "PC1",
+   "run": "minus",
+   "what": "wheel-only heading error [deg] (must be too large)",
+   "value": "-5.23 / -5.28 / -5.28 / +5.26",
+   "limit": "> 0.5 somewhere",
+   "PASS": true
+  },
+  {
+   "rule": "reported",
+   "run": "minus",
+   "what": "true sideways drift per segment [mm]",
+   "value": "+76 / +95 / +95 / +60",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "minus",
+   "what": "true heading change per segment [deg]",
+   "value": "+4.40 / +4.94 / +4.94 / -4.92",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "minus",
+   "what": "after all 4 segments (7.2 m), fused minus truth: position [mm], heading [deg]",
+   "value": "33, +0.09",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "minus",
+   "what": "after all 4 segments (7.2 m), wheel-only minus truth: position [mm], heading [deg]",
+   "value": "361, -10.53",
+   "limit": "-",
+   "PASS": null
+  },
+  {
+   "rule": "reported",
+   "run": "minus",
+   "what": "learned gyro bias at the end [deg/s]",
+   "value": "0.991",
+   "limit": "-",
+   "PASS": null
+  }
+ ]
+}

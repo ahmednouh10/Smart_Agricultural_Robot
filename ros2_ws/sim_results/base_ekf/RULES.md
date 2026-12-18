@@ -28,3 +28,11 @@
 - 2026-12-18 19:25, `zero`, first complete run: **INVALID** (V4: one 1 s window with 21.5 ms lag, limit 20, other work ran on the laptop; V7 could not be computed). First verdicts: E1-E4, E6 pass, **E5 FAIL
   22.9 Hz**. Cause of both open points is the test tool: the recorder slept 20 ms per round because the new topics did not count as arrivals (all topics, also `/odom`, came in at 23 Hz with up to 1 s
   delay), and the clock check looked for two boards. Tools corrected, run repeated, limits unchanged. The run is kept as `ekf_zero_first`.
+- 2026-12-18 19:28, first complete set (`zero`, `plus`, `minus`): 18 of 23 checks, all three runs **INVALID** by V4 (single stalls of 20.5 to 37 ms, limit 20). Verdicts kept in `SUMMARY_set1.md`, runs as
+  `*_set1`. Three findings, no limit changed:
+  1. **E2 FAIL in `plus` (25.4 mm) is a real error in our configuration.** The wheel odometry is the speed of the rear axle; the filter took it as the speed of `base_footprint`, 0.20 m ahead. Sideways
+     error / heading change = 170 to 224 mm in all 8 segments that turned. Fix: `/odom` is labelled `rear_axle` and that frame is published (real.launch.py, `use_ekf:=true`). Regression test
+     `test_ekf_rear_axle.py`: passes with the fix, 97 mm wrong without it.
+  2. **V4:** stalls at multiples of 5 s = the disk journal; the simulator writes its log inside the real-time loop. The log now stays in memory during the run and is moved afterwards.
+  3. **E5 FAIL in `plus`:** one 201 ms gap 3 s after the recording began, `/odom` stalled at the same moment (323 ms). Cause not proven; the repeat decides.
+- All three runs are repeated after these changes.

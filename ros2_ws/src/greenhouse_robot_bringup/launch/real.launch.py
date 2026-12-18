@@ -61,6 +61,9 @@ def generate_launch_description():
                         PathJoinSubstitution([bringup, "config", "ekf_odom_tf_off.yaml"])] + common),
         # position estimate: wheel speed + turn rate (gyro bias removed while standing) -> /odometry/filtered and the TF odom -> base_footprint
         Node(package="greenhouse_base_executive", executable="gyro_zero", name="gyro_zero", condition=IfCondition(use_ekf), output="screen"),
+        # the wheel odometry is measured at the rear axle (wheelbase comment in controllers.yaml); the filter needs to know where that is
+        Node(package="tf2_ros", executable="static_transform_publisher", name="rear_axle_frame", condition=IfCondition(use_ekf),
+             arguments=["--x", "-0.20", "--frame-id", "base_footprint", "--child-frame-id", "rear_axle"]),
         Node(package="robot_localization", executable="ekf_node", name="ekf_filter_node", condition=IfCondition(use_ekf), output="screen",
              parameters=[PathJoinSubstitution([bringup, "config", "ekf.yaml"])]),
         IncludeLaunchDescription(

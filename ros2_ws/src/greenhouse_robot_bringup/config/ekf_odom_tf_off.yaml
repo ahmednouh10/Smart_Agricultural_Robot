@@ -3,3 +3,4 @@
 ackermann_steering_controller:
   ros__parameters:
     enable_odom_tf: false
+    base_frame_id: rear_axle   # the speed this controller reports is that of the REAR AXLE, 0.20 m behind base_footprint (found 2026-12-18: 20 mm sideways error after a 6.5 deg turn)
