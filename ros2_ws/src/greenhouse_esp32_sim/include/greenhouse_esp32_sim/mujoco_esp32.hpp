@@ -60,6 +60,7 @@ public:
   MujocoEsp32(mjModel * m, const Params & params, const Options & opt) : m_(m), params_(params), opt_(opt), off_(opt.clock_offset_us)
   {
     if (opt.two_boards) {for (int b = 0; b < kNumBoards; ++b) {port_[b].core = FirmwareCore(static_cast<uint8_t>(b));} port_[kNumBoards - 1].clock = opt.base_clock_extra_us;}
+    else if (kNumBoards == 1) {port_[0].core = FirmwareCore(0);}   // the one real board says its own number (the Pi refuses any other), found 2026-12-18
     d_ = mj_makeData(m_); if (!d_) {throw std::runtime_error("mj_makeData failed");}
     const int key = mj_name2id(m_, mjOBJ_KEY, opt.keyframe.c_str());
     if (key < 0) {throw std::runtime_error("keyframe not found: " + opt.keyframe);}

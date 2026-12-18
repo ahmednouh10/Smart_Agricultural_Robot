@@ -21,3 +21,7 @@
 **Positive control PC1:** in `plus` and `minus` the wheel-only estimate (`/odom`, heading from the steering encoders) must FAIL E3. If it passes, the test cannot show what the gyro is for.
 **Reported, no limit:** true sideways drift and heading change per segment (the estimate SEES the drift, nothing corrects it in this step), errors added up over the whole run, learned bias.
 **Expected weak point, stated before the runs:** with 1 deg of steering error the robot really drives a curve: several degrees and several cm per segment. E1 to E3 judge only the stop and the estimate, not the drift.
+
+## Log
+- 2026-12-18 19:20, first start of `zero`: no run, no data. The simulated ESP32 still called itself "all boards" after the change back to one ESP32, and the robot's driver refused it. Fixed with a
+  regression test (`test_mujoco_loop`). Rules unchanged.

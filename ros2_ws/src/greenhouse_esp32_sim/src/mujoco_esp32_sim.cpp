@@ -253,7 +253,7 @@ int main(int argc, char ** argv)
     const std::string link = a.link + "_" + gh_hw::kBoardName[b]; if (!port[b].open(link)) {std::perror(link.c_str()); return 1;}
   }
   std::signal(SIGINT, [](int) {g_stop = 1;}); std::signal(SIGTERM, [](int) {g_stop = 1;});
-  std::printf("mujoco_esp32_sim on %s_arm and %s_base (config 0x%08X, dt %.2f ms, %s, model %s)\n", a.link.c_str(), a.link.c_str(), gh_hw::kConfigHash, esp.dt() * 1e3,
+  std::printf("mujoco_esp32_sim on %s_%s%s (config 0x%08X, dt %.2f ms, %s, model %s)\n", a.link.c_str(), gh_hw::kBoardName[0], gh_hw::kNumBoards > 1 ? " and the other boards" : "", gh_hw::kConfigHash, esp.dt() * 1e3,
     a.homed ? "homed" : "unhomed", a.model.c_str());
   std::fflush(stdout);
 

@@ -123,6 +123,9 @@ int main(int argc, char ** argv)
   if (argc < 3) {std::fprintf(stderr, "usage: %s robot.xml motors.yaml\n", argv[0]); return 2;}
   const char * xml = argv[1], * motors = argv[2];
 
+  // regression 2026-12-18: the one-board simulator answered as "all boards" (255) and the Pi refused it
+  if (kNumBoards == 1) {Rig r(xml, motors); r.last.board = 99; r.run(0.1); char b[60]; std::snprintf(b, sizeof(b), "(board %d)", r.last.board); check(r.last.board == 0, "the board reports its own number", b);}
+
   std::printf("F1 slip correction (shoulder moving at 1 rad/s is held for N x 42 ms = N lost cycles, then released)\n");
   for (int cycles : {1, 3}) {
     const SlipRun s = slip_block(xml, motors, 42.0 * cycles); char buf[220];

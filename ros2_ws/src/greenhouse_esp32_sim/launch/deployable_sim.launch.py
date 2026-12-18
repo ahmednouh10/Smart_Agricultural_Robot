@@ -51,7 +51,7 @@ def setup(context):
             extra.append(TimerAction(period=3.0, actions=[ExecuteProcess(cmd=["nice", "-n", "10", "/usr/bin/python3", mon], output="screen")]))
     return [
         LogInfo(msg=f"ROS_DOMAIN_ID={dom} (campaign runs use 80)"),
-        LogInfo(msg=f"simulated ESP32s: {mjcf} on {link}_arm and {link}_base"),
+        LogInfo(msg=f"simulated ESP32: {mjcf} on {link}_robot"),
         *extra,
         ExecuteProcess(cmd=sim, output="screen", on_exit=Shutdown()),
         TimerAction(period=2.0, actions=[IncludeLaunchDescription(
