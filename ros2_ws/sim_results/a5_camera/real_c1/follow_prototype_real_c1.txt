@@ -1,0 +1,43 @@
+scan_left_3_1_steep_174796 a1_L2 cost 0.322 len 140/129 J [1.607 0.462 0.568] joint off 6 mm, dir 8 deg
+scan_left_2_0_aimed_199392 a1_L2 cost 0.442 len 182/161 J [1.607 0.458 0.571] joint off 7 mm, dir 7 deg
+scan_left_1_0_aimed_208991 a1_L2 cost 0.417 len 176/155 J [1.606 0.457 0.571] joint off 7 mm, dir 6 deg
+scan_left_1_1_steep_212403 a1_L2 cost 0.461 len 188/163 J [1.607 0.46  0.571] joint off 7 mm, dir 9 deg
+scan_right_4_1_steep_30019 a1_R2 cost 0.361 len 144/133 J [ 1.501 -0.46   0.598] joint off 9 mm, dir 15 deg
+scan_right_3_1_steep_31419 a1_R2 cost 0.390 len 158/132 J [ 1.507 -0.453  0.596] joint off 14 mm, dir 14 deg
+scan_right_1_0_aimed_33280 None none 
+scan_left_7_2_aimed_422790 None none 
+scan_left_7_2_aimed_422790 None none 
+scan_left_7_3_steep_428400 None none 
+scan_left_7_3_steep_428400 None cost 0.278 len 124/112 J [3.403 0.459 0.635] 
+scan_left_6_0_aimed_438601 None cost 0.171 len 83/73 J [3.404 0.457 0.637] 
+scan_left_3_1_steep_498589 None cost 0.467 len 187/163 J [3.4   0.458 0.578] 
+scan_left_2_0_aimed_526598 a2_L1 none 
+scan_left_2_1_steep_530592 a2_L1 none 
+scan_left_1_0_aimed_539995 a2_L1 none 
+scan_left_1_0_aimed_539995 a2_L2 cost 0.472 len 192/161 J [3.4   0.458 0.578] joint off 11 mm, dir 38 deg
+scan_left_1_0_aimed_539995 a2_L1 cost 0.456 len 198/172 J [3.409 0.466 0.438] joint off 21 mm, dir 34 deg
+scan_left_1_1_steep_547195 a2_L1 none 
+scan_left_1_1_steep_547195 a2_L1 none 
+scan_left_1_1_steep_547195 a2_L2 cost 0.510 len 212/181 J [3.4   0.458 0.578] joint off 11 mm, dir 38 deg
+scan_left_0_0_aimed_554792 a2_L1 cost 0.283 len 136/123 J [3.404 0.447 0.424] joint off 14 mm, dir 29 deg
+scan_left_0_0_aimed_554792 a2_L1 none 
+scan_right_4_1_steep_65579 a2_R2 cost 0.222 len 101/93 J [ 3.314 -0.462  0.579] joint off 12 mm, dir 6 deg
+scan_right_4_1_steep_65579 None none 
+scan_right_4_1_steep_65579 None none 
+scan_right_4_2_aimed_66539 None none 
+scan_right_3_0_aimed_67659 a2_R2 cost 0.499 len 203/156 J [ 3.313 -0.463  0.579] joint off 11 mm, dir 5 deg
+scan_right_3_0_aimed_67659 a2_R2 cost 0.244 len 111/103 J [ 3.314 -0.465  0.579] joint off 13 mm, dir 5 deg
+scan_right_3_1_steep_68499 a2_R2 cost 0.234 len 110/99 J [ 3.313 -0.467  0.579] joint off 12 mm, dir 3 deg
+scan_right_2_0_aimed_70819 a2_R2 cost 0.486 len 202/156 J [ 3.312 -0.463  0.579] joint off 10 mm, dir 2 deg
+scan_right_2_1_steep_71499 a2_R2 cost 0.346 len 150/132 J [ 3.315 -0.461  0.579] joint off 12 mm, dir 8 deg
+scan_right_1_0_aimed_72840 a2_R2 cost 0.467 len 197/155 J [ 3.314 -0.462  0.579] joint off 11 mm, dir 5 deg
+scan_right_1_0_aimed_72840 a2_R1 cost 0.695 len 305/134 J [ 3.316 -0.465  0.34 ] joint off 100 mm, dir 49 deg
+scan_right_1_1_steep_73559 a2_R2 cost 0.481 len 201/156 J [ 3.314 -0.462  0.579] joint off 11 mm, dir 5 deg
+scan_right_1_1_steep_73559 None none 
+scan_right_1_1_steep_73559 a2_R1 cost 0.638 len 293/142 J [ 3.316 -0.465  0.328] joint off 112 mm, dir 28 deg
+scan_right_1_1_steep_73559 None cost 0.434 len 133/80 J [ 3.583 -0.46   0.155] 
+scan_right_7_5_aimed_91319 None none 
+scan_right_6_0_aimed_92319 a3_R2 cost 0.053 len 26/24 J [ 5.118 -0.466  0.587] joint off 22 mm, dir 9 deg
+scan_right_3_2_aimed_99639 None none 
+scan_right_1_0_aimed_10221 None cost 0.395 len 151/131 J [ 5.417 -0.471  0.425] 
+real_c1 answers 21 of 27 good 15 leaves with a good one ['a1_L2', 'a1_R2', 'a2_L1', 'a2_R2'] of ['a1_L2', 'a1_R2', 'a2_L1', 'a2_L2', 'a2_R1', 'a2_R2', 'a3_R2'] | non-targets answered 5 | s per cand 2.0 7.51

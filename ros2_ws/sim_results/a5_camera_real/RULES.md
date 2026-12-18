@@ -175,3 +175,12 @@ much thinner, so this is no limit for the design), so stem contact or a missed c
   **Correction of the expected weak point above:** it said stem contact would be "counted as it is". It cannot be: the main stem is only drawn in this scene and the jaws pass through it. Measured from the
   geometry instead (`tools/tomato_aisle/gap_report.py`, no pass rule): the closed jaws of the present CAD overlap the stem at 13 of 24 leaves (all gaps up to 20.0 mm), worst 5.9 mm; none from 23.8 mm on.
   The mission has the same limit: a cut there does not show that the present gripper fits beside the stem.
+- **Mission `real_c1` (2026-12-18, seed 1, amendment 12): VALID, FAIL.** Row finished without SafeStop in 18 min, real-time factor 1.0, **0 of 12 leaves cut** (`../a5_camera/real_c1/`). Where the leaves were lost
+  (replay of the saved pictures, truth used only for this analysis): best.pt showed 7 of 12 sick leaves as sick in at least one scan picture (`real_b2`: 6 of 12); the scan step made 2 of them a leaf
+  to cut; 8 of 8 close-ups said "look again".
+  1. **Scan step:** it still used the old straight-tube search, 12 to 65 mm from the stem (`find_petioles`); amendment 12 changed only the close-up. With 8-31 mm gaps the first branch lies inside that range.
+  2. **Close-ups:** 7 of 8 were taken from 20-26 cm (first choice 13 cm), in 3 of 8 a leaf covered the cut point (`close_ups.jpg`). In the other 5 the stalk is visible and the tracer still refused: not yet explained.
+  3. 48 of 154 planned scan views could not be taken.
+  First try of a replacement for 1, no training (`tools/a5_sim/prototypes/follow_leaf_to_stem.py`): shortest path through the fused depth points from the leaflet base of best.pt to the stem. Start point within
+  20 mm and 35 deg for 4 of the 7 seen leaves here and 5 of 6 in `real_b2`. Not a graded result: limits chosen together with the try, same scene seed; at stops 2 and 3 the number also contains the robot's
+  own position error. Too slow on some leaves (up to several seconds).
