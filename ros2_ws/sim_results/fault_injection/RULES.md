@@ -47,3 +47,11 @@ stand-in arrived 210 ms apart); it is reported with the campaign, not hidden. Mi
 2. **F4:** FI1 was 0 of 10 because the report looked for the safety record under the wrong field name (`kind` instead of `src`); the records show `position_valid_arm` false
    0.02 s after the fault. The report is corrected; no run is repeated.
 3. In F5 runs the arm speed for FI3 and FI4 comes from the arm controller's state topic, because `/joint_states` is silent.
+
+## Amendment 4 (2026-12-18, AFTER the F6 runs): reaction to a dead perception program
+First verdict, kept: F6 FI1 **FAIL, 1 of 5** (rule: no SafeStop, the leaf is skipped). In `fi_F6_1`, `_2`, `_3`, `_5` the next search for leaves failed and the mission went to SafeStop.
+**Student, 2026-12-18: "ok change the plan to stop safely and continue".** New expected reaction for F6: SafeStop at the next step that needs perception (BT_DESIGN 4.7 changed). FI2-FI4 do not
+apply (the time depends on when perception is needed next); the time is reported.
+`fi_F6_4` ended before perception was needed again (the arm was stowed and the robot drove to the next stop), so it shows nothing about the new rule: kept as `old_fi_F6_4` and
+repeated with the same seed; F6 runs now last 90 s after the injection instead of 20 s.
+FINDING: with perception dead the robot still starts the drive to the next stop. The tree is not changed; a check before the drive is proposed to the student.

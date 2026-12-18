@@ -258,7 +258,7 @@ Risk (open): the firmware homing drives toward the lower limits blind; shoulder 
 | Executor fault latch | `RaiseFault` | same |
 | Planner / JTC failure in one leaf | node FAILURE | retract, blacklist, retry once (no SafeStop) |
 | Cut longer than `cut_timeout_ms` | `Timeout` | halt, `RecoverRetract`, blacklist |
-| Perception service down | node FAILURE | leaf blacklisted; `ClearOctomap` failure goes to SafeStop |
+| Perception service down | node FAILURE | **SafeStop** at the next step that needs perception (student decision 2026-12-18; before: leaf blacklisted, then go on). A leaf in work may be blacklisted first. `ClearOctomap` failure goes to SafeStop |
 | ACM restore failed | `ScopedAllowOctomap` | latch, SafeStop |
 | Drive failed | `DriveSegment` FAILURE | `HandBackToOperator(wait)` |
 
