@@ -25,3 +25,6 @@
 ## Log
 - 2026-12-18 19:20, first start of `zero`: no run, no data. The simulated ESP32 still called itself "all boards" after the change back to one ESP32, and the robot's driver refused it. Fixed with a
   regression test (`test_mujoco_loop`). Rules unchanged.
+- 2026-12-18 19:25, `zero`, first complete run: **INVALID** (V4: one 1 s window with 21.5 ms lag, limit 20, other work ran on the laptop; V7 could not be computed). First verdicts: E1-E4, E6 pass, **E5 FAIL
+  22.9 Hz**. Cause of both open points is the test tool: the recorder slept 20 ms per round because the new topics did not count as arrivals (all topics, also `/odom`, came in at 23 Hz with up to 1 s
+  delay), and the clock check looked for two boards. Tools corrected, run repeated, limits unchanged. The run is kept as `ekf_zero_first`.

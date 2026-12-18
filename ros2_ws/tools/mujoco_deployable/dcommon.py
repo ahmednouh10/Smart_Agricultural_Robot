@@ -341,7 +341,7 @@ def validity(run_dir, induced=()):
     """V6: bad frames, Pi read() ERRORs, watchdog events, firmware faults all 0 (except tests that induce them: `induced`).
     V7: clock_offset_us within +-2 ms of its value after the first 2 s; link_delay p99 reported."""
     z = np.load(os.path.join(run_dir, "rec.npz")); dyn, diag = z["dyn"], z["diag"]; ix = {k: i + 1 for i, k in enumerate(json.loads(str(z["esp_names"])))}
-    t = dyn[:, 0]; s = t > t[0] + 2.0; B = [b for b in ("esp32_arm/", "esp32_base/") if b + "clock_offset_us" in ix] or [""]    # "" = a one-board record
+    t = dyn[:, 0]; s = t > t[0] + 2.0; B = [b for b in ("esp32_arm/", "esp32_base/") if b + "clock_offset_us" in ix and np.isfinite(dyn[s, ix[b + "clock_offset_us"]]).any()] or [""]    # "" = one board (since 2026-12-18 the two-board columns are empty)
     txt = open(os.path.join(run_dir, "launch.log"), errors="ignore").read().split("\n")
     # real errors only: the SIGINT teardown prints "process has died ... exit code -2" for every node, which is not a read() error
     # (the JTC's "[tolerances] State tolerances failed" errors are goal aborts, not link errors: only the hardware plugin's read()/write() errors count)

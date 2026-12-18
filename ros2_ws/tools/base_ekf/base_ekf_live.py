@@ -25,10 +25,12 @@ def run(kind):
                                 stdin=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, ROS_DOMAIN_ID=str(D.DOMAIN)))
         R = D.Rec(base=True); est, odo, bias, tf = [], [], [], []; n = R.n
         row = lambda m: (R.st(m.header), time.time(), m.pose.pose.position.x, m.pose.pose.position.y, yaw_of(m.pose.pose.orientation))
-        n.create_subscription(Odometry, "/odometry/filtered", lambda m: est.append(row(m)), 50)
-        n.create_subscription(Odometry, "/odom", lambda m: odo.append(row(m)), 50)
-        n.create_subscription(Float64, "/gyro_zero/bias", lambda m: bias.append((time.time(), m.data)), 50)
-        n.create_subscription(TFMessage, "/tf", lambda m: [tf.append(time.time()) for t in m.transforms if t.child_frame_id == "base_footprint"], 50)
+        def sub(typ, topic, keep):
+            def cb(m): R._count += 1; keep(m)                       # the recorder sleeps 20 ms when it sees no new count: every callback must count
+            n.create_subscription(typ, topic, cb, 50)
+        sub(Odometry, "/odometry/filtered", lambda m: est.append(row(m))); sub(Odometry, "/odom", lambda m: odo.append(row(m)))
+        sub(Float64, "/gyro_zero/bias", lambda m: bias.append((time.time(), m.data)))
+        sub(TFMessage, "/tf", lambda m: tf.extend(time.time() for t in m.transforms if t.child_frame_id == "base_footprint"))
         ac = ActionClient(n, DriveSegment, "/row_drive/drive_segment"); segs = []
 
         def drive(dist, on_go=None):
