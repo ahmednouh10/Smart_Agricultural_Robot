@@ -63,3 +63,10 @@ campaign: rows F1-F9 were run with the tree before it (commit in each run's log)
 | F10 | Perception program dies while the robot prepares to drive | gateway process stopped when `StowArm` at the end of a stop begins | SafeStop, operator called with the reason, NO DriveSegment goal after the fault, base moves < 5 mm | 3 |
 Positive control: in the same runs without a fault, and in mission `real_c1` (camera), the check passes and the robot drives. FI5 as before. Camera silent with the program alive: unit test
 `Tree.CameraCheckBeforeTheDrive` only. What the check does NOT see: a dirty or covered lens that still gives some depth.
+
+## Amendment 6 (2026-12-18, AFTER F1-F9 and the repeats): how FI3 and FI4 are measured
+First report of the full campaign: FI4 of F5 **4 of 5** (`fi_F5_3` fails), everything else passes. The script took the FIRST moment at rest after the fault as "halted". In `fi_F5_3` the arm was at rest
+when the positions went silent, started a planned move 0.49 s later, SafeStop came at 0.717 s and the last motion was 0.12 s after it. The rule says "after SafeStop no arm motion".
+Change, stricter for FI3: FI3 = LAST arm motion within 1.5 s of the fault; FI4 = no arm motion later than 0.5 s after SafeStop begins (time to brake), over at least 10 s. The verdicts of the first
+script stay in the report (`FI3_first_tool`, `FI4_first_tool`).
+FINDING (kept, not cured by the change): silent joint positions are noticed only after 0.5-0.95 s (2 Hz controller poll), and in that time a NEW arm move can start.
