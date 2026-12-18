@@ -30,7 +30,7 @@ real:
   leaf_lengths: [0.16, 0.34]      # m (field leaves in the student's recordings are long and broad)
   field:                          # leaf build like the student's field recordings (RULES amendment 3); remove this block for the leaves of before
     stem_r: 0.0065                # m, main-stem radius at a leaf joint (first branch is measured from the stem surface)
-    first_branch_m: [0.018, 0.045]   # m from the stem surface to the first side branch (student: 19.4 mm on one plant; 14 marked stalks: median 25.2, 22-62 mm)
+    first_branch_m: [0.008, 0.031]   # m from the stem surface to the first side branch (35 marked real stalks: median 16.6 mm, 32 of them 8.4-31.3 mm; RULES amendment 12)
     pairs: [4, 6]                 # leaflet pairs after the first one
     leaflet: 0.21                 # leaflet length / leaf length
     petiolule_m: [0.006, 0.018]   # short stalk of each main leaflet

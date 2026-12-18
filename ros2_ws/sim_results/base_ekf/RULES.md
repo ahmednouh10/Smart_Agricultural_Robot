@@ -36,3 +36,7 @@
   2. **V4:** stalls at multiples of 5 s = the disk journal; the simulator writes its log inside the real-time loop. The log now stays in memory during the run and is moved afterwards.
   3. **E5 FAIL in `plus`:** one 201 ms gap 3 s after the recording began, `/odom` stalled at the same moment (323 ms). Cause not proven; the repeat decides.
 - All three runs are repeated after these changes.
+- 2026-12-18 19:38, second set: all three runs valid, **23 of 23 checks pass** (`SUMMARY.md`). Largest stall 4.4 ms, longest gap of the estimate 48 ms: the 201 ms gap did not return (cause still not proven).
+  Open points seen in these runs, no rule for them:
+  1. The estimate counts about 6.5 mm too much per 1.8 m drive (0.36 %), in all runs: wheel radius 103 mm in the settings against the rolling radius in the simulation. On the real robot the rolling radius has to be measured.
+  2. Knowing is not steering: with 1 deg steering zero error the robot really leaves the row by 0.62 to 0.70 m over 5.4 m. `row_drive` only stops; nothing corrects the heading.

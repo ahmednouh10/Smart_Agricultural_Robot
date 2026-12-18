@@ -26,7 +26,7 @@ PLAN = [
     ("6_Robot_controller_and_sensors", "simulation", "ESP32 link, motors, IMU, smooth motion, steering encoders", [
         (S + "mujoco_deployable/SUMMARY.md", "Deployable_simulation.md", "full robot with honest motors"), (S + "mujoco_two_boards/SUMMARY.md", "Two_boards_campaign.md", "older design with two ESP32s"), (S + "imu_model/SUMMARY.md", "IMU.md", "IMU path"),
         (S + "motion_quality/SUMMARY.md", "Motion_quality.md", "smooth drive, steering and arm"), (S + "steering_encoders/RULES.md", "Steering_encoders.md", "rules and results")]),
-    ("7_Position_estimate", "simulation", "Stopping on wheels + gyro (step 6b)", [(S + "base_ekf/" + f, None, w) for f, w in (("RULES.md", "pass rules"), ("SUMMARY.md", "results"), ("results.json", "all numbers"))]),
+    ("7_Position_estimate", "simulation", "Stopping on wheels + gyro (step 6b)", [(S + "base_ekf/" + f, None, w) for f, w in (("RULES.md", "pass rules"), ("SUMMARY.md", "results"), ("SUMMARY_set1.md", "first set of runs, not valid"), ("position_estimate.png", "true path, estimate, wheels alone"), ("results.json", "all numbers"))]),
     ("8_Design_documents", "design", "How it is built", [(D + p, None, w) for p, w in (("2026-12-05/BT_DESIGN.md", "behaviour tree and fault table"), ("2026-12-14/CAMERA_MISSION_DESIGN.md", "camera mission"), ("2026-12-16/STEP4_IMU_DESIGN.md", "IMU"),
         ("2026-12-16/STEP5_MOTION_DESIGN.md", "smooth motion"), ("2026-12-18/STEERING_ENCODERS_DESIGN.md", "steering encoders"), ("2026-11-26/SYNTHESIS.md", "roadmap"))]),
 ]

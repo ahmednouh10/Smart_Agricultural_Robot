@@ -1,0 +1,314 @@
+{
+ "model": "/home/ahmednouh/Assem6_urdf/.claude/worktrees/a5-integration/ros2_ws/sim_results/a5_camera_real/raw/robot_B_real_2.xml",
+ "idle": {
+  "T": 6.0,
+  "all_welds_active": true,
+  "leaf_root_drift_mm_max": 0.03,
+  "pass_": true
+ },
+ "areas": [
+  {
+   "area": 1,
+   "mimic_fix_applied": null,
+   "stop_pose": {
+    "x": 1.35,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "base_measured": [
+    1.3502,
+    0.0,
+    0.2227
+   ],
+   "targets": [
+    {
+     "id": "a1_R2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      2.03,
+      0.39
+     ],
+     "tcp_error_mm_cut": [
+      1.72,
+      1.26
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.046,
+     "jaw_force_peak_N": [
+      20.3,
+      22.9
+     ],
+     "leaf_drop_m": 0.392,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a1_L2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      0.31
+     ],
+     "tcp_error_mm_cut": [
+      0.81
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.035,
+     "jaw_force_peak_N": [
+      30.3,
+      27.4
+     ],
+     "leaf_drop_m": 0.348,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a1_R1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      1.26
+     ],
+     "tcp_error_mm_cut": [
+      1.64,
+      0.18
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 0.987,
+     "jaw_force_peak_N": [
+      25.7,
+      28.9
+     ],
+     "leaf_drop_m": 0.265,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a1_L1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      1.72,
+      0.52
+     ],
+     "tcp_error_mm_cut": [
+      2.64,
+      1.07
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.508,
+     "jaw_force_peak_N": [
+      37.1,
+      33.4
+     ],
+     "leaf_drop_m": 0.239,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    }
+   ]
+  },
+  {
+   "area": 2,
+   "mimic_fix_applied": null,
+   "stop_pose": {
+    "x": 3.15,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "base_measured": [
+    3.1502,
+    0.0,
+    0.2227
+   ],
+   "targets": [
+    {
+     "id": "a2_R2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      0.36
+     ],
+     "tcp_error_mm_cut": [
+      0.32
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.507,
+     "jaw_force_peak_N": [
+      29.7,
+      30.9
+     ],
+     "leaf_drop_m": 0.414,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a2_L2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      1.13
+     ],
+     "tcp_error_mm_cut": [
+      3.24,
+      0.42
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 0.813,
+     "jaw_force_peak_N": [
+      26.1,
+      28.6
+     ],
+     "leaf_drop_m": 0.396,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a2_R1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      3.72,
+      0.63
+     ],
+     "tcp_error_mm_cut": [
+      0.79
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.135,
+     "jaw_force_peak_N": [
+      20.3,
+      21.6
+     ],
+     "leaf_drop_m": 0.247,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a2_L1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      0.24
+     ],
+     "tcp_error_mm_cut": [
+      2.17,
+      0.48
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.103,
+     "jaw_force_peak_N": [
+      31.4,
+      28.8
+     ],
+     "leaf_drop_m": 0.204,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    }
+   ]
+  },
+  {
+   "area": 3,
+   "mimic_fix_applied": null,
+   "stop_pose": {
+    "x": 4.95,
+    "y": 0.0,
+    "yaw": 0.0
+   },
+   "base_measured": [
+    4.9502,
+    0.0,
+    0.2227
+   ],
+   "targets": [
+    {
+     "id": "a3_L2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      2.05,
+      0.42
+     ],
+     "tcp_error_mm_cut": [
+      4.24,
+      0.05
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.578,
+     "jaw_force_peak_N": [
+      41.9,
+      41.3
+     ],
+     "leaf_drop_m": 0.398,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a3_R2",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      2.17,
+      0.15
+     ],
+     "tcp_error_mm_cut": [
+      0.95
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.042,
+     "jaw_force_peak_N": [
+      30.8,
+      27.0
+     ],
+     "leaf_drop_m": 0.424,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a3_R1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      0.18
+     ],
+     "tcp_error_mm_cut": [
+      0.29
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 0.76,
+     "jaw_force_peak_N": [
+      23.7,
+      25.7
+     ],
+     "leaf_drop_m": 0.282,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    },
+    {
+     "id": "a3_L1",
+     "N2_closed_in_air_cut": false,
+     "tcp_error_mm_precut": [
+      1.18
+     ],
+     "tcp_error_mm_cut": [
+      3.47,
+      1.67,
+      0.29
+     ],
+     "N1_open_jaws_cut": false,
+     "P_cut": true,
+     "t_cut_after_close_s": 1.472,
+     "jaw_force_peak_N": [
+      39.5,
+      36.2
+     ],
+     "leaf_drop_m": 0.281,
+     "other_attached_leaves_max_drift_mm": 0.0,
+     "pass": true
+    }
+   ]
+  }
+ ],
+ "all_pass": true,
+ "recording": ""
+}
