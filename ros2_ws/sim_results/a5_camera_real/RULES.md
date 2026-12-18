@@ -292,3 +292,12 @@ Full table: `../a5_camera/real_c7/SUMMARY.md`. Worse than `real_c6` with almost 
 2. Amendment 18 corrected: expected places within the arm's reach also when no stem was found, and the search uses only points near them.
 **Run:** `real_c8` (scene seed 1, tuning scene), `align_unseen:=true`. Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail.
 **Note for the real robot:** the same drift will exist there. The rule needs an evenly planted row, and the planting distance must be entered.
+
+### Result of `real_c8` (2026-12-19, scene seed 1, simulation, `align_unseen:=true`): VALID, FAIL, 2 of 12 cut, 1 healthy leaf cut, row finished in 33 min, no safe stop
+Full table: `../a5_camera/real_c8/SUMMARY.md`. Cut: a2_R2 and a2_R1, both confirmed by the robot.
+- **Amendment 19 worked live:** all six sides were scanned (17 to 41 views each); `real_c5` to `real_c7` lost 1 to 3 sides.
+- **Wrong cut:** the blade closed on a leaf that is not a target (nearest plant data: healthy_085, as in `real_c5`), 17.5 mm from the axis of the main stem, so clear of the stem. The room rule does not stop this: best.pt marked the leaf from 3 places.
+  The robot saw afterwards that the leaf was still there.
+- **Chosen but not cut:** a1_L2 and a3_L2 were refused at the last check (the arm did not hold within 1.2 mm, or the second look move failed), a2_L2 and a1_R2 got no usable close-up.
+
+**Student decision (2026-12-19):** the trial setting of amendment 16 (`align_unseen:=true`) stays on for the SIMULATION missions. Not decided for the real robot; the default stays off.
