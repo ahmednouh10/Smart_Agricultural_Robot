@@ -41,7 +41,7 @@ class D405SimCamera(Node):
         mjcf = p("mjcf", "").value; manifest = p("manifest", "").value
         self.rate = float(p("rate_hz", 2.0).value); self.frame = p("frame_id", "camera_color_optical_frame").value
         self.guard = ThermalGuard() if p("thermal_guard", True).value else None
-        self.mirror = MirrorModel(mjcf, p("camera", "d405_color").value, zfar_m=float(p("zfar_m", 3.0).value))
+        self.mirror = MirrorModel(mjcf, p("camera", "d405_color").value, size=(int(p("width", 640).value), int(p("height", 360).value)), zfar_m=float(p("zfar_m", 3.0).value))
         self.intr = Intrinsics.from_fovy(*self.mirror.size, fovy_deg=float(self.mirror.model.cam_fovy[self.mirror.cam_id]))
         self.manifest = json.load(open(manifest)) if manifest else None
         seed = int(p("noise_seed", -1).value); self.noise = None            # -1 = perfect images (default); >= 0 = imperfections of a real D405

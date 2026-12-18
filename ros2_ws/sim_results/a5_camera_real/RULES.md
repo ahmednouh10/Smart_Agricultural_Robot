@@ -184,3 +184,16 @@ much thinner, so this is no limit for the design), so stem contact or a missed c
   First try of a replacement for 1, no training (`tools/a5_sim/prototypes/follow_leaf_to_stem.py`): shortest path through the fused depth points from the leaflet base of best.pt to the stem. Start point within
   20 mm and 35 deg for 4 of the 7 seen leaves here and 5 of 6 in `real_b2`. Not a graded result: limits chosen together with the try, same scene seed; at stops 2 and 3 the number also contains the robot's
   own position error. Too slow on some leaves (up to several seconds).
+
+## Amendment 13 (2026-12-18, before any run with it): the leaf is followed back to the stem, real picture size, more close-up views
+Causes found in `real_c1` (above). Changes, realistic scene and robot program only; best.pt, the graded cut-point method (`stalk_tracer.py`) and all limits stay as they are:
+1. **Scan step:** `leaf_follow.py` instead of the straight-tube search: cheapest way through the measured depth points from the leaflet base of best.pt to the stem, bent stalks and short holes allowed.
+2. **Camera size 848 x 480** (was 640 x 360): the size in `real.launch.py` and of the student's D405 recordings (fx 427 depth, 435 colour; simulated now 433). At 20-26 cm the old size gave 1.2-1.6 pixels per mm
+   and the stalk was lost even from the true start point (replay of the 8 close-ups).
+3. **Close-up views:** about 100 reachable poses per leaf are compared (were 4-5). In the replay a completely free view exists for 10 of 12 leaves (8 before; 3 had none at all). 6 of the 8 close-ups of `real_c1`
+   had fallen back to the old look pose because the short list was used up.
+**Replay of the saved pictures (tuning data, not a result):** right start (20 mm, 35 deg) for 3 leaves in `real_c1` and 5 in `real_b2`; 4 and 2 of the 7 proposed leaves in each are elsewhere, some of them sick leaves no
+stop can reach (the scene has 21).
+**Runs:** mission `real_c2` (scene seed 1, the tuning scene), then `real_d1` (scene seed 2, never used for the camera part). Same limits K1-K8.
+**Expected weak points, stated before the runs:** (1) best.pt saw only 7 of 12 sick leaves with the old picture size, so K5 (all cut) is not expected; (2) the new search can end at a wrong stalk: a healthy leaf
+cut by mistake counts as collateral in K5; (3) the main stem is only drawn, see the amendment 12 result.

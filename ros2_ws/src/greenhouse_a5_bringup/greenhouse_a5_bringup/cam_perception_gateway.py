@@ -485,7 +485,7 @@ class CamPerceptionGateway(Node):
             return None
         used = self.look_used.setdefault(lid, [])
         views = C.close_up_views(self.kin, self.fk, tr, base["p"], quat_wxyz_R(*base["quat"]), self.seen, self.cfg, used=used, q_near=pl.q_pre)
-        for v in views[:12]:
+        for v in views[:30]:
             if v["visible"] <= 0.0:
                 break
             if self.valid(v["q"]):

@@ -67,6 +67,7 @@ class MirrorModel:
         for i in range(m.njnt):
             if int(m.jnt_type[i]) == int(mujoco.mjtJoint.mjJNT_FREE):
                 self._free[mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, int(m.jnt_bodyid[i]))] = int(m.jnt_qposadr[i])
+        m.vis.global_.offwidth = max(int(m.vis.global_.offwidth), self.size[0]); m.vis.global_.offheight = max(int(m.vis.global_.offheight), self.size[1])
         self.renderer = mujoco.Renderer(m, self.size[1], self.size[0])
         self.update()
 

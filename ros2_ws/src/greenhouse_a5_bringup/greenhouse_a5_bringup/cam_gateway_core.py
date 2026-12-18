@@ -20,12 +20,13 @@ import numpy as np
 
 from greenhouse_arm_commander.kinematics import ArmKinematics, rpy_matrix
 from greenhouse_perception.estimator_core import find_stems
+from greenhouse_perception.leaf_follow import FollowConfig, StemGraph
 from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOLE_D, choose_cut_distance, cut_from_axes, fit_petiole, fit_stem,
                                                 leaf_candidates)
 from greenhouse_perception.stalk_tracer import TracerConfig, trace, trace_vote
 from greenhouse_perception.stalk_tracker import refit_known
 from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
-from greenhouse_perception.viewsearch import ArmCameraFK, VoxelOccupancy, solve_views, visibility
+from greenhouse_perception.viewsearch import ArmCameraFK, VoxelOccupancy, solve_views, solve_views_seeded, visibility
 
 from .gateway_core import Leaf
 
@@ -56,6 +57,10 @@ class CamConfig:
     min_stem_gap: float = 0.004              # m: the cut is at least this far from the stem axis plus its radius (the final gripper's blades are thin)
     look_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0, 60.0)    # close-up views tried around the joint
     look_standoff: tuple = (0.13, 0.16, 0.20)                   # m, the D405 measures from 0.07 m; nearer = more pixels on the stalk
+    look_samples: int = 20000                # random arm poses from which more close-up views are made (0 = only the fixed pitch / azimuth grid)
+    scan_method: str = "follow"              # leaf seen -> joint: "follow" = along the depth points back to the stem (leaf_follow.py, bent stalks, amendment 13);
+    #                                          "tube" = straight piece 12-65 mm out (clean scene only)
+    coarse_out: float = 0.009                # m from the stem surface: coarse cut point of "follow" (the close-up measures the real one)
     look_min_side: float = 0.5               # sine of the angle between line of sight and stalk: below this the camera looks along the stalk
     fuse_frames: int = 5                     # close-up depth frames fused before the trace (the camera stands still)
 
@@ -262,14 +267,16 @@ class ScanMemory:
     """Depth points near the stems of one side from every scan view (the base is parked meanwhile), and the detections without a petiole so far:
     a petiole hidden in the view that showed the leaf is often visible in another one."""
 
-    def __init__(self, r=0.10):
-        self.r, self.P, self.pending = r, np.zeros((0, 3)), []
+    def __init__(self, r=0.10, grid=0.0):
+        self.r, self.grid, self.P, self.pending = r, grid, np.zeros((0, 3)), []
 
     def add_points(self, cloud, stems):
         near = np.zeros(len(cloud), bool)
         for s in stems:
             near |= np.hypot(*(cloud[:, :2] - np.asarray(s, float)[:2]).T) <= self.r
         self.P = np.vstack([self.P, cloud[near]])
+        if self.grid > 0 and len(self.P):                # one point per small cube: the memory stays small over many views
+            self.P = self.P[np.unique(np.floor(self.P / self.grid).astype(np.int64), axis=0, return_index=True)[1]]
 
 
 def analyse_scan(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(), memory=None):
@@ -314,6 +321,65 @@ def analyse_scan(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(), memo
                 memory.pending.append(ce)
         out.append(ce)
     return out, cloud
+
+
+def leaflet_bases(ce, dets, depth_m, intr, T):
+    """3D points (odom) of the leaflet bases best.pt marked for this candidate (surface in front: 30th percentile of the depth around the keypoint)."""
+    out, boxes = [], [tuple(b) for b in ce.get("boxes", ())]
+    for d in dets:
+        if tuple(d.box) not in boxes or d.kpt is None:
+            continue
+        u, v = (float(x) for x in d.kpt)
+        iu, iv = int(round(u)), int(round(v))
+        w = depth_m[max(0, iv - 3):iv + 4, max(0, iu - 3):iu + 4]
+        if w.size and np.isfinite(w).any():
+            z = float(np.nanpercentile(w, 30))
+            out.append(T[:3, :3] @ np.array([(u - intr.cx) * z / intr.fx, (v - intr.cy) * z / intr.fy, z]) + T[:3, 3])
+    return out
+
+
+def analyse_scan_follow(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(), memory=None):
+    """As analyse_scan, but the joint comes from following the leaf back to the stem (leaf_follow.StemGraph). Leaves that cannot be followed yet are tried again when
+    another view has added points around their stem."""
+    cloud = cloud_from_depth(depth_m, intr, T_odom_cam, cfg.cloud_stride, cfg.max_range)
+    memory = ScanMemory() if memory is None else memory
+    fc = FollowConfig()
+    memory.r, memory.grid = fc.reach + 0.03, 0.0015
+    memory.add_points(cloud, stems)
+    new = []
+    for c in leaf_candidates(dets, depth_m, intr, T_odom_cam):
+        new.append(dict(centre=np.asarray(c["centre"], float), not_healthy=bool(c["not_healthy"]), classes=list(c["classes"]), scores=list(c["scores"]),
+                        bases=leaflet_bases(c, dets, depth_m, intr, T_odom_cam) if c["not_healthy"] else []))
+    new, memory.pending = memory.pending + new, []
+    out, graphs = [], {}
+    for ce in new:
+        out.append(ce)
+        if not ce["not_healthy"] or not ce["bases"]:
+            continue
+        n_all, best, note = len(memory.P), None, "far from every known stem"
+        if n_all < 1.1 * ce.get("n_seen", 0):                    # tried before, hardly anything new since
+            memory.pending.append(ce)
+            continue
+        ce["n_seen"] = n_all
+        for b in ce["bases"]:
+            for s in stems:
+                if np.hypot(*(np.asarray(s, float)[:2] - b[:2])) > fc.reach:
+                    continue
+                key = (tuple(np.round(np.asarray(s, float)[:2], 3)), round(float(b[2]) / 0.06))
+                if key not in graphs:
+                    graphs[key] = StemGraph(memory.P, s, key[1] * 0.06, fc)
+                f, why = graphs[key].follow(b)
+                note = why or note
+                if f and (best is None or f["cost"] < best[0]["cost"]):
+                    best = f, graphs[key]
+        ce["note"] = "" if best else note
+        if best is None:
+            memory.pending.append(ce)
+            continue
+        f, g = best
+        J = f["junction"]
+        ce.update(coarse_cut=J + (g.r + cfg.coarse_out) * f["dir"], junction=J, petiole_dir=f["dir"], stem_xy=g.axis(J[2]), stem_r=g.r, petiole_r=0.002, plausible=True)
+    return out, memory.P
 
 
 # ------------------------------------------------------------------------------------------------ fusion with stable ids
@@ -422,10 +488,14 @@ def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamCo
     tgt, d_bl = to_bl(samples[1]), base_R.T @ d
     az = math.atan2(tgt[1], max(tgt[0], 1e-3)) if abs(tgt[1]) < 0.05 else math.copysign(math.pi / 2, tgt[1])
     sol = solve_views(fk, tgt, np.radians(cfg.look_pitches_deg), cfg.look_standoff, [az - 0.8, az, az + 0.8], seeds=4, iters=30, w_az=0.01, rng=np.random.default_rng(rng_seed))
-    out = []
+    if cfg.look_samples > 0:                                             # many more poses: every wrist pitch and azimuth the arm can reach
+        more = solve_views_seeded(fk, tgt, n_samples=cfg.look_samples, dist=(0.07, 0.25), standoff=(min(cfg.look_standoff) - 0.02, max(cfg.look_standoff)), max_angle_deg=40.0,
+                                  max_seeds=400, iters=20, rng=np.random.default_rng(rng_seed))
+        sol = {k: np.concatenate([sol[k], more[k]]) for k in ("q", "pos", "standoff", "pitch")}
+    cand = []
     for i in range(len(sol["q"])):
         q = sol["q"][i]
-        if any(np.abs(q - np.asarray(o, float)).max() < 0.15 for o in [*used, *(v["q"] for v in out)]):
+        if any(np.abs(q - np.asarray(o, float)).max() < 0.15 for o in used):
             continue
         ray = tgt - sol["pos"][i]
         side = float(np.linalg.norm(np.cross(ray / np.linalg.norm(ray), d_bl)))
@@ -433,8 +503,12 @@ def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamCo
             continue
         vis = visibility(base_R @ sol["pos"][i] + base_p, samples, seen, ignore_line=(np.asarray(track.junction, float), d), ignore_r=0.008)
         move = float(np.abs(q[1:3] - np.asarray(q_near, float)[1:3]).max()) if q_near is not None else 0.0
-        out.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i]))
-    return sorted(out, key=lambda v: v["cost"])
+        cand.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i]))
+    out = []
+    for v in sorted(cand, key=lambda v: v["cost"]):                      # best first, near copies left out
+        if not any(np.abs(v["q"] - o["q"]).max() < 0.15 for o in out):
+            out.append(v)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ close-up refinement

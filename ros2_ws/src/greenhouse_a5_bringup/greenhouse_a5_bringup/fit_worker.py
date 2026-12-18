@@ -9,7 +9,7 @@ from . import cam_gateway_core as C
 
 
 def scan_job(dets, depth, intr, T, cfg, stems, memory):
-    cands, _ = C.analyse_scan(dets, depth, intr, T, cfg, stems=stems, memory=memory)
+    cands, _ = (C.analyse_scan_follow if cfg.scan_method == "follow" else C.analyse_scan)(dets, depth, intr, T, cfg, stems=stems, memory=memory)
     return cands, memory                                 # the memory changes in the worker: hand it back
 
 

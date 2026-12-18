@@ -191,7 +191,7 @@ def launch_setup(context):
         if lc("scene") == "real":                    # RULES a5_camera_real amendment 10: rows at 0.46 m, views close enough for best.pt in clutter
             gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(stem_line_y=0.46, scan_standoff=[0.20, 0.18, 0.24], steep_look=[40.0, 0.20])) + "'"]
         else:                                        # clean scene: straight stalks, its true cut points lie 4-5 cm out (rule of 2026-12-04)
-            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(cut_method="axis")) + "'"]
+            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(cut_method="axis", scan_method="tube")) + "'"]
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",
@@ -207,7 +207,7 @@ def launch_setup(context):
                    "-p", "use_sim_time:=true", "-p", "mjcf:=" + os.path.join(model_dir, "robot_mission.xml"),
                    "-p", "rate_hz:=" + lc("camera_rate_hz"), "-p", "thermal_guard:=false"]
         if lc("scene") == "real":                    # RULES a5_camera_real: longer view distance, imperfect colour and depth
-            cam_cmd += ["-p", "zfar_m:=12.0", "-p", "noise_seed:=" + lc("scene_seed")]
+            cam_cmd += ["-p", "zfar_m:=12.0", "-p", "noise_seed:=" + lc("scene_seed"), "-p", "width:=848", "-p", "height:=480"]   # size of real.launch.py and of the field recordings (amendment 13)
         if perception == "gt":
             cam_cmd += ["-p", "manifest:=" + manifest]
         if lc("relay") == "true":
