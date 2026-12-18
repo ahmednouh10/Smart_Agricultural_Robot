@@ -80,6 +80,8 @@ public:
       const int axis = k == 0 ? WRIST_PITCH : SHEAR; ServoParams sp = params_.servo(axis); sv_[k].init(sp);
       if (sp.output_inertia > 0.0) {m_->dof_armature[jt_[axis].d] += sp.output_inertia;}
     }
+    const std::string kz = "sim_plant.kingpin_zero_error_deg";        // TEST ONLY, absent in motors.yaml (= 0): both steering encoders zeroed this far off (a sloppy bench calibration)
+    kp_zero_err_ = params_.has(kz) ? params_.get(kz) * M_PI / 180.0 : 0.0;
     imu_.init(params_.imu()); imu_adr_[0] = sensor_adr("imu_gyro"); imu_adr_[1] = sensor_adr("imu_accel");
     {const char * kpn[2] = {"front_right_steering_joint", "front_left_steering_joint"};
      for (int k = 0; k < 2; ++k) {const int j = mj_name2id(m_, mjOBJ_JOINT, kpn[k]); kp_q_[k] = j >= 0 ? m_->jnt_qposadr[j] : -1; kp_g_[k] = j >= 0 ? d_->qpos[kp_q_[k]] : 0.0;}}
@@ -226,7 +228,7 @@ private:
     if (kHasKingpinEncoders && kp_q_[0] >= 0 && kp_q_[1] >= 0 && stats_.ticks % opt_.kingpin_sweep_ticks == 0) {
       // steering-angle encoders (student 2026-12-18): the gear's backlash (play +-b/2 around the kingpin), 12-bit quantisation, one read per mux sweep
       int32_t c[2]; const double h = 0.5 * opt_.kingpin_backlash;
-      for (int k = 0; k < 2; ++k) {const double q = d_->qpos[kp_q_[k]]; if (q - kp_g_[k] > h) {kp_g_[k] = q - h;} else if (kp_g_[k] - q > h) {kp_g_[k] = q + h;} c[k] = kingpin_counts(k, kp_g_[k]);}
+      for (int k = 0; k < 2; ++k) {const double q = d_->qpos[kp_q_[k]]; if (q - kp_g_[k] > h) {kp_g_[k] = q - h;} else if (kp_g_[k] - q > h) {kp_g_[k] = q + h;} c[k] = kingpin_counts(k, kp_g_[k] + kp_zero_err_);}
       owner(STEER_NUT).set_kingpins(c[0], c[1], true, t_ + port_[opt_.two_boards ? kAxisBoard[STEER_NUT] : 0].clock);
     }
     for (int axis : {WRIST_PITCH, SHEAR}) {                      // magnetic encoder on the servo output: the true joint angle, quantised
@@ -347,6 +349,7 @@ private:
     return m_->sensor_adr[s];
   }
   ImuModel imu_; int imu_adr_[2] = {0, 0};
+  double kp_zero_err_ = 0.0;                               // [rad] common zero error of the steering encoders (test only)
   int kp_q_[2] = {-1, -1}; double kp_g_[2] = {0.0, 0.0};   // kingpin qpos addresses (right, left); encoder-side angle behind the gear backlash
   std::array<double, 4> qd_prev_{}, ext_prev_{};
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;

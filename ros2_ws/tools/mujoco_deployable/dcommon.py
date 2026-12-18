@@ -76,8 +76,8 @@ class Thermal:
 # ------------------------------------------------------------------ one simulation run
 class SimRun:
     """with SimRun(tag, world=..., tank_fill=..., sets=...) as s: ... s.meta() ; the run dir holds launch.log, truth.bin(+.json), rtf.csv."""
-    def __init__(self, tag, world="flat", tank_fill=0, sets="", monitor=False, keyframe="home", out=None, drive_brake=False, env=None):
-        self.drive_brake, self.env = drive_brake, dict(env or {})
+    def __init__(self, tag, world="flat", tank_fill=0, sets="", monitor=False, keyframe="home", out=None, drive_brake=False, env=None, use_ekf=False):
+        self.drive_brake, self.env, self.use_ekf = drive_brake, dict(env or {}), use_ekf
         self.tag, self.world, self.tank_fill, self.sets, self.monitor, self.keyframe = tag, world, tank_fill, sets, monitor, keyframe
         self.dir = os.path.join(out or os.path.join(OUT, "runs"), tag); os.makedirs(self.dir, exist_ok=True)
         self.heat_abort = False; self._stop_temp = threading.Event(); self.temps = []
@@ -88,6 +88,7 @@ class SimRun:
         cmd = ["ros2", "launch", "greenhouse_esp32_sim", "deployable_sim.launch.py", f"world:={self.world}", f"tank_fill:={self.tank_fill}",
                f"keyframe:={self.keyframe}", f"out_dir:={self.dir}", f"log:={self.truth}", f"monitor:={'true' if self.monitor else 'false'}"]
         if self.sets: cmd.append(f"sets:={self.sets}")
+        if self.use_ekf: cmd.append("use_ekf:=true")
         self.cmd = cmd
         print(f"[run {self.tag}] ROS_DOMAIN_ID={DOMAIN}  world {self.world}  tank_fill {self.tank_fill}  sets '{self.sets}'  "
               f"T {self.thermal['temp_start']:.0f} C", flush=True)

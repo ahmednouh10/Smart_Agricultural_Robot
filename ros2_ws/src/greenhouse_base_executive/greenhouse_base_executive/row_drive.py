@@ -5,6 +5,8 @@ Rules (docs/rnd/2026-12-05/PHASE2_TESTS_D.md section 2.1):
   - an explicit zero Twist is published at EVERY end (success, cancel, abort, timeout, odom lost, blocked, node shutdown),
     because twist_mux drops masked commands and never sends a zero by itself;
   - /odom older than odom_timeout_s (or never received) ends the goal with ODOM_LOST;
+  - along_row:=true (the fused estimate): the filter goes on publishing PREDICTIONS when a sensor dies, so its inputs wheel_topic and
+    imu_topic are watched too: either one older than odom_timeout_s also ends the goal with ODOM_LOST;
   - one goal at a time; the BT sends it only after WaitForOperatorAck.
 """
 from __future__ import annotations
@@ -16,6 +18,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from greenhouse_interfaces.action import DriveSegment
 from nav_msgs.msg import Odometry
+from sensor_msgs.msg import Imu
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -34,6 +37,9 @@ class RowDrive(Node):
         self.declare_parameter("control_rate_hz", 20.0)
         self.declare_parameter("zero_repeat", 3)
         self.declare_parameter("odom_topic", "/odom")
+        self.declare_parameter("along_row", False)             # true: distance along the heading at the start (for the fused estimate); false: path length (wheel odometry)
+        self.declare_parameter("wheel_topic", "/odom")         # inputs of the fused estimate, watched only with along_row
+        self.declare_parameter("imu_topic", "/imu/zeroed")
         self.declare_parameter("cmd_topic", "/cmd_vel_row")
         self.declare_parameter("action_name", "/row_drive/drive_segment")
         self._cb = ReentrantCallbackGroup()
@@ -42,10 +48,18 @@ class RowDrive(Node):
         self._stop_event = threading.Event()
         self._odom_path = 0.0              # accumulated path length of /odom since the node started [m]
         self._odom_xy = None
+        self._pose = None                  # last (x, y, yaw) of the odometry topic
         self._odom_rx = None               # node-clock arrival time of the last /odom [s]
         self.pub = self.create_publisher(Twist, self.get_parameter("cmd_topic").value, 10)
         self.create_subscription(Odometry, self.get_parameter("odom_topic").value, self._on_odom, qos_profile_sensor_data,
                                  callback_group=self._cb)
+        self._src_rx = {}                  # arrival time of the last message of each filter input (empty without along_row)
+        if self.get_parameter("along_row").value:
+            for par, typ in (("wheel_topic", Odometry), ("imu_topic", Imu)):
+                name = self.get_parameter(par).value
+                self._src_rx[name] = None
+                self.create_subscription(typ, name, lambda _m, n=name: self._src_rx.__setitem__(n, self._now()), qos_profile_sensor_data,
+                                         callback_group=self._cb)
         self.server = ActionServer(self, DriveSegment, self.get_parameter("action_name").value,
                                    execute_callback=self._execute, goal_callback=self._on_goal, cancel_callback=self._on_cancel,
                                    callback_group=self._cb)
@@ -69,7 +83,9 @@ class RowDrive(Node):
 
     def _on_odom(self, msg: Odometry) -> None:
         xy = (msg.pose.pose.position.x, msg.pose.pose.position.y)
+        q = msg.pose.pose.orientation
         with self._lock:
+            self._pose = (*xy, math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z)))
             if self._odom_xy is not None:
                 step = math.hypot(xy[0] - self._odom_xy[0], xy[1] - self._odom_xy[1])
                 if step > 1e-4:                    # ignore sub-0.1 mm jitter so noise does not accumulate as distance
@@ -81,7 +97,8 @@ class RowDrive(Node):
 
     def _odom_snapshot(self):
         with self._lock:
-            age = None if self._odom_rx is None else self._now() - self._odom_rx
+            rx = [self._odom_rx, *self._src_rx.values()]
+            age = None if None in rx else self._now() - min(rx)          # the oldest of the estimate and its inputs
             return self._odom_path, age
 
     # ---- action callbacks ----------------------------------------------------------------------------------------------
@@ -107,6 +124,8 @@ class RowDrive(Node):
         canceled = False
         try:
             path0, age = self._odom_snapshot()
+            pose0 = self._pose if self.get_parameter("along_row").value else None
+            sign = -1.0 if g.distance_m < 0.0 else 1.0
             logic = dl.DriveLogic(self._params(), g.distance_m, g.max_speed_mps, g.timeout_s, self._now())
             self._stop_event.clear()
             last_v = 0.0
@@ -118,7 +137,7 @@ class RowDrive(Node):
                     code = dl.CANCELED                       # node shutdown: abort, not cancel
                     break
                 path, age = self._odom_snapshot()
-                travelled = path - path0
+                travelled = path - path0 if pose0 is None else sign * dl.along(pose0, self._pose)
                 st = logic.step(self._now(), travelled, age)
                 if st.done:
                     code = st.error_code

@@ -6,7 +6,7 @@ import random
 import sys
 
 # MUST happen before rclpy is imported anywhere
-os.environ["ROS_DOMAIN_ID"] = str(random.randint(60, 100))
+os.environ["ROS_DOMAIN_ID"] = str(random.choice([d for d in range(60, 101) if d not in (80, 81)]))   # 80 and 81 belong to the simulation campaigns
 os.environ["ROS_LOCALHOST_ONLY"] = "1"
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 

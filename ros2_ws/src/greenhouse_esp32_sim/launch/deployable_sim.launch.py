@@ -56,7 +56,7 @@ def setup(context):
         ExecuteProcess(cmd=sim, output="screen", on_exit=Shutdown()),
         TimerAction(period=2.0, actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_bringup"), "launch", "real.launch.py")),
-            launch_arguments={"transport": "serial", "port": link + "_robot", "camera": "false"}.items())]),
+            launch_arguments={"transport": "serial", "port": link + "_robot", "camera": "false", "use_ekf": arg("use_ekf")}.items())]),
     ]
 
 
@@ -69,6 +69,7 @@ def generate_launch_description():
         DeclareLaunchArgument("log", default_value="", description="binary truth log of the run (1 kHz); a .json describes its columns"),
         DeclareLaunchArgument("sets", default_value="", description="sim_plant overrides, e.g. stepper.pullout_zero_speed=41.9;axes.shoulder_joint.backlash=0.0026"),
         DeclareLaunchArgument("monitor", default_value="false", choices=["true", "false"], description="open the live data-flow window (flow_monitor)"),
+        DeclareLaunchArgument("use_ekf", default_value="false", choices=["true", "false"], description="position estimate from wheel speed + gyro (robot_localization)"),
         DeclareLaunchArgument("out_dir", default_value="~/.ros/greenhouse_esp32_sim"),
         OpaqueFunction(function=setup),
     ])

@@ -59,6 +59,10 @@ def generate_launch_description():
         Node(package="controller_manager", executable="spawner", condition=IfCondition(use_ekf),
              arguments=["ackermann_steering_controller", "--param-file",
                         PathJoinSubstitution([bringup, "config", "ekf_odom_tf_off.yaml"])] + common),
+        # position estimate: wheel speed + turn rate (gyro bias removed while standing) -> /odometry/filtered and the TF odom -> base_footprint
+        Node(package="greenhouse_base_executive", executable="gyro_zero", name="gyro_zero", condition=IfCondition(use_ekf), output="screen"),
+        Node(package="robot_localization", executable="ekf_node", name="ekf_filter_node", condition=IfCondition(use_ekf), output="screen",
+             parameters=[PathJoinSubstitution([bringup, "config", "ekf.yaml"])]),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution(
                 [FindPackageShare("realsense2_camera"), "launch", "rs_launch.py"])),

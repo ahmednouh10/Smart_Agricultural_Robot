@@ -23,6 +23,7 @@ setup(
     entry_points={
         "console_scripts": [
             "row_drive = greenhouse_base_executive.row_drive:main",
+            "gyro_zero = greenhouse_base_executive.gyro_zero:main",
             "safety_supervisor = greenhouse_base_executive.safety_supervisor:main",
         ],
     },

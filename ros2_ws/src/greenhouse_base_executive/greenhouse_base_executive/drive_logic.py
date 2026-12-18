@@ -43,6 +43,11 @@ def valid_goal(distance_m: float, max_speed_mps: float, timeout_s: float) -> boo
     return all(math.isfinite(x) for x in (distance_m, max_speed_mps, timeout_s))
 
 
+def along(pose0, pose) -> float:
+    """Distance from pose0 to pose (x, y, yaw) along the heading of pose0; sideways drift does not count as progress."""
+    return (pose[0] - pose0[0]) * math.cos(pose0[2]) + (pose[1] - pose0[1]) * math.sin(pose0[2])
+
+
 class DriveLogic:
     def __init__(self, p: DriveParams, distance_m: float, max_speed_mps: float, timeout_s: float, t0: float):
         self.p = p

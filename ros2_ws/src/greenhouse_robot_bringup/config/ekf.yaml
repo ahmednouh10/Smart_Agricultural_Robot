@@ -1,0 +1,19 @@
+# robot_localization ekf_node (roadmap step 6): where is the base, from wheel speed (/odom) and turn rate (/imu/zeroed). Started by real.launch.py use_ekf:=true.
+# Planar; it owns the TF odom -> base_footprint, so the Ackermann controller's own odometry TF must be off (real.launch.py use_ekf:=true).
+ekf_filter_node:
+  ros__parameters:
+    frequency: 50.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+    #        x      y      z      roll   pitch  yaw    vx    vy    vz     vroll  vpitch vyaw   ax     ay     az
+    odom0: /odom
+    odom0_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]   # forward speed; sideways speed 0 (wheels do not slip sideways)
+    odom0_queue_size: 5
+    imu0: /imu/zeroed
+    imu0_config: [false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]    # turn rate only: heading never comes from the steering angle
+    imu0_queue_size: 10
