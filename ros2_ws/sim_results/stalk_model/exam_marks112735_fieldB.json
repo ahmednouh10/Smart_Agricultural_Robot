@@ -1,0 +1,79 @@
+{
+ "iou": 0.7,
+ "generator": "tools/stalk_model/exam_student_marks.py",
+ "weights": "/home/ahmednouh/datasets/stalk_pose/runs/fieldB/weights/best.pt",
+ "confidence": 0.25,
+ "marked": 14,
+ "T5": {
+  "found": 1,
+  "share": 0.071,
+  "verdict": "FAIL"
+ },
+ "T6": {
+  "with_depth": 0,
+  "median_fb_mm": null,
+  "within_6mm": null,
+  "verdict": "FAIL"
+ },
+ "stalks": [
+  {
+   "frame": 30,
+   "found": false
+  },
+  {
+   "frame": 150,
+   "found": false
+  },
+  {
+   "frame": 210,
+   "found": false
+  },
+  {
+   "frame": 270,
+   "found": false
+  },
+  {
+   "frame": 330,
+   "found": false
+  },
+  {
+   "frame": 390,
+   "found": false
+  },
+  {
+   "frame": 450,
+   "found": false
+  },
+  {
+   "frame": 810,
+   "found": false
+  },
+  {
+   "frame": 930,
+   "found": false
+  },
+  {
+   "frame": 990,
+   "found": true,
+   "fb_px": 198.7,
+   "fb_mm": null,
+   "edge_mm": 4.0
+  },
+  {
+   "frame": 1050,
+   "found": false
+  },
+  {
+   "frame": 1110,
+   "found": false
+  },
+  {
+   "frame": 1170,
+   "found": false
+  },
+  {
+   "frame": 1230,
+   "found": false
+  }
+ ]
+}

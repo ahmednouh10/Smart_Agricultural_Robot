@@ -75,3 +75,8 @@ Greenhouse Dataset were not found (searched; TomatoWUR / TomatoPGT are 3D point 
 **Model A**: greenhouse photos + tracked frames of 112735 -> exam T5/T6 on the marks of 112103. **Model B**: greenhouse photos + tracked 112103 -> exam on the marks of 112735 (taped stalks).
 Selection only on the greenhouse-photo val split; the exam recording is never seen in training. Same thresholds (T5 >= 60 % found; T6 median <= 4 mm, 80 % within 6 mm).
 Known limit: about 38 different stalks of one field; a pass shows the method works on these plants, not that it generalises to every greenhouse.
+- 2026-12-18, amendment 5 results. **Model A** (greenhouse photos + tracked 112735): exam on 112103 **T5 FAIL 0/24**; on its own training recording 14/14, first branch median 1.1 mm,
+  90 % within 6 mm; greenhouse photos T1 0.873, T2 0.953. **Model B** (greenhouse photos + tracked 112103): exam on 112735 **T5 FAIL 1/14**; on its own training recording 24/24,
+  first branch median 0.5 mm, 96 % within 6 mm; greenhouse photos T1 0.836, T2 0.933.
+  Conclusion: the method learns the stalks it is shown to about 1 mm (well inside the 4 mm rule), but 14-24 stalks of one recording do not carry over to other plants of the same field.
+  The amount and variety of real close-up field data is the limit, not the model. No verdict PASS for T5/T6 on unseen plants.
