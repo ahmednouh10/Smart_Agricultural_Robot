@@ -3,7 +3,7 @@
 import glob, json, os, sys
 import numpy as np
 
-out = sys.argv[1]; R = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.ros/a5_runs"); SAFE = {"F1", "F2", "F3", "F4", "F5"}; rows = []
+out = sys.argv[1]; R = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/.ros/a5_runs"); SAFE = {"F1", "F2", "F3", "F4", "F5", "F8", "F9"}; rows = []
 for d in sorted(glob.glob(os.path.join(R, "fi_F*_*"))):
     if not os.path.isfile(os.path.join(d, "inject.json")): continue
     inj = json.load(open(os.path.join(d, "inject.json"))); t0 = inj["t_ros"]; f = inj["fault"]

@@ -18,7 +18,7 @@ while time.time() < t_end: rclpy.spin_once(n, timeout_sec=0.05)
 
 def param(name, kind, value):
     cli = n.create_client(SetParameters, "/sim_hw_status/set_parameters"); cli.wait_for_service(timeout_sec=5.0); v = ParameterValue(type=kind)
-    setattr(v, {ParameterType.PARAMETER_BOOL: "bool_value", ParameterType.PARAMETER_DOUBLE: "double_value"}[kind], value)
+    setattr(v, {ParameterType.PARAMETER_BOOL: "bool_value", ParameterType.PARAMETER_DOUBLE: "double_value", ParameterType.PARAMETER_INTEGER: "integer_value"}[kind], value)
     return cli.call_async(SetParameters.Request(parameters=[Parameter(name=name, value=v)]))
 
 
@@ -34,6 +34,7 @@ elif fault == "F5":
 elif fault == "F6":
     fut = None; subprocess.run(["pkill", "-f", "gt_perception_gateway"])
 elif fault == "F7": fut = param("battery_v", ParameterType.PARAMETER_DOUBLE, 18.0)
+elif fault in ("F8", "F9"): fut = param("fault_code", ParameterType.PARAMETER_INTEGER, 14 if fault == "F8" else 13)
 else: raise SystemExit("unknown fault " + fault)
 if fut is not None: rclpy.spin_until_future_complete(n, fut, timeout_sec=5.0)
 json.dump(dict(fault=fault, t_ros=t_ros, t_wall=t_wall, delay_s=delay, done=True), open(os.path.join(run_dir, "inject.json"), "w")); print(fault, "injected at ROS", round(t_ros, 3))

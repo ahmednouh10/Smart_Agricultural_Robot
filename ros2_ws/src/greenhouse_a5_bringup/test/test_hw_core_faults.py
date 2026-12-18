@@ -18,4 +18,6 @@ def test_each_injection_is_unhealthy_and_clean_state_is_healthy():
 
 def test_other_fault_codes_keep_the_position_and_battery_is_passed_through():
     hw = hc.SimHw(); hw.inject_fault(7, 0.0); assert hw.position_valid_arm
+    for code in (13, 14):                                    # steering encoders (2026-12-18): unhealthy, steering position not trusted, arm kept
+        hw = hc.SimHw(); hw.inject_fault(code, 0.0); assert not _healthy(hw) and not hw.position_valid_steer and hw.position_valid_arm
     hw = hc.SimHw(); hw.battery_v = 21.5; assert hw.flags(True)["battery_v"] == 21.5 and math.isnan(hc.SimHw().flags(True)["battery_v"])

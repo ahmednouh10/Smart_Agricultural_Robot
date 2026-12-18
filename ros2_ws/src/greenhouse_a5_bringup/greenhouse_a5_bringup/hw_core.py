@@ -57,6 +57,8 @@ class SimHw:
         self.fault, self.fault_code = True, int(code)
         if code == 1:                                   # step loss: the firmware invalidates the arm position (firmware_core.hpp invalidate())
             self.position_valid_arm = False
+        elif code in (13, 14):                          # steering encoders disagree (13) or stopped answering (14): the steering position is not trusted
+            self.position_valid_steer = False
         self._note(now, f"fault {code} injected")
 
     # ---- mode commands

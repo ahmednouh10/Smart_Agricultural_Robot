@@ -25,3 +25,9 @@ Injection time: random, 20-150 s after the ready gate (seeded per run), while th
 | FI5 | Validity | real-time factor >= 0.95 over the run (K8 method); otherwise the run is repeated | [REC] |
 
 Expected weak points: F5 detection depends on the 2 Hz controller poll of `sim_hw_status` (up to 0.5 s); F6 may retry several leaves before the row ends.
+
+## Amendment 1 (2026-12-18, before any run): steering-encoder faults
+Student 2026-12-18: steering-angle encoders on both front wheels (`sim_results/steering_encoders`). Two rows added, same rules FI1-FI5 as the SafeStop rows:
+| F8 | Steering encoder stops answering (firmware fault 14) | `sim_hw_status` fault_code 14 | SafeStop; `position_valid_steer` false | 5 |
+| F9 | Steering encoders disagree (firmware fault 13) | `sim_hw_status` fault_code 13 | SafeStop; `position_valid_steer` false | 5 |
+The firmware's own detection of these faults is tested in `greenhouse_robot_hardware` (SE4); here the tree's reaction to the reported fault is tested.

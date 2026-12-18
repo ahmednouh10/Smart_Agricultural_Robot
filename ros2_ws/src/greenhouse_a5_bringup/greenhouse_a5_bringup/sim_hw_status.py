@@ -36,7 +36,7 @@ class SimHwStatus(Node):
         d("homing_s", 0.2)
         d("hold_disables", False)
         d("estop", False)                    # test only
-        d("link_lost", False); d("watchdog", False); d("battery_v", float("nan"))   # test only: fault table B13
+        d("link_lost", False); d("watchdog", False); d("battery_v", float("nan")); d("fault_code", 0)   # test only: fault table B13
         d("clock_stall_s", 10.0)
         d("controllers_timeout_s", 3.0)
         d("controllers_poll_hz", 1.0)
@@ -89,6 +89,8 @@ class SimHwStatus(Node):
                 self.get_logger().warn(f"{hc.LABEL}: estop injection = {bool(p.value)}")
             elif p.name in ("link_lost", "watchdog"):                       # fault table test B13 (test only)
                 setattr(self.hw, p.name, bool(p.value)); self.get_logger().warn(f"{hc.LABEL}: {p.name} injection = {bool(p.value)}")
+            elif p.name == "fault_code" and int(p.value) > 0:              # test only: any firmware fault code (13 / 14: steering encoders)
+                self.hw.inject_fault(int(p.value), self._now()); self.get_logger().warn(f"{hc.LABEL}: fault {int(p.value)} injected")
             elif p.name == "battery_v":
                 self.hw.battery_v = float(p.value); self.get_logger().warn(f"{hc.LABEL}: battery_v injection = {float(p.value)}")
         return SetParametersResult(successful=True)
