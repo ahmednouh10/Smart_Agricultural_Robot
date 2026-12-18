@@ -1,0 +1,593 @@
+{
+ "generator": "tools/fault_injection/moments.py",
+ "runs": [
+  {
+   "run": "fi_F1_1",
+   "fault": "F1",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.416
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_10",
+   "fault": "F1",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.408
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_2",
+   "fault": "F1",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.414
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_3",
+   "fault": "F1",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.404
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_4",
+   "fault": "F1",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.411
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_5",
+   "fault": "F1",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.365
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_7",
+   "fault": "F1",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.41
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_8",
+   "fault": "F1",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.505
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F1_9",
+   "fault": "F1",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.409
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_1",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.417
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_10",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_2",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.51
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_3",
+   "fault": "F2",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.369
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_4",
+   "fault": "F2",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_5",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_6",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.357
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_7",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.32
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_8",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.362
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F2_9",
+   "fault": "F2",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_1",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.402
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_10",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.364
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_2",
+   "fault": "F3",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_3",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.406
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_4",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.305
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_5",
+   "fault": "F3",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.404
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_6",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_7",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_8",
+   "fault": "F3",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F3_9",
+   "fault": "F3",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.362
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_1",
+   "fault": "F4",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.403
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_10",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_2",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.379
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_3",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_4",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.306
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_5",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.362
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_6",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.301
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_7",
+   "fault": "F4",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_8",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F4_9",
+   "fault": "F4",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.473
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F5_1",
+   "fault": "F5",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.367
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F5_2",
+   "fault": "F5",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.406
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F5_3",
+   "fault": "F5",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.406
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F5_4",
+   "fault": "F5",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.409
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F5_5",
+   "fault": "F5",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.362
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F6_1",
+   "fault": "F6",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F6_2",
+   "fault": "F6",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F6_3",
+   "fault": "F6",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.366
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F6_4",
+   "fault": "F6",
+   "doing": "driving to the next stop",
+   "shear_closing": false,
+   "shear_s": [
+    1.407
+   ],
+   "last_base_motion_after_fault_s": 8.87
+  },
+  {
+   "run": "fi_F6_5",
+   "fault": "F6",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [
+    1.412
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F7_1",
+   "fault": "F7",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F7_2",
+   "fault": "F7",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.361
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F7_3",
+   "fault": "F7",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.364
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F8_1",
+   "fault": "F8",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F8_2",
+   "fault": "F8",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F8_3",
+   "fault": "F8",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F8_4",
+   "fault": "F8",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.404
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F8_5",
+   "fault": "F8",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.364
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F9_1",
+   "fault": "F9",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F9_2",
+   "fault": "F9",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F9_3",
+   "fault": "F9",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.363
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F9_4",
+   "fault": "F9",
+   "doing": "arm at rest",
+   "shear_closing": false,
+   "shear_s": [],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F9_5",
+   "fault": "F9",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.314
+   ],
+   "last_base_motion_after_fault_s": null
+  }
+ ]
+}
