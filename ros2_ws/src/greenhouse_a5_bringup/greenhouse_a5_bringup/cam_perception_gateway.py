@@ -274,6 +274,7 @@ class CamPerceptionGateway(Node):
     # ------------------------------------------------------------------------------------------------------------------ station bookkeeping
     def _new_station_state(self):
         self.tracker = C.LeafTracker(self.cfg, self.station)
+        self.row_dy = getattr(self, "row_dy", 0.0)       # m: measured sideways shift of the plant rows in odom (heading drift), kept from stop to stop
         self.stems = {"left": None, "right": None}
         self.wide_clouds = {"left": [], "right": []}
         self.stem_guess = {"left": [], "right": []}    # places to look for a stem that the wide views did not show
@@ -362,8 +363,7 @@ class CamPerceptionGateway(Node):
             views, kinds = [], []
             if self.stems[side] is None and self.wide_clouds[side]:
                 # an earlier band's wide views ended early (a refused or failed view): use the stems of the views that did succeed
-                self.stems[side] = C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
-                self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], partial=True)
+                self._measure_stems(side, partial=True)
             if self.stems[side] is None:
                 for v in self._valid_views(C.wide_views(self.kin, self.fk, side, self.cfg), side, "wide"):
                     views.append(v)
@@ -372,6 +372,13 @@ class CamPerceptionGateway(Node):
             pl = dict(views=views, kinds=kinds, aimed_added=covered, covered=covered)
             self.scan_plans[key] = pl
         return pl
+
+    def _measure_stems(self, side, **info):
+        """Stems of this side from the wide pictures, and the sideways shift of the row line (kept for the other side and the next stop)."""
+        self.stems[side], dy = C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg, dy=self.row_dy, with_line=True)
+        if dy is not None:
+            self.row_dy = dy
+        self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], line_shift_mm=round(1e3 * self.row_dy, 1), **info)
 
     def _add_aimed(self, side, z_level, pl):
         if pl["aimed_added"]:
@@ -384,7 +391,7 @@ class CamPerceptionGateway(Node):
         views = C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg)
         self.stem_guess[side] = []
         if not views:                                    # no found stem within reach at this height: look where the next plant should stand
-            self.stem_guess[side] = C.expected_stems(self.stems[side], float(base["p"][0]), side, self.cfg)
+            self.stem_guess[side] = C.expected_stems(self.stems[side], float(base["p"][0]), side, self.cfg, dy=self.row_dy)
             views = C.stem_views(self.kin, self.fk, self.stem_guess[side], base, side, cfg)
             self._event("stems_expected", side=side, z_level=int(z_level), stems=[[float(s[0]), float(s[1])] for s in self.stem_guess[side]], views=len(views))
         for v in C.drop_repeated(self._valid_views(views, side, "aimed")):
@@ -422,12 +429,12 @@ class CamPerceptionGateway(Node):
             if kind == "wide":
                 self.wide_clouds[side].append(C.cloud_from_depth(depth, self.intr, T, 2, 0.6))
                 if sum(1 for kd in pl["kinds"] if kd == "wide") == len(self.wide_clouds[side]):
-                    self.stems[side] = C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
-                    self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]])
+                    self._measure_stems(side)
             else:
                 if self.stem_guess[side]:                # the stem itself must be measured in these nearer pictures before a leaf can belong to it
-                    self.wide_clouds[side].append(C.cloud_from_depth(depth, self.intr, T, 2, 0.6))
-                    new = [s for s in C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg)
+                    near = C.cloud_from_depth(depth, self.intr, T, 2, 0.6)       # only the surroundings of the expected stems: the search time grows with the points
+                    self.wide_clouds[side].append(near[np.min([np.abs(near[:, 0] - g[0]) for g in self.stem_guess[side]], axis=0) < 0.15])
+                    new = [s for s in C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg, dy=self.row_dy)
                            if any(abs(s[0] - g[0]) < 0.15 for g in self.stem_guess[side]) and all(abs(s[0] - o[0]) > 0.10 for o in self.stems[side])]
                     if new:
                         self.stems[side] = sorted(list(self.stems[side]) + new, key=lambda p: p[0])

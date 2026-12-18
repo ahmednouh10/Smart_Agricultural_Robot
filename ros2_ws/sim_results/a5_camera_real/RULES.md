@@ -279,3 +279,16 @@ The other 9 targets:
 1. **Hidden stem:** when no measured stem is within reach at a height, the camera looks where the next plant should stand (found stems plus the planting distance, 0.45 m, a number the grower knows). The stem must then be measured in these nearer
    pictures; a guessed position is never used as a stem. Replay of stop 3 left of `real_c6`: the stem is found in the 3rd picture and a3_L2 is followed to 2 mm from its true cut point, marked from 1 place.
 2. Nothing else is changed. **Run:** `real_c7` (scene seed 1, tuning scene), `align_unseen:=true`; then `real_d1` (seed 2, unseen) when this version is frozen. Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail.
+
+### Result of `real_c7` (2026-12-18, scene seed 1, simulation, `align_unseen:=true`): VALID, FAIL, 1 of 12 cut, no wrong blade closing, row finished in 29 min, no safe stop
+Full table: `../a5_camera/real_c7/SUMMARY.md`. Worse than `real_c6` with almost the same program. Three of the six sides had no usable stem (2 left, 3 left, 3 right):
+- **Cause, older than amendment 18:** a stem counted only within 2 cm of the expected row line in odom. The wheel odometry had turned by 0.74 deg at stop 2 and 0.87 deg at stop 3 (`real_c6`: 0.45 and 0.07), so the row stood 3 to 6 cm beside that line
+  and clear stems (2433 depth points at stop 3 right) were thrown away. The drift differs from run to run, so part of the difference between earlier missions was chance.
+- Amendment 18 did not help there: without any found stem, its expected places were out of the arm's reach on the left, and the repeated search over a growing point cloud cost about 10 min at stop 3 right.
+
+## Amendment 19 (2026-12-18, before any run with it)
+1. **The row line is measured, not assumed:** the strips that stand one planting distance (0.45 m) apart on one line give the line (up to 8 cm beside the expected one); the shift is kept for the other side and the next stop.
+   The 2 cm rule then holds around the measured line. Replay of the wide pictures: the working plant is found on 23 of 24 sides (`real_c3`, `c5`, `c6`, `c7`). The limit on how much one strip counts (2500 points) was set on these same pictures.
+2. Amendment 18 corrected: expected places within the arm's reach also when no stem was found, and the search uses only points near them.
+**Run:** `real_c8` (scene seed 1, tuning scene), `align_unseen:=true`. Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail.
+**Note for the real robot:** the same drift will exist there. The rule needs an evenly planted row, and the planting distance must be entered.

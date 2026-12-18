@@ -37,6 +37,7 @@ COARSE_CUT_DIST = 0.045          # m along the petiole from the junction: middle
 @dataclass
 class CamConfig:
     cut_pitch: float = 1.0471976             # rad, 60 deg nose down: the cut-pitch design rule (the manifest has this one value for every leaf)
+    line_search: float = 0.08                # m: how far the measured row line may lie beside the expected one
     plant_spacing: float = 0.45              # m between plants in a row (the grower's planting distance): only says where to look for a stem that no wide view showed
     stem_line_y: float = 0.50                # m, |y| of the plant stems from the aisle centre line (row layout, not a leaf position)
     scan_y_inset: float = 0.0                # m, scan targets this far in front of the stem line (towards the aisle, where leaves hang)
@@ -171,30 +172,43 @@ def wide_views(kin, fk, side, cfg: CamConfig):
     return scan_views(kin, fk, side, wc)
 
 
-def find_row_stems(cloud, side, cfg: CamConfig, line_tol=0.02, min_n=400, sep=0.10):
-    """Stage 1 result: plant stems of `side` from the fused depth cloud (odom), as find_stems' strongest vertical strips that lie on the stem
-    line (|y| within line_tol of the row layout) and are farther than `sep` apart. Returns [np.array([x, y])] sorted by x."""
+def find_row_stems(cloud, side, cfg: CamConfig, line_tol=0.02, min_n=400, sep=0.10, dy=0.0, with_line=False):
+    """Stage 1 result: plant stems of `side` from the fused depth cloud (odom): find_stems' vertical strips that lie on the stem line and are farther than `sep`
+    apart. Returns [np.array([x, y])] sorted by x; with_line: also the measured sideways shift of the row line (None = no stem found).
+
+    The row line is measured, not assumed: wheel odometry turns by about 1 deg in 5 m, which moves the row 5 cm sideways in odom (mission real_c7 threw clear stems
+    away). Every strip proposes a line and a first plant; the proposal with the most depth points on plants one planting distance apart wins. dy = shift found before
+    (other side, last stop); proposals far from it count less."""
     sg = side_sign(side)
     P = np.asarray(cloud, float)
-    band = P[(np.abs(P[:, 1] - sg * cfg.stem_line_y) < 0.08) & (P[:, 2] > 0.25)] if len(P) else P
-    out = []
-    for s in (find_stems(band, max_stems=8) if len(band) > 100 else []):
-        xy = np.asarray(s["xy"], float)
-        if s["n"] < min_n or abs(xy[1] - sg * cfg.stem_line_y) > line_tol:
+    y0 = sg * cfg.stem_line_y + dy
+    band = P[(np.abs(P[:, 1] - y0) < 0.10) & (P[:, 2] > 0.25)] if len(P) else P
+    strips = [(np.asarray(s["xy"], float), s["n"]) for s in (find_stems(band, max_stems=12) if len(band) > 100 else [])]
+    best = (0.0, None, None)
+    for c, _ in strips:
+        off = c[1] - y0
+        if abs(off) > cfg.line_search:
             continue
-        if any(abs(xy[0] - o[0]) < sep for o in out):
+        on = [(q, n) for q, n in strips if abs(q[1] - c[1]) <= 0.015 and abs((q[0] - c[0] + cfg.plant_spacing / 2) % cfg.plant_spacing - cfg.plant_spacing / 2) <= 0.04]
+        score = sum(min(n, 2500) for _, n in on) * (1.0 - abs(off) / (2 * cfg.line_search))
+        if score > best[0] and max(n for _, n in on) >= min_n:
+            best = (score, float(np.average([q[1] for q, _ in on], weights=[n for _, n in on])), c[0])
+    out = []
+    for xy, n in strips:
+        if best[1] is None or n < min_n or abs(xy[1] - best[1]) > line_tol or any(abs(xy[0] - o[0]) < sep for o in out):
             continue
         out.append(xy)
-    return sorted(out, key=lambda p: p[0])
+    out.sort(key=lambda p: p[0])
+    return (out, None if not out else best[1] - sg * cfg.stem_line_y) if with_line else out
 
 
-def expected_stems(found, base_x, side, cfg: CamConfig, reach=0.40):
+def expected_stems(found, base_x, side, cfg: CamConfig, reach=0.40, dy=0.0):
     """Where a plant should stand within `reach` along the row of the base, from the stems that were found and the planting distance. Used only to aim the camera
     when leaves hid every stem in reach from the wide views (missions real_c5 and real_c6 skipped such a side without a word); never as a measured stem."""
-    d, y = cfg.plant_spacing, side_sign(side) * cfg.stem_line_y
+    d, y = cfg.plant_spacing, side_sign(side) * cfg.stem_line_y + dy
     xs = [s[0] + k * d for s in found for k in range(-3, 4) if abs(s[0] + k * d - base_x) <= reach]
     if not found:
-        xs = [base_x - d / 4, base_x + d / 4]
+        xs = [base_x, base_x + d / 2]                    # the arm stands at the front of the base: it reaches further forward than back
     out = []
     for x in sorted(xs, key=lambda x: abs(x - base_x)):
         if all(abs(x - o[0]) > d / 3 for o in out):

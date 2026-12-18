@@ -92,6 +92,16 @@ def test_expected_stems_fill_the_hidden_plant():
     assert len(C.expected_stems([], 1.0, "right", cfg)) == 2 and C.expected_stems([], 1.0, "right", cfg)[0][1] == -0.46
 
 
+@pytest.mark.parametrize("shift", (-0.055, 0.0, 0.05))
+def test_find_row_stems_when_the_heading_has_drifted(shift):
+    """real_c7, stop 3: odometry had turned 0.9 deg, the row stood 5 cm beside the expected line and clear stems were thrown away."""
+    cfg = C.CamConfig()
+    stem = lambda x, y, n, i: cylinder([x, y, 0.30], [0, 0, 1], 0.005, 0.4, n, np.random.default_rng(i))      # noqa: E731
+    cl = np.vstack([stem(1.15, 0.5 + shift, 900, 1), stem(1.60, 0.5 + shift, 2400, 2), stem(1.72, 0.5 + shift - 0.08, 2700, 3)])      # the third: a leaf edge, not a plant
+    st, dy = C.find_row_stems(cl, "left", cfg, with_line=True)
+    assert np.allclose([s[0] for s in st], [1.15, 1.60], atol=0.01) and abs(dy - shift) < 0.006
+
+
 def test_find_row_stems_positive_control_off_line():
     stems = C.find_row_stems(cylinder([1.5, 0.60, 0.25], [0, 0, 1], 0.005, 0.5), "left", C.CamConfig())
     assert stems == []                                                                  # 10 cm behind the stem line: not a row stem
