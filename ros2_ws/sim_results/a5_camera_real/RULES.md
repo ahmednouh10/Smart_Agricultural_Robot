@@ -159,3 +159,14 @@ Change: first_branch_m 0.018-0.045 m. Cut tests (G2) repeated after this change.
   (the speed change of amendment 9 works). K2 FAIL: 3 sick leaves selected (+1 that is not one); 12 close-up refinements, 9 failed (reason 5: stalk not found in the close-up,
   the old method looks for a straight stalk 4-5 cm out), 1 within 1.94 mm; K5: 0 cut. Expected with the old cut-point method under the new cut rule; the new method needs the
   stalk model, which does not yet work on unseen real plants (stalk_model RULES amendment 5).
+
+## Amendment 12 (2026-12-18, before the change and before any run with it): gap size corrected, new cut-point method in the mission
+**Correction of amendment 11:** the student's "joint" and "edge" marks were exchanged in 37 of 38 stalks, so the 25.2 mm median and the 22.1-62.1 mm range there are WRONG. With the order taken from
+the geometry (`tools/real_d405/marks.py`), gap main-stem surface -> first side branch: recording 112735 median 20.6 mm (11 marked stalks, 18.7-65.2), recording 112103 median 14.2 mm (24, 8.4-31.3);
+together 35, median 16.6 mm, 32 of them 8.4-31.3 mm (`student_marks_gaps.json`, `student_marks_112103_gaps.json`). Several marks show the same stalk in another picture, one field only.
+**Change:** `first_branch_m` 0.008-0.031 m (was 0.018-0.045), evenly spread; real gaps lean to the small side. Three large gaps (41.6, 41.6, 65.2 mm) are left out: they are the easy ones.
+**Also new in the mission** (both committed before this amendment, no mission has run with them): cut point from the stalk tracer (`cut_method: trace`, 5 fused frames), close-up view with a free line of sight.
+**Runs:** cut tests G2 (true positions, seeds as before) repeated, then mission `real_c1` (scene seed 1). Same limits K1-K8, L1-L7 as before.
+**Expected weak points, stated before the runs:** (1) at an 8 mm gap the cut point lies 4 mm from the stem: the present test gripper is thicker than that (student 2026-12-17: the final gripper is
+much thinner, so this is no limit for the design), so stem contact or a missed cut at the smallest gaps is expected and counted as it is; results are also reported by gap size.
+(2) 11 of the 12 close-ups of mission `real_b2` gave "look again" offline, mostly because a leaf hid the stalk; whether the new viewpoint choice helps is what `real_c1` shows.
