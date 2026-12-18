@@ -413,7 +413,9 @@ protected:
 private:
   BT::NodeStatus decide(const Wrapped & w)
   {
-    ctx_->emit("align_end");
+    // "unseen" = aligned on the close-up's cut point only (the stalk was hidden at the pre-cut pose); the report counts these cuts separately
+    const bool unseen = w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->aligned && w.result->message.rfind("unseen", 0) == 0;
+    ctx_->emit("align_end", unseen ? "unseen" : "");
     if (w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->aligned) {
       plan_.cut_point = w.result->final_cut_point;
       setOutput("cut_plan", plan_);

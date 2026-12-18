@@ -92,7 +92,8 @@ def evaluate(R):
         p = world(R, last[-1]) if last else None
         if p is not None and match(p, tg)[0] is None:
             wrong_blade.append(dict(t=j["t_sim"], leaf=last[-1]["leaf"], cut_world=[round(float(v), 4) for v in p]))
-    k5 = dict(cut=cut, missed=sorted(set(tg) - set(cut)), collateral=coll, blade_on_other_stalk=wrong_blade, stem_distance_mm={k: round(v, 1) for k, v in sorted(stem.items())},
+    unseen = sum(e.get("detail") == "unseen" for e in P.bt_events(R, "align_end"))      # aligned without a fresh look at the stalk (amendment 16)
+    k5 = dict(aligned_unseen=unseen, cut=cut, missed=sorted(set(tg) - set(cut)), collateral=coll, blade_on_other_stalk=wrong_blade, stem_distance_mm={k: round(v, 1) for k, v in sorted(stem.items())},
               verdict=P.verdict(len(cut) >= MIN_LEAVES and not coll and not wrong_blade and not near and len(stem) == len(cuts)))
     a2, a3, ch, va = P.check_a2(R), P.check_a3(R), P.check_chart(R), P.check_validity(R)
     parts = [a2.get("verdict"), a3.get("verdict"), ch.get("verdict")]
@@ -125,6 +126,7 @@ def summary(r, graded):
          f"| K8 validity | {v['verdict']} | real-time factor {v['rtf_run']}, processes died {v['processes_died']}, end: {v['stopped']} |", "",
          "## K7 time (reported, no rule)", "", "| Leaf | from the leaf before, s | camera part, s | motion and other, s |", "|---|---|---|---|"]
     L += [f"| {x['leaf']} | {x['T_leaf_s']} | {x['T_cam_s']} | {x['T_motor_s']} |" for x in k7["leaves"]]
+    L += ["", f"Alignments without a fresh look at the stalk (hidden at the pre-cut pose, amendment 16): {k5['aligned_unseen']}"]
     L += ["", "CutLeaf windows, s: " + ", ".join(f"{w['dur_s']} ({w['status']})" for w in k7["cutleaf_windows"]), "",
           "| Stop and side | scan views | camera and fitting time, s |", "|---|---|---|"]
     L += [f"| {k} | {s['views']} | {s['camera_s']} |" for k, s in k7["scan"].items()]

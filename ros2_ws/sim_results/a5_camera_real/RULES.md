@@ -235,3 +235,19 @@ because a leaf held the arm beside its goal (controller time-out) or kept it mov
 3. **Waiting for the arm to stand still before the next move: 2.5 s instead of 1.0 s** (CANDIDATE). The speed limits stay.
 4. **Close-ups:** the old look pose is not used any more on real plants; free views first (>= 40 % of the stalk), then partly free ones (>= 15 %); the second round may use all views again.
 **Runs:** `real_c4` (scene seed 1), then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail on the number of leaves.
+
+### Result of `real_c4` (2026-12-18, scene seed 1, simulation): VALID, FAIL, 0 of 12 cut, row finished in 21 min, no safe stop, no blade on a healthy stalk
+Full table: `../a5_camera/real_c4/SUMMARY.md`. 4 target leaves chosen and 2 wrong ones. One leaf (a2_R2) got a confirmed cut point, 0.19 mm from the true stalk axis, and the arm stood 0.23 and 0.26 mm from it.
+It was still refused twice, because the last check wants 4 fresh measurements of the stalk and none came. Pictures of this pose (replayed): a neighbouring leaf and the present jaws cover the cut point. At the four alignments of
+`real_c3` and `real_c4` the true stalk was 0.0 to 0.3 mm from where it was at the close-up. In the replayed close-ups the tracer also depended on its start point: shifted by up to 2 cm or turned by 30 deg, at most 3 of 15 starts gave an answer.
+
+## Amendment 16 (2026-12-18, before any run with it)
+1. **Stalk hidden at the pre-cut pose (CANDIDATE, the student decides; this is a relaxed check).** Default everywhere: off, the 1.2 mm x 4 fresh frames rule stays. With `align_unseen:=true`: when NO fresh measurement arrives in the whole
+   waiting time, the arm is held against the close-up's cut point instead, with the same 1.2 mm, the same speed limit and 4 samples. One fresh measurement that disagrees still refuses the cut. What is lost: a stalk that moved after the
+   close-up, while hidden, is not noticed. The report counts these alignments; a result with them must be given together with that number.
+2. **Close-up from five start points:** the tracer starts at 5 places 4 mm apart across the stalk, 6 mm from the stem's axis, and answers only when at least 2 lead to the same cut point (4 mm). The tracer itself (graded on real photos) is
+   unchanged. The grading on real photos did not include this start rule.
+3. **Close-up views** that show the stalk beside the main stem are preferred to views where it lies in front of it.
+Points 2 and 3 were chosen on the replayed plants of `real_c4` (`tools/a5_sim/close_up_bench.py`, 12 leaves, 3 views each): 15 of 28 views answered instead of 13, 1 of them wrong (about 25 mm, a2_L2) in both. This is tuning data and a small difference.
+**Runs:** `real_c5` (scene seed 1) with `align_unseen:=true`, then `real_d1` (scene seed 2, unseen). Limits K1-K8 unchanged; K2, K4, K5 are still expected to fail on the number of leaves.
+**Expected weak point:** the wrong point on a2_L2 could lead to a cut 25 mm too far out on the right leaf.

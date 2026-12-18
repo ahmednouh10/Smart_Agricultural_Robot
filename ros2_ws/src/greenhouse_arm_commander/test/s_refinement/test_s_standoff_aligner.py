@@ -160,6 +160,38 @@ def test_N3_correction_limit_no_move(make):
     assert_always_paused(rig, res, t_rx)
 
 
+@pytest.mark.parametrize("accept, aligned", [(False, False), (True, True)])
+def test_N16_stalk_hidden_at_precut(make, accept, aligned):
+    """RULES a5_camera_real amendment 16: no fresh frame at all. Default = refused as before; with accept_unseen the arm is held against the refined point."""
+    rig = make("oneshot", params={"accept_unseen": accept})
+    rig.world.stream_on = False
+    res, status, t_rx, fb, _ = rig.run(rig.goal(timeout_s=1.0))
+    assert res.aligned is aligned
+    assert res.reason == (R_.ALIGNED if aligned else R_.TARGET_LOST)
+    assert res.message.startswith("unseen") is aligned
+    if aligned:
+        assert res.final_error_m <= 1.2 * MM
+    assert_always_paused(rig, res, t_rx)
+
+
+def test_N16b_fresh_frame_that_disagrees_still_fails(make):
+    rig = make("oneshot", params={"accept_unseen": True})
+    g = rig.goal(timeout_s=1.0)
+    rig.world.target = rig.world.target + 4.0 * MM * rig.R[:, 0]      # the camera sees the stalk 4 mm beside the refined point
+    res, status, t_rx, fb, _ = rig.run(g)
+    assert not res.aligned and res.reason == R_.TIMEOUT
+
+
+def test_N16c_arm_beside_the_refined_point_still_fails(make):
+    rig = make("oneshot", params={"accept_unseen": True}, world_kw=dict(move_time_s=0.3))
+    rig.world.stream_on = False
+    g = rig.goal(timeout_s=1.5)
+    real = rig.tcp.at
+    rig.tcp.at = lambda t=None: (lambda a: None if a is None else (a[0] + (2.0 * MM * rig.R[:, 0] if rig.world.move_goals else 0.0), *a[1:]))(real(t))
+    res, status, t_rx, fb, _ = rig.run(g)
+    assert len(rig.world.move_goals) == 1 and not res.aligned and res.reason == R_.TARGET_LOST
+
+
 def test_N4_arm_busy(make):
     rig = make("oneshot")
     rig.world.set_fjt_busy(True)

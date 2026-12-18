@@ -65,6 +65,12 @@ class CamConfig:
     confirm_apart: float = 0.03              # m between two camera places that count as different
     eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
     look_min_free: float = 0.4               # a close-up with less of the stalk visible is not worth a look
+    seed_starts: int = 5                     # close-up: the tracer starts from this many places across the stalk ...
+    seed_step: float = 0.004                 # m between them
+    seed_out: float = 0.006                  # m from the stem's axis towards the leaf (its surface): from above, the axis is hidden by the stem itself
+    seed_agree: float = 0.004                # m: ... and answers only when seed_min of them lead to the same cut point
+    seed_min: int = 2
+    look_split: float = 1.0                  # weight of seeing the stalk beside the main stem, not in front of it (mission real_c4)
     look_apart: float = 0.04                 # m: another close-up of the same leaf must be at least this far from the ones tried
     look_min_side: float = 0.5               # sine of the angle between line of sight and stalk: below this the camera looks along the stalk
     fuse_frames: int = 5                     # close-up depth frames fused before the trace (the camera stands still)
@@ -530,6 +536,16 @@ def without_own_gripper(depth, intr, cam_tool):
     return out
 
 
+def stalk_beside_stem(view, d):
+    """0..1: how far the stalk moves away from the (vertical) main stem in the picture, per unit of its length. 0 = it lies in front of or behind the stem."""
+    v, z = np.asarray(view, float) / np.linalg.norm(view), np.array([0.0, 0.0, 1.0])
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    n = np.cross(v, z)
+    if np.linalg.norm(n) < 0.2:                                          # looking along the stem: it is a spot, the whole sideways length counts
+        return float(np.linalg.norm(np.cross(v, d)))
+    return float(abs(d @ n) / np.linalg.norm(n))
+
+
 def points_touched(kin, q, pts_bl):
     """How many of these points (base_link) the gripper would push at this arm pose."""
     if not len(pts_bl):
@@ -567,8 +583,9 @@ def close_up_views(kin, fk, track: Track, base_p, base_R, seen: Seen, cfg: CamCo
         line = (np.asarray(track.junction, float), d)
         vis = min(visibility(base_R @ (sol["pos"][i] + e * sol["R"][i][:, 0]) + base_p, samples, seen, ignore_line=line, ignore_r=0.008) for e in (0.0, cfg.eye_base))
         push = points_touched(kin, q, occ)
+        split = stalk_beside_stem(base_R @ ray, d)
         move = float(np.abs(q[1:3] - np.asarray(q_near, float)[1:3]).max()) if q_near is not None else 0.0
-        cand.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), push=push, cost=-2.0 * vis - side + 0.15 * move + 2.0 * sol["standoff"][i] + min(2.0, push / 800.0)))      # push: leaf points in the gripper's way, 0..1700 in the dense scene
+        cand.append(dict(q=q.copy(), visible=vis, side=side, standoff=float(sol["standoff"][i]), pitch=float(sol["pitch"][i]), push=push, split=split, cost=-2.0 * vis - side - cfg.look_split * min(split, 0.7) + 0.15 * move + 2.0 * sol["standoff"][i] + min(2.0, push / 800.0)))      # push: leaf points in the gripper's way, 0..1700 in the dense scene
     out = []
     for v in sorted(cand, key=lambda v: v["cost"]):                      # best first, near copies left out
         if not any(np.abs(v["q"] - o["q"]).max() < 0.15 for o in out):
@@ -660,7 +677,25 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     if np.hypot(*(xy - track.stem_xy)) > 0.02:                           # the close-up does not show this stem clearly
         xy = np.asarray(track.stem_xy, float)
     J = np.array([xy[0], xy[1], zj])
-    inp = _trace_input(intr, T, J, track.dir)
+    d0 = np.asarray(track.dir, float) / np.linalg.norm(track.dir)
+    side = np.cross(J - T[:3, 3], d0)                                    # sideways in the picture, across the stalk
+    side /= max(float(np.linalg.norm(side)), 1e-9)
+    tries = [_one_cut_trace(depth, intr, T, J, J + cfg.seed_out * d0 + k * cfg.seed_step * side, d0, stem, cfg) for k in (0, -1, 1, -2, 2)[:max(1, int(cfg.seed_starts))]]
+    good = [r for r, _, _ in tries if r is not None]
+    if not good:
+        return tries[0]
+    near = [[o for o in good if np.linalg.norm(o["cut"] - r["cut"]) <= cfg.seed_agree] for r in good]
+    best = max(range(len(good)), key=lambda k: len(near[k]))
+    if len(near[best]) < min(cfg.seed_min, len(tries)):
+        return None, "PETIOLE_NOT_FOUND", f"only {len(near[best])} of {len(tries)} starts lead to the same cut point"
+    mid = np.median([o["cut"] for o in near[best]], axis=0)
+    r = min(near[best], key=lambda o: float(np.linalg.norm(o["cut"] - mid)))
+    return dict(r, junction=J, stem_xy=xy, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
+
+
+def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
+    """The graded stalk tracer (trace_vote) from one start point -> (dict | None, reason, note)."""
+    inp = _trace_input(intr, T, start, d0)
     if inp is None or not (0 <= inp[1][0] < depth.shape[1] and 0 <= inp[1][1] < depth.shape[0]):
         return None, "BLIND_ZONE_OR_OUT_OF_FOV", "the joint is outside the picture"
     if inp[3] < 0.35:
@@ -686,8 +721,7 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
         d = T[:3, :3] @ r.direction
         cut = e + 1e-3 * TracerConfig().default_cut * d / np.linalg.norm(d)
     clearance = float(np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))))
-    return dict(cut=cut, dir=d / np.linalg.norm(d), junction=J, stem_xy=xy, inliers=len(r.path) * 10, clearance=clearance,
-                d=float(np.linalg.norm(cut - J)), r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
+    return dict(cut=cut, dir=d / np.linalg.norm(d), inliers=len(r.path) * 10, clearance=clearance, r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
 
 
 def measure_cut_trace(depth, intr, T, refined, reach=0.008, max_move=0.006):

@@ -123,6 +123,10 @@ class StandoffAligner(Node):
             target_lost_s=P("target_lost_s", 0.6).value, aim_y=P("aim_offset_y_m", 0.0006089).value,
             standoff=P("standoff_m", 0.030).value, lateral_only=P("lateral_only", True).value,
             oneshot_move_timeout=P("oneshot_move_timeout_s", 10.0).value, oneshot_verify=P("oneshot_verify", True).value,
+            # CANDIDATE (RULES a5_camera_real amendment 16), off by default. A leaf in front of the lens can hide the stalk at the pre-cut pose, so that no
+            # fresh measurement ever comes. true = then hold the arm against the refined cut point with the same tolerance, speed limit and count.
+            # A fresh frame that disagrees still fails the alignment.
+            accept_unseen=P("accept_unseen", False).value,
             # live run p3a_try14 (2026-12-06): a target stamped "now" is newer than the newest TF this node has received, a zero-wait
             # lookup at the stamp failed for EVERY verification frame and the result reported the pre-correction error. Wait up to this long
             # for TF to reach the stamp (a real camera frame is older than its processing time, so this costs nothing there).
@@ -436,10 +440,27 @@ class StandoffAligner(Node):
                 if crit.met:
                     return R.ALIGNED
             time.sleep(0.01)
+        if not got_frame and self.p["accept_unseen"] and self._holds_refined_point(cut, ctx):
+            ctx.message = "unseen: no fresh stalk measurement from here, arm holds the close-up's cut point"
+            return R.ALIGNED
         ctx.message = "verification frames: %d in tolerance, %d unusable (no TCP pose at the frame stamp)" % (crit.frames_in_tolerance, ctx.unusable)
         if got_frame and ctx.unusable > 0 and crit.frames_in_tolerance == 0:
             ctx.final_error = float("nan")          # no frame was scored: do not report the pre-correction error as the result
         return R.TIMEOUT if got_frame else R.TARGET_LOST
+
+    def _holds_refined_point(self, cut, ctx: _Ctx) -> bool:
+        """True when the TCP stays within the tolerance of the refined cut point, at rest, for n samples one speed window apart."""
+        last = self.tcp.at(None)
+        for _ in range(max(1, int(ctx.n))):
+            time.sleep(self.p["speed_window"])
+            now = self.tcp.at(None)
+            if last is None or now is None:
+                return False
+            ctx.final_error = float(np.linalg.norm(lateral_error(cut, now[0], now[1], self.p["aim_y"])))
+            if ctx.final_error > ctx.tol or np.linalg.norm(now[0] - last[0]) / self.p["speed_window"] > self.p["speed_at_stamp"]:
+                return False
+            last = now
+        return True
 
     def _send_move(self, gh, corr, ctx: _Ctx) -> int:
         """One MoveArm POSE goal. Returns R.ALIGNED (= move OK) or the reason to return."""

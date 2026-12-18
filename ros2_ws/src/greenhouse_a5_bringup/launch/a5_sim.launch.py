@@ -161,6 +161,7 @@ def launch_setup(context):
                      parameters=[rd, mas, sim_time], remappings=pyr, prefix=NICE))
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("camera_align_timeout" if perception == "camera" else "align_timeout"))})
+    aligner["accept_unseen"] = perception == "camera" and lc("align_unseen").lower() in ("true", "1", "yes")      # RULES a5_camera_real amendment 16 (CANDIDATE)
     # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
     # 1.2 mm x 4 verification of the one-shot aligner (the correction move still runs). Runs with it are context only, never Phase 3 results.
     if lc("align_verify").lower() in ("false", "0", "no"):
@@ -264,6 +265,7 @@ def generate_launch_description():
             ("gl", "nvidia", "nvidia (PRIME offload, default) | software (Mesa CPU fallback); never the AMD iGPU"),
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
+            ("align_unseen", "false", "true = CANDIDATE: when the stalk is hidden at the pre-cut pose, align on the close-up's cut point (camera missions only)"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
             ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
