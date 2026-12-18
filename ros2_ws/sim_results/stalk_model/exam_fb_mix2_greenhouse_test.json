@@ -1,0 +1,27 @@
+{
+ "generator": "tools/stalk_model/evaluate.py",
+ "weights": "/home/ahmednouh/datasets/stalk_pose/runs/fb_mix2_rot/weights/best.pt",
+ "split": "test",
+ "confidence": 0.25,
+ "images": 72,
+ "labelled": 268,
+ "found": 232,
+ "T1": {
+  "share_found": 0.866,
+  "verdict": "PASS"
+ },
+ "T2": {
+  "share_within_5_percent": 0.944,
+  "median_error_percent": 1.85,
+  "verdict": "PASS"
+ },
+ "T3": {
+  "median_deg": 15.3,
+  "p90_deg": 31.1,
+  "n": 232,
+  "verdict": "FAIL"
+ },
+ "T4": {
+  "found_without_label": 58
+ }
+}

@@ -58,3 +58,8 @@ The script now uses the box the rule describes. T5 and T6 thresholds unchanged.
 Change: simulated pictures at 0.06-0.18 m from the joint (was 0.10-0.30), training with random rotation up to 180 degrees and vertical flips. The second exam on the SAME marked frames
 is no longer independent (the change was chosen after looking at them): it is reported as "informed". An independent exam needs marks on recording 112103 (other camera angles), asked
 from the student; until then T5/T6 verdicts are provisional.
+- 2026-12-18, `fb_mix2_rot` (+ 750 close-up simulated pictures, rotation 180, 60 passes from `fb_mix_s960`): greenhouse photos T1 0.866, T2 0.944 (T8 PASS). Student's marks, INFORMED exam:
+  **T5 FAIL 6 of 14 (0.43), T6 FAIL: first branch 33-73 mm off (median 37)**; edge point 2-4.5 mm off. Picture check: at the marked junctions two stalks leave the main stem (up and down);
+  the model finds the upper one and puts its first branch there; it never detects the marked lower stalk, which carries the black tape exactly between edge and branch. Letting
+  overlapping detections through (iou 0.9) changes nothing. Two gaps to the real plants: (1) simulated junctions have one stalk, real ones often two; (2) the taped exam stalks hide
+  the part the model must see. A fair exam needs marks on recording 112103 (no tape), asked from the student.

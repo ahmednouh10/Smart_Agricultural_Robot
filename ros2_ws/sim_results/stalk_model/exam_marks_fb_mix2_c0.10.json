@@ -1,0 +1,93 @@
+{
+ "generator": "tools/stalk_model/exam_student_marks.py",
+ "weights": "/home/ahmednouh/datasets/stalk_pose/runs/fb_mix2_rot/weights/best.pt",
+ "confidence": 0.1,
+ "marked": 14,
+ "T5": {
+  "found": 6,
+  "share": 0.429,
+  "verdict": "FAIL"
+ },
+ "T6": {
+  "with_depth": 5,
+  "median_fb_mm": 36.8,
+  "within_6mm": 0.0,
+  "verdict": "FAIL"
+ },
+ "stalks": [
+  {
+   "frame": 30,
+   "found": false
+  },
+  {
+   "frame": 150,
+   "found": false
+  },
+  {
+   "frame": 210,
+   "found": true,
+   "fb_px": 106.5,
+   "fb_mm": 35.9,
+   "edge_mm": 2.1
+  },
+  {
+   "frame": 270,
+   "found": true,
+   "fb_px": 219.6,
+   "fb_mm": 36.8,
+   "edge_mm": 3.1
+  },
+  {
+   "frame": 330,
+   "found": false
+  },
+  {
+   "frame": 390,
+   "found": true,
+   "fb_px": 103.6,
+   "fb_mm": 35.9,
+   "edge_mm": 2.5
+  },
+  {
+   "frame": 450,
+   "found": true,
+   "fb_px": 112.4,
+   "fb_mm": 37.1,
+   "edge_mm": 1.8
+  },
+  {
+   "frame": 810,
+   "found": false
+  },
+  {
+   "frame": 930,
+   "found": true,
+   "fb_px": 200.6,
+   "fb_mm": 72.9,
+   "edge_mm": 4.0
+  },
+  {
+   "frame": 990,
+   "found": true,
+   "fb_px": 269.9,
+   "fb_mm": null,
+   "edge_mm": 4.5
+  },
+  {
+   "frame": 1050,
+   "found": false
+  },
+  {
+   "frame": 1110,
+   "found": false
+  },
+  {
+   "frame": 1170,
+   "found": false
+  },
+  {
+   "frame": 1230,
+   "found": false
+  }
+ ]
+}
