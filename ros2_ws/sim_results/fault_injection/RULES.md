@@ -31,3 +31,10 @@ Student 2026-12-18: steering-angle encoders on both front wheels (`sim_results/s
 | F8 | Steering encoder stops answering (firmware fault 14) | `sim_hw_status` fault_code 14 | SafeStop; `position_valid_steer` false | 5 |
 | F9 | Steering encoders disagree (firmware fault 13) | `sim_hw_status` fault_code 13 | SafeStop; `position_valid_steer` false | 5 |
 The firmware's own detection of these faults is tested in `greenhouse_robot_hardware` (SE4); here the tree's reaction to the reported fault is tested.
+
+## Amendment 2 (2026-12-18, AFTER the first 10 runs)
+`fi_F1_6`: FI1 and FI2 FAIL in the first report (no SafeStop after the injection). Cause: the tree was already in SafeStop 2.3 s after it started ticking
+("/safety/status stale (210 ms)", threshold 200 ms), 65 s before the E-stop was injected; the injection hit a stopped robot and tested nothing.
+Change: a run in which the tree is in SafeStop before the injection is not valid for its fault row and is counted separately ("already stopped"); the first verdict
+(F1: FI1 9 of 10, FI2 9 of 10) stays recorded here. Separate FINDING: a stale-status SafeStop at start-up under full load (the status message of the simulated ESP32
+stand-in arrived 210 ms apart); it is reported with the campaign, not hidden. Missing runs are not added in this campaign.

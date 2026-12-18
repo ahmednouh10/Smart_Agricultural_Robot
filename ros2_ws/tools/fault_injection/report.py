@@ -9,6 +9,7 @@ for d in sorted(glob.glob(os.path.join(R, "fi_F*_*"))):
     inj = json.load(open(os.path.join(d, "inject.json"))); t0 = inj["t_ros"]; f = inj["fault"]
     bt = [json.loads(l) for l in open(os.path.join(d, "bt_events.jsonl"))] if os.path.isfile(os.path.join(d, "bt_events.jsonl")) else []
     ss = [e["t_ros"] for e in bt if e.get("name") == "SafeStop" and e.get("status") == "RUNNING" and e["t_ros"] >= t0 - 0.05]
+    pre = [e["t_ros"] for e in bt if e.get("name") == "SafeStop" and e.get("status") == "RUNNING" and e["t_ros"] < t0 - 0.05]   # already stopped before the injection (amendment 2)
     ev = [json.loads(l) for l in open(os.path.join(d, "events.jsonl"))]
     js = [(e["t_sim"], e["t_wall"], np.abs(np.array(e["qd"][:4], float))) for e in ev if e.get("src") == "js" and e.get("qd")]
     after = [(t, v) for t, _, v in js if t >= t0]; lim = np.array([0.005, 0.02, 0.02, 0.02])
@@ -20,10 +21,11 @@ for d in sorted(glob.glob(os.path.join(R, "fi_F*_*"))):
     if f in SAFE:
         r["FI1"] = bool(ss) and (f != "F4" or r["arm_position_invalid"]); r["FI2"] = bool(ss) and ss[0] - t0 <= 1.0; r["FI3"] = halt is not None and halt - t0 <= 1.5; r["FI4"] = moved_after <= 0.05
     elif f == "F6": r["FI1"] = not ss
-    r["valid"] = r["rtf"] is not None and r["rtf"] >= 0.95; rows.append(r)
+    r["safe_stop_before_injection_s"] = round(pre[0], 3) if pre else None
+    r["valid"] = r["rtf"] is not None and r["rtf"] >= 0.95 and not pre; rows.append(r)
 summ = {}
 for f in sorted({r["fault"] for r in rows}):
-    g = [r for r in rows if r["fault"] == f and r["valid"]]; summ[f] = dict(valid_runs=len(g), invalid_runs=sum(1 for r in rows if r["fault"] == f and not r["valid"]),
+    g = [r for r in rows if r["fault"] == f and r["valid"]]; summ[f] = dict(valid_runs=len(g), invalid_runs=sum(1 for r in rows if r["fault"] == f and not r["valid"]), already_stopped=sum(1 for r in rows if r["fault"] == f and r["safe_stop_before_injection_s"] is not None),
         **{k: f"{sum(r.get(k, False) for r in g)} of {len(g)}" for k in ("FI1", "FI2", "FI3", "FI4") if any(k in r for r in g)},
         safe_stop_s_max=max((r["safe_stop_after_s"] for r in g if r["safe_stop_after_s"] is not None), default=None))
 json.dump(dict(generator="tools/fault_injection/report.py", summary=summ, runs=rows), open(out, "w"), indent=1); print(json.dumps(summ, indent=1))
