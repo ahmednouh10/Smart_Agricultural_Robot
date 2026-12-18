@@ -15,6 +15,15 @@
    "safe_stop_s_max": 0.118,
    "last_motion_after_fault_s_max": 0.25
   },
+  "F10": {
+   "valid_runs": 3,
+   "invalid_runs": 0,
+   "not_injected": 0,
+   "already_stopped": 0,
+   "FI1": "3 of 3",
+   "safe_stop_s_max": 6.915,
+   "last_motion_after_fault_s_max": null
+  },
   "F2": {
    "valid_runs": 10,
    "invalid_runs": 0,
@@ -119,6 +128,57 @@
   }
  },
  "runs": [
+  {
+   "run": "fi_F10_1",
+   "fault": "F10",
+   "safe_stop_after_s": 6.859,
+   "halted_after_s": 0.007,
+   "max_speed_after_halt": 2.5187,
+   "arm_position_invalid": false,
+   "rtf": 1.0,
+   "blacklist_events": 0,
+   "drive_goals_after": 0,
+   "base_moved_mm": 0.03,
+   "reason_told": true,
+   "FI1": true,
+   "safe_stop_before_injection_s": null,
+   "injected": true,
+   "valid": true
+  },
+  {
+   "run": "fi_F10_2",
+   "fault": "F10",
+   "safe_stop_after_s": 6.915,
+   "halted_after_s": 0.046,
+   "max_speed_after_halt": 1.7051,
+   "arm_position_invalid": false,
+   "rtf": 1.0,
+   "blacklist_events": 0,
+   "drive_goals_after": 0,
+   "base_moved_mm": 0.03,
+   "reason_told": true,
+   "FI1": true,
+   "safe_stop_before_injection_s": null,
+   "injected": true,
+   "valid": true
+  },
+  {
+   "run": "fi_F10_3",
+   "fault": "F10",
+   "safe_stop_after_s": 6.763,
+   "halted_after_s": 0.035,
+   "max_speed_after_halt": 2.5234,
+   "arm_position_invalid": false,
+   "rtf": 0.998,
+   "blacklist_events": 0,
+   "drive_goals_after": 0,
+   "base_moved_mm": 0.03,
+   "reason_told": true,
+   "FI1": true,
+   "safe_stop_before_injection_s": null,
+   "injected": true,
+   "valid": true
+  },
   {
    "run": "fi_F1_1",
    "fault": "F1",

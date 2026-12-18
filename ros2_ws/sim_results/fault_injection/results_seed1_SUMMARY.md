@@ -13,6 +13,7 @@ Simulation only (`a5_sim`, realistic scene, simulated ESP32 status). No fault ha
 | F7 | Battery low | 3 of 3 | open (B-Q5) | - | - | - | none | - |
 | F8 | Steering encoder silent | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 0.123 | 0.105 |
 | F9 | Steering encoders disagree | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 0.041 | 0.138 |
+| F10 | Camera program dies before a drive | 3 of 3 | 3 of 3 | - | - | - | 6.915 | - |
 
 First verdicts, kept visible (RULES amendments 4 and 6): F5 FI4_first_tool 4 of 5; F6 FI1_first_rule 0 of 5.
 Runs not counted: fi_F1_6 (already stopped before the fault).

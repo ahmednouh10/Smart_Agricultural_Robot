@@ -2,6 +2,36 @@
  "generator": "tools/fault_injection/moments.py",
  "runs": [
   {
+   "run": "fi_F10_1",
+   "fault": "F10",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.409
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F10_2",
+   "fault": "F10",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.405
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
+   "run": "fi_F10_3",
+   "fault": "F10",
+   "doing": "arm moving",
+   "shear_closing": false,
+   "shear_s": [
+    1.42
+   ],
+   "last_base_motion_after_fault_s": null
+  },
+  {
    "run": "fi_F1_1",
    "fault": "F1",
    "doing": "arm at rest",
