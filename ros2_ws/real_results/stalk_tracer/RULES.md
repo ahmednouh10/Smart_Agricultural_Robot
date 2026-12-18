@@ -27,3 +27,9 @@ Truth: the marks lifted with the frame's depth (median of 7 x 7 valid pixels). S
 
 Reported: run time per stalk, the same numbers on the tuning recording, failures by cause (no depth, lost the stalk, no branch found).
 **What this cannot show:** finding the joint without the seed; the leaf chosen by best.pt; plants other than this one field; accuracy of the robot's motion to the point.
+
+## Progress log (2026-12-18, tuning recording 112735 only; grading recording 112103 NOT run yet)
+Method in development (`greenhouse_perception/stalk_tracer.py`). Tuning results: single frame 7 of 14 answers, cut point median 6.4 mm, 71 % inside the gap;
+fusing frames k-2..k+2 (robot holds the camera still): 7 answers, median 3.4 mm, 57 % within 6 mm, 71 % inside; k-4..k+4: 9 answers, 3.7 mm, 56 % inside.
+Main failure: long depth holes along the stalk (tape, shadows) -> "lost the stalk". Drawn-scene positive control: clean scene PASS, scene with a depth hole FAIL (open).
+Not frozen; the grading run waits until the method is frozen and its commit recorded here.
