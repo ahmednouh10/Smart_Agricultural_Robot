@@ -35,7 +35,7 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
   try {
     transport_kind_ = param(info, "transport", "serial"); 
     for (int b = 0; b < gh_hw::kNumBoards; ++b) {
-      Link & l = link_[b]; l.board = static_cast<uint8_t>(b); l.name = gh_hw::kBoardName[b]; l.port = param(info, std::string("port_") + l.name, std::string("/dev/esp32_") + l.name);
+      Link & l = link_[b]; l.board = static_cast<uint8_t>(b); l.name = gh_hw::kBoardName[b]; l.port = param(info, std::string("port_") + l.name, gh_hw::kNumBoards == 1 ? std::string("/dev/esp32") : std::string("/dev/esp32_") + l.name);
     }
     baud_ = static_cast<uint32_t>(std::stoul(param(info, "baud", std::to_string(gh_hw::kBaud))));
     lead_time_ = std::stod(param(info, "lead_time", std::to_string(gh_hw::kLeadTime)));
@@ -48,8 +48,8 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
   if (transport_kind_ != "serial" && transport_kind_ != "fake") {
     RCLCPP_FATAL(log_, "transport must be serial or fake, got '%s'", transport_kind_.c_str()); return CallbackReturn::ERROR;
   }
-  if (transport_kind_ == "serial" && link_[0].port == link_[1].port) {
-    RCLCPP_FATAL(log_, "port_arm and port_base are both '%s': each ESP32 needs its own port", link_[0].port.c_str()); return CallbackReturn::ERROR;
+  if (transport_kind_ == "serial" && gh_hw::kNumBoards > 1 && link_[0].port == link_[gh_hw::kNumBoards - 1].port) {
+    RCLCPP_FATAL(log_, "two boards on the same port '%s': each ESP32 needs its own port", link_[0].port.c_str()); return CallbackReturn::ERROR;
   }
   if (lead_time_ * gh_hw::kRateHz < 2.0) {RCLCPP_WARN(log_, "lead_time %.3f s covers < 2 command periods", lead_time_);}
 
@@ -85,7 +85,7 @@ CallbackReturn GreenhouseRobotSystem::on_init(const hi::HardwareInfo & info)
     for (const auto & c : g.command_interfaces) {gpio_cmd_[g.name + "/" + c.name] = 0.0;}
   }
   RCLCPP_INFO(log_, "%zu joints, transport %s%s, protocol %u, config 0x%08X, lead %.0f ms", joints_.size(), transport_kind_.c_str(),
-    transport_kind_ == "serial" ? (" arm " + link_[0].port + ", base " + link_[1].port + " @" + std::to_string(baud_)).c_str() : " (two fake boards)", gh_hw::kProtocolVersion, gh_hw::kConfigHash,
+    transport_kind_ == "serial" ? (" " + ports_text() + " @" + std::to_string(baud_)).c_str() : (" (" + std::to_string(gh_hw::kNumBoards) + " fake board(s))").c_str(), gh_hw::kProtocolVersion, gh_hw::kConfigHash,
     lead_time_ * 1e3);
   return CallbackReturn::SUCCESS;
 }
@@ -163,7 +163,7 @@ void GreenhouseRobotSystem::merge_states()
   for (int i = 0; i < gh_hw::kNumAxes; ++i) {st_.axis[i] = link_[gh_hw::kAxisBoard[i]].st.axis[i];}
   const gh_hw::StateMsg & drive = link_[gh_hw::kAxisBoard[gh_hw::DRIVE]].st;
   for (int k = 0; k < 2; ++k) {st_.wheel_counts[k] = drive.wheel_counts[k]; st_.wheel_vel[k] = drive.wheel_vel[k];}
-  const gh_hw::StateMsg & base = link_[gh_hw::BOARD_BASE].st;           // IMU and battery are wired to the base board
+  const gh_hw::StateMsg & base = link_[kSensorBoard].st;           // IMU and battery: wired to the board that runs the drive
   for (int k = 0; k < 3; ++k) {st_.gyro[k] = base.gyro[k]; st_.accel[k] = base.accel[k];}
   st_.drive_duty = drive.drive_duty; st_.battery_v = base.battery_v;
   uint16_t any = 0, all = 0xFFFF; st_.fault_code = 0; st_.clamp_count = 0; st_.clamp_axes = 0; st_.queue_depth = 0;
@@ -180,7 +180,7 @@ void GreenhouseRobotSystem::merge_states()
 // A repeated old sample would look like a fresh one to the broadcaster (it stamps with the current time), so after 2.5 missed frames the values are NaN.
 void GreenhouseRobotSystem::update_imu(uint64_t now)
 {
-  const Link & l = link_[gh_hw::BOARD_BASE]; const bool ok = l.have_state && now - l.st_host_us <= static_cast<uint64_t>(2.5e6 / gh_hw::kRateHz);
+  const Link & l = link_[kSensorBoard]; const bool ok = l.have_state && now - l.st_host_us <= static_cast<uint64_t>(2.5e6 / gh_hw::kRateHz);
   static const char * ax[3] = {"x", "y", "z"}; constexpr double nan = std::numeric_limits<double>::quiet_NaN();
   for (int k = 0; k < 3; ++k) {
     auto put = [&](const char * q, double v) {auto it = sensor_state_.find(std::string("imu/") + q + ax[k]); if (it != sensor_state_.end()) {it->second = ok ? v : nan;}};
@@ -202,8 +202,9 @@ bool GreenhouseRobotSystem::send_hold(Link & l)
 bool GreenhouseRobotSystem::stop_both(uint64_t now)
 {
   for (const Link & l : link_) {if (l.has(gh_hw::ST_ESTOP) || l.has(gh_hw::ST_FAULT)) {return true;}}
-  bool differ = link_[0].has(gh_hw::ST_WATCHDOG) != link_[1].has(gh_hw::ST_WATCHDOG);
-  if (enable_frames_ == 0 && now - enable_us_ > kEnableGraceUs) {differ |= link_[0].has(gh_hw::ST_ENABLED) != link_[1].has(gh_hw::ST_ENABLED);}
+  bool differ = false;                                                  // only with two boards: they disagree on watchdog / enabled
+  for (const Link & l : link_) {differ |= l.has(gh_hw::ST_WATCHDOG) != link_[0].has(gh_hw::ST_WATCHDOG);}
+  if (enable_frames_ == 0 && now - enable_us_ > kEnableGraceUs) {for (const Link & l : link_) {differ |= l.has(gh_hw::ST_ENABLED) != link_[0].has(gh_hw::ST_ENABLED);}}
   if (!differ) {differ_since_us_ = 0; return false;}
   if (differ_since_us_ == 0) {differ_since_us_ = now;}
   return now - differ_since_us_ >= kDifferUs;
@@ -223,7 +224,7 @@ CallbackReturn GreenhouseRobotSystem::on_configure(const rclcpp_lifecycle::State
   // >= 30 round trips (~0.3 s) so the minimum-delay offset is good before the stamps start
   const uint64_t t0 = host_now_us(); uint64_t last_hello = 0;
   auto ready = [](const Link & l) {return l.have_ack && (l.ack.board != l.board || (l.have_state && l.sync.samples() >= 30));};
-  while (host_now_us() - t0 < 2000000 && !(ready(link_[0]) && ready(link_[1]))) {
+  while (host_now_us() - t0 < 2000000 && !std::all_of(link_.begin(), link_.end(), ready)) {
     const bool hello = host_now_us() - last_hello > 200000; if (hello) {last_hello = host_now_us();}
     for (Link & l : link_) {
       if (!l.have_ack && hello) {
@@ -380,7 +381,7 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   double dt = last_cycle_us_ && tc > last_cycle_us_ ? (tc - last_cycle_us_) * 1e-6 : period.seconds();
   if (!(dt > 1e-4 && dt < 0.2)) {dt = 1.0 / gh_hw::kRateHz;}
   // the ESP32 of the base was stopped, or this Pi was silent for too long: the base has braked, so its old target is stale
-  const Link & base = link_[gh_hw::BOARD_BASE];
+  const Link & base = link_[gh_hw::kAxisBoard[gh_hw::DRIVE]];
   if (!base.has(gh_hw::ST_ENABLED) || base.has(gh_hw::ST_ESTOP) || base.has(gh_hw::ST_FAULT) || base.has(gh_hw::ST_WATCHDOG) ||
     (last_cycle_us_ && tc > last_cycle_us_ + static_cast<uint64_t>(kRestartGap * 1e6))) {restart_base();}
   last_cycle_us_ = tc;

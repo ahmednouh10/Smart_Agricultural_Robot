@@ -6,8 +6,8 @@
 
 namespace gh_hw {
 
-constexpr uint16_t kProtocolVersion = 2;
-constexpr uint32_t kConfigHash = 0x7206E3BCu;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint16_t kProtocolVersion = 3;
+constexpr uint32_t kConfigHash = 0xB5946143u;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -70,10 +70,10 @@ constexpr AxisConfig kAxes[kNumAxes] = {
   {"drive", AxisMode::VEL_LOOP, 0.0, 325.9493235, false, -1000000000.0, 1000000000.0, 4.7795, 4.27184466, 1, 0, false, 0, 0.0, 0.0},
 };
 
-// The two ESP32s and the axes each one drives. BOARD_ALL = one board with every axis (unit tests only).
-enum Board : uint8_t { BOARD_ARM = 0, BOARD_BASE = 1, kNumBoards = 2, BOARD_ALL = 255 };
-constexpr const char * kBoardName[kNumBoards] = {"arm", "base"};
-constexpr uint8_t kAxisBoard[kNumAxes] = {BOARD_ARM, BOARD_ARM, BOARD_ARM, BOARD_BASE, BOARD_ARM, BOARD_ARM, BOARD_BASE};
+// The ESP32 board(s) and the axes each one drives (motors.yaml hardware.boards). BOARD_ALL = every axis.
+enum Board : uint8_t { BOARD_ROBOT = 0, kNumBoards = 1, BOARD_ALL = 255 };
+constexpr const char * kBoardName[kNumBoards] = {"robot"};
+constexpr uint8_t kAxisBoard[kNumAxes] = {BOARD_ROBOT, BOARD_ROBOT, BOARD_ROBOT, BOARD_ROBOT, BOARD_ROBOT, BOARD_ROBOT, BOARD_ROBOT};
 
 constexpr double kWheelRadius = 0.103;   // m (controllers.yaml)
 constexpr double kSteerDeadPoint = -0.0161050889;   // m, coupler-crank dead point (right turns)

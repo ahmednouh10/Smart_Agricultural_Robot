@@ -1,6 +1,6 @@
 // mujoco_esp32_sim: the two simulated ESP32s (arm, base) in one process (roadmap step 3; two boards since 2026-12-15). The portable firmware core + honest actuator models + MuJoCo,
 // behind two pseudo-terminals, <link>_arm and <link>_base, that speak the real serial protocol. Start the robot with
-//   ros2 launch greenhouse_robot_bringup real.launch.py transport:=serial port_arm:=<link>_arm port_base:=<link>_base
+//   ros2 launch greenhouse_robot_bringup real.launch.py transport:=serial port:=<link>_robot   (one board since 2026-12-18)
 // Usage:
 //   mujoco_esp32_sim --model robot.xml --motors motors.yaml --link /path/to/pty [--set a.b.c=v ...] [--keyframe home]
 //       [--log run.bin --log-dec 1] [--rtf-log run.rtf.csv] [--leaf-bodies a,b] [--no-ros] [--unhomed]
@@ -232,7 +232,7 @@ int main(int argc, char ** argv)
   Args a = parse(argc, argv);
   if (a.selftest) {return selftest(a);}
   mjModel * m = load_model(a); gh_sim::Params params = load_params(a);
-  MujocoEsp32::Options opt; opt.keyframe = a.keyframe; opt.start_homed = a.homed; opt.battery_v = a.battery; opt.two_boards = true;
+  MujocoEsp32::Options opt; opt.keyframe = a.keyframe; opt.start_homed = a.homed; opt.battery_v = a.battery; opt.two_boards = gh_hw::kNumBoards > 1;
   opt.drive_brake = std::getenv("GH_SIM_DRIVE_BRAKE") != nullptr;   // RULES S9
   if (const char * e = std::getenv("GH_SIM_ENC_JOINT_CPR")) {opt.enc_joint_cpr = std::atoi(e); std::printf("S8 test hook: shoulder/elbow encoders on the joint, %d counts/rev\n", opt.enc_joint_cpr);}
   if (opt.drive_brake) {std::printf("S9 test hook: the drive axis is forced to BRAKE\n");}

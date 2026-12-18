@@ -1,6 +1,13 @@
-# Pi ↔ ESP32 interface: protocol version 2
+# Pi ↔ ESP32 interface: protocol version 3
 
-This is the normative description of the links between the Raspberry Pi 4 (ROS 2, ros2_control) and the **two ESP32s** (step generation, PWM, encoders, IMU, E-stop).
+This is the normative description of the links between the Raspberry Pi 4 (ROS 2, ros2_control) and the **ESP32** (one board since 2026-12-18; two were used 2026-12-15 to 12-17) (step generation, PWM, encoders, IMU, E-stop).
+
+**Version 3 (2026-12-18): ONE ESP32 for the whole robot again** (student). An I2C multiplexer (TCA9548A class, ASSUMED) puts every magnetic encoder and the IMU on one
+I2C bus, which frees the pins that had needed a second board. `motors.yaml hardware.boards` has one entry, `robot`, with all seven axes; `hardware.i2c_mux` lists the channels
+(lift, shoulder, elbow, wrist, the two front-wheel steering encoders, IMU) and the sweep period (2 ms ASSUMED: each sensor is read every second 1 ms tick).
+The frames are unchanged from version 2; the version number and the config hash change, so a board flashed for two boards is refused. The two-board code paths stay and are
+used again if `hardware.boards` gets two lists (their tests skip themselves with one board). Port: `port` (default `/dev/esp32`); status GPIO block `esp32_robot`.
+Sections below that speak of "both boards" apply per board; with one board, "one stops, both stop" is simply that board.
 
 **Version 2 (2026-12-15):** two boards because of the pin count, and a magnetic encoder on every arm motor including the wrist (student). Design and assumptions: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; test results: `ros2_ws/sim_results/two_esp32/`.
  It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).

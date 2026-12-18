@@ -175,6 +175,8 @@ void wrist_to(CommandMsg & c, double q) {hold_all(c, 0); c.axis[WRIST_PITCH].ref
 
 TEST(TwoBoards, B1_EachBoardRunsOnlyItsOwnAxes)
 {
+  if (kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18";}
+  constexpr uint8_t BOARD_ARM = 0, BOARD_BASE = 1;
   for (uint8_t b : {BOARD_ARM, BOARD_BASE}) {
     Rig r; r.esp = FakeEsp32(0, true, b); r.run(0.2, hold_all, ModeRequest::ENABLE);
     ASSERT_TRUE(r.last.status & ST_ENABLED); EXPECT_EQ(r.last.board, b);

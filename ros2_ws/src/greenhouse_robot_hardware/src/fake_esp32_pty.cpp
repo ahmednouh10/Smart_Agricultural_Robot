@@ -1,7 +1,7 @@
 // The two fake ESP32s behind two pseudo-terminals: exercises the real SerialTransport path without hardware.
 //   ros2 run greenhouse_robot_hardware fake_esp32_pty [link_prefix=/tmp/gh_fake_esp32] [--unhomed]
 // creates <prefix>_arm and <prefix>_base; then start the robot with
-//   transport:=serial port_arm:=/tmp/gh_fake_esp32_arm port_base:=/tmp/gh_fake_esp32_base
+//   transport:=serial port:=/tmp/gh_fake_esp32_robot   (one board since 2026-12-18)
 #include <chrono>
 #include <csignal>
 #include <cstdio>

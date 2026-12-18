@@ -23,7 +23,7 @@ from steering_linkage import Linkage, bicycle, nut_transmission          # noqa:
 AXES = ["lift_joint", "shoulder_joint", "elbow_joint", "steering_nut", "wrist_pitch_joint", "right_blade_joint", "drive"]
 ENUM = ["LIFT", "SHOULDER", "ELBOW", "STEER_NUT", "WRIST_PITCH", "SHEAR", "DRIVE"]
 MODES = {"STEP_STREAM": 0, "SERVO_PWM": 1, "VEL_LOOP": 2}
-BOARDS = ["arm", "base"]      # the two ESP32s (enum Board)
+BOARDS = ["robot"]            # the ESP32 boards (enum Board), read from motors.yaml hardware.boards in build(): one board since 2026-12-18
 
 
 def load(*p): return yaml.safe_load(open(os.path.join(SRC, *p)))
@@ -48,8 +48,9 @@ def build():
     U = urdf_limits(); errs = []; margin = float(HW["link"]["limit_margin"]); FS = int(HW["stepper_full_steps"])
     check = lambda ok, msg: ok or errs.append(msg)
 
+    global BOARDS
+    BOARDS = list(HW["boards"]); check(1 <= len(BOARDS) <= 2, "hardware.boards: one or two boards")
     owners = {n: [b for b in BOARDS if n in HW["boards"][b]] for n in AXES}
-    check(sorted(HW["boards"]) == sorted(BOARDS), f"hardware.boards must be exactly {BOARDS}")
     check(sorted(n for b in HW["boards"].values() for n in b) == sorted(AXES), "hardware.boards: every axis on exactly one board, no unknown names")
     check(len({tuple(owners[n]) for n in ("lift_joint", "shoulder_joint", "elbow_joint")}) == 1, "hardware.boards: lift, shoulder and elbow home together, so they must share a board")
 
@@ -198,7 +199,7 @@ def render(c):
                  f"{'true' if a['encoder_on_joint'] else 'false'}, {g(a['lower'])}, {g(a['upper'])}, {g(a['v_max'])}, {g(a['a_max'])}, "
                  f"{a['dir']}, {a['home_dir']}, {'true' if a['hold_on_estop'] else 'false'}, {a.get('microsteps', 0)}, {g(a['pwm_center_us'])}, {g(a['pwm_us_per_rad'])}}},")
     L += ["};", "",
-          "// The two ESP32s and the axes each one drives. BOARD_ALL = one board with every axis (unit tests only).",
+          "// The ESP32 board(s) and the axes each one drives (motors.yaml hardware.boards). BOARD_ALL = every axis.",
           "enum Board : uint8_t { " + ", ".join(f"BOARD_{b.upper()} = {i}" for i, b in enumerate(BOARDS)) + f", kNumBoards = {len(BOARDS)}, BOARD_ALL = 255 }};",
           "constexpr const char * kBoardName[kNumBoards] = {" + ", ".join(f'"{b}"' for b in BOARDS) + "};",
           "constexpr uint8_t kAxisBoard[kNumAxes] = {" + ", ".join("BOARD_" + BOARDS[b].upper() for b in c["axis_board"]) + "};"]

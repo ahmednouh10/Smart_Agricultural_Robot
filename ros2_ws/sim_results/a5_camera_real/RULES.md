@@ -155,3 +155,7 @@ this run measures detection and speed; K4 against the new cut point is expected 
 The student marked 14 stalks on 21 frames of recording 112735 (`real_results/d405_field_2026-12-17/student_marks_112735.json`); measured with depth (`student_marks_gaps.json`,
 `tools/real_d405/gap_from_marks.py`): stem surface -> first branch, 11 stalks: median 25.2 mm, range 22.1-62.1 mm (one plant before: 19.4 mm). The simulated range 15-30 mm was too narrow.
 Change: first_branch_m 0.018-0.045 m. Cut tests (G2) repeated after this change.
+- 2026-12-18, mission `real_b2` (amendment 10: rows at 0.46 m, scan views at 0.20 m; old cut-point method; stopped by me after 869 s, 3 stations): **K8 VALID, real-time factor 1.0**
+  (the speed change of amendment 9 works). K2 FAIL: 3 sick leaves selected (+1 that is not one); 12 close-up refinements, 9 failed (reason 5: stalk not found in the close-up,
+  the old method looks for a straight stalk 4-5 cm out), 1 within 1.94 mm; K5: 0 cut. Expected with the old cut-point method under the new cut rule; the new method needs the
+  stalk model, which does not yet work on unseen real plants (stalk_model RULES amendment 5).

@@ -8,7 +8,7 @@
 //                                  table); kingpin states = table(executed nut position)
 //   rear_right/left_wheel          2 velocity commands -> ONE drive carrier (mean), integrated to a position stream
 //   front wheels                   state only (estimated from the rear wheels)
-// Hardware parameters (<hardware><param>): transport serial|fake, port_arm, port_base, baud, lead_time [s], link_timeout [s],
+// Hardware parameters (<hardware><param>): transport serial|fake, port_<board> (one board since 2026-12-18: port_robot), baud, lead_time [s], link_timeout [s],
 // steer_nut_zero_offset [m], fake_start_homed true|false.
 #pragma once
 #include <array>
@@ -88,6 +88,8 @@ private:
   std::vector<Joint> joints_;
   std::map<std::string, double> gpio_state_, gpio_cmd_, sensor_state_;
   std::array<Link, gh_hw::kNumBoards> link_;
+  static constexpr int kSensorBoard = gh_hw::kAxisBoard[gh_hw::DRIVE];   // IMU, battery and wheel encoders sit on the board that runs the drive
+  std::string ports_text() const {std::string t; for (const Link & l : link_) {t += std::string(t.empty() ? "" : ", ") + l.name + " " + l.port;} return t;}
   gh_hw::StateMsg st_{};                                // both boards merged
   int enable_frames_ = 0; double last_mode_req_ = 0.0;
   uint64_t enable_us_ = 0, differ_since_us_ = 0;         // last ENABLE sent; since when the boards disagree on enabled / watchdog

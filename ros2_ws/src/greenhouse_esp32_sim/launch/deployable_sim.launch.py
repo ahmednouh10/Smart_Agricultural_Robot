@@ -56,7 +56,7 @@ def setup(context):
         ExecuteProcess(cmd=sim, output="screen", on_exit=Shutdown()),
         TimerAction(period=2.0, actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(share("greenhouse_robot_bringup"), "launch", "real.launch.py")),
-            launch_arguments={"transport": "serial", "port_arm": link + "_arm", "port_base": link + "_base", "camera": "false"}.items())]),
+            launch_arguments={"transport": "serial", "port": link + "_robot", "camera": "false"}.items())]),
     ]
 
 

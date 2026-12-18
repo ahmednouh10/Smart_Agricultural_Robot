@@ -13,6 +13,7 @@
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
+constexpr uint8_t kArmBoard = gh_hw::kAxisBoard[gh_hw::LIFT], kSensorBoard = gh_hw::kAxisBoard[gh_hw::DRIVE];   // equal with one board
 namespace hi = hardware_interface;
 using greenhouse_robot_hardware::GreenhouseRobotSystem;
 
@@ -87,7 +88,7 @@ TEST(GreenhouseRobotSystem, FakeEsp32EndToEnd)
     cycle();
     if (std::getenv("GH_DEBUG")) {std::printf("k %d off %.0f delay %.0f clamp %g q %.5f en %g qd %g wd %g\n", k, S("esp32/clock_offset_us"), S("esp32/link_delay_us"), S("esp32/clamp_axes"), S("shoulder_joint/position"), S("esp32/enabled"), S("esp32/queue_depth"), S("esp32/watchdog"));}
     if (std::getenv("GH_DEBUG")) {
-      auto * ft = dynamic_cast<greenhouse_robot_hardware::FakeTransport *>(sys.transport(gh_hw::BOARD_BASE));
+      auto * ft = dynamic_cast<greenhouse_robot_hardware::FakeTransport *>(sys.transport(kSensorBoard));
       const auto & ax = ft->esp().core().axis(gh_hw::STEER_NUT);
       std::printf("   nut p %.6f v %.6f vmax %.6f amax %.4f clamped %d\n", ax.lim.p, ax.lim.v, gh_hw::kAxes[3].v_max, gh_hw::kAxes[3].a_max, ax.lim.clamped);
     }
@@ -115,13 +116,14 @@ TEST(GreenhouseRobotSystem, FakeEsp32EndToEnd)
 
 #include "greenhouse_robot_hardware/pty_port.hpp"
 
+
 namespace
 {
 hi::HardwareInfo two_board_info()
 {
   hi::HardwareInfo h = robot_info();
-  for (const char * n : {"esp32_arm", "esp32_base"}) {
-    hi::ComponentInfo g; g.name = n; g.type = "gpio";
+  for (int b = 0; b < gh_hw::kNumBoards; ++b) {                     // one gpio block per ESP32 (motors.yaml hardware.boards)
+    hi::ComponentInfo g; g.name = std::string("esp32_") + gh_hw::kBoardName[b]; g.type = "gpio";
     for (const char * s : {"link_ok", "enabled", "estop", "fault", "fault_code", "clock_offset_us"}) {hi::InterfaceInfo i; i.name = s; g.state_interfaces.push_back(i);}
     h.gpios.push_back(g);
   }
@@ -158,11 +160,12 @@ struct Robot
 
 TEST(TwoEsp32, B2_SwappedOrSharedPortsAreRefused)
 {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
   const std::string prefix = "/tmp/gh_two_esp32_test_" + std::to_string(getpid());
   greenhouse_robot_hardware::PtyPort port[2]; std::atomic<bool> stop{false};
   ASSERT_TRUE(port[0].open(prefix + "_arm")); ASSERT_TRUE(port[1].open(prefix + "_base"));
   std::thread boards([&]() {
-    gh_hw::FakeEsp32 esp[2] = {gh_hw::FakeEsp32(1000, true, gh_hw::BOARD_ARM), gh_hw::FakeEsp32(5000000, true, gh_hw::BOARD_BASE)}; uint8_t buf[4096];
+    gh_hw::FakeEsp32 esp[2] = {gh_hw::FakeEsp32(1000, true, kArmBoard), gh_hw::FakeEsp32(5000000, true, kSensorBoard)}; uint8_t buf[4096];
     while (!stop) {
       for (int b = 0; b < 2; ++b) {
         const size_t n = port[b].read(buf, sizeof(buf)); if (n) {esp[b].receive(buf, n, greenhouse_robot_hardware::host_now_us());}
@@ -183,6 +186,7 @@ TEST(TwoEsp32, B2_SwappedOrSharedPortsAreRefused)
 
 TEST(TwoEsp32, B3_ASilentBoardStopsTheOther)
 {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
   for (int silent : {0, 1}) {
     Robot r; ASSERT_TRUE(r.start()); r.cycles(20); const int other = 1 - silent;
     ASSERT_TRUE(r.enabled(0) && r.enabled(1));
@@ -196,19 +200,21 @@ TEST(TwoEsp32, B3_ASilentBoardStopsTheOther)
 // step 4 rule I9 (sim_results/imu_model/RULES.md): the IMU is the base board's, and an old sample is never passed on as a fresh one
 TEST(TwoEsp32, I9_ImuComesFromTheBaseBoardAndGoesInvalidWithIt)
 {
-  for (int silent : {gh_hw::BOARD_ARM, gh_hw::BOARD_BASE}) {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
+  for (int silent : {kArmBoard, kSensorBoard}) {
     Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
     EXPECT_NEAR(r.S("imu/linear_acceleration.z"), 9.81, 1e-5); EXPECT_EQ(r.S("imu/angular_velocity.z"), 0.0);
     EXPECT_TRUE(std::isnan(r.S("imu/orientation.w"))) << "orientation is not measured";
     r.fake(silent).set_silent(true); for (int k = 0; k < 8; ++k) {r.cycle();}                   // 80 ms, still inside the 200 ms link timeout
-    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == kSensorBoard) << "silent board " << silent;
     for (int k = 0; k < 30; ++k) {r.cycle();}                                                   // past the timeout: read() returns early with an error
-    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == gh_hw::BOARD_BASE) << "silent board " << silent;
+    EXPECT_EQ(std::isnan(r.S("imu/linear_acceleration.z")), silent == kSensorBoard) << "silent board " << silent;
   }
 }
 
 TEST(TwoEsp32, B3b_ARestartedBoardStopsTheOther)
 {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
   Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
   r.esp(1).reboot(greenhouse_robot_hardware::host_now_us());
   bool ok = true; int n = 0; while (ok && n < 60) {ok = r.cycle(); ++n;}
@@ -217,6 +223,7 @@ TEST(TwoEsp32, B3b_ARestartedBoardStopsTheOther)
 
 TEST(TwoEsp32, B4_EstopOrFaultOnOneBoardStopsBoth)
 {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
   for (int b : {0, 1}) {
     Robot r; ASSERT_TRUE(r.start()); r.cycles(20); const int other = 1 - b; ASSERT_TRUE(r.enabled(0) && r.enabled(1));
     r.esp(b).set_estop(true); r.cycles(4);
@@ -234,6 +241,7 @@ TEST(TwoEsp32, B4_EstopOrFaultOnOneBoardStopsBoth)
 
 TEST(TwoEsp32, B5_BoardsRunOnTheirOwnClocks)
 {
+  if (gh_hw::kNumBoards < 2) {GTEST_SKIP() << "one ESP32 since 2026-12-18 (motors.yaml hardware.boards)";}
   Robot r; ASSERT_TRUE(r.start()); r.cycles(30);
   EXPECT_NEAR(r.S("esp32_base/clock_offset_us") - r.S("esp32_arm/clock_offset_us"), 6419754.0, 2000.0);
   EXPECT_EQ(r.S("esp32/clamp_count"), 0.0); EXPECT_EQ(r.S("esp32/enabled"), 1.0);
@@ -243,7 +251,7 @@ TEST(TwoEsp32, B5_BoardsRunOnTheirOwnClocks)
 TEST(TwoEsp32, U2_U3_BaseRestartsFromTheMeasuredStateAfterAnInterruption)
 {
   const gh_hw::AxisConfig & d = gh_hw::kAxes[gh_hw::DRIVE]; const double mm = 0.40 / (d.a_max / gh_hw::kLimitMargin) * 1000.0;   // mm per rad of wheel
-  auto planned = [](Robot & r) {return r.esp(gh_hw::BOARD_BASE).core().axis(gh_hw::DRIVE).lim;};
+  auto planned = [](Robot & r) {return r.esp(kSensorBoard).core().axis(gh_hw::DRIVE).lim;};
   auto wheels = [](Robot & r, double v) {r.C("rear_right_wheel_joint/velocity", v); r.C("rear_left_wheel_joint/velocity", v);};
   for (int stall_ms : {500, 20}) {
     Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
@@ -259,8 +267,8 @@ TEST(TwoEsp32, U2_U3_BaseRestartsFromTheMeasuredStateAfterAnInterruption)
   }
   // stopped by the E-stop, command still on: after ENABLE it starts from rest where it stands
   Robot r; ASSERT_TRUE(r.start()); r.cycles(20); wheels(r, 2.0); r.cycles(120);
-  r.esp(gh_hw::BOARD_BASE).set_estop(true); r.cycles(80); const double stood = planned(r).p;
-  r.esp(gh_hw::BOARD_BASE).set_estop(false); r.cycles(20); r.request(1.0);
+  r.esp(kSensorBoard).set_estop(true); r.cycles(80); const double stood = planned(r).p;
+  r.esp(kSensorBoard).set_estop(false); r.cycles(20); r.request(1.0);
   double v_max = 0.0, lo = 1e9; for (int k = 0; k < 120; ++k) {ASSERT_TRUE(r.cycle()); v_max = std::max(v_max, planned(r).v); lo = std::min(lo, planned(r).p);}
   EXPECT_GE((lo - stood) * mm, -1.0); EXPECT_LE(v_max, 2.0 * 1.10); EXPECT_NEAR(planned(r).v, 2.0, 0.05);
 }

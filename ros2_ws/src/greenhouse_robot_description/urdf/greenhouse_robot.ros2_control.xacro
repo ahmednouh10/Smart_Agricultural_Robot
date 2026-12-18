@@ -13,7 +13,7 @@
                       of the two ESP32s, arm and base (greenhouse_robot_hardware/PROTOCOL.md). hw_transport:=fake runs the firmware core in-process.
                       Arm steppers take position + velocity commands (timestamped (q, qdot) stream); no effort state
                       (not measured); <gpio name="esp32"> carries the status of both boards combined and the mode request,
-                      <gpio name="esp32_arm"> / "esp32_base" the status of each board.
+                      <gpio name="esp32_robot"> (one per board) the status of each board.
 
   Every joint exports position and velocity state interfaces, and effort in the simulation modes.
   Shear: right_blade_joint is driven; left_blade_joint mimics it (multiplier 1).
@@ -44,7 +44,7 @@
     </xacro:if>
   </xacro:macro>
 
-  <xacro:macro name="greenhouse_robot_ros2_control" params="sim_mode hardware_plugin lift_upper:=0.42 hw_transport:=serial hw_port_arm:=/dev/esp32_arm hw_port_base:=/dev/esp32_base">
+  <xacro:macro name="greenhouse_robot_ros2_control" params="sim_mode hardware_plugin lift_upper:=0.42 hw_transport:=serial hw_port:=/dev/esp32">
     <!-- command interface per joint group -->
     <xacro:property name="effort_mode" value="${sim_mode == 'gazebo_effort'}"/>
     <xacro:property name="arm_cmd" value="${'effort' if effort_mode else 'position'}"/>
@@ -68,8 +68,7 @@
         <xacro:if value="${sim_mode == 'real'}">
           <plugin>${hardware_plugin}</plugin>
           <param name="transport">${hw_transport}</param>
-          <param name="port_arm">${hw_port_arm}</param>
-          <param name="port_base">${hw_port_base}</param>
+          <param name="port_robot">${hw_port}</param>     <!-- one ESP32 since 2026-12-18 (two boards: port_arm, port_base) -->
         </xacro:if>
       </hardware>
 
@@ -117,10 +116,7 @@
         </gpio>
         <xacro:property name="board_states" value="${['link_ok', 'enabled', 'estop', 'watchdog', 'fault', 'fault_code', 'clamp_count',
           'clamp_axes', 'clock_offset_us', 'link_delay_us']}"/>
-        <gpio name="esp32_arm">
-          <xacro:gpio_states names="${board_states}"/>
-        </gpio>
-        <gpio name="esp32_base">
+        <gpio name="esp32_robot">     <!-- one gpio block per ESP32 (motors.yaml hardware.boards; one board since 2026-12-18) -->
           <xacro:gpio_states names="${board_states}"/>
         </gpio>
       </xacro:if>
