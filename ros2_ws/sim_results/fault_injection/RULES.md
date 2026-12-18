@@ -55,3 +55,11 @@ apply (the time depends on when perception is needed next); the time is reported
 `fi_F6_4` ended before perception was needed again (the arm was stowed and the robot drove to the next stop), so it shows nothing about the new rule: kept as `old_fi_F6_4` and
 repeated with the same seed; F6 runs now last 90 s after the injection instead of 20 s.
 FINDING: with perception dead the robot still starts the drive to the next stop. The tree is not changed; a check before the drive is proposed to the student.
+
+## Amendment 5 (2026-12-18, before the change is built or run): camera check before each drive
+**Student, 2026-12-18: "add the camera check before each drive and continue".** New tree node `PerceptionReady` between the operator's "clear to drive" and `ReleaseChassis`: the perception
+program must deliver a fresh colour + depth picture within 8 s. The ground-truth stand-in has no camera; it answers while its position input is alive. This is the first tree change of this
+campaign: rows F1-F9 were run with the tree before it (commit in each run's log) and stay as they are.
+| F10 | Perception program dies while the robot prepares to drive | gateway process stopped when `StowArm` at the end of a stop begins | SafeStop, operator called with the reason, NO DriveSegment goal after the fault, base moves < 5 mm | 3 |
+Positive control: in the same runs without a fault, and in mission `real_c1` (camera), the check passes and the robot drives. FI5 as before. Camera silent with the program alive: unit test
+`Tree.CameraCheckBeforeTheDrive` only. What the check does NOT see: a dirty or covered lens that still gives some depth.

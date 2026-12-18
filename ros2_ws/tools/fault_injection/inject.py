@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Inject one fault of the fault table (sim_results/fault_injection/RULES.md) into a running a5_sim mission and record when (ROS and wall time).
-usage (with the run's ROS environment and ROS_DOMAIN_ID): python3 inject.py <F1..F7> <run_dir> <delay_s after start>"""
+usage (with the run's ROS environment and ROS_DOMAIN_ID): python3 inject.py <F1..F10> <run_dir> <delay_s after start>"""
 import json, os, subprocess, sys, time
 
 import rclpy
@@ -23,6 +23,11 @@ def param(name, kind, value):
     return cli.call_async(SetParameters.Request(parameters=[Parameter(name=name, value=v)]))
 
 
+if fault == "F10":                                          # the moment, not a random time: StowArm at the end of a stop has just begun (amendment 5)
+    f_bt = open(os.path.join(run_dir, "bt_events.jsonl")); f_bt.seek(0, 2); buf = ""; go = False; t_end = time.time() + 270
+    while not go:
+        if time.time() > t_end: raise SystemExit("F10: no StowArm within 270 s")
+        buf += f_bt.read(); *lines, buf = buf.split("\n"); go = any('"name":"StowArm"' in l and '"status":"RUNNING"' in l for l in lines); rclpy.spin_once(n, timeout_sec=0.02)
 while "t" not in clk: rclpy.spin_once(n, timeout_sec=0.05)
 t_ros, t_wall = clk["t"], time.time(); effect = None       # effect: checked proof that the fault is there (amendment 3); None = the service answered
 if fault == "F1": fut = param("estop", ParameterType.PARAMETER_BOOL, True)
@@ -37,7 +42,7 @@ elif fault == "F5":
     t_ros, t_wall = clk["t"], time.time(); f5 = cli.call_async(rq); rclpy.spin_until_future_complete(n, f5, timeout_sec=5.0); fut = None; t_w = time.time() + 1.0
     while time.time() < t_w: rclpy.spin_once(n, timeout_sec=0.05)
     effect = bool(f5.done() and f5.result().ok and time.time() - js.get("t", 0.0) > 0.5)       # the positions are really silent
-elif fault == "F6":
+elif fault in ("F6", "F10"):
     fut = None; n_p = len(subprocess.run(["pgrep", "-f", "gt_perception_gateway"], capture_output=True, text=True).stdout.split()); subprocess.run(["pkill", "-f", "gt_perception_gateway"]); time.sleep(2.0)
     effect = n_p > 0 and not subprocess.run(["pgrep", "-f", "gt_perception_gateway"], capture_output=True, text=True).stdout.split()
 elif fault == "F7": fut = param("battery_v", ParameterType.PARAMETER_DOUBLE, 18.0)

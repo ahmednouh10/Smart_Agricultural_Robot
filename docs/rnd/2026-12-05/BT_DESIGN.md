@@ -83,7 +83,7 @@ SafeStop: ForceSuccess(HaltArmTrajectory), ForceSuccess(HoldChassis wait_settled
 | # | Change | Reason |
 |---|---|---|
 | E1 | `Mission`: the Groot2 `ForceSuccess` over the station loop is replaced by `Fallback(loop, ScriptCondition row_end==true)` | With `ForceSuccess`, a failing `Station` ends the loop and the mission reports "row complete". Now only the row end gives SUCCESS; anything else reaches SafeStop. |
-| E2 | Before each `DriveSegment`: `IsArmStowed`, `HomeSteeringIfNeeded`, `WaitForOperatorAck(clear_to_drive)`, `ReleaseChassis`; `HandBackToOperator(wait_for_ack)` as fallback; `station_index` increment | Q2. The steering nut loses its position on E-stop and the firmware refuses to steer without it (F8). The ack gate is switchable (`ack_before_drive`). |
+| E2 | Before each `DriveSegment`: `IsArmStowed`, `HomeSteeringIfNeeded`, `WaitForOperatorAck(clear_to_drive)`, `PerceptionReady` (2026-12-18), `ReleaseChassis`; `HandBackToOperator(wait_for_ack)` as fallback; `station_index` increment | Q2. The steering nut loses its position on E-stop and the firmware refuses to steer without it (F8). The ack gate is switchable (`ack_before_drive`). |
 | E3 | `ClearOctomap` after `HoldChassis` | proposal 03_behavior_tree. |
 | E4 | `RetryBlacklistedOnce` after both sides | proposal 03; leaves above a blocked leaf are gone by then. |
 | E5 | `RecoverRetract` before `BlacklistTarget`, skipped when `SystemHealthy` failed | proposal 03 and the student's rule. Implemented as `Fallback(Inverter(SystemHealthy), RecoverRetract)`: unhealthy makes the Inverter succeed, so the retract is skipped. |
@@ -258,7 +258,7 @@ Risk (open): the firmware homing drives toward the lower limits blind; shoulder 
 | Executor fault latch | `RaiseFault` | same |
 | Planner / JTC failure in one leaf | node FAILURE | retract, blacklist, retry once (no SafeStop) |
 | Cut longer than `cut_timeout_ms` | `Timeout` | halt, `RecoverRetract`, blacklist |
-| Perception service down | node FAILURE | **SafeStop** at the next step that needs perception (student decision 2026-12-18; before: leaf blacklisted, then go on). A leaf in work may be blacklisted first. `ClearOctomap` failure goes to SafeStop |
+| Perception service down | node FAILURE | **SafeStop** at the next step that needs perception (student decision 2026-12-18; before: leaf blacklisted, then go on). A leaf in work may be blacklisted first. Before EVERY drive `PerceptionReady` asks for a fresh picture (student 2026-12-18): no answer or no picture = SafeStop with the chassis locked, the robot does not drive. `ClearOctomap` failure goes to SafeStop |
 | ACM restore failed | `ScopedAllowOctomap` | latch, SafeStop |
 | Drive failed | `DriveSegment` FAILURE | `HandBackToOperator(wait)` |
 

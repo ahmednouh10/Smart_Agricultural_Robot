@@ -99,6 +99,24 @@ protected:
   double timeoutS() const override {double t = 2.0; getInput("timeout_s", t); return t;}
 };
 
+// student 2026-12-18: "add the camera check before each drive". The gateway answers only with a fresh picture (camera mode), so a dead
+// program, a hung program and a dead camera all give FAILURE -> SafeStop, with the chassis still locked.
+class PerceptionReady : public RosServiceNode<std_srvs::srv::Trigger>
+{
+public:
+  PerceptionReady(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx) : RosServiceNode(n, c, ctx, "/perception/ready") {}
+  static BT::PortsList providedPorts() {return {BT::InputPort<double>("timeout_s", 8.0, "service answer budget (a fresh picture)")};}
+protected:
+  bool buildRequest(Request &) override {return true;}
+  BT::NodeStatus handle(const Response & r) override
+  {
+    if (!r.success) {return fail("camera check before the drive failed: " + r.message);}
+    ctx_->emit("perception_ready", r.message);
+    return BT::NodeStatus::SUCCESS;
+  }
+  double timeoutS() const override {double t = 8.0; getInput("timeout_s", t); return t;}
+};
+
 // camera mode (step 6, design D1): one frame at the current scan view of (side, z_level); the gateway detects and fuses.
 class CaptureScan : public RosServiceNode<gi::srv::CaptureScan>
 {
@@ -495,6 +513,7 @@ void registerPerceptionNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<
   f.registerNodeType<HasInfectedLeaf>("HasRetryLeaf", HasInfectedLeaf::retryPorts(), ctx, true);
   f.registerNodeType<RequeueBlacklisted>("RequeueBlacklisted", ctx);
   f.registerNodeType<ClearOctomap>("ClearOctomap", ctx);
+  f.registerNodeType<PerceptionReady>("PerceptionReady", ctx);
   f.registerNodeType<CaptureScan>("CaptureScan", ctx);
   f.registerNodeType<BlacklistTarget>("BlacklistTarget", ctx);
   f.registerNodeType<RefineService>("CloseUpConfirm", RefineService::confirmPorts(), ctx, RefineService::Kind::Confirm);

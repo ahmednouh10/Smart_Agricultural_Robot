@@ -213,6 +213,7 @@ public:
     requeue = std::make_unique<MockService<gi::srv::RequeueBlacklisted>>(node, "/perception/requeue_blacklisted", cbg, lg);
     look_pose = std::make_unique<MockService<gi::srv::GetLookPose>>(node, "/perception/get_look_pose", cbg, lg);
     refine = std::make_unique<MockService<gi::srv::RefineCutPoint>>(node, "/perception/refine_cut_point", cbg, lg);
+    perception_ready = std::make_unique<MockService<std_srvs::srv::Trigger>>(node, "/perception/ready", cbg, lg);
     clear_octomap = std::make_unique<MockService<std_srvs::srv::Empty>>(node, "/clear_octomap", cbg, lg);
     get_scene = std::make_unique<MockService<Get>>(node, "/get_planning_scene", cbg, lg);
     apply_scene = std::make_unique<MockService<Apply>>(node, "/apply_planning_scene", cbg, lg);
@@ -319,6 +320,7 @@ public:
   std::unique_ptr<MockService<gi::srv::RequeueBlacklisted>> requeue;
   std::unique_ptr<MockService<gi::srv::GetLookPose>> look_pose;
   std::unique_ptr<MockService<gi::srv::RefineCutPoint>> refine;
+  std::unique_ptr<MockService<std_srvs::srv::Trigger>> perception_ready;
   std::unique_ptr<MockService<std_srvs::srv::Empty>> clear_octomap;
   std::unique_ptr<MockService<Get>> get_scene;
   std::unique_ptr<MockService<Apply>> apply_scene;
@@ -342,6 +344,7 @@ private:
   void install_defaults()
   {
     pause->handler = [this](const std_srvs::srv::Trigger::Request &, std_srvs::srv::Trigger::Response & r) {r.success = pause_ok.load();};
+    perception_ready->handler = [](const std_srvs::srv::Trigger::Request &, std_srvs::srv::Trigger::Response & r) {r.success = true; r.message = "mock";};
     move_arm->fill = [](const gi::action::MoveArm::Goal &, gi::action::MoveArm::Result & r) {
       r.success = true; r.error_code = 0; r.method = "m3d_cal"; r.duration_s = 0.02f;
     };

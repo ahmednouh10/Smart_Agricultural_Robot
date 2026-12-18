@@ -68,3 +68,15 @@ def test_given_up_leaf_is_not_measured_any_more():
     rq.leaf_id = "a"
     G._srv_blacklist(f, rq, Blacklist.Response())
     assert f.active is None
+
+
+def test_ready_check_needs_a_fresh_picture_with_depth():
+    import types
+
+    import numpy as np
+    from std_srvs.srv import Trigger
+    d = np.full((4, 4), np.nan)
+    for frame, ok in ((None, False), (("rgb", d, None, 0.0), False), (("rgb", np.zeros((4, 4)), None, 0.0), False), (("rgb", np.full((4, 4), 0.3), None, 0.0), True)):
+        f = types.SimpleNamespace(capture=lambda timeout, attempts, fr=frame: fr, _event=lambda *a, **k: None)
+        r = G._srv_ready(f, None, Trigger.Response())
+        assert r.success is ok and r.message

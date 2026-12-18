@@ -102,6 +102,10 @@
     <Action ID="ClearOctomap" editable="true">
       <input_port name="timeout_s" type="double" default="2.0"/>
     </Action>
+    <!-- service /perception/ready (std_srvs/Trigger): camera check before every drive -->
+    <Action ID="PerceptionReady" editable="true">
+      <input_port name="timeout_s" type="double" default="8.0"/>
+    </Action>
     <!-- camera mode (step 6): service /perception/capture_scan (greenhouse_interfaces/srv/CaptureScan) -->
     <Action ID="CaptureScan" editable="true">
       <input_port name="side" type="std::string"/>

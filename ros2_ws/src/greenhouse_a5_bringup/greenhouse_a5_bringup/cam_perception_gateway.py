@@ -29,6 +29,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image, JointState
 from std_msgs.msg import Int32, String
+from std_srvs.srv import Trigger
 
 from greenhouse_interfaces.action import InspectWindow
 from greenhouse_interfaces.msg import CutTarget
@@ -139,6 +140,7 @@ class CamPerceptionGateway(Node):
         self.create_service(GetLookPose, "/perception/get_look_pose", self._srv_look, callback_group=self._cb)
         self.create_service(RefineCutPoint, "/perception/refine_cut_point", self._srv_refine, callback_group=self._cb)
         self.create_service(CaptureScan, "/perception/capture_scan", self._srv_capture, callback_group=self._cb)
+        self.create_service(Trigger, "/perception/ready", self._srv_ready, callback_group=self._cb)
         ActionServer(self, InspectWindow, "/perception/inspect_window", execute_callback=self._exec_inspect,
                      goal_callback=lambda g: GoalResponse.ACCEPT, cancel_callback=lambda g: CancelResponse.ACCEPT, callback_group=self._cb)
         self.create_timer(1.0 / float(gp("target_rate_hz")), self._stream_target, callback_group=MutuallyExclusiveCallbackGroup())   # one at a time
@@ -249,6 +251,15 @@ class CamPerceptionGateway(Node):
         if T is None or self.intr is None:
             return None
         return image_to_array(cm), depth, T, t
+
+    def _srv_ready(self, _req, res):
+        """Camera check before every drive (student 2026-12-18): true only with a fresh colour + depth picture that has depth in it."""
+        fr = self.capture(timeout=2.0, attempts=2)
+        seen = 0.0 if fr is None else float(np.mean(np.isfinite(fr[1]) & (fr[1] > 0)))
+        res.success = seen > 0.0
+        res.message = "fresh picture" if res.success else "no fresh camera picture" if fr is None else "picture without any depth"
+        self._event("ready_check", ok=bool(res.success), depth_share=round(seen, 3))
+        return res
 
     # ------------------------------------------------------------------------------------------------------------------ station bookkeeping
     def _new_station_state(self):

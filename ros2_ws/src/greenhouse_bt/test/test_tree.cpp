@@ -253,6 +253,56 @@ TEST(Tree, UnhealthyDuringTheCutEndsInSafeStop)
   EXPECT_EQ(fx.ctx->halt_violations.load(), 0);
 }
 
+// ---------------------------------------------------------------------------------- camera check before each drive (student 2026-12-18)
+namespace
+{
+// one Brain run over 2 stations without leaves, the operator acknowledges everything; ends at the drive goal, at a notified fault or after `s`
+void driveOrFault(Fixture & fx, BT::Tree & t, double s)
+{
+  size_t seen = 0;
+  fx.tickUntil(t, [&]() {
+      const auto txt = fx.world->statusTexts();
+      for (; seen < txt.size(); ++seen) {
+        if (txt[seen].find("START ROW") != std::string::npos || txt[seen].find("CLEAR TO DRIVE") != std::string::npos) {fx.world->say("ack");}
+      }
+      return fx.world->drive->n_goals.load() > 0 || idx(fx.ctx->events(), "fault_notified") >= 0;
+    }, s);
+}
+}  // namespace
+
+TEST(Tree, CameraCheckBeforeTheDrive)
+{
+  auto par = twoBands(); par.server_wait_ms = 600;
+  for (const std::string how : {"alive", "camera silent", "program dead"}) {
+    SCOPED_TRACE(how);
+    Fixture fx(par);
+    ASSERT_TRUE(fx.ready);
+    fx.world->leaves_left = 0;
+    if (how == "camera silent") {
+      fx.world->perception_ready->handler = [](const std_srvs::srv::Trigger::Request &, std_srvs::srv::Trigger::Response & r) {r.success = false; r.message = "no picture";};
+    }
+    if (how == "program dead") {fx.world->perception_ready->disable();}
+    fx.factory.registerBehaviorTreeFromFile(kMain);
+    auto t = fx.factory.createTree("Brain");
+    auto e = execParams(par); e.n_stations = 2;
+    greenhouse_bt::setGlobals(t.rootBlackboard(), e);
+    driveOrFault(fx, t, 60.0);
+    const auto ev = fx.ctx->events();
+    if (how == "alive") {
+      EXPECT_EQ(fx.world->drive->n_goals.load(), 1);
+      EXPECT_EQ(fx.world->perception_ready->calls.load(), 1);
+      EXPECT_GE(idx(ev, "perception_ready"), 0);
+      EXPECT_LT(idx(ev, "fault_notified"), 0);
+    } else {
+      EXPECT_EQ(fx.world->drive->n_goals.load(), 0);              // the wheels never get a goal
+      const int f = idx(ev, "fault_notified");
+      ASSERT_GE(f, 0);
+      EXPECT_NE(ev[f].detail.find("PerceptionReady"), std::string::npos) << ev[f].detail;   // the operator is told why
+    }
+    EXPECT_EQ(fx.ctx->halt_violations.load(), 0);
+  }
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- T6
 TEST(Tree, FailedConfirmationRetractsBlacklistsAndMissionContinues)
 {

@@ -84,6 +84,7 @@ def main(args=None):
         "/move_action": ActionClient(n, MoveGroup, "/move_action").server_is_ready,
         "/perception/next_target": n.create_client(NextTarget, "/perception/next_target").service_is_ready,
         "/perception/get_look_pose": n.create_client(GetLookPose, "/perception/get_look_pose").service_is_ready,
+        "/perception/ready": n.create_client(Trigger, "/perception/ready").service_is_ready,
         "/perception/refine_cut_point": n.create_client(RefineCutPoint, "/perception/refine_cut_point").service_is_ready,
     }
     if servo:

@@ -32,6 +32,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
 from rclpy.serialization import deserialize_message
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 
 from greenhouse_arm_commander.kinematics import ArmKinematics
 from greenhouse_interfaces.action import InspectWindow
@@ -103,6 +104,7 @@ class GtPerceptionGateway(Node):
         self.create_service(RequeueBlacklisted, "/perception/requeue_blacklisted", self._srv_requeue, callback_group=self._cb)
         self.create_service(GetLookPose, "/perception/get_look_pose", self._srv_look, callback_group=self._cb)
         self.create_service(RefineCutPoint, "/perception/refine_cut_point", self._srv_refine, callback_group=self._cb)
+        self.create_service(Trigger, "/perception/ready", self._srv_ready, callback_group=self._cb)
         self._action = ActionServer(self, InspectWindow, "/perception/inspect_window", execute_callback=self._exec_inspect,
                                     goal_callback=lambda g: GoalResponse.ACCEPT, cancel_callback=lambda g: CancelResponse.ACCEPT,
                                     callback_group=self._cb)
@@ -217,6 +219,14 @@ class GtPerceptionGateway(Node):
         self.state.blacklist(idx, req.leaf_id, req.reason)
         res.success = True
         self._event("blacklist", leaf=req.leaf_id, reason=req.reason, area=idx)
+        return res
+
+    def _srv_ready(self, _req, res):
+        """Camera check before every drive; this stand-in has no camera: ready = its position input is alive (younger than 1 s)."""
+        b = self.base()
+        res.success = b is not None and self._now() - b["t"] < 1.0
+        res.message = "input alive" if res.success else "no position input"
+        self._event("ready_check", ok=bool(res.success))
         return res
 
     def _srv_requeue(self, req, res):

@@ -336,7 +336,7 @@ class EventLogger(Node):
             self._probes[name] = ActionClient(self, typ, name).server_is_ready
         for name, typ in (("/perception/next_target", NextTarget), ("/perception/blacklist", Blacklist),
                           ("/perception/requeue_blacklisted", RequeueBlacklisted), ("/perception/get_look_pose", GetLookPose),
-                          ("/perception/refine_cut_point", RefineCutPoint), ("/servo_node/pause_servo", Trigger),
+                          ("/perception/refine_cut_point", RefineCutPoint), ("/perception/ready", Trigger), ("/servo_node/pause_servo", Trigger),
                           ("/servo_node/unpause_servo", Trigger)):
             self._probes[name] = self.create_client(typ, name).service_is_ready
         try:

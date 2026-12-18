@@ -44,6 +44,7 @@
             <IsArmStowed tol_m="0.002" tol_deg="1.0"/>
             <HomeSteeringIfNeeded timeout_s="30"/>
             <WaitForOperatorAck purpose="clear_to_drive" enabled="{@ack_before_drive}" station_index="{@station_index}"/>
+            <PerceptionReady timeout_s="8.0"/>                             <!-- student 2026-12-18: no drive without a working camera; FAILURE = SafeStop, chassis still locked -->
             <ReleaseChassis/>
             <Fallback name="DriveOrHandBack">
               <DriveSegment distance_m="{@station_spacing}" max_speed_mps="0.20" timeout_s="120"/>
