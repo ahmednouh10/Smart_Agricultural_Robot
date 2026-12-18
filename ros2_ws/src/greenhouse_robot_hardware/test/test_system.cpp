@@ -127,7 +127,7 @@ hi::HardwareInfo two_board_info()
     for (const char * s : {"link_ok", "enabled", "estop", "fault", "fault_code", "clock_offset_us"}) {hi::InterfaceInfo i; i.name = s; g.state_interfaces.push_back(i);}
     h.gpios.push_back(g);
   }
-  for (const char * s : {"estop", "fault_code"}) {hi::InterfaceInfo i; i.name = s; h.gpios[0].state_interfaces.push_back(i);}
+  for (const char * s : {"estop", "fault_code", "kingpin_ok"}) {hi::InterfaceInfo i; i.name = s; h.gpios[0].state_interfaces.push_back(i);}
   hi::ComponentInfo imu; imu.name = "imu"; imu.type = "sensor";
   for (const char * s : {"orientation.w", "angular_velocity.x", "angular_velocity.y", "angular_velocity.z", "linear_acceleration.x", "linear_acceleration.y", "linear_acceleration.z"}) {
     hi::InterfaceInfo i; i.name = s; imu.state_interfaces.push_back(i);
@@ -292,4 +292,15 @@ TEST(TwoEsp32, SetpointsAreStampedWithTheSamplingTime)
     }
     if (exact) {EXPECT_EQ(r.S("esp32/clamp_count") - c0, 0.0);} else {EXPECT_GT(r.S("esp32/clamp_count") - c0, 0.0) << "positive control: an estimated stamp does clamp";}
   }
+}
+
+TEST(SteeringEncoders, SE5_ThePiReportsTheMeasuredKingpinAngles)
+{
+  if (!gh_hw::kHasKingpinEncoders) {GTEST_SKIP() << "no kingpin encoders in motors.yaml";}
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(30);
+  const double table = r.S("front_left_steering_joint/position");                         // ideal encoders: equal to the linkage table
+  r.esp(kSensorBoard).kingpin_offset(1, 0.5 * gh_hw::kKingpinMismatch); r.cycles(20);   // the left encoder reads half a limit more (no fault)
+  EXPECT_NEAR(r.S("front_left_steering_joint/position") - table, 0.5 * gh_hw::kKingpinMismatch, 2 * M_PI / (gh_hw::kKingpinCpr * gh_hw::kKingpinGear) + 1e-9)
+    << "the reported angle follows the encoder, not the table of the executed nut";
+  EXPECT_EQ(r.S("esp32/kingpin_ok"), 1.0);
 }

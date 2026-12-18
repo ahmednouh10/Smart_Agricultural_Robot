@@ -30,6 +30,22 @@ inline double nut_from_single_track(double delta) {return interp(kSteerSingleTra
 inline double left_from_nut(double s) {return interp(kSteerNut, kSteerLeft, kSteerTableN, s);}
 inline double right_from_nut(double s) {return interp(kSteerNut, kSteerRight, kSteerTableN, s);}
 
+// calibrated kingpin angle [rad] from a steering-angle encoder's raw counts (k: 0 right, 1 left; gear = encoder turns per kingpin turn;
+// absolute within one encoder turn). Shared by the firmware core, the Pi and the simulation.
+inline double kingpin_angle(int k, int32_t counts)
+{
+  if (!kHasKingpinEncoders) {return 0.0;}
+  int32_t c = (counts - kKingpinZero[k]) % kKingpinCpr; if (c >= kKingpinCpr / 2) {c -= kKingpinCpr;} else if (c < -kKingpinCpr / 2) {c += kKingpinCpr;}
+  return kKingpinDir[k] * c * 2.0 * M_PI / (kKingpinCpr * kKingpinGear);
+}
+// raw counts (0..cpr-1) an ideal encoder gives for a kingpin angle (fake ESP32, tests, simulation)
+inline int32_t kingpin_counts(int k, double angle)
+{
+  if (!kHasKingpinEncoders) {return 0;}
+  const int32_t c = kKingpinZero[k] + static_cast<int32_t>(std::lround(kKingpinDir[k] * angle * kKingpinGear * kKingpinCpr / (2.0 * M_PI)));
+  return ((c % kKingpinCpr) + kKingpinCpr) % kKingpinCpr;
+}
+
 // NTP-style clock offset (esp - host) from COMMAND/STATE round trips: keep the sample with the smallest round-trip
 // delay among the last N (its offset error is at most half that delay).
 class ClockSync

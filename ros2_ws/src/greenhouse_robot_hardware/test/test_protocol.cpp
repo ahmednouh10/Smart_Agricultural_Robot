@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "greenhouse_robot_hardware/protocol.hpp"
+#include "greenhouse_robot_hardware/kinematics.hpp"
 
 using namespace gh_hw;
 
@@ -72,4 +73,15 @@ TEST(Protocol, CorruptionIsRejected)
   }
   EXPECT_GE(rejected, static_cast<int>(n) - 3);      // CRC-16 catches all single-bit errors
   Packet p; EXPECT_FALSE(decode_frame(f, 3, buf, p)); // truncated
+}
+
+
+TEST(Protocol, SE1_KingpinCountsAndOkBitRoundTrip)
+{
+  StateMsg m; m.kingpin_counts[0] = 1234; m.kingpin_counts[1] = 4095; m.status = ST_KINGPIN_OK;
+  uint8_t f[kMaxFrame], buf[kMaxPacket]; const size_t n = encode_frame(m, 7, f); ASSERT_GT(n, 0u);
+  FrameSplitter sp; StateMsg out; bool got = false;
+  sp.feed(f, n, [&](const uint8_t * fr, size_t k) {Packet p; got = decode_frame(fr, k, buf, p) && parse(p, out);});
+  ASSERT_TRUE(got); EXPECT_EQ(out.kingpin_counts[0], 1234); EXPECT_EQ(out.kingpin_counts[1], 4095); EXPECT_TRUE(out.status & ST_KINGPIN_OK);
+  EXPECT_NEAR(kingpin_angle(0, kingpin_counts(0, 0.3)), 0.3, 2 * M_PI / (kKingpinCpr * kKingpinGear));
 }

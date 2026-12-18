@@ -90,7 +90,7 @@ SlipRun slip_block(const char * xml, const char * motors, double hold_ms)
 }
 // F7 (RULES A11): the steering nut through MuJoCo while the robot rolls. smooth = trapezoids inside the firmware clamps; otherwise position
 // steps, as the ackermann controller sends them (the firmware limiter shapes them)
-struct NutRun {double load = 0, err = 0, ratio = 0, reach = 0; long slips = 0; int fault = 0; bool diverged = false;};
+struct NutRun {double load = 0, err = 0, ratio = 0, reach = 0, kp_err = 0; long slips = 0; int fault = 0; bool diverged = false;};
 NutRun nut_profile(const char * xml, const char * motors, bool smooth)
 {
   Rig r(xml, motors); hold_pose(r); const auto base = r.ref; r.next_mode = ModeRequest::ENABLE; r.run(0.5);
@@ -112,6 +112,7 @@ NutRun nut_profile(const char * xml, const char * motors, bool smooth)
   r.run(14.5, [&](double) {
     const auto & st = r.esp->stepper(STEER_NUT); n.load = std::max(n.load, st.load_estimate()); n.ratio = std::max(n.ratio, std::fabs(st.tau_el) / std::max(1e-9, st.T_po));
     n.err = std::max(n.err, std::fabs(r.esp->q_true(STEER_NUT) - r.esp->core().axis(STEER_NUT).lim.p)); n.reach = std::min(n.reach, r.esp->q_true(STEER_NUT));
+    for (int k = 0; k < 2 && kHasKingpinEncoders; ++k) {n.kp_err = std::max(n.kp_err, std::fabs(kingpin_angle(k, r.esp->core().kingpin_raw(k)) - r.esp->kingpin_true(k)));}   // SE6
   });
   n.slips = r.esp->stats().slip_events[STEER_NUT]; n.fault = r.esp->core().fault_code(); n.diverged = r.esp->diverged(); return n;
 }
@@ -206,6 +207,8 @@ int main(int argc, char ** argv)
     check(n.slips == 0 && n.fault == 0 && !n.diverged && n.reach < -12.4e-3, "no lost step, no fault, no divergence, the nut gets there", b);
     check(n.err <= 6.25e-6, "true nut within 1 full step of the executed one"); check(n.load <= 140.0, "nut load <= 140 N");
     check(argc > 3 && std::fabs(half - n.load) <= 0.25 * n.load, "load independent of the time step (25 %)");
+    if (kHasKingpinEncoders) {char e[120]; std::snprintf(e, sizeof(e), "(largest %.3f deg)", n.kp_err * 180.0 / M_PI);
+      check(n.kp_err <= 0.4 * M_PI / 180.0, "SE6 steering encoders: measured kingpin angle within 0.4 deg of the truth", e);}
   }
 
   std::printf("drive check (flat ground, 0.2 m/s step after the ramp, firmware DriveLoop + DC model + MuJoCo)\n");

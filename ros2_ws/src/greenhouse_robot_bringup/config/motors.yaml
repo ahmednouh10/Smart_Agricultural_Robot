@@ -161,6 +161,15 @@ hardware:
     limit_margin: 1.10      # firmware v/a clamps = margin x the planning limits (joint_limits.yaml): a clamp that acts in
                             #   normal operation is reported as a fault counter, never silently
   stepper_full_steps: 200   # 1.8 deg NEMA 17 (17HS8401 / 17HS8401S)
+  kingpin_encoders:         # student 2026-12-18: one magnetic encoder per front wheel (kingpin) for steering-angle feedback, "through a gear"; model NOT decided
+    cpr: 4096               # ASSUMED 12-bit absolute (AS5600 class), read through the I2C mux (i2c_mux.channels)
+    gear: 3.0               # ASSUMED encoder turns per kingpin turn; kingpin range 56 deg max -> 169 deg of encoder, unique in one turn (absolute at power-up)
+    dir: [1, 1]             # right, left: +1 = counts grow with the kingpin angle (URDF sign); ASSUMED
+    zero_counts: [0, 0]     # right, left: reading with the wheels straight; CALIBRATE on the bench, then regenerate
+    backlash_deg: 0.3       # ASSUMED gear backlash at the kingpin: the steering's step-loss thresholds add half of it (RULES steering_encoders amendment 2)
+    mismatch_deg: 1.0       # CANDIDATE: left/right must fit the CAD linkage table within this (kingpin degrees) ...
+    mismatch_time: 0.1      #   ... for longer than this [s] -> FAULT (slipped encoder or gear, lost magnet, bent tie rod)
+    lost_time: 0.02         # s without a valid reading of either encoder -> FAULT (10 mux sweeps)
   step_loss:                # closed loop on the arm encoders (student 2026-11-26), in FULL steps of |encoder - executed|.
                             #   A loaded stepper lags its commanded steps by up to 1 full step (90 deg electrical) without
                             #   losing anything; a real slip loses whole electrical cycles of 4 full steps.
@@ -192,7 +201,8 @@ hardware:
     elbow_joint:       {mode: STEP_STREAM, microsteps: 16, dir: 1, home: lower, hold_on_estop: false,
                         encoder: {placement: motor, cpr: 4096}}
     steering_nut:      {mode: STEP_STREAM, microsteps: 16, dir: 1, home: upper, hold_on_estop: false,
-                        encoder: {placement: none, cpr: 0},            # no encoder: state = executed steps
+                        encoder: {placement: kingpins, cpr: 0},        # no encoder on the motor; the nut position is measured through the two
+                                                                       #   kingpin encoders (kingpin_encoders below) and the CAD linkage table
                         soft_limit_right: -0.013}                      # m from straight ahead (student 2026-11-26); home
                                                                        #   only toward the left end (upper)
     wrist_pitch_joint: {mode: SERVO_PWM, pwm_center_us: 1500.0, pwm_us_per_rad: 636.6, dir: 1, frame_hz: 50,

@@ -60,6 +60,8 @@ public:
     const uint8_t b = core_.board(); core_ = FirmwareCore(b); off_ = 1000 - static_cast<int64_t>(host_now_us); t_ = 0; next_state_ = 0; out_n_ = 0;
   }
   void inject_slip(int axis, double full_steps) {slip_[axis] += full_steps * kAxes[axis].microsteps;}
+  void kingpins_answer(bool on) {kingpins_ = on;}                       // test: the steering encoders stop answering
+  void kingpin_offset(int k, double rad) {kp_offset_[k] = rad;}         // test: a slipped encoder / bent tie rod on one wheel
   // Freeze the rotor of a stepper (blocked mechanically): the field runs on, the encoder stays. On release the rotor falls to the
   // nearest stable point of the field (a whole number of electrical cycles behind it), as in a real slip.
   void block(int axis, bool on)
@@ -78,6 +80,7 @@ public:
   const FirmwareCore & core() const {return core_;}
   uint32_t bad_frames() const {return bad_frames_;}
 
+  bool kingpins_ = true; double kp_offset_[2] = {0.0, 0.0};
 private:
   void advance(uint64_t host_now_us)
   {
@@ -104,6 +107,10 @@ private:
       double pos = a.stepper() ? (a.step_target() + slip_[i]) / c.steps_per_unit : a.servo_with_encoder() ? a.servo_target() - sag_[i] : a.lim.p;
       if (blocked_[i]) {pos = frozen_[i];}
       core_.set_encoder(i, static_cast<int32_t>(std::lround(pos * c.counts_per_unit)));
+    }
+    if (kHasKingpinEncoders && core_.owns(STEER_NUT) && kingpins_) {   // the two steering-angle encoders see the kingpins of the ideal linkage
+      const AxisCore & n = core_.axis(STEER_NUT); const double nut = (n.step_target() + slip_[STEER_NUT]) / kAxes[STEER_NUT].steps_per_unit;
+      core_.set_kingpins(FirmwareCore::kingpin_counts(0, right_from_nut(nut) + kp_offset_[0]), FirmwareCore::kingpin_counts(1, left_from_nut(nut) + kp_offset_[1]), true, t_);
     }
   }
   template<typename M> void emit(const M & m)

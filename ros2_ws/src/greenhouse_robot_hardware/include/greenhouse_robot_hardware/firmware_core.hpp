@@ -11,6 +11,7 @@
 
 #include "greenhouse_robot_hardware/hw_config.hpp"
 #include "greenhouse_robot_hardware/protocol.hpp"
+#include "greenhouse_robot_hardware/kinematics.hpp"
 
 namespace gh_hw
 {
@@ -160,7 +161,8 @@ struct AxisCore
     counts = static_cast<int32_t>(std::lround(pos * c.counts_per_unit));
   }
   bool stepper() const {return cfg->mode == AxisMode::STEP_STREAM;}
-  bool has_encoder() const {return cfg->counts_per_unit > 0.0;}
+  bool meas_ok = true;          // the encoder reading is current (steering nut: both kingpin encoders answered recently)
+  bool has_encoder() const {return cfg->counts_per_unit > 0.0 && meas_ok;}
   bool servo_with_encoder() const {return cfg->mode == AxisMode::SERVO_PWM && has_encoder();}
   double servo_target() const {return lim.p + trim;}   // what the pulse width asks for
   // emitted-step target for the step generator (it emits target - emitted steps each tick)
@@ -174,7 +176,7 @@ class FirmwareCore
 {
 public:
   // board: which of the two ESP32s this is; it runs only the axes hw_config.hpp gives to that board (BOARD_ALL: every axis, unit tests)
-  explicit FirmwareCore(uint8_t board = BOARD_ALL) : board_(board) {for (int i = 0; i < kNumAxes; ++i) {ax_[i].init(kAxes[i], clampd(0.0, kAxes[i].lower, kAxes[i].upper));}}
+  explicit FirmwareCore(uint8_t board = BOARD_ALL) : board_(board) {for (int i = 0; i < kNumAxes; ++i) {ax_[i].init(kAxes[i], clampd(0.0, kAxes[i].lower, kAxes[i].upper));} ax_[STEER_NUT].meas_ok = !kHasKingpinEncoders;}
 
   // ---- inputs -------------------------------------------------------------------------------------------------------
   void on_command(const CommandMsg & m, uint64_t now_us)
@@ -208,11 +210,16 @@ public:
     estop_ = pressed;
   }
   void set_encoder(int i, int32_t counts) {ax_[i].counts = counts;}
+  // steering-angle encoders (student 2026-12-18): raw counts of the right / left kingpin encoder after every I2C mux sweep; ok = both answered
+  void set_kingpins(int32_t right, int32_t left, bool ok, uint64_t now_us) {kp_counts_[0] = right; kp_counts_[1] = left; if (ok) {kp_ok_us_ = now_us; kp_seen_ = true;}}
+  // calibrated kingpin angle [rad] from the raw counts (gear: encoder turns per kingpin turn; absolute within one encoder turn)
+  static double kingpin_angle(int k, int32_t counts) {return gh_hw::kingpin_angle(k, counts);}
 
   // ---- 1 kHz control tick -------------------------------------------------------------------------------------------
   void tick(uint64_t now_us, double dt)
   {
     ++tick_n_;
+    if (kHasKingpinEncoders && owns(STEER_NUT)) {steering_from_kingpins(now_us);}
     if (enabled_ && now_us > last_cmd_us_ + static_cast<uint64_t>(kWatchdog * 1e6)) {watchdog_ = true;}
     underrun_any_ = false;
     for (int i = 0; i < kNumAxes; ++i) {
@@ -269,7 +276,8 @@ public:
     StateMsg s; s.board = board_; s.esp_time_us = now_us; s.echo_host_us = echo_host_; s.echo_rx_esp_us = echo_rx_;
     s.status = static_cast<uint16_t>((enabled_ ? ST_ENABLED : 0) | (estop_ ? ST_ESTOP : 0) | (watchdog_ ? ST_WATCHDOG : 0) |
       (fault_ ? ST_FAULT : 0) | (pos_valid_arm_ ? ST_POS_VALID_ARM : 0) | (pos_valid_steer_ ? ST_POS_VALID_STEER : 0) |
-      ((homing_arm_ || homing_steer_) ? ST_HOMING : 0) | (underrun_any_ ? ST_QUEUE_UNDERRUN : 0));
+      ((homing_arm_ || homing_steer_) ? ST_HOMING : 0) | (underrun_any_ ? ST_QUEUE_UNDERRUN : 0) | (kp_fresh_ ? ST_KINGPIN_OK : 0));
+    s.kingpin_counts[0] = kp_counts_[0]; s.kingpin_counts[1] = kp_counts_[1];
     s.fault_code = fault_code_; s.clamp_count = clamp_count_; s.clamp_axes = clamp_axes_; clamp_axes_ = 0;
     int depth = 0; for (const auto & a : ax_) {depth = a.q.size() > depth ? a.q.size() : depth;}
     s.queue_depth = static_cast<uint8_t>(depth);
@@ -304,6 +312,30 @@ public:
   void homed_steer(double pos) {if (!owns(STEER_NUT)) {return;} ax_[STEER_NUT].init(kAxes[STEER_NUT], pos); pos_valid_steer_ = true; homing_steer_ = false;}
 
 private:
+  // The two kingpin encoders measure the steering: their single-track angle, through the inverse CAD linkage table, is the nut position the
+  // step-loss check compares with the executed steps (same re-base and fault rules as the arm). Absolute: a valid reading also makes the steering
+  // position valid at power-up and after an E-stop without HOME_STEER. Left/right must fit the linkage table; an encoder that stops answering is a fault.
+  void steering_from_kingpins(uint64_t now_us)
+  {
+    if (!kp_seen_) {kp_fresh_ = false; ax_[STEER_NUT].meas_ok = false; return;}
+    kp_fresh_ = now_us - kp_ok_us_ <= static_cast<uint64_t>(kKingpinLostTime * 1e6); ax_[STEER_NUT].meas_ok = kp_fresh_;
+    if (!kp_fresh_) {if (!fault_) {fault_ = true; fault_code_ = F_STEER_ENCODER_LOST; ax_[STEER_NUT].q.clear();} return;}
+    const double ar = kingpin_angle(0, kp_counts_[0]), al = kingpin_angle(1, kp_counts_[1]);
+    const double nut = nut_from_single_track(single_track(al, ar)); AxisCore & a = ax_[STEER_NUT];
+    a.counts = static_cast<int32_t>(std::lround(nut * a.cfg->counts_per_unit));
+    kp_mismatch_ = std::fabs(ar - right_from_nut(interp(kSteerLeft, kSteerNut, kSteerTableN, al)));   // the right wheel against what the linkage says for the left one
+    kp_mm_ticks_ = kp_mismatch_ > kKingpinMismatch ? kp_mm_ticks_ + 1 : 0;
+    if (kp_mm_ticks_ > 0) {a.meas_ok = false;}   // the two encoders disagree: do not re-base the steering on them (one of them is wrong); fault after kKingpinMismatchTime
+    if (kp_mm_ticks_ > kKingpinMismatchTime * 1000.0 && !fault_) {fault_ = true; fault_code_ = F_STEER_MISMATCH; a.q.clear();}
+    if (!pos_valid_steer_ && !homing_steer_ && !fault_) {a.init(kAxes[STEER_NUT], clampd(nut, kAxes[STEER_NUT].lower, kAxes[STEER_NUT].upper)); pos_valid_steer_ = true;}
+  }
+public:
+  double kingpin_mismatch() const {return kp_mismatch_;}
+  int32_t kingpin_raw(int k) const {return kp_counts_[k];}   // last raw reading (tests, simulation truth comparison)
+  // raw counts an ideal encoder gives for a kingpin angle (fake ESP32, tests, simulation)
+  static int32_t kingpin_counts(int k, double angle) {return gh_hw::kingpin_counts(k, angle);}
+
+private:
   void invalidate(int i) {if (i == STEER_NUT) {pos_valid_steer_ = false;} else if (i <= ELBOW) {pos_valid_arm_ = false;}}
   // Closed loop on the encoder (PROTOCOL.md 5.5). A slip loses whole electrical cycles (4 full steps): the rotor sits at another
   // stable point of the field. Re-issuing the lost steps while the reference keeps moving makes the field run away from a rotor that
@@ -316,15 +348,17 @@ private:
     AxisCore & a = ax_[i]; const double usteps_per_full = a.cfg->microsteps;
     const double enc = a.encoder_pos(), full = a.cfg->steps_per_unit / usteps_per_full;
     const double err_full = (enc - a.step_pos()) * full;
+    const bool nut = kHasKingpinEncoders && i == STEER_NUT;   // the steering is measured through the kingpin encoders: coarser, so its own thresholds
+    const double band = nut ? kNutResyncBandFullSteps : kResyncBandFullSteps, limit = nut ? kNutStepLossFaultFullSteps : kStepLossFaultFullSteps;
     auto fault = [&]() {
       fault_ = true; fault_code_ = static_cast<uint16_t>(F_STEP_LOSS_LIFT + i); invalidate(i);
       for (auto & b : ax_) {b.q.clear();}
       a.lim.reset(enc); a.offset = 0; a.gap_ticks = 0; a.err_prev = 0.0;
     };
-    const bool jump = std::fabs(err_full - a.err_prev) > kStepLossFaultFullSteps; a.err_prev = err_full;   // a single jump larger than the threshold
-    if (std::fabs(err_full) > kStepLossFaultFullSteps) {++a.gap_ticks;} else {a.gap_ticks = 0;}          // a persistent gap
+    const bool jump = std::fabs(err_full - a.err_prev) > limit; a.err_prev = err_full;   // a single jump larger than the threshold
+    if (std::fabs(err_full) > limit) {++a.gap_ticks;} else {a.gap_ticks = 0;}          // a persistent gap
     if (jump || a.gap_ticks > static_cast<int>(kFaultGapTime * 1000.0)) {fault(); return;}
-    if (std::fabs(err_full) > kResyncBandFullSteps) {
+    if (std::fabs(err_full) > band) {
       const int64_t emitted = a.step_target();
       a.lim.p = enc; a.lim.v = clampd(a.enc_vel, -a.cfg->v_max, a.cfg->v_max);
       a.offset = static_cast<int64_t>(std::llround(enc * a.cfg->steps_per_unit)) - emitted;
@@ -377,6 +411,7 @@ private:
   double servo_us_[2] = {1500.0, 1500.0}; uint64_t next_servo_us_ = 0;
   bool enabled_ = false, estop_ = false, watchdog_ = false, fault_ = false, homing_arm_ = false, homing_steer_ = false;
   bool pos_valid_arm_ = false, pos_valid_steer_ = false, underrun_any_ = false;
+  int32_t kp_counts_[2] = {0, 0}; uint64_t kp_ok_us_ = 0; bool kp_seen_ = false, kp_fresh_ = false; int kp_mm_ticks_ = 0; double kp_mismatch_ = 0.0;
   uint64_t tick_n_ = 0;
   uint16_t fault_code_ = F_NONE, clamp_count_ = 0, resync_count_ = 0;
   mutable uint8_t clamp_axes_ = 0;   // reset when a STATE is built

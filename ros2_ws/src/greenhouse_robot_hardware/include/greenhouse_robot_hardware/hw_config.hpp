@@ -7,7 +7,7 @@
 namespace gh_hw {
 
 constexpr uint16_t kProtocolVersion = 3;
-constexpr uint32_t kConfigHash = 0xB5946143u;  // CRC32 of the numbers below; both ends compare it at HELLO
+constexpr uint32_t kConfigHash = 0xACA44371u;  // CRC32 of the numbers below; both ends compare it at HELLO
 constexpr uint32_t kBaud = 921600;
 constexpr double kRateHz = 100.0;
 constexpr double kLeadTime = 0.03;      // s, setpoint execution delay (jitter buffer)
@@ -64,7 +64,7 @@ constexpr AxisConfig kAxes[kNumAxes] = {
   {"lift_joint", AxisMode::STEP_STREAM, 400000.0, 512000.0, false, 0.0, 0.42, 0.044, 0.11, 1, -1, true, 16, 0.0, 0.0},
   {"shoulder_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -1.57, 1.57, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
   {"elbow_joint", AxisMode::STEP_STREAM, 1527.887454, 1955.695941, false, -2.5, 2.5, 1.65, 2.2, 1, -1, false, 16, 0.0, 0.0},
-  {"steering_nut", AxisMode::STEP_STREAM, 2560000.0, 0.0, false, -0.013, 0.03680351654, 0.009169314159, 1.255100562, 1, 1, false, 16, 0.0, 0.0},
+  {"steering_nut", AxisMode::STEP_STREAM, 2560000.0, 2560000.0, false, -0.013, 0.03680351654, 0.009169314159, 1.255100562, 1, 1, false, 16, 0.0, 0.0},
   {"wrist_pitch_joint", AxisMode::SERVO_PWM, 0.0, 651.8986469, true, -1.57, 1.57, 2.2, 3.3, 1, 0, false, 0, 1500.0, 636.6},
   {"right_blade_joint", AxisMode::SERVO_PWM, 0.0, 0.0, false, 0.0, 0.1745, 3.3, 0.0, 1, 0, false, 0, 1500.0, 636.6},
   {"drive", AxisMode::VEL_LOOP, 0.0, 325.9493235, false, -1000000000.0, 1000000000.0, 4.7795, 4.27184466, 1, 0, false, 0, 0.0, 0.0},
@@ -177,5 +177,20 @@ constexpr double kSteerSingleTrack[kSteerTableN] = {
   0.5214644457, 0.5263806559, 0.5312898243, 0.5361948438, 0.5410991213, 0.5460066998,
   0.5509224229, 0.5550455617, 0.5575650064, 0.5600906771, 0.5626237781, 0.5631878316,
 };
+
+// Steering-angle encoders on the two front wheels (student 2026-12-18; motors.yaml hardware.kingpin_encoders). Index 0 = right, 1 = left.
+constexpr bool kHasKingpinEncoders = true;
+constexpr int kKingpinCpr = 4096;
+constexpr double kKingpinGear = 3.0;   // encoder turns per kingpin turn
+constexpr int kKingpinDir[2] = {1, 1};
+constexpr int kKingpinZero[2] = {0, 0};   // counts with the wheels straight
+constexpr double kKingpinMismatch = 0.01745329252;   // rad: left/right vs the linkage table, beyond this for kKingpinMismatchTime -> FAULT
+constexpr double kKingpinMismatchTime = 0.1;
+constexpr double kKingpinLostTime = 0.02;   // s without a valid reading -> FAULT
+constexpr double kKingpinBacklash = 0.005235987756;   // rad at the kingpin, ASSUMED gear backlash
+// one encoder count = 6.46 nut full steps (worst case of the linkage); half the backlash = 5.1 counts:
+// the nut's step-loss thresholds = half the backlash + 3 counts (re-base) / + 8 counts (fault)
+constexpr double kNutResyncBandFullSteps = 52.48160766;
+constexpr double kNutStepLossFaultFullSteps = 84.79786853;
 
 }  // namespace gh_hw

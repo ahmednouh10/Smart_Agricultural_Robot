@@ -41,7 +41,9 @@ public:
     int64_t clock_offset_us = 1234567;
     double battery_v = -1.0;          // < 0: sim_plant.drive.battery_voltage
     int enc_joint_cpr = 0;            // test hook for RULES S8: > 0 = the shoulder / elbow encoders sit on the JOINT with this many counts per joint revolution (quantised joint angle, no backlash / compliance in the reading)
-    bool drive_brake = false;         // test hook for RULES S9: the drive axis command is forced to BRAKE (no position hold) whatever the Pi sends
+    bool drive_brake = false;
+    double kingpin_backlash = kHasKingpinEncoders ? kKingpinBacklash : 0.0;   // steering-angle encoder gear backlash at the kingpin (motors.yaml, ASSUMED)
+    int kingpin_sweep_ticks = 2;                     // I2C mux: every encoder is read every 2 ms (motors.yaml hardware.i2c_mux.sweep_period, ASSUMED)         // test hook for RULES S9: the drive axis command is forced to BRAKE (no position hold) whatever the Pi sends
   };
   // truth statistics (never visible to the firmware or the Pi)
   struct Stats
@@ -79,6 +81,8 @@ public:
       if (sp.output_inertia > 0.0) {m_->dof_armature[jt_[axis].d] += sp.output_inertia;}
     }
     imu_.init(params_.imu()); imu_adr_[0] = sensor_adr("imu_gyro"); imu_adr_[1] = sensor_adr("imu_accel");
+    {const char * kpn[2] = {"front_right_steering_joint", "front_left_steering_joint"};
+     for (int k = 0; k < 2; ++k) {const int j = mj_name2id(m_, mjOBJ_JOINT, kpn[k]); kp_q_[k] = j >= 0 ? m_->jnt_qposadr[j] : -1; kp_g_[k] = j >= 0 ? d_->qpos[kp_q_[k]] : 0.0;}}
     dc_.init(params_.drive()); if (opt.battery_v > 0.0) {dc_.p.V_bat = opt.battery_v;}
     mj_setConst(m_, d_);
     mj_forward(m_, d_);
@@ -141,6 +145,7 @@ public:
   const ServoModel & servo(int axis) const {return sv_[axis == WRIST_PITCH ? 0 : 1];}
   const DcDriveModel & dc() const {return dc_;}
   double q_true(int axis) const {return d_->qpos[jt_[axis].q];}
+  double kingpin_true(int k) const {return kp_q_[k] >= 0 ? d_->qpos[kp_q_[k]] : 0.0;}   // truth: 0 right, 1 left
   double qd_true(int axis) const {return d_->qvel[jt_[axis].d];}
   double wheel_q(int k) const {return d_->qpos[wheel_[k].q];}
   const mjModel * model() const {return m_;}
@@ -211,12 +216,18 @@ private:
     // sensors -> firmware (rotor / wheel angles at the end of the previous tick)
     for (int i = 0; i < 4; ++i) {
       if (st_[i].p.rigid()) {st_[i].th = st_[i].p.K * d_->qpos[jt_[i].q];}
-      if (kAxes[i].counts_per_unit > 0.0) {
+      if (kAxes[i].counts_per_unit > 0.0 && !(i == STEER_NUT && kHasKingpinEncoders)) {   // the nut is measured through the kingpin encoders below
         if (opt_.enc_joint_cpr > 0 && (i == SHOULDER || i == ELBOW)) {   // S8: joint-side encoder, 4096 per revolution: the firmware sees the true joint (quantised)
           const double qstep = 2.0 * M_PI / opt_.enc_joint_cpr, qj = std::floor(d_->qpos[jt_[i].q] / qstep) * qstep;
           owner(i).set_encoder(i, static_cast<int32_t>(std::lround(qj * kAxes[i].counts_per_unit)));
         } else {owner(i).set_encoder(i, st_[i].counts());}
       }
+    }
+    if (kHasKingpinEncoders && kp_q_[0] >= 0 && kp_q_[1] >= 0 && stats_.ticks % opt_.kingpin_sweep_ticks == 0) {
+      // steering-angle encoders (student 2026-12-18): the gear's backlash (play +-b/2 around the kingpin), 12-bit quantisation, one read per mux sweep
+      int32_t c[2]; const double h = 0.5 * opt_.kingpin_backlash;
+      for (int k = 0; k < 2; ++k) {const double q = d_->qpos[kp_q_[k]]; if (q - kp_g_[k] > h) {kp_g_[k] = q - h;} else if (kp_g_[k] - q > h) {kp_g_[k] = q + h;} c[k] = kingpin_counts(k, kp_g_[k]);}
+      owner(STEER_NUT).set_kingpins(c[0], c[1], true, t_ + port_[opt_.two_boards ? kAxisBoard[STEER_NUT] : 0].clock);
     }
     for (int axis : {WRIST_PITCH, SHEAR}) {                      // magnetic encoder on the servo output: the true joint angle, quantised
       if (kAxes[axis].counts_per_unit > 0.0) {owner(axis).set_encoder(axis, static_cast<int32_t>(std::floor(q_true(axis) * kAxes[axis].counts_per_unit)));}
@@ -336,6 +347,7 @@ private:
     return m_->sensor_adr[s];
   }
   ImuModel imu_; int imu_adr_[2] = {0, 0};
+  int kp_q_[2] = {-1, -1}; double kp_g_[2] = {0.0, 0.0};   // kingpin qpos addresses (right, left); encoder-side angle behind the gear backlash
   std::array<double, 4> qd_prev_{}, ext_prev_{};
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint32_t bad_frames_ = 0, cmd_rx_ = 0, state_tx_ = 0;
   FILE * log_ = nullptr; int log_dec_ = 1; std::string log_path_; int64_t log_t0_us_ = -1;

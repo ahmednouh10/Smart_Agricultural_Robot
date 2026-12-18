@@ -58,7 +58,8 @@ def build():
     for name in AXES:
         a = HW["axes"][name]; mode = a["mode"]; check(mode in MODES, f"{name}: unknown mode {mode}")
         enc = a.get("encoder", {"placement": "none", "cpr": 0}); cpr = int(enc["cpr"])
-        check((enc["placement"] == "none") == (cpr == 0), f"{name}: encoder placement/cpr mismatch")
+        check((enc["placement"] in ("none", "kingpins")) == (cpr == 0), f"{name}: encoder placement/cpr mismatch")
+        check(enc["placement"] != "kingpins" or name == "steering_nut", f"{name}: only the steering nut is measured through the kingpin encoders")
         r = dict(name=name, mode=mode, dir=int(a.get("dir", 1)), hold_on_estop=bool(a.get("hold_on_estop", False)),
                  home_dir={"lower": -1, "upper": 1}.get(a.get("home"), 0), steps_per_unit=0.0, counts_per_unit=0.0,
                  pwm_center_us=float(a.get("pwm_center_us", 0.0)), pwm_us_per_rad=float(a.get("pwm_us_per_rad", 0.0)),
@@ -90,6 +91,7 @@ def build():
                 if "joint_velocity" in mm: check(abs(mm["joint_velocity"] - v_plan) < 1e-9, f"{name}: motors.yaml joint_velocity != joint_limits.yaml")
             r["steps_per_unit"] = FS * ms * motor_turns_per_unit
             r["counts_per_unit"] = cpr * motor_turns_per_unit if enc["placement"] == "motor" else (cpr / (2 * math.pi) if cpr else 0.0)
+            if enc["placement"] == "kingpins": r["counts_per_unit"] = r["steps_per_unit"]   # nut position measured through the kingpin encoders: 1 count = 1 microstep
             r["microsteps"] = ms
         elif mode == "SERVO_PWM":
             r.update(lower=U[name]["lower"], upper=U[name]["upper"]); v_plan = JL[name]["max_velocity"]
@@ -128,11 +130,22 @@ def build():
     check(sp["servo"]["deadband_us"] >= 0 and sp["servo"]["proportional_band"] > 0, "sim_plant.servo: bad deadband or proportional band")
     check(sl["fault"] > sl["resync_band"] >= 1.0, "step_loss: need fault > resync_band >= 1 full step (normal load angle)")
     check(link["lead_time"] * link["rate_hz"] >= 2, "lead_time must cover >= 2 command periods")
+    KE = HW.get("kingpin_encoders") or {}; kingpin = None
+    if KE:
+        kp_range = max(max(r_[k] for r_ in table) - min(r_[k] for r_ in table) for k in (1, 2))
+        check(KE["gear"] * kp_range < 2 * math.pi * 0.95, f"kingpin_encoders: gear {KE['gear']} x kingpin range {math.degrees(kp_range):.1f} deg >= one encoder turn: not absolute")
+        nut_ax = next(a_ for a_ in axes if a_["name"] == "steering_nut"); lsb_rad = 2 * math.pi / (int(KE["cpr"]) * float(KE["gear"]))
+        slope = max(abs((b_[0] - a_[0]) / (b_[3] - a_[3])) for a_, b_ in zip(table[:-1], table[1:]) if abs(b_[3] - a_[3]) > 1e-12)   # m of nut per rad of single-track angle
+        lsb_fs = slope * lsb_rad * nut_ax["steps_per_unit"] / nut_ax["microsteps"]                                                     # one encoder count, in nut full steps (worst case)
+        half_bl = 0.5 * math.radians(float(KE["backlash_deg"])) / lsb_rad                                                           # half the gear backlash, in encoder counts
+        kingpin_lsb = dict(lsb_full_steps=lsb_fs, half_backlash_counts=half_bl, band=max(float(sl["resync_band"]), (half_bl + 3) * lsb_fs), fault=max(float(sl["fault"]), (half_bl + 8) * lsb_fs))
+        kingpin = dict(lsb=kingpin_lsb, backlash=math.radians(float(KE["backlash_deg"])), cpr=int(KE["cpr"]), gear=float(KE["gear"]), dir=[int(v) for v in KE["dir"]], zero=[int(v) for v in KE["zero_counts"]], mismatch=math.radians(float(KE["mismatch_deg"])),
+                       mismatch_time=float(KE["mismatch_time"]), lost_time=float(KE["lost_time"]))
     cfg = dict(protocol_version=int(HW["protocol_version"]), baud=int(link["baud"]), rate_hz=float(link["rate_hz"]),
                lead_time=float(link["lead_time"]), watchdog=float(link["watchdog"]), limit_margin=margin, full_steps=FS,
                resync_band=float(sl["resync_band"]), step_loss_fault=float(sl["fault"]), max_resyncs=int(sl["max_resyncs"]), resync_window=float(sl["resync_window"]), fault_time=float(sl["fault_time"]), axes=axes, steer_table=table,
                servo_frame_hz=float(sv["frame_hz"]), pwm_resolution_us=float(sv["pwm_resolution_us"]), drive_loop=drive_loop,
-               axis_board=[BOARDS.index(owners[n][0]) if owners[n] else 0 for n in AXES], servo_trim=trim)
+               axis_board=[BOARDS.index(owners[n][0]) if owners[n] else 0 for n in AXES], servo_trim=trim, kingpin=kingpin)
     canon = json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=float)
     cfg["hash"] = zlib.crc32(round_floats(canon).encode()) & 0xFFFFFFFF
     return cfg, errs
@@ -214,6 +227,18 @@ def render(c):
         L.append(f"constexpr double {nm}[kSteerTableN] = {{")
         L += ["  " + ", ".join(vals[i:i + 6]) + "," for i in range(0, len(vals), 6)]
         L.append("};")
+    k = c.get("kingpin")
+    L += ["", "// Steering-angle encoders on the two front wheels (student 2026-12-18; motors.yaml hardware.kingpin_encoders). Index 0 = right, 1 = left.",
+          f"constexpr bool kHasKingpinEncoders = {'true' if k else 'false'};"]
+    if k:
+        L += [f"constexpr int kKingpinCpr = {k['cpr']};", f"constexpr double kKingpinGear = {g(k['gear'])};   // encoder turns per kingpin turn",
+              f"constexpr int kKingpinDir[2] = {{{k['dir'][0]}, {k['dir'][1]}}};", f"constexpr int kKingpinZero[2] = {{{k['zero'][0]}, {k['zero'][1]}}};   // counts with the wheels straight",
+              f"constexpr double kKingpinMismatch = {g(k['mismatch'])};   // rad: left/right vs the linkage table, beyond this for kKingpinMismatchTime -> FAULT",
+              f"constexpr double kKingpinMismatchTime = {g(k['mismatch_time'])};", f"constexpr double kKingpinLostTime = {g(k['lost_time'])};   // s without a valid reading -> FAULT",
+              f"constexpr double kKingpinBacklash = {g(k['backlash'])};   // rad at the kingpin, ASSUMED gear backlash",
+              f"// one encoder count = {k['lsb']['lsb_full_steps']:.2f} nut full steps (worst case of the linkage); half the backlash = {k['lsb']['half_backlash_counts']:.1f} counts:",
+              "// the nut's step-loss thresholds = half the backlash + 3 counts (re-base) / + 8 counts (fault)",
+              f"constexpr double kNutResyncBandFullSteps = {g(k['lsb']['band'])};", f"constexpr double kNutStepLossFaultFullSteps = {g(k['lsb']['fault'])};"]
     L += ["", "}  // namespace gh_hw", ""]
     return "\n".join(L)
 

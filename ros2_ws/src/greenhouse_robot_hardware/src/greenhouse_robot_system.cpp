@@ -166,6 +166,8 @@ void GreenhouseRobotSystem::merge_states()
   const gh_hw::StateMsg & base = link_[kSensorBoard].st;           // IMU and battery: wired to the board that runs the drive
   for (int k = 0; k < 3; ++k) {st_.gyro[k] = base.gyro[k]; st_.accel[k] = base.accel[k];}
   st_.drive_duty = drive.drive_duty; st_.battery_v = base.battery_v;
+  const gh_hw::StateMsg & steer = link_[gh_hw::kAxisBoard[gh_hw::STEER_NUT]].st;   // steering-angle encoders sit on the board of the steering
+  st_.kingpin_counts[0] = steer.kingpin_counts[0]; st_.kingpin_counts[1] = steer.kingpin_counts[1];
   uint16_t any = 0, all = 0xFFFF; st_.fault_code = 0; st_.clamp_count = 0; st_.clamp_axes = 0; st_.queue_depth = 0;
   for (const Link & l : link_) {
     any |= l.st.status; all &= l.st.status;
@@ -310,7 +312,9 @@ return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Dura
       case Role::STEPPER: case Role::SERVO: J.pos = s.axis[J.axis].pos; J.vel = s.axis[J.axis].vel; break;
       case Role::KINGPIN_L: case Role::KINGPIN_R: {
         const int side = J.role == Role::KINGPIN_L ? 0 : 1;
-        const double d = side == 0 ? gh_hw::left_from_nut(s_nut) : gh_hw::right_from_nut(s_nut);
+        // measured by the steering-angle encoders when they are OK (protocol 3, student 2026-12-18); otherwise the CAD table of the executed nut
+        const double d = (s.status & gh_hw::ST_KINGPIN_OK) ? gh_hw::kingpin_angle(side == 0 ? 1 : 0, s.kingpin_counts[side == 0 ? 1 : 0])
+                                                          : (side == 0 ? gh_hw::left_from_nut(s_nut) : gh_hw::right_from_nut(s_nut));
         J.vel = (d - last_kp_[side]) / dt_state; last_kp_[side] = d; J.pos = d; break;
       }
       case Role::REAR_R: case Role::REAR_L: {
@@ -338,6 +342,7 @@ return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Dura
   status("esp32", s, link_ok, worst->sync.offset_us(), worst->sync.delay_us());             // the robot as a whole: what the supervisor reads
   for (const Link & l : link_) {status(std::string("esp32_") + l.name, l.st, fresh(l, host_now_us()), l.sync.offset_us(), l.sync.delay_us());}
   set_gpio("esp32", "position_valid_arm", flag(s, gh_hw::ST_POS_VALID_ARM)); set_gpio("esp32", "position_valid_steer", flag(s, gh_hw::ST_POS_VALID_STEER));
+  set_gpio("esp32", "kingpin_ok", flag(s, gh_hw::ST_KINGPIN_OK));   // steering-angle encoders answering (protocol 3)
   set_gpio("esp32", "homing", flag(s, gh_hw::ST_HOMING)); set_gpio("esp32", "queue_depth", s.queue_depth); set_gpio("esp32", "battery_v", s.battery_v);
   return return_type::OK;
 }

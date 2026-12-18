@@ -87,12 +87,14 @@ enum StatusBit : uint16_t
 {
   ST_ENABLED = 1u << 0, ST_ESTOP = 1u << 1, ST_WATCHDOG = 1u << 2, ST_FAULT = 1u << 3,
   ST_POS_VALID_ARM = 1u << 4, ST_POS_VALID_STEER = 1u << 5, ST_HOMING = 1u << 6, ST_QUEUE_UNDERRUN = 1u << 7,
+  ST_KINGPIN_OK = 1u << 8,   // both steering-angle encoders gave a valid reading recently (protocol 3)
 };
 // fault codes (StateMsg::fault_code; 0 = none)
 enum FaultCode : uint16_t
 {
   F_NONE = 0, F_STEP_LOSS_LIFT = 1, F_STEP_LOSS_SHOULDER = 2, F_STEP_LOSS_ELBOW = 3, F_LIMIT_SWITCH = 10,
-  F_STEER_SOFT_LIMIT = 11, F_SERVO_TRACKING = 12, F_CONFIG_MISMATCH = 20, F_LINK_TIMEOUT = 21,
+  F_STEER_SOFT_LIMIT = 11, F_SERVO_TRACKING = 12, F_STEER_MISMATCH = 13, F_STEER_ENCODER_LOST = 14,   // 4 = step loss of the steering nut (F_STEP_LOSS_LIFT + axis)
+  F_CONFIG_MISMATCH = 20, F_LINK_TIMEOUT = 21,
 };
 
 // board: the id the Pi expects on this port (HELLO) / the id of the board that answers (HELLO_ACK, STATE)
@@ -134,6 +136,7 @@ struct StateMsg
   float gyro[3] = {0.f, 0.f, 0.f};    // rad/s (IMU on the ESP32 clock)
   float accel[3] = {0.f, 0.f, 0.f};   // m/s^2
   float drive_duty = 0.f, battery_v = 0.f;
+  int32_t kingpin_counts[2] = {0, 0};   // raw steering-angle encoder counts, right, left (protocol 3; 0 without encoders)
   uint8_t board = BOARD_ALL;     // sender; the fields of axes it does not own are 0
 };
 
@@ -160,7 +163,7 @@ inline void put_body(Writer & w, const StateMsg & m)
   for (int k = 0; k < 2; ++k) {w.put(m.wheel_vel[k]);}
   for (int k = 0; k < 3; ++k) {w.put(m.gyro[k]);}
   for (int k = 0; k < 3; ++k) {w.put(m.accel[k]);}
-  w.put(m.drive_duty); w.put(m.battery_v); w.put(m.board);
+  w.put(m.drive_duty); w.put(m.battery_v); w.put(m.kingpin_counts[0]); w.put(m.kingpin_counts[1]); w.put(m.board);
 }
 inline bool get_body(Reader & r, HelloMsg & m)
 {
@@ -188,7 +191,7 @@ inline bool get_body(Reader & r, StateMsg & m)
   for (int k = 0; k < 2; ++k) {m.wheel_vel[k] = r.get<float>();}
   for (int k = 0; k < 3; ++k) {m.gyro[k] = r.get<float>();}
   for (int k = 0; k < 3; ++k) {m.accel[k] = r.get<float>();}
-  m.drive_duty = r.get<float>(); m.battery_v = r.get<float>(); m.board = r.get<uint8_t>();
+  m.drive_duty = r.get<float>(); m.battery_v = r.get<float>(); m.kingpin_counts[0] = r.get<int32_t>(); m.kingpin_counts[1] = r.get<int32_t>(); m.board = r.get<uint8_t>();
   return r.good;
 }
 

@@ -9,6 +9,15 @@ The frames are unchanged from version 2; the version number and the config hash 
 used again if `hardware.boards` gets two lists (their tests skip themselves with one board). Port: `port` (default `/dev/esp32`); status GPIO block `esp32_robot`.
 Sections below that speak of "both boards" apply per board; with one board, "one stops, both stop" is simply that board.
 
+**Steering-angle encoders (protocol 3, 2026-12-18; student: one magnetic encoder per front wheel, through a gear, model not decided).** STATE gains
+`kingpin_counts 2 x i32` (raw, right then left, before `board`) and status bit 8 `ST_KINGPIN_OK`; fault codes 13 `F_STEER_MISMATCH`, 14 `F_STEER_ENCODER_LOST`.
+Firmware (`firmware_core.hpp steering_from_kingpins`): the two angles give the single-track angle, the inverse CAD table gives the measured nut position. It is
+absolute, so the steering is valid at power-up and after an E-stop without HOME_STEER; the nut gets the step-loss re-base of the arm with thresholds scaled to the
+encoder resolution and the gear backlash (`kNutResyncBandFullSteps`, `kNutStepLossFaultFullSteps`); left and right must fit the linkage within `kKingpinMismatch`
+for `kKingpinMismatchTime`, and no reading for `kKingpinLostTime` is a fault. Pi: the kingpin state interfaces are the measured angles while `ST_KINGPIN_OK`
+(GPIO `esp32/kingpin_ok`), else the table of the executed nut. All encoder numbers are ASSUMED (`motors.yaml hardware.kingpin_encoders`); rules and results:
+`sim_results/steering_encoders/RULES.md`.
+
 **Version 2 (2026-12-15):** two boards because of the pin count, and a magnetic encoder on every arm motor including the wrist (student). Design and assumptions: `docs/rnd/2026-12-15/TWO_ESP32_DESIGN.md`; test results: `ros2_ws/sim_results/two_esp32/`.
  It is roadmap step 2 of `docs/rnd/2026-11-26/SYNTHESIS.md`. It merges the contracts that R&D reviewers A, B and C proposed in their cross-reviews (§3).
 

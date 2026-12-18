@@ -110,7 +110,8 @@ TEST(FirmwareCore, EstopKeepsLiftAndEncodersButNotTheSteering)
   EXPECT_TRUE(r.last.status & ST_ESTOP);
   EXPECT_FALSE(r.last.status & ST_ENABLED);
   EXPECT_TRUE(r.last.status & ST_POS_VALID_ARM) << "encoders (and the lift's holding current) keep the arm position known";
-  EXPECT_FALSE(r.last.status & ST_POS_VALID_STEER) << "the de-energised nut has no encoder";
+  // the steering-angle encoders (student 2026-12-18, RULES steering_encoders SE2) keep the steering known through an E-stop; without them it is lost
+  EXPECT_EQ((r.last.status & ST_POS_VALID_STEER) != 0, kHasKingpinEncoders) << "steering position after an E-stop";
   r.esp.set_estop(false); r.run(0.1, hold_all);
   EXPECT_FALSE(r.last.status & ST_ENABLED) << "never re-enabled automatically after an E-stop";
 }
@@ -252,4 +253,43 @@ TEST(FirmwareCore, EstopServosHoldTheirLastPulse)
   ASSERT_GT(std::fabs(w - kAxes[WRIST_PITCH].pwm_center_us), 100.0) << "the test must hold away from the centre"; ASSERT_GT(std::fabs(s - kAxes[SHEAR].pwm_center_us), 10.0);
   r.esp.set_estop(true); r.run(2.0, hold_all);                         // the Pi asks for another position meanwhile: ignored
   EXPECT_NEAR(r.esp.core().servo_pwm_us(WRIST_PITCH), w, 1.0); EXPECT_NEAR(r.esp.core().servo_pwm_us(SHEAR), s, 1.0);
+}
+
+
+// ---- steering-angle encoders on the front wheels (student 2026-12-18; sim_results/steering_encoders/RULES.md) ----------------------------------
+TEST(SteeringEncoders, SE2_SteeringIsValidAtPowerUpWithoutHoming)
+{
+  if (!kHasKingpinEncoders) {GTEST_SKIP() << "no kingpin encoders in motors.yaml";}
+  Rig r; r.esp = FakeEsp32(0, false);                       // nothing homed
+  r.run(0.1, hold_all);
+  EXPECT_TRUE(r.last.status & ST_POS_VALID_STEER) << "absolute encoders: no HOME_STEER needed";
+  EXPECT_FALSE(r.last.status & ST_POS_VALID_ARM) << "the arm still needs its homing";
+  EXPECT_TRUE(r.last.status & ST_KINGPIN_OK); EXPECT_FALSE(r.last.status & ST_FAULT);
+}
+
+TEST(SteeringEncoders, SE3_MissedNutStepsAreRebasedOnTheEncoders)
+{
+  if (!kHasKingpinEncoders) {GTEST_SKIP() << "no kingpin encoders in motors.yaml";}
+  Rig r; r.run(0.2, hold_all, ModeRequest::ENABLE);
+  const double lost = 0.5 * (kNutResyncBandFullSteps + kNutStepLossFaultFullSteps);   // between the re-base band and the fault limit (amendments 1, 2)
+  r.esp.inject_slip(STEER_NUT, -lost);
+  r.run(0.05, hold_all);
+  const double full_step = 1.0 / (kAxes[STEER_NUT].steps_per_unit / kAxes[STEER_NUT].microsteps);
+  r.run(0.5, hold_all);
+  EXPECT_NEAR(r.last.axis[STEER_NUT].pos, 0.0, 7.0 * full_step) << "the steering is back on its plan (the reported nut is the encoder reading: 1 count = up to 6.5 full steps)";
+  EXPECT_LT(std::fabs(r.last.axis[STEER_NUT].pos), 0.5 * lost * full_step) << "most of the lost steps were corrected";
+  EXPECT_FALSE(r.last.status & ST_FAULT);
+}
+
+TEST(SteeringEncoders, SE4_MismatchOrSilentEncoderIsAFault)
+{
+  if (!kHasKingpinEncoders) {GTEST_SKIP() << "no kingpin encoders in motors.yaml";}
+  Rig a; a.run(0.2, hold_all, ModeRequest::ENABLE);
+  a.esp.kingpin_offset(1, 0.5 * kKingpinMismatch); a.run(0.3, hold_all);
+  EXPECT_FALSE(a.last.status & ST_FAULT) << "half the limit is tolerated";
+  a.esp.kingpin_offset(1, 2.0 * kKingpinMismatch); a.run(0.3, hold_all);
+  EXPECT_TRUE(a.last.status & ST_FAULT); EXPECT_EQ(a.last.fault_code, F_STEER_MISMATCH);
+  Rig b; b.run(0.2, hold_all, ModeRequest::ENABLE);
+  b.esp.kingpins_answer(false); b.run(0.1, hold_all);
+  EXPECT_TRUE(b.last.status & ST_FAULT); EXPECT_EQ(b.last.fault_code, F_STEER_ENCODER_LOST); EXPECT_FALSE(b.last.status & ST_KINGPIN_OK);
 }
