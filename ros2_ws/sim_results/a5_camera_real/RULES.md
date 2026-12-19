@@ -449,3 +449,42 @@ The limits T1 to T5 are unchanged. Where the walk refuses a cut as too near the 
 | T4 (simulation) | leaves a1_L2, a1_R2, a2_L2, a2_R2; present a1_L2, a1_R2 | PASS |
 | T5 (real recording) | 5 of 24 answered, median 10.9 mm, 3 over 10 mm | FAIL |
 `from_leaf` is switched off again. T5 is harder than the robot's case (no up direction, stems lying sideways, a straight line as the piece), but it stands; `112103` is not used for tuning.
+
+### Amendment 27 (2026-12-19, student): "no path" is not a failure
+The student: if a leaf hides the stalk, try another angle; if an angle sees the stalk but there is no possible path, do not mark it as a failure, it is out of our control.
+- **Hidden stalk:** already so since amendment 21 (up to 6 angles per attempt, two attempts, never the same angle twice).
+- **No path:** a chosen sick leaf is taken out of the count of S2 when a measured cut point was right (within 4 mm of the true stalk), every right one ended with a refusal of the arm's planner (no joint angles or no path), and the blade never closed on it.
+  An arm that does not follow its path, a planner that did not run and a wrong cut point stay failures. S2 = cut leaves / (chosen sick leaves - no path). The number out of all 12 is always reported too. `camera_report.py` writes the table, `test_camera_report.py` holds the controls.
+- Old missions: no leaf of `real_c11`, `real_c13` or `real_c14` changes to "no path"; their verdicts stay.
+
+### Trial "option D" (2026-12-19, written BEFORE the judged pictures were drawn; no mission)
+The graded tracer is unchanged; it gets a better start and two checks (settings `stem_thin`, `piece_start`, `start_gap`, `max_out` of `CamConfig`, all off until the trial is passed):
+1. the main stem is looked for with 1 mm thinning; 2. the trace starts where the known piece of the stalk points back to the stem, and also at the scan's joint: starts that agree decide;
+3. a trace that begins more than 6 mm outside the main stem is refused (the stalk is hidden there: next angle); 4. the cut is never farther than 9 mm from the stem's surface (the middle of the student's tape marks; 34 of 35 measured real gaps are longer).
+**Set-up:** saved close-ups of `real_c11`, `real_c13` and new greenhouses with scene seeds 2, 3 (and 4 if needed). **Judged once: scene seeds 5, 6, 7** (36 sick leaves, never drawn before this text), settings frozen in a commit.
+**Pictures:** `new_plants_pictures.py`: the robot parked at the stop, its own scan views, joint search and close-up angles (up to 12 = two attempts). Differences from a mission: the visible leaflets of sick leaves are marked from the truth instead of by best.pt (the detector is not
+under test; it misses many sick leaves of other seeds), no leaf is cut away before the next one, no plant movement, no arm or odometry error, MoveIt's collision check is not asked. So this grades the cut point, not the mission.
+**Right** = between the stem surface and the first side branch, at most 8 mm from the ideal point and at most 4 mm beside the true stalk. Both methods get the same pictures in the same order and stop at the first cut point the robot would accept.
+| | Rule on seeds 5 to 7 | Limit |
+|---|---|---|
+| D1 | right cut points among the accepted ones on sick leaves | at least 80 % |
+| D2 | sick leaves with a right cut point | more than with the present method |
+| D3 | accepted points nearer than 9 mm to a true main stem axis, all leaves | 0 |
+| D4 | right cut points among the sick leaves that were looked at, have a path, and whose cut place (80 % of it) was shown by at least one angle | at least 70 % (the student's number) |
+| D5 | real recordings: the point 9 mm out (or the middle, if nearer) lies between the stem and the first branch | at least 90 % of the measured stalks; traced on `112103`: no smaller share than without the limit |
+All five are needed to recommend a mission. D5 checks the 9 mm rule only: a hand-held recording has no scan, so points 1 to 3 cannot be tested on real data yet.
+**Change before the judged pictures were drawn (2026-12-20, from the set-up pictures only):** "right" no longer asks for 8 mm from the ideal point: the student's rule is *between* the stem and the first branch, and on a 31 mm gap the 9 mm limit puts a correct cut 9 mm from the middle
+(leaf a1_L2 of seed 1). Right = between the stem surface and the first side branch, and at most 4 mm beside the true stalk; D3 guards the stem. Same definition for both methods.
+**D5 result (real data, done before the judged pictures):** 34 of 35 measured stalks (97 %) are longer than 9 mm; on `112103` the limit changed none of the 18 answers (all were nearer already; a control with 4 mm did change them): inside the gap 88.9 % with and without. PASS.
+**Second change before the judged pictures were drawn (2026-12-20, from the set-up pictures):**
+- Point 4 uses **7 mm** instead of 9 mm. Reason: the three wrong answers on greenhouses 2 and 3 (40 answers on pictures that show the whole cut place, 37 right) were all on gaps of 8 to 9 mm. 7 mm is the middle of the typical gap of recording `112103` (median 14.2 mm) and all 35 measured real gaps are longer. D5 is repeated with 7 mm.
+- D2 becomes: right cut points minus wrong ones, on sick leaves, higher than with the present method. Reason: on the set-up greenhouses both methods find about the same number of leaves; a method that closes on fewer wrong places is also better. This is a looser rule than the first text, written down before any judged picture exists.
+**Third change before the judged pictures were drawn (2026-12-20, from the set-up pictures):** option D answers only when **3** of its 10 starting points lead to the same cut point (the present method: 2 of 5). Over all pictures of greenhouses 2 and 3 that gave an answer, the only wrong one left had 2 agreeing starts.
+Final settings of option D: `stem_thin`, `piece_start`, `start_gap` 6 mm, `max_out` 7 mm, `seed_min` 3. **Nothing is changed after this line; greenhouses 5, 6 and 7 are drawn after the commit that holds it.**
+D1 to D5 as above, with "right" of the first change, D2 of the second change and 7 mm in D5 (7 mm result on `112103`: 16 of 18 inside the gap, median 2.2 mm, the same as without the limit; 35 of 35 measured gaps longer than 7 mm: PASS).
+**Fourth change before the judged pictures were drawn (2026-12-20; it replaces "nothing is changed" above, nothing had been drawn or committed):** on the old close-ups the 7 mm limit put 5 answers on healthy leaves nearer than 9 mm to a stem axis (7 mm along a steep stalk is only 3 to 4 mm away from the stem, and the room is measured up to 2.9 mm too large).
+New setting `max_out_room` 12 mm: the cut moves on along the stalk until the measured room to the stem's axis is 12 mm, never past the tracer's own cut. D5 stays as it is: such a cut lies between the 7 mm cut and the cut without a limit, and both gave 16 of 18 on `112103`.
+Set-up result with the final settings: greenhouses 2 and 3: 12 of 16 right, 0 wrong, 4 not found (present method 11, 2, 3); old close-ups: 10 of 10 answers on sick leaves right; 2 of 20 answers still nearer than 9 mm, both on healthy leaves (8.8 mm; 4.0 mm with the stem not seen, where the robot asks for a second angle). So D3 may fail.
+16 = the sick leaves whose stalk the scan could follow; the two greenhouses have 24.
+The student accepted this ratio for now (2026-12-20, then 11 of 16). The judged test below still runs: it is the only one on greenhouses that were not used for adjusting.
+**Final settings: `stem_thin`, `piece_start`, `start_gap` 6 mm, `max_out` 7 mm, `max_out_room` 12 mm, `seed_min` 3. Frozen by the commit that holds this line.**

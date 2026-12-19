@@ -684,7 +684,8 @@ class CamPerceptionGateway(Node):
             pl = plans.get(lid)
         if pl is None:
             res.reason, res.message = RC.WINDOW_OR_B8_VIOLATION, f"{LABEL}: refined cut point of {lid} is not reachable in any band"
-            self._event("refine", leaf=lid, ok=False, reason=int(res.reason))
+            self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note="stalk found, but the arm cannot reach the cut point", no_path=True, stem_seen=bool(r.get("stem_seen", True)),
+                        cut_odom=[float(v) for v in r["cut"]], cut_bl=[float(v) for v in quat_wxyz_R(*base["quat"]).T @ (np.asarray(r["cut"], float) - base["p"])] if base is not None else None)
             return res
         res.success, res.reason = True, RC.OK
         res.cut_point = self._pose_msg(pl, base)

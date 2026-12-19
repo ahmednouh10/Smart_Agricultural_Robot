@@ -79,6 +79,14 @@ class CamConfig:
     strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
     strong_marks: int = 0
     from_leaf: bool = False                  # walk from the known piece of the stalk to the stem first; the present tracer second (design 2026-12-19). OFF: failed trial limits T2 and T5
+    stem_thin: bool = False                  # option D (2026-12-19): look for the main stem in the close-up with 1 mm thinning instead of random thinning (tall_stem voxel=, min_on=700)
+    piece_start: bool = False                # option D: the tracer starts where the known piece of the stalk (15-45 mm out) points back to the main stem, in that direction
+    max_out: float = 0.0                     # m from the stem's surface, along the stalk: the cut is never farther out (0 = off). Option D uses 7 mm, the middle of the typical gap in the field
+    #                                          photos (median 14.2 mm of recording 112103); all 35 measured gaps are longer (8.4 to 65 mm). 9 mm was past the branch of 8 mm gaps
+    max_out_room: float = 0.0                # m: ... unless the stem's axis is measured nearer than this there: a steep stalk runs along the stem, so the cut moves on until it has
+    #                                          this room, never past the tracer's own cut. Option D: 12 mm = the 9 mm limit + 3 mm (the room was measured up to 2.9 mm too large on real_c11/c13)
+    start_gap: float = 0.0                   # m: the trace must begin this close to the main stem's surface, otherwise the first part of the stalk is hidden: next angle (0 = off).
+    #                                          real_c13: joint right within 2 mm, but the trace began 12 to 20 mm out and the cut lay past the first side branch
     unseen_agree: float = 0.006              # m: two cut points measured without seeing the main stem count as the same
     check_views: int = 1                     # (amendment 25; was off since 21) extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different
@@ -764,9 +772,46 @@ def _path_points(path, intr, T, radius):
     return np.array([T[:3, :3] @ _axis_point(np.array([(u - intr.cx) * z / intr.fx, (v - intr.cy) * z / intr.fy, z]), radius) + T[:3, 3] for u, v, _, z in path])
 
 
+def along_path(Q, s):
+    """(point at the distance s along the polyline Q, direction there = the chord of the 8 mm around it). Q is a little noisy, so it is smoothed first."""
+    Q = np.asarray(Q, float)
+    S = np.linalg.norm(Q - Q[0], axis=1)                                 # distance from the start: the noise of a fine path would make its summed length too long
+    near = np.abs(S - s) <= 0.004
+    if near.sum() < 4:
+        j = int(np.argmin(np.abs(S - s)))
+        d = Q[j] - Q[0]
+        return Q[j], d / max(float(np.linalg.norm(d)), 1e-9)
+    P = Q[near]
+    c = P.mean(0)
+    u = np.linalg.svd(P - c)[2][0]
+    u = u if u @ (P[-1] - P[0]) > 0 else -u
+    return c + u * float((s - S[near].mean())), u
+
+
 def cloud_near(depth, intr, T, p, cfg, r=0.10):
     P = cloud_from_depth(depth, intr, T, 1, cfg.max_range)
     return P[np.linalg.norm(P - np.asarray(p, float), axis=1) <= r] if len(P) else P
+
+
+THIN = dict(voxel=0.001, min_on=700)     # 74 close-ups of real_c11 and c13 (simulation): main stem 23 right, 3 wrong; random thinning 20 and 8
+
+
+def start_from_piece(piece, axis_xy, zj, max_shift=0.03):
+    """(joint on the main stem's axis, direction of the stalk there) from the known piece of the stalk (odom, stem -> leaf) and the stem's axis_xy(z).
+    The first centimetre of the piece is continued in a straight line to where it passes the axis; its height may differ by max_shift at most from the scan's joint."""
+    Q = np.asarray(piece, float)
+    near = Q[np.linalg.norm(Q - Q[0], axis=1) <= 0.012]
+    t = (near if len(near) >= 3 else Q[:3])
+    t = t[-1] - t[0]
+    t /= np.linalg.norm(t)
+    h = float(t[:2] @ t[:2])
+    z = float(Q[0][2])
+    for _ in range(3):                                                   # the axis may lean: its place depends on the height
+        s = float((Q[0][:2] - axis_xy(z)) @ t[:2]) / h if h > 0.04 else 0.0      # a nearly upright piece says nothing about the height of the joint
+        z = min(max(float(Q[0][2] - s * t[2]), zj - max_shift), zj + max_shift)
+    J = np.r_[axis_xy(z), z]
+    d = Q[0] - J
+    return J, d / max(float(np.linalg.norm(d)), 1e-9)
 
 
 def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
@@ -786,19 +831,26 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     xy = np.asarray(stem["xy_at"](zj), float)
     if np.hypot(*(xy - track.stem_xy)) > 0.02:                           # the close-up does not show this stem clearly
         xy = np.asarray(track.stem_xy, float)
-    again = tall_stem(cloud_near(depth, intr, T, track.junction, cfg), track.stem_xy, zj) if cfg.stem_again else None
+    again = tall_stem(cloud_near(depth, intr, T, track.junction, cfg), track.stem_xy, zj, **(THIN if cfg.stem_thin else {})) if cfg.stem_again else None
     if again is not None:
         stem, xy = again, np.asarray(again["xy_at"](zj), float)
     J = np.array([xy[0], xy[1], zj])
     d0 = np.asarray(track.dir, float) / np.linalg.norm(track.dir)
-    side = np.cross(J - T[:3, 3], d0)                                    # sideways in the picture, across the stalk
-    side /= max(float(np.linalg.norm(side)), 1e-9)
+    begins = [(J, d0)]                                                   # (joint, direction) the trace starts from; both are tried, the starts that agree decide
+    if cfg.piece_start and track.piece is not None:
+        begins.insert(0, start_from_piece(track.piece, (lambda z: np.asarray(again["xy_at"](z), float)) if again is not None else (lambda z: xy), zj))
     first = None
     for a in cfg.turn_deg:
         c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
-        ax = np.cross(side, d0) / max(float(np.linalg.norm(np.cross(side, d0))), 1e-9)
-        d, sd = c * d0 + sn * np.cross(ax, d0), c * side + sn * np.cross(ax, side)
-        tries = [_one_cut_trace(depth, intr, T, J, J + cfg.seed_out * d + k * cfg.seed_step * sd, d, stem, cfg) for k in (0, -1, 1, -2, 2)[:max(1, int(cfg.seed_starts))]]
+        tries = []
+        for Jb, db in begins:
+            side = np.cross(Jb - T[:3, 3], db)                           # sideways in the picture, across the stalk
+            side /= max(float(np.linalg.norm(side)), 1e-9)
+            ax = np.cross(side, db) / max(float(np.linalg.norm(np.cross(side, db))), 1e-9)
+            d, sd = c * db + sn * np.cross(ax, db), c * side + sn * np.cross(ax, side)
+            for k in (0, -1, 1, -2, 2)[:max(1, int(cfg.seed_starts))]:
+                r, why, note = _one_cut_trace(depth, intr, T, Jb, Jb + cfg.seed_out * d + k * cfg.seed_step * sd, d, stem, cfg)
+                tries.append((None if r is None else dict(r, J=Jb), why, note))
         good = [r for r, _, _ in tries if r is not None and r["clearance"] <= cfg.max_room]
         near = [[o for o in good if np.linalg.norm(o["cut"] - r["cut"]) <= cfg.seed_agree] for r in good]
         best = max(range(len(good)), key=lambda k: len(near[k])) if good else None
@@ -810,6 +862,7 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
         return first
     mid = np.median([o["cut"] for o in near[best]], axis=0)
     r = min(near[best], key=lambda o: float(np.linalg.norm(o["cut"] - mid)))
+    J = r.pop("J")
     # room to the main stem: the smaller of both estimates. The stem fitted in the close-up can tilt away: mission real_c5 believed 15 mm, the scan's stem said
     # 5.7 mm, the truth was 9.5 mm from the stem's axis (3 mm from its surface), and the blade closed there.
     # A stem seen over 64 mm or more at this height replaces the scan's value (a leaning stem: the scan was 14 mm off and the blade closed on the stem, real_c13).
@@ -865,7 +918,11 @@ def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
     out = np.hypot(*(Q[:, :2] - np.array([stem["xy_at"](q[2]) for q in Q], float)).T) >= float(stem["r"])
     if not out.any():
         return None, "PETIOLE_NOT_FOUND", "the trace stays on the main stem"
-    e = Q[int(np.argmax(out))]                                           # a thin stem looks like a stalk to the tracer: start where the trace leaves the fitted stem
+    k = int(np.argmax(out))
+    e = Q[k]                                                             # a thin stem looks like a stalk to the tracer: start where the trace leaves the fitted stem
+    off = max(0.0, float(np.hypot(*(e[:2] - np.asarray(stem["xy_at"](e[2]), float)))) - float(stem["r"]))      # how far from the stem's surface the trace begins
+    if cfg.start_gap > 0 and off > cfg.start_gap:
+        return None, "PETIOLE_NOT_FOUND", f"the stalk is hidden next to the main stem (the trace begins {1e3 * off:.0f} mm out)"
     if r.branch_seen:
         b = T[:3, :3] @ _axis_point(r.branch_3d, rad) + T[:3, 3]
         cut, d, gap = 0.5 * (e + b), b - e, float(np.linalg.norm(b - e))
@@ -874,6 +931,12 @@ def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
     else:
         d = T[:3, :3] @ r.direction
         cut = e + 1e-3 * TracerConfig().default_cut * d / np.linalg.norm(d)
+    if cfg.max_out > 0 and off + np.linalg.norm(cut - e) > cfg.max_out:
+        far = float(np.linalg.norm(cut - e))
+        for s in np.r_[np.arange(max(0.0, cfg.max_out - off), far, 0.0005), far]:
+            cut, d = along_path(Q[k:], s)
+            if np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))) >= cfg.max_out_room:
+                break
     clearance = float(np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))))
     return dict(cut=cut, dir=d / np.linalg.norm(d), inliers=len(r.path) * 10, clearance=clearance, r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
 

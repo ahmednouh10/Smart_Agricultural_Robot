@@ -8,7 +8,7 @@ from greenhouse_perception.stalk_tracer import TracerConfig, lift, trace_vote   
 from marks import stalk_points                                               # noqa: E402
 from rs_db3 import caminfo, image, open_db, rows, rows_at                             # noqa: E402
 
-ap = argparse.ArgumentParser(); ap.add_argument("rec"); ap.add_argument("marks"); ap.add_argument("out"); ap.add_argument("--pictures"); ap.add_argument("--seed", type=int, default=1); ap.add_argument("--fuse", type=int, default=0, help="median of the valid depths of frames k-n..k+n (the robot holds the camera still)")
+ap = argparse.ArgumentParser(); ap.add_argument("rec"); ap.add_argument("marks"); ap.add_argument("out"); ap.add_argument("--pictures"); ap.add_argument("--seed", type=int, default=1); ap.add_argument("--max-out", type=float, default=0.0, help="mm: the cut is never farther than this from the traced stem edge (option D, trial limit D5)"); ap.add_argument("--fuse", type=int, default=0, help="median of the valid depths of frames k-n..k+n (the robot holds the camera still)")
 a = ap.parse_args(); c = open_db(a.rec); P = "/device_0/sensor_0/"; marks = json.load(open(a.marks)); want = [int(k) for k, v in marks.items() if v]
 C = rows_at(c, P + "Color_0/image/data", want) if a.pictures else {}; D = rows_at(c, P + "Depth_0/image/data", [k + i for k in want for i in range(-a.fuse, a.fuse + 1)])
 Kd = caminfo(rows(c, P + "Depth_0/image/camera_info", 1)[0][1])["K"]; Kc = caminfo(rows(c, P + "Color_0/image/camera_info", 1)[0][1])["K"]; K = (Kd[0], Kd[4], Kd[2], Kd[5])
@@ -24,6 +24,8 @@ for k, stalks in sorted(marks.items(), key=lambda x: int(x[0])):
         seed = J + off * np.array([math.cos(ang), math.sin(ang)])
         h = (B - J) / max(np.linalg.norm(B - J), 1e-9); t = math.radians(rng.uniform(-25, 25)); hint = np.array([h[0] * math.cos(t) - h[1] * math.sin(t), h[0] * math.sin(t) + h[1] * math.cos(t)])
         t0 = time.perf_counter(); r = trace_vote(z, K, seed, hint, cfg); dt = time.perf_counter() - t0
+        if r.ok and a.max_out > 0 and np.linalg.norm(r.cut_3d - r.edge_3d) > 1e-3 * a.max_out:      # the point of the traced centre line at that distance
+            Q = np.array([((q[0] - K[2]) * q[3] / K[0], (q[1] - K[3]) * q[3] / K[1], q[3]) for q in r.path]); r.cut_3d = Q[int(np.argmin(np.abs(np.linalg.norm(Q - r.edge_3d, axis=1) - 1e-3 * a.max_out)))]
         Et, Bt = lift(z, K, E), lift(z, K, B); row = dict(frame=int(k), ok=r.ok, reason=r.reason, ms=round(1e3 * dt, 1), truth_depth=Et is not None and Bt is not None)
         if r.ok and row["truth_depth"]:
             Ct = 0.5 * (Et + Bt); gap = float(np.linalg.norm(Bt - Et)); u = (Bt - Et) / gap; v = r.cut_3d - Et

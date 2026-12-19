@@ -263,6 +263,46 @@ def test_a_stalk_too_short_for_the_blade_is_refused_by_the_walk():
     assert r is None and reason == "WINDOW_OR_B8_VIOLATION", note
 
 
+OPTION_D = dict(stem_thin=True, piece_start=True, max_out=0.007, max_out_room=0.012, start_gap=0.006, seed_min=3)
+
+
+def test_the_piece_points_back_to_the_joint():
+    """Option D (2026-12-19): the straight way back from the known piece meets the stem's axis at the joint, also on a leaning stem."""
+    lean = np.array([0.15, 0.0])
+    axis = lambda z: np.array([1.0, 0.46]) + lean * (z - 0.40)
+    J, d = np.r_[axis(0.40), 0.40], np.array([0.5, -0.8, 0.33])
+    d /= np.linalg.norm(d)
+    piece = J + np.arange(0.015, 0.0455, 0.0015)[:, None] * d
+    j, u = C.start_from_piece(piece, axis, 0.405)
+    assert np.linalg.norm(j - J) < 0.001 and np.degrees(np.arccos(min(1.0, u @ d))) < 2
+    up = J + np.arange(0.015, 0.0455, 0.0015)[:, None] * np.array([0.05, -0.05, 0.9975])          # nearly upright: it cannot tell the height, so it must not run away
+    assert abs(C.start_from_piece(up, axis, 0.405)[0][2] - 0.405) <= 0.0301
+
+
+def test_a_point_along_a_noisy_path():
+    d = np.array([0.6, -0.8, 0.0])
+    Q = np.arange(0.0, 0.03, 0.0005)[:, None] * d + np.random.default_rng(0).normal(0, 0.0003, (60, 3))
+    p, u = C.along_path(Q, 0.009)
+    assert np.linalg.norm(p - 0.009 * d) < 0.0006 and np.degrees(np.arccos(min(1.0, u @ d))) < 6
+    p, u = C.along_path(Q[::12], 0.009)                                                          # few points: the nearest one
+    assert np.linalg.norm(p - 0.009 * d) < 0.004 and np.isclose(np.linalg.norm(u), 1.0)
+
+
+def test_option_d_keeps_the_cut_near_the_stem_and_on_the_stalk():
+    dep, intr, T, tr, cut, d = trace_view(front=True)
+    J = tr.junction.copy()
+    tr.piece = J + np.arange(0.015, 0.0455, 0.0015)[:, None] * d
+    for shift in (-0.014, 0.0, 0.014):                                                           # the scan's place of a leaning stem is this wrong
+        tr.stem_xy, tr.junction = J[:2] + [shift, 0.0], J + [shift, 0.0, 0.0]
+        r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(**OPTION_D))
+        assert reason == "OK" and r["stem_seen"], note
+        assert np.linalg.norm(np.cross(r["cut"] - J, d)) < 0.002                                 # on the stalk
+        assert r["clearance"] <= max(0.012, np.hypot(*d[:2]) * (0.007 + r["stem_r"])) + 0.003 and r["clearance"] > 0.009
+    room = [C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(**{**OPTION_D, "max_out": 0.005, "max_out_room": m}))[0] for m in (0.0, 0.012)]
+    assert room[1] is not None and (room[0] is None or room[0]["clearance"] < room[1]["clearance"])      # too near the stem: the cut moves out along the stalk until it has room
+    assert room[1]["clearance"] >= 0.0115 and np.linalg.norm(np.cross(room[1]["cut"] - J, d)) < 0.002
+
+
 def test_a_cut_without_a_visible_stem_needs_a_second_angle():
     """real_c13 replay: with the stem not recognised one answer of 19 on sick leaves lay on the stem; the error does not repeat from another angle."""
     cfg, cut, cam = C.CamConfig(), np.array([1.0, 0.45, 0.5]), np.array([0.9, 0.3, 0.6])

@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -17,6 +18,7 @@ sys.path.insert(0, HERE)
 import p3_report as P  # noqa: E402
 
 MATCH_M, MIN_LEAVES, COARSE_MM, REFINED_MM, MIN_STEM_M = 0.05, 10, 15.0, 2.39, 0.026          # RULES a5_camera K2-K5
+RIGHT_MM = 4.0                                                          # a measured cut point this near the true stalk is right (outcomes)
 
 
 def match(p, tg):
@@ -47,6 +49,40 @@ def world(R, e):
 
 def gateway(R, kind):
     return [e for e in R["by"].get("gateway", []) if e.get("kind") == kind]
+
+
+# the arm's own planner said no (MoveArm error 1 = no joint angles, 2 = no path); a planner that did not run is a software fault, not a missing path
+NO_PATH = re.compile(r"^(MoveToPreCut|CartesianApproach): MoveArm error [12]: (?!.*(not available|rejected the planning goal|unknown|needs 4 values|unsupported))")
+
+
+def outcomes(R, tg, ids, cut):
+    """What became of every sick leaf the robot chose (student 2026-12-19: a stalk that is seen but has no possible path is out of our control and is not a failure).
+    "no path" is strict: a measured cut point was right (within RIGHT_MM of the true stalk), every right one ended with a refusal of the arm's planner, the blade never closed."""
+    seq = sorted([("refine", e) for e in gateway(R, "refine")] + [("fail", e) for e in P.bt_events(R, "node_failure")] + [("blade", e) for e in P.bt_events(R, "jaws_through")], key=lambda x: x[1]["t_sim"])
+    L = {i: dict(right=0, refused=0, blade=0, pictures=0) for i in set(ids.values())}
+    now = None                                                           # (leaf, point right) of the last measured cut point
+    for kind, e in seq:
+        if kind == "refine":
+            now, i = None, ids.get(e["leaf"])
+            if i is None:
+                continue
+            L[i]["pictures"] += 1
+            if e.get("ok") or e.get("no_path"):
+                w = world(R, e)
+                now = i, w is not None and match(w, tg)[0] == i and axis_mm(w, tg[i]) <= RIGHT_MM
+                L[i]["right"] += now[1]
+                L[i]["refused"] += bool(now[1] and e.get("no_path"))
+        elif now is not None and kind == "fail" and NO_PATH.match(str(e.get("detail"))):
+            L[now[0]]["refused"] += now[1]
+            now = None
+        elif now is not None and kind == "blade":
+            L[now[0]]["blade"] += 1
+    for i, x in L.items():
+        x["outcome"] = ("cut" if i in cut else "no path" if x["right"] and x["refused"] >= x["right"] and not x["blade"] else
+                        "blade closed, leaf still on" if x["blade"] else "stalk hidden or not found" if not x["right"] else "arm not in place")
+    n = {k: sum(x["outcome"] == k for x in L.values()) for k in sorted({x["outcome"] for x in L.values()})}
+    counted = len(L) - n.get("no path", 0)
+    return dict(leaves={k: L[k] for k in sorted(L)}, totals=n, chosen=len(L), counted=counted, cut=n.get("cut", 0), yield_of_counted=round(n.get("cut", 0) / counted, 2) if counted else None)
 
 
 def evaluate(R):
@@ -109,7 +145,7 @@ def evaluate(R):
             s["camera_s"] = round(s["camera_s"] + float(e.get("dt") or 0.0), 1)
     k7 = dict(leaves=[dict(r, leaf=ids.get(r["leaf"], r["leaf"])) for r in T], cutleaf_windows=P.cutleaf_windows(R), scan=scan)
     return dict(run=R["name"], generator="ros2_ws/tools/a5_sim/camera_report.py", rules="ros2_ws/sim_results/a5_camera/RULES.md",
-                K2=k2, K3=k3, K4=k4, K5=k5, K6=k6, K7=k7, K8=va)
+                K2=k2, K3=k3, K4=k4, K5=k5, K6=k6, K7=k7, K8=va, outcomes=outcomes(R, tg, ids, cut))
 
 
 def summary(r, graded):
@@ -127,6 +163,10 @@ def summary(r, graded):
          "## K7 time (reported, no rule)", "", "| Leaf | from the leaf before, s | camera part, s | motion and other, s |", "|---|---|---|---|"]
     L += [f"| {x['leaf']} | {x['T_leaf_s']} | {x['T_cam_s']} | {x['T_motor_s']} |" for x in k7["leaves"]]
     L += ["", f"Alignments without a fresh look at the stalk (hidden at the pre-cut pose, amendment 16): {k5['aligned_unseen']}"]
+    o = r["outcomes"]
+    L += ["", "## What became of each chosen sick leaf", "", f"Cut {o['cut']} of {o['counted']} counted leaves; {o['totals'].get('no path', 0)} not counted because the stalk was found but the arm's planner has no path to it "
+          f"(student 2026-12-19). Out of all {len(k5['cut']) + len(k5['missed'])} sick leaves: {len(k5['cut'])} cut.", "", "| Leaf | Outcome | Pictures | Right cut points | Refused by the planner |", "|---|---|---|---|---|"]
+    L += [f"| {i} | {x['outcome']} | {x['pictures']} | {x['right']} | {x['refused']} |" for i, x in o["leaves"].items()]
     L += ["", "CutLeaf windows, s: " + ", ".join(f"{w['dur_s']} ({w['status']})" for w in k7["cutleaf_windows"]), "",
           "| Stop and side | scan views | camera and fitting time, s |", "|---|---|---|"]
     L += [f"| {k} | {s['views']} | {s['camera_s']} |" for k, s in k7["scan"].items()]

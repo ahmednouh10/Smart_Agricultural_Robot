@@ -62,3 +62,34 @@ def test_axis_mm_uses_the_curve_when_there_is_one():
     import camera_report as cr
     t = dict(petiole_base_world=[0, 0, 0], petiole_dir_world=[1, 0, 0]); assert abs(cr.axis_mm([0.05, 0.002, 0], t) - 2.0) < 1e-9
     t["petiole_curve_world"] = [[0, 0, 0], [0.04, 0.0, 0.0], [0.06, 0.002, 0.0]]; assert abs(cr.axis_mm([0.05, 0.001, 0], t)) < 1e-9 and cr.axis_mm([0.02, 0, 0.003], t) == 3.0
+
+
+# ---------------------------------------------------------------------------------------------- "stalk seen, no path" is not a failure (student 2026-12-19)
+def one(point, *after, no_path=False):
+    """Leaf L0 chosen, its cut point measured at `point` mm beside the true stalk, then these robot events; L0 is not cut."""
+    R = run(n=0)
+    R["by"]["gateway"] += [dict(src="gateway", t_sim=1.0, kind="next_target", found=True, leaf="c0", cut_bl=[.01, .45, .5]),
+                           dict(src="gateway", t_sim=2.0, kind="refine", ok=not no_path, no_path=no_path, leaf="c0", cut_bl=[.001 * point, .45, .5])]
+    R["by"]["bt"] += [dict(src="bt", t_sim=3.0 + k, t_ros=3.0 + k, event=e, detail=d) for k, (e, d) in enumerate(after)]
+    return K.evaluate(R)["outcomes"]
+
+
+def test_planner_refusal_after_a_right_cut_point_is_not_counted():
+    for d in ("MoveToPreCut: MoveArm error 2: MoveGroup error code -1", "MoveToPreCut: MoveArm error 1: no analytic IK solution", "CartesianApproach: MoveArm error 2: the straight line collides (state validity check)"):
+        o = one(1, ("node_failure", d))
+        assert o["leaves"]["L0"]["outcome"] == "no path" and o["counted"] == 0 and o["chosen"] == 1 and o["yield_of_counted"] is None
+    assert one(1, no_path=True)["leaves"]["L0"]["outcome"] == "no path"
+
+
+def test_real_failures_stay_failures():
+    assert one(8, ("node_failure", "MoveToPreCut: MoveArm error 2: MoveGroup error code -1"))["counted"] == 1                  # the measured point was wrong
+    assert one(1, ("node_failure", "MoveToPreCut: MoveArm error 3: arm_controller error -5"))["counted"] == 1                  # the arm did not follow its path
+    assert one(1, ("node_failure", "MoveToPreCut: MoveArm error 2: MoveGroup action server not available"))["counted"] == 1    # software, not a path
+    assert one(1, ("node_failure", "RefineTargetAtStandoff: reason 1"))["leaves"]["L0"]["outcome"] == "arm not in place"
+    assert one(1, ("jaws_through", ""), ("node_failure", "MoveToPreCut: MoveArm error 2: x"))["leaves"]["L0"]["outcome"] == "blade closed, leaf still on"
+    assert one(1)["counted"] == 1
+
+
+def test_cut_leaves_are_cut():
+    o = K.evaluate(run())["outcomes"]
+    assert o["cut"] == o["counted"] == o["chosen"] == 12 and o["yield_of_counted"] == 1.0
