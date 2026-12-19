@@ -416,3 +416,8 @@ Full table: `../a5_camera/real_c14/SUMMARY.md`. Cut (cut log of the simulator): 
 **Replay of 120 recorded close-ups with rule 1, without rule 2:** 19 answers on sick leaves, 17 good (within 8 mm), one 8.1 mm off at a safe place, one on the main stem.
 **Tried and dropped:** measuring the stem at several heights during the scan (leaves hide it there: no leaf improved, one got worse, 4 -> 9 mm).
 K1 to K8 and S1 to S3 stay. Expected weak points: the healthy leaf at stop 2 left is still cut; a2_L1 and a3_R1 show their stalk from no reachable angle.
+
+### `real_c15` (2026-12-19, scene seed 1, simulation, amendment 26): INVALID, the computer was suspended, no result
+The laptop lid was closed at 18:19:41 and the computer slept for 371 s (system log) during the scan of stop 2 right. At wake-up the safety status was 1.03 s old and the robot went into its safe stop, as designed. The mission is not scored and is repeated as `real_c16` with the same settings.
+Seen before that (not a result): a1_L2 cut 3 mm from the ideal point; a1_R2 given up after 12 angles; the healthy leaf at stop 2 left refused twice (too near the stem); a2_L2 not cut, one angle refused at 3.6 mm from the main stem.
+Rule 2 of amendment 26 held back two cut points of a1_R2 measured without seeing the main stem: one 12 mm and one 2 mm from the ideal point. They were 10 mm apart, so neither was used. One leaf is not enough to change the rule.
