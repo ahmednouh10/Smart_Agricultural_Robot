@@ -78,7 +78,7 @@ class CamConfig:
     #                                          (real_c5 to real_c8: 1 place 36 % right, 2 places 76 %, 3 places 90 % but fewer sick leaves)
     strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
     strong_marks: int = 0
-    from_leaf: bool = True                   # walk from the known piece of the stalk to the stem first; the present tracer second (design 2026-12-19)
+    from_leaf: bool = False                  # walk from the known piece of the stalk to the stem first; the present tracer second (design 2026-12-19). OFF: failed trial limits T2 and T5
     unseen_agree: float = 0.006              # m: two cut points measured without seeing the main stem count as the same
     check_views: int = 1                     # (amendment 25; was off since 21) extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different

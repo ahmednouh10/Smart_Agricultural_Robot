@@ -439,3 +439,13 @@ All five are needed. If one fails: stop, report, no mission. `112103` was alread
 
 **Frozen 2026-12-19, before `c14` and `c15` were looked at with this method.** Set-up on `c11` + `c13` (1 draw, the walk alone) led to: the main stem found as a tall cylinder with 1 mm thinning (`tall_stem(voxel=, min_on=700)`), the bend onto the stem, depth change up to 2.5 mm per mm.
 The limits T1 to T5 are unchanged. Where the walk refuses a cut as too near the stem, the present method is not asked. `leaf_trace_judge.py` computes the verdicts.
+
+**Result (judged once, commit `d8549b8`; numbers from `leaf_trace/verdict_c14_c15.json` and `real_results/leaf_to_stem/T5_112103.json`): FAILED, no mission.**
+| | Result | Verdict |
+|---|---|---|
+| T1 (simulation) | 22 good answers, present method 14 | PASS |
+| T2 (simulation) | 22 of 29 = 76 % good | FAIL |
+| T3 (simulation) | 0 nearer than 9 mm | PASS |
+| T4 (simulation) | leaves a1_L2, a1_R2, a2_L2, a2_R2; present a1_L2, a1_R2 | PASS |
+| T5 (real recording) | 5 of 24 answered, median 10.9 mm, 3 over 10 mm | FAIL |
+`from_leaf` is switched off again. T5 is harder than the robot's case (no up direction, stems lying sideways, a straight line as the piece), but it stands; `112103` is not used for tuning.

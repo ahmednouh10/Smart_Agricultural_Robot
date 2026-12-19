@@ -241,14 +241,14 @@ def test_with_the_known_piece_a_wrong_stem_position_does_not_move_the_cut():
     dep, intr, T, tr, cut, d = trace_view(front=True)
     J = tr.junction.copy()
     s = np.arange(0.015, 0.0455, 0.0015)[:, None]
-    old = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())[0]
+    old = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(from_leaf=True))[0]
     assert old["method"] == "stem"                                                              # no piece: the present method
     tr.piece = J + s * d + np.array([0.0, 0.003, 0.002])
     off = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(from_leaf=False))[0]
     assert off["method"] == "stem" and np.allclose(off["cut"], old["cut"])
     for shift in (-0.014, 0.0, 0.014):
         tr.stem_xy, tr.junction = J[:2] + [shift, 0.0], J + [shift, 0.0, 0.0]
-        r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+        r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(from_leaf=True))
         assert reason == "OK" and r["method"] == "leaf" and r["stem_seen"], note
         assert np.linalg.norm(r["cut"] - cut) < 0.004 and np.linalg.norm(r["stem_xy"] - [1.0, 0.46]) < 0.003
         assert abs(r["clearance"] - np.hypot(*(cut[:2] - [1.0, 0.46]))) < 0.004 and np.degrees(np.arccos(r["dir"] @ d)) < 12
@@ -259,7 +259,7 @@ def test_with_the_known_piece_a_wrong_stem_position_does_not_move_the_cut():
 def test_a_stalk_too_short_for_the_blade_is_refused_by_the_walk():
     dep, intr, T, tr, cut, d = trace_view(front=True)
     tr.piece = tr.junction + np.arange(0.015, 0.0455, 0.0015)[:, None] * d
-    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(min_stem_gap=0.02))
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(from_leaf=True, min_stem_gap=0.02))
     assert r is None and reason == "WINDOW_OR_B8_VIOLATION", note
 
 

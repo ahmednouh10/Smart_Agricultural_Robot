@@ -1,0 +1,208 @@
+{
+ "generator": "tools/real_d405/eval_leaf_to_stem.py",
+ "recording": "20261217_112103.db3",
+ "seed": 1,
+ "marked": 24,
+ "answers": 5,
+ "median_mm": 10.9,
+ "within_6mm": 2,
+ "over_10mm": 3,
+ "T5": "FAIL",
+ "reasons": {
+  "the stored piece is outside the picture": 3,
+  "no stalk at the stored piece": 4,
+  "answers disagree (look again)": 2,
+  "the camera looks along the stalk": 1,
+  "the walk does not end at a main stem": 9
+ },
+ "stalks": [
+  {
+   "frame": 30,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 16.7
+  },
+  {
+   "frame": 70,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the camera looks along the stalk",
+   "gap_mm": 24.4
+  },
+  {
+   "frame": 110,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 18.0
+  },
+  {
+   "frame": 150,
+   "truth_depth": true,
+   "ok": true,
+   "reason": "",
+   "gap_mm": 14.9,
+   "cut_mm": 10.9,
+   "along": -0.22,
+   "stem_r_mm": 4.0,
+   "branch_seen": true
+  },
+  {
+   "frame": 150,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 13.8
+  },
+  {
+   "frame": 190,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "no stalk at the stored piece",
+   "gap_mm": 12.6
+  },
+  {
+   "frame": 190,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 13.7
+  },
+  {
+   "frame": 230,
+   "truth_depth": true,
+   "ok": true,
+   "reason": "",
+   "gap_mm": 16.5,
+   "cut_mm": 17.5,
+   "along": -0.56,
+   "stem_r_mm": 5.9,
+   "branch_seen": true
+  },
+  {
+   "frame": 230,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "no stalk at the stored piece",
+   "gap_mm": 13.7
+  },
+  {
+   "frame": 270,
+   "truth_depth": true,
+   "ok": true,
+   "reason": "",
+   "gap_mm": 15.7,
+   "cut_mm": 18.15,
+   "along": -0.66,
+   "stem_r_mm": 4.3,
+   "branch_seen": true
+  },
+  {
+   "frame": 270,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "no stalk at the stored piece",
+   "gap_mm": 13.5
+  },
+  {
+   "frame": 310,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the stored piece is outside the picture",
+   "gap_mm": 17.9
+  },
+  {
+   "frame": 310,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 14.0
+  },
+  {
+   "frame": 310,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 14.1
+  },
+  {
+   "frame": 350,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the stored piece is outside the picture",
+   "gap_mm": 18.2
+  },
+  {
+   "frame": 350,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 13.4
+  },
+  {
+   "frame": 350,
+   "truth_depth": true,
+   "ok": true,
+   "reason": "",
+   "gap_mm": 14.2,
+   "cut_mm": 2.9,
+   "along": 0.64,
+   "stem_r_mm": 7.5,
+   "branch_seen": true
+  },
+  {
+   "frame": 390,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the stored piece is outside the picture",
+   "gap_mm": 18.8
+  },
+  {
+   "frame": 390,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 13.3
+  },
+  {
+   "frame": 390,
+   "truth_depth": true,
+   "ok": true,
+   "reason": "",
+   "gap_mm": 14.3,
+   "cut_mm": 2.24,
+   "along": 0.59,
+   "stem_r_mm": 5.6,
+   "branch_seen": true
+  },
+  {
+   "frame": 430,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "answers disagree (look again)",
+   "gap_mm": 16.0
+  },
+  {
+   "frame": 430,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "the walk does not end at a main stem",
+   "gap_mm": 14.2
+  },
+  {
+   "frame": 510,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "no stalk at the stored piece",
+   "gap_mm": 4.8
+  },
+  {
+   "frame": 510,
+   "truth_depth": true,
+   "ok": false,
+   "reason": "answers disagree (look again)",
+   "gap_mm": 14.9
+  }
+ ]
+}

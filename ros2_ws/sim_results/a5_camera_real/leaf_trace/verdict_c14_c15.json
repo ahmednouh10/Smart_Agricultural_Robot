@@ -1,0 +1,156 @@
+{
+ "generator": "tools/a5_sim/leaf_trace_judge.py",
+ "runs": [
+  "real_c14",
+  "real_c15"
+ ],
+ "pictures": 56,
+ "draws": 3,
+ "pictures_of_sick_leaves": 51,
+ "T1": {
+  "new_good": 22,
+  "present_good": 14,
+  "verdict": "PASS"
+ },
+ "T2": {
+  "acted_on_sick": 29,
+  "good": 22,
+  "share": 0.759,
+  "verdict": "FAIL"
+ },
+ "T3": {
+  "nearer_than_9mm": 0,
+  "verdict": "PASS"
+ },
+ "T4": {
+  "new": [
+   "a1_L2",
+   "a1_R2",
+   "a2_L2",
+   "a2_R2"
+  ],
+  "present": [
+   "a1_L2",
+   "a1_R2"
+  ],
+  "verdict": "PASS"
+ },
+ "present": {
+  "answers_on_sick": 20,
+  "good": 14,
+  "acted_on_sick": 8,
+  "acted_good": 5,
+  "nearer_than_9mm_all": 0,
+  "nearer_than_9mm_acted": 0
+ },
+ "acted_healthy": 15,
+ "not_good": [
+  {
+   "run": "real_c14",
+   "t": 219,
+   "leaf": "a1_L2",
+   "draw": 0,
+   "by": "leaf",
+   "err": 8.3,
+   "pos": 0.23,
+   "room_said": 15.8,
+   "room_true": 13.6,
+   "good": false
+  },
+  {
+   "run": "real_c14",
+   "t": 219,
+   "leaf": "a1_L2",
+   "draw": 1,
+   "by": "leaf",
+   "err": 8.5,
+   "pos": 0.23,
+   "room_said": 15.8,
+   "room_true": 13.5,
+   "good": false
+  },
+  {
+   "run": "real_c14",
+   "t": 219,
+   "leaf": "a1_L2",
+   "draw": 2,
+   "by": "leaf",
+   "err": 8.3,
+   "pos": 0.23,
+   "room_said": 16.6,
+   "room_true": 13.6,
+   "good": false
+  },
+  {
+   "run": "real_c14",
+   "t": 1117,
+   "leaf": "a2_L2",
+   "draw": 1,
+   "by": "leaf",
+   "err": 5.9,
+   "pos": 1.05,
+   "room_said": 15.3,
+   "room_true": 17.6,
+   "good": false
+  },
+  {
+   "run": "real_c14",
+   "t": 1092,
+   "leaf": "a2_L2",
+   "draw": 1,
+   "by": "leaf",
+   "err": 6.2,
+   "pos": 1.07,
+   "room_said": 18.6,
+   "room_true": 18.2,
+   "good": false
+  },
+  {
+   "run": "real_c14",
+   "t": 1092,
+   "leaf": "a2_L2",
+   "draw": 2,
+   "by": "leaf",
+   "err": 6.2,
+   "pos": 1.07,
+   "room_said": 19.2,
+   "room_true": 18.2,
+   "good": false
+  },
+  {
+   "run": "real_c15",
+   "t": 232,
+   "leaf": "a1_L2",
+   "draw": 0,
+   "by": "leaf",
+   "err": 8.4,
+   "pos": 0.23,
+   "room_said": 15.9,
+   "room_true": 13.5,
+   "good": false
+  }
+ ],
+ "near_stem": [],
+ "no_answer": [
+  [
+   "no stalk at the stored piece",
+   96
+  ],
+  [
+   "the camera looks along the stalk",
+   12
+  ],
+  [
+   "no branch found (look again)",
+   9
+  ],
+  [
+   "the walk starts on the main stem",
+   6
+  ],
+  [
+   "the walk passes the main stem",
+   1
+  ]
+ ]
+}
