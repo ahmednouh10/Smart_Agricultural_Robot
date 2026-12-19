@@ -436,3 +436,6 @@ pictures up to the time of each close-up. All missions show the same 12 sick lea
 | T4 | sick leaves with a good answer in at least 2 of 3 draws of one picture | at least one more than the present method |
 | T5 | real recording `112103`, start 3 cm out with up to 6 mm error | at least 18 of 24 answers, median error at most 4 mm |
 All five are needed. If one fails: stop, report, no mission. `112103` was already used to grade the present tracer, so T5 can only show that nothing got worse.
+
+**Frozen 2026-12-19, before `c14` and `c15` were looked at with this method.** Set-up on `c11` + `c13` (1 draw, the walk alone) led to: the main stem found as a tall cylinder with 1 mm thinning (`tall_stem(voxel=, min_on=700)`), the bend onto the stem, depth change up to 2.5 mm per mm.
+The limits T1 to T5 are unchanged. Where the walk refuses a cut as too near the stem, the present method is not asked. `leaf_trace_judge.py` computes the verdicts.

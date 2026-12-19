@@ -13,6 +13,8 @@ station = lambda cam: int(np.argmin([abs(float(cam[0, 3]) - x) for x in stops]))
 
 # the stalk pieces: the scan pictures again, in the order of the mission
 files = sorted([f for f in glob.glob(s.R + "scan_*.npz") if os.path.basename(f) in D] + glob.glob(s.R + "refine_*.npz"), key=num); mem, trk, known, jobs = {}, {}, {}, []
+CACHE = a.dets.replace(".pkl", ".pieces.pkl")                     # rebuilt once per mission; delete it after a change of the scan step
+if os.path.exists(CACHE): jobs, files = pickle.load(open(CACHE, "rb")), []
 for f in files:
     z = np.load(f); b = os.path.basename(f)
     if b.startswith("scan_"):
@@ -23,6 +25,7 @@ for f in files:
         t = min(tk.tracks.values(), key=lambda t: float(np.linalg.norm(t.junction - z["junction"])))
         if t.piece is not None and np.linalg.norm(t.junction - z["junction"]) < 0.012: known[lid] = t.piece.copy()
     jobs.append((f, lid, known.get(lid)))
+if files: pickle.dump(jobs, open(CACHE, "wb"))
 
 T = {t["id"]: t for q in s.man["areas"] for k in q["sides"].values() for t in k}; stems = {}
 for x in s.man["perception"]["healthy_leaves"]: stems.setdefault(x["plant"], []).append((x["node_z_world"], *x["stem_xy_world"]))
@@ -47,7 +50,7 @@ for f, lid, piece in jobs[part::n]:
             tr = C.Track(lid, lid.split("_")[1], z["cut"], z["junction"], z["dir"], z["stem_xy"], piece=piece); h = time.perf_counter(); c = C.CamConfig(stem_line_y=0.46, from_leaf=m == "new")
             if m == "leaf_only": r, why, note = C._cut_from_leaf(depth, s.intr, z["cam"], tr, cfg) if piece is not None else (None, "", "no piece")
             else: r, why, note = C.refine_cut_trace(depth, s.intr, z["cam"], tr, c)
-            row = dict(run=os.path.basename(s.R[:-1]), t=round(t0), id=lid, leaf=leaf, draw=k, method=m, piece=piece is not None, ok=r is not None, note=note, s=round(time.perf_counter() - h, 2))
+            row = dict(run=os.path.basename(s.R[:-1]), t=round(t0), id=lid, leaf=leaf, draw=k, method=m, piece=piece is not None, ok=r is not None, why=why, note=note, s=round(time.perf_counter() - h, 2))
             if r is not None:
                 cw = w(r["cut"]); row.update(by=r["method"], acted=bool(r["stem_seen"]), room_said=round(1e3 * r["clearance"], 1), room_true=round(room(cw), 1), branch_seen=r["branch_seen"])
                 if leaf != "healthy": err, pos = place(T[leaf], cw); row.update(err=round(err, 1), pos=round(pos, 2), good=bool(err <= 8.0 and 0.0 <= pos <= 1.0))

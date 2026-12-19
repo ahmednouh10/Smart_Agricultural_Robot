@@ -823,7 +823,11 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
 def _cut_from_leaf(depth, intr, T, track: Track, cfg: CamConfig):
     """The walk from the known piece of the stalk to the main stem, in odom: same return as refine_cut_trace. The stem is the one the walk met, not the scan's."""
     R, p = T[:3, :3], T[:3, 3]
-    t = trace_to_stem(depth, (intr.fx, intr.fy, intr.cx, intr.cy), (np.asarray(track.piece, float) - p) @ R, R.T @ np.array([0.0, 0.0, 1.0]))
+    zj = float(track.junction[2])
+    s = tall_stem(cloud_near(depth, intr, T, track.junction, cfg), track.stem_xy, zj, voxel=0.001, min_on=700)     # 74 close-ups of real_c11 and c13: 23 right, 3 wrong (random thinning, 180: 20 and 8)
+    if s is not None:
+        s = ((np.r_[np.asarray(s["xy_at"](zj), float), zj] - p) @ R, np.asarray(s["d"], float) @ R, float(s["r"]))
+    t = trace_to_stem(depth, (intr.fx, intr.fy, intr.cx, intr.cy), (np.asarray(track.piece, float) - p) @ R, R.T @ np.array([0.0, 0.0, 1.0]), stem=s)
     if not t.ok:
         return None, "PETIOLE_NOT_FOUND", f"walk from the leaf: {t.reason}"
     c, u, cut, e = R @ t.stem_axis[0] + p, R @ t.stem_axis[1], R @ t.cut_3d + p, R @ t.edge_3d + p

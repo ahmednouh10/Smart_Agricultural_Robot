@@ -15,14 +15,19 @@ def steady_stem(P, xy, z, r_ok=(0.003, 0.008), max_shift=0.010, half=0.08):
     return dict(p0=np.array([xy[0], xy[1], z]), d=np.array([0, 0, 1.0]), r=0.0055, n=0, rms=float("nan"), diameter_ok=False, fitted=False, xy_at=lambda q: xy)
 
 
-def tall_stem(P, xy, z, reach=0.035, half=0.06, min_h=0.064, max_n=5000, r_ok=(0.0038, 0.0085), min_on=180):
+def tall_stem(P, xy, z, reach=0.035, half=0.06, min_h=0.064, max_n=5000, r_ok=(0.0038, 0.0085), min_on=180, voxel=None):
     """The main stem in a close-up cloud, near the place the scan gave but at this height: the thick, nearly vertical cylinder that fills the most height.
     None when less than min_h of it is seen (short pieces gave errors of 8 to 11 mm). Same dict as steady_stem. Leaf stalks are thinner than r_ok;
     4.5 mm as the lower limit threw the right stem away at 4.4 mm (mission real_c14). min_on: wrong stems rested on 60 to 180 points, right ones on about 200 to 1000
-    (22 close-ups of real_c13 and c14, 4 noise draws each, simulation)."""
+    (22 close-ups of real_c13 and c14, 4 noise draws each, simulation).
+    voxel (m): keep one point per cube near the stem instead of max_n random ones of the whole cloud. Then min_on counts visible stem surface; with the random thinning a
+    close camera (120 000 points, mostly leaves) left 70 points on a stem that was fitted to 0.3 mm, and it was thrown away (real_c11, real_c13)."""
     P = np.asarray(P, float)
     P = P[np.abs(P[:, 2] - z) <= half]
-    if len(P) > max_n:
+    if voxel:
+        P = P[np.hypot(*(P[:, :2] - np.asarray(xy, float)[:2]).T) <= reach + 0.025]
+        P = P[np.unique(np.floor(P / voxel).astype(np.int64), axis=0, return_index=True)[1]]
+    elif len(P) > max_n:
         P = P[np.random.default_rng(0).permutation(len(P))[:max_n]]
     best = None
     for dx in (-0.025, -0.0125, 0.0, 0.0125, 0.025):                     # along the row: that is where a lean goes unnoticed

@@ -103,3 +103,35 @@ def test_no_depth_or_outside_the_picture_is_refused():
     along = np.array([[0.0, 0.0, 0.10 + 0.001 * s] for s in range(15, 46)])                    # the stalk points at the camera
     r = trace_to_stem(z, K, along, UP)
     assert not r.ok and "along" in r.reason
+
+
+def test_a_steep_stalk_ends_at_the_stem_and_does_not_climb_it():
+    """Saved close-ups of real_c11 and c13: the stalk runs nearly in line with the stem, and the walk went on along the stem. The stem found as a tall cylinder ends it."""
+    z, m = np.zeros((480, 848)), np.zeros((480, 848), np.uint8)
+    cv2.line(m, (300, 0), (300, 479), 1, int(9 * PPM))
+    d = np.array([math.sin(math.radians(22)), math.cos(math.radians(22))])                     # 22 deg from the stem, downward
+    j = np.array([300.0, 150.0])
+    e = j + 4.5 / math.sin(math.radians(22)) * PPM * d
+    b = e + 16 * PPM * d
+    cv2.line(m, tuple(int(x) for x in j), tuple(int(x) for x in j + 330 * d), 1, 18)
+    cv2.line(m, tuple(int(x) for x in b), tuple(int(x) for x in b + np.array([100.0, 10.0])), 1, 14)
+    z[m > 0] = Z0
+    p = np.array([to3(j + PPM * s * d) for s in np.arange(15.0, 45.5, 1.5)])
+    stem = (np.array([(300 - K[2]) * Z0 / K[0], 0.0, Z0 + 0.0045]), np.array([0.0, 1.0, 0.0]), 0.0045)
+    r = trace_to_stem(z, K, p, UP, stem=stem)
+    assert r.ok, r.reason
+    assert np.linalg.norm(r.cut_3d - 0.5 * (to3(e) + to3(b))) < 0.006 and abs(r.stem_r - 0.0045) < 1e-9
+
+
+def test_a_stem_the_walk_does_not_reach_gives_no_answer():
+    z, _, p = scene()
+    far = (np.array([-0.08, 0.0, Z0]), np.array([0.0, 1.0, 0.0]), 0.005)
+    r = trace_to_stem(z, K, p, UP, stem=far)
+    assert not r.ok
+
+
+def test_the_given_stem_leads_to_the_same_cut_point():
+    z, cut, p = scene()
+    stem = (np.array([(300 - K[2]) * Z0 / K[0], 0.0, Z0 + 0.005]), np.array([0.0, 1.0, 0.0]), 0.005)
+    r = trace_to_stem(z, K, p, UP, stem=stem)
+    assert r.ok and np.linalg.norm(r.cut_3d - cut) < 0.004, r.reason
