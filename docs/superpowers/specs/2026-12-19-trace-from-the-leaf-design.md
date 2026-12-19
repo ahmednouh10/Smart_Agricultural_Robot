@@ -1,6 +1,6 @@
 # Finding the cut point: trace from the leaf back to the stem
 
-**Date:** 2026-12-19. **Status:** waiting for the student's approval. **Size:** a small change (one new way to start the trace, one change in how angles are ranked).
+**Date:** 2026-12-19. **Status:** approved by the student (2026-12-19). **Size:** a small change (one new way to start the trace, one change in how angles are ranked).
 
 ## Why
 The camera mission cuts 3 to 4 of 12 sick leaves (simulation, `real_c11`, `c13`, `c14`). Of 17 chosen leaves 11 were cut; only 22 of 109 close-up pictures gave a cut point.
