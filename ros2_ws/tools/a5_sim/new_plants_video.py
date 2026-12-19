@@ -40,7 +40,7 @@ def draw(dst, sets, still=None):
     from video_io import Mp4Writer
     font = {(s, b): ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if b else ''}.ttf", s) for s in (17, 20, 24, 30, 44) for b in (0, 1)}; vid = None if still is not None else Mp4Writer(dst, W, H, FPS, crf=21)
     data = [(pickle.load(open(a, "rb")), {r["id"]: r for r in json.load(open(b)) if r["method"] == "D6"}, json.load(open(c))) for a, b, c in (s.split(",") for s in sets)]
-    total = sum(L["leaf"] != "healthy" for B, _, _ in data for L in B["leaves"]); all_sick = sum(len(B["T"]) for B, _, _ in data); score = dict(right=0, wrong=0, miss=0); n = 0; model = None
+    total = sum(L["leaf"] != "healthy" for B, _, _ in data for L in B["leaves"]); all_sick = sum(len(B["T"]) for B, _, _ in data); score = dict(right=0, wrong=0, miss=0); n = 0; model = None; rough = []
 
     def card(lines, secs):
         im = Image.new("RGB", (W, H), BG); g = ImageDraw.Draw(im); y = H // 2 - 26 * len(lines)
@@ -51,6 +51,7 @@ def draw(dst, sets, still=None):
                   ("Sick leaves are marked for the robot here, so this shows the cut point only, not the AI leaf detector.", 20, 0, DIM)], 7)
     for B, J, K in data:
         if B["model"] != model:
+            if model: ext.close(); m.close(); del ext, m                  # two greenhouses open at once scramble each other's pictures
             model = B["model"]; m = MirrorModel(model + "/robot_mission.xml", size=(848, 480), zfar_m=12.0); m.model.vis.global_.offheight = H; ext = mujoco.Renderer(m.model, H, RW); man = json.load(open(model + "/robot_mission.aisle.json")); kin, _ = C.make_camera_fk(open(model + "/robot_mission.urdf").read())
         p = man["areas"][B["stop"] - 1]["stop_pose"]; m.set_base_pose(p["x"], p["y"], p["yaw"]); m.data.qpos[m._free["base_link"] + 2] = kin.bf_bl[2]; intr = B["intr"]; q_now = None
         for L in [x for x in B["leaves"] if x["leaf"] != "healthy"]:
@@ -65,7 +66,7 @@ def draw(dst, sets, still=None):
                     a, b, c = px(t["stem_surface_world"]), px(t["first_branch_world"]), px(k["cut"]); d = np.array(k["dir"]); s = np.cross(d, (np.array(k["cut"]) - o)); s /= max(np.linalg.norm(s), 1e-9); e1, e2 = px(k["cut"] + 0.012 * s), px(k["cut"] - 0.012 * s)
                     if a and b: [cv2.circle(rgb, x, 7, (70, 230, 120), 2, cv2.LINE_AA) for x in (a, b)]
                     if e1 and e2: cv2.line(rgb, e1, e2, (255, 255, 255), 7, cv2.LINE_AA); cv2.line(rgb, e1, e2, (235, 40, 40), 4, cv2.LINE_AA)
-                im = Image.new("RGB", (W, H), BG); im.paste(Image.fromarray(left), (0, 0)); im.paste(Image.fromarray(cv2.resize(rgb, (RW, 362), interpolation=cv2.INTER_AREA)), (RW, 0)); g = ImageDraw.Draw(im)
+                rough.append(float(np.abs(np.diff(left[::8].astype(int), axis=1)).mean())); im = Image.new("RGB", (W, H), BG); im.paste(Image.fromarray(left), (0, 0)); im.paste(Image.fromarray(cv2.resize(rgb, (RW, 362), interpolation=cv2.INTER_AREA)), (RW, 0)); g = ImageDraw.Draw(im)
                 g.rectangle((0, 0, 92, 30), fill=BG); g.text((10, 5), "Robot", font=font[17, 1], fill=FG); g.rectangle((RW, 0, RW + 150, 30), fill=BG); g.text((RW + 10, 5), "Wrist camera", font=font[17, 1], fill=FG)
                 x, y = RW + 28, 384; g.text((x, y), f"Leaf {n} of {total}", font=font[30, 1], fill=FG); g.text((x, y + 42), f"greenhouse {B['seed']}, stop {B['stop']}, {t['side']} side", font=font[17, 0], fill=DIM); g.text((x, y + 80), head, font=font[24, 1], fill=FG); g.text((x, y + 116), text, font=font[20, 1], fill=col)
                 if marks: g.line((x, y + 165, x + 34, y + 165), fill=(235, 40, 40), width=5); g.text((x + 46, y + 154), "the robot's cut", font=font[17, 0], fill=FG); g.ellipse((x + 236, y + 158, x + 250, y + 172), outline=(70, 230, 120), width=2); g.text((x + 262, y + 154), "true main stem and 1st branch", font=font[17, 0], fill=FG)
@@ -94,7 +95,7 @@ def draw(dst, sets, still=None):
             print(n, B["seed"], L["leaf"], j["outcome"], f"{vid.n / FPS:.0f} s", flush=True)
     if vid:
         card([(f"{score['right']} of {total} right, {score['wrong']} wrong, {score['miss']} not found", 44, 1, FG), (f"These {total} are the sick leaves whose stalk the first scan could follow to the main stem.", 20, 0, FG), (f"The two greenhouses have {all_sick} sick leaves: the other {all_sick - total} were not followed in the scan.", 20, 0, FG),
-              ("Both greenhouses were also used to adjust the method. The test on unseen greenhouses is still to come.", 20, 0, WARN)], 8); print("frames", vid.close())
+              ("Both greenhouses were also used to adjust the method. The test on unseen greenhouses is still to come.", 20, 0, WARN)], 8); print("frames", vid.close(), f"| roughest picture {max(rough):.0f}, median {np.median(rough):.0f} (a scrambled picture is several times the median)")
 
 
 if __name__ == "__main__":
