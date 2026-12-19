@@ -219,9 +219,11 @@ def launch_setup(context):
                   "--ros-args", "-p", "use_sim_time:=true", "-p", "urdf_file:=" + os.path.join(model_dir, "robot_mission.urdf"),
                   "-p", "model_path:=" + os.path.expanduser(lc("model_path")), "-p", "debug_dir:=" + run_dir]
         if lc("scene") == "real":                    # RULES a5_camera_real amendment 10: rows at 0.46 m, views close enough for best.pt in clutter
-            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(stem_line_y=0.46, scan_standoff=[0.20, 0.18, 0.24], steep_look=[40.0, 0.20])) + "'"]
+            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(stem_line_y=0.46, scan_standoff=[0.20, 0.18, 0.24], steep_look=[40.0, 0.20],
+                                                                   **(dict(stem_thin=True, piece_start=True, max_out=0.007, max_out_room=0.012, start_gap=0.006, seed_min=3) if lc("cut_start") == "piece" else {}))) + "'"]
         else:                                        # clean scene: straight stalks, its true cut points lie 4-5 cm out (rule of 2026-12-04)
             gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(cut_method="axis", scan_method="tube")) + "'"]
+        gw_cmd += ["-p", "stem_obstacles:=" + lc("stem_obstacles")]
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",
@@ -251,7 +253,7 @@ def launch_setup(context):
         acts.append(Node(package="greenhouse_a5_bringup", executable="a5_event_logger", output="screen",
                          parameters=[{"run_dir": run_dir, "run_name": os.path.basename(run_dir), "manifest_path": manifest,
                                       "meta": "gl=%s aligner=%s align_verify=%s safety_bypass=%s octomap=%s relay=%s perception=%s" % (gl, lc("aligner_mode"), lc("align_verify"), lc("safety_bypass"), lc("octomap"), lc("relay"), perception)
-                                              + (" scene=real scene_seed=%s" % lc("scene_seed") if lc("scene") == "real" else ""),
+                                              + (" scene=real scene_seed=%s cut_start=%s stem_obstacles=%s" % (lc("scene_seed"), lc("cut_start"), lc("stem_obstacles")) if lc("scene") == "real" else ""),
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
@@ -296,6 +298,8 @@ def generate_launch_description():
             ("octomap", "false", "MoveIt OctoMap from the D405 (no camera in the aisle world yet: gap G1)"),
             ("aligner_mode", "oneshot", "oneshot (default, student decision) | servo"),
             ("align_unseen", "false", "true = CANDIDATE: when the stalk is hidden at the pre-cut pose, align on the close-up's cut point (camera missions only)"),
+            ("cut_start", "scan", "camera, scene:=real: where the stalk tracer starts: scan (graded, default) | piece (option D of 2026-12-20, frozen in commit 2c0f813)"),
+            ("stem_obstacles", "false", "camera missions: true = the main stems the camera measured are obstacles for the arm links and the lift"),
             ("align_timeout", "3.0", "alignment timeout s (student decision 3 s)"),
             ("camera_angles", "6", "camera mode: viewing angles tried per leaf and attempt before it is skipped (student 2026-12-19)"),
             ("camera_align_tol_mm", "2.0", "camera mode: the arm must stand this close to the cut point (was 1.2; the present jaws catch a stalk within about 2.4 mm)"),

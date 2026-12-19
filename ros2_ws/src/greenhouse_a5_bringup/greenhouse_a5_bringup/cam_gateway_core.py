@@ -938,7 +938,7 @@ def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
             if np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))) >= cfg.max_out_room:
                 break
     clearance = float(np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))))
-    return dict(cut=cut, dir=d / np.linalg.norm(d), inliers=len(r.path) * 10, clearance=clearance, r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
+    return dict(cut=cut, dir=d / np.linalg.norm(d), inliers=len(r.path) * 10, clearance=clearance, r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen), path=Q[k:]), "OK", ""
 
 
 def second_view_agrees(earlier, cut, cam, cfg: CamConfig, refined=None):

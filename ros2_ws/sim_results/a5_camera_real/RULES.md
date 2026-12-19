@@ -488,3 +488,11 @@ Set-up result with the final settings: greenhouses 2 and 3: 12 of 16 right, 0 wr
 16 = the sick leaves whose stalk the scan could follow; the two greenhouses have 24.
 The student accepted this ratio for now (2026-12-20, then 11 of 16). The judged test below still runs: it is the only one on greenhouses that were not used for adjusting.
 **Final settings: `stem_thin`, `piece_start`, `start_gap` 6 mm, `max_out` 7 mm, `max_out_room` 12 mm, `seed_min` 3. Frozen by the commit that holds this line.**
+
+### Amendment 28 (2026-12-20, student): full mission `real_c16` (written BEFORE the run)
+The student: best.pt finds the infected leaf, the robot locks and saves it, then traces its stalk, the stem and the cut point; a full mission in an aisle with physics, collision check and cut. This is the go for a mission with option D, also if the picture test on greenhouses 5 to 7 is not passed (its verdict is reported beside the mission).
+- **Same as `real_c14`:** scene seed 1, the approved arm gains, MoveIt, guards on, `align_unseen:=true` (simulation trial setting), best.pt unchanged, no ground truth for the perception node.
+- **New:** `cut_start:=piece` (option D, settings of commit 2c0f813); `stem_obstacles:=true`: the main stems measured by the camera are obstacles for the lift and both arm links (the gripper, the camera and the parked base are exempt; leaves are soft and no obstacles). Before, MoveIt checked the robot only against itself;
+  `leaves.json` + two pictures per leaf: the robot's own list of infected leaves (written only, no decision uses it).
+- **Graded** by `camera_report.py` as before, with "no path" (amendment 27). Reported besides: leaves cut of 12, healthy leaves cut, blade closed at a wrong place, safe stops, contacts of the arm with main stems if the recording shows them.
+- Two things change at once (cut point, obstacles). If more leaves end with "no path" than in `real_c14` (0), the obstacles are the first suspect. One mission is not a campaign: seed 1 was also used to set option D up.

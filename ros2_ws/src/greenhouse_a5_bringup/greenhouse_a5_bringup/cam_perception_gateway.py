@@ -40,6 +40,8 @@ from greenhouse_perception.msgs import image_to_array
 from . import cam_gateway_core as C
 from .fit_worker import FitWorker, scan_job
 from . import gateway_core as gc
+from . import stem_obstacles as O
+from .leaf_register import LeafRegister
 
 IMAGES = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)      # both images of a pair are needed
 LABEL = "CAMERA (best.pt + depth)"
@@ -101,6 +103,7 @@ class CamPerceptionGateway(Node):
         d("verify_wait_s", 1.0)
         d("band_cover_m", 0.03)
         d("target_rate_hz", 4.0)
+        d("stem_obstacles", False)               # measured main stems as obstacles for MoveIt (arm links and lift only)
         d("debug_dir", "")                       # non-empty: save every close-up input (cloud, estimate, image) here as .npz
         gp = lambda n: self.get_parameter(n).value
         uf = gp("urdf_file")
@@ -126,6 +129,7 @@ class CamPerceptionGateway(Node):
         self._depth_ev = threading.Condition()
         self._last_depth = None                  # (stamp_s, depth_m)
         self.state = gc.GatewayState()
+        self.register = LeafRegister(gp("debug_dir"))     # the list of infected leaves: written only, never read by the loop
         self.station, self.station_xy = 0, None
         self._new_station_state()
         self.active = None                       # leaf id whose petiole target is streamed
@@ -142,7 +146,9 @@ class CamPerceptionGateway(Node):
         self._pub_req = self.create_publisher(Int32, "/camera/depth_request", 10)
         self._pub_target = self.create_publisher(PointStamped, "/perception/petiole_target", 10)
         self._pub_ev = self.create_publisher(String, "/a5_sim/gateway_events", 50)
-        from moveit_msgs.srv import GetStateValidity
+        from moveit_msgs.srv import ApplyPlanningScene, GetPlanningScene, GetStateValidity
+        self._get_scene = self.create_client(GetPlanningScene, "/get_planning_scene", callback_group=self._cb)
+        self._apply_scene = self.create_client(ApplyPlanningScene, "/apply_planning_scene", callback_group=self._cb)
         self._val = self.create_client(GetStateValidity, "/check_state_validity", callback_group=self._cb)
         self.create_service(NextTarget, "/perception/next_target", self._srv_next, callback_group=self._cb)
         self.create_service(Blacklist, "/perception/blacklist", self._srv_blacklist, callback_group=self._cb)
@@ -301,6 +307,8 @@ class CamPerceptionGateway(Node):
             self.station += 1
             self.station_xy = xy.copy()
             self._new_station_state()
+            for side in O.IDS:
+                self._stem_obstacles(side, [])           # the plants of the last stop are behind the robot
             self._event("station", station=self.station, xy=[float(v) for v in xy])
         return True
 
@@ -308,6 +316,9 @@ class CamPerceptionGateway(Node):
         m = String()
         m.data = json.dumps(dict(t=round(self._now(), 4), src="cam_perception_gateway", label=LABEL, kind=kind, **kw), default=float)
         self._pub_ev.publish(m)
+
+    def _K(self):
+        return self.intr.fx, self.intr.fy, self.intr.cx, self.intr.cy
 
     def leaves(self):
         return {lf.id: lf for lf in self.tracker.leaves(self.cfg, area=self.station)}
@@ -384,6 +395,37 @@ class CamPerceptionGateway(Node):
         if dy is not None:
             self.row_dy = dy
         self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], line_shift_mm=round(1e3 * self.row_dy, 1), **info)
+        self._stem_obstacles(side, self.stems[side])
+
+    def _call(self, client, request, timeout=2.0):
+        if not client.service_is_ready():
+            return None
+        fut, t_end = client.call_async(request), time.monotonic() + timeout
+        while not fut.done() and time.monotonic() < t_end:
+            time.sleep(0.005)
+        return fut.result() if fut.done() else None
+
+    def _stem_obstacles(self, side, stems):
+        """Tell MoveIt where the measured main stems are. A failure is reported; the arm then plans as before."""
+        if not self.get_parameter("stem_obstacles").value:
+            return
+        base = self.base_link_pose()
+        if base is None:
+            return
+        from moveit_msgs.msg import PlanningSceneComponents
+        from moveit_msgs.srv import ApplyPlanningScene, GetPlanningScene
+        obj, acm = O.stem_object(side, stems, base), None
+        if obj.operation == obj.ADD:
+            got = self._call(self._get_scene, GetPlanningScene.Request(components=PlanningSceneComponents(components=PlanningSceneComponents.ALLOWED_COLLISION_MATRIX)))
+            if got is None or not got.scene.allowed_collision_matrix.entry_names:
+                self._event("stem_obstacles", side=side, ok=False, n=len(obj.primitives), note="no answer from MoveIt")
+                return
+            acm = O.allow(got.scene.allowed_collision_matrix, obj.id)
+        elif side not in getattr(self, "_obstacles", set()):
+            return                                       # nothing to remove
+        r = self._call(self._apply_scene, ApplyPlanningScene.Request(scene=O.scene_diff([obj], acm)))
+        self._obstacles = (getattr(self, "_obstacles", set()) - {side}) | ({side} if obj.operation == obj.ADD else set())
+        self._event("stem_obstacles", side=side, ok=bool(r is not None and r.success), n=len(obj.primitives))
 
     def _add_aimed(self, side, z_level, pl):
         if pl["aimed_added"]:
@@ -464,12 +506,18 @@ class CamPerceptionGateway(Node):
                     if new:
                         self.stems[side] = sorted(list(self.stems[side]) + new, key=lambda p: p[0])
                         self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], nearer=True)
+                        self._stem_obstacles(side, self.stems[side])
                 dets = self.det.detect(rgb)
                 n_det = len(dets)
                 cands, self.memory[side] = self.fits.call(scan_job, dets, depth, self.intr, T, self.cfg, self.stems[side] or (), self.memory[side])
                 n_new = self.tracker.add(side, cands)
                 self.covered[side].append(self.band_height(z))
             res.n_candidates = sum(1 for tr in self.tracker.tracks.values() if tr.side == side)
+            for lf in self.leaves().values():
+                tr = self.tracker.tracks[lf.id]
+                if self.register.lock(tr, lf.photo_class, t, self.station):
+                    self.register.picture_found(lf.id, rgb, dets if kind != "wide" else [], T, self._K())
+                    self._event("locked", leaf=lf.id, side=lf.side, disease=lf.photo_class, confidence=self.register.leaves[lf.id]["confidence"], joint_odom=[float(v) for v in tr.junction])
         dbg = self.get_parameter("debug_dir").value
         if dbg:                                          # scan images, for offline diagnosis (never read by the loop)
             try:
@@ -528,6 +576,7 @@ class CamPerceptionGateway(Node):
         if self.active == req.leaf_id:                   # given up: stop measuring it (cam_smoke9: it went on and starved the other requests)
             self.active = None
         res.success = True
+        self.register.stage(req.leaf_id, "given up", self._now(), reason=str(req.reason))
         self._event("blacklist", leaf=req.leaf_id, reason=req.reason)
         return res
 
@@ -661,6 +710,7 @@ class CamPerceptionGateway(Node):
             res.reason, res.message = getattr(RC, reason), f"{LABEL}: {note}"
             if traced and reason == "WINDOW_OR_B8_VIOLATION":
                 self.near_stem[lid] = self.near_stem.get(lid, 0) + 1
+            self.register.angle(lid, note)
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note=note, dt=time.monotonic() - t0)
             return res
         b8 = r.get("stem_r", 0.005) + self.cfg.min_stem_gap if traced else float(self.get_parameter("b8_min_m").value)
@@ -670,6 +720,7 @@ class CamPerceptionGateway(Node):
             return res
         if traced and not r["stem_seen"] and not C.second_view_agrees(self.unseen_cuts.setdefault(lid, []), r["cut"], T[:3, 3], self.cfg, tr.cut if tr.refined else None):
             res.reason, res.message = RC.PETIOLE_NOT_FOUND, f"{LABEL}: main stem not visible, the cut point needs the same answer from another angle"
+            self.register.angle(lid, "main stem not visible, one more angle")
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note="stem not visible, one more angle needed", stem_seen=False, clearance=r["clearance"],
                         cut_odom=[float(v) for v in r["cut"]], dt=time.monotonic() - t0)
             return res
@@ -682,6 +733,9 @@ class CamPerceptionGateway(Node):
             self.look_again.discard(lid)
             plans, base = self.plans()
             pl = plans.get(lid)
+        self.register.angle(lid)
+        self.register.stage(lid, "cut point", t, cut_odom=[round(float(v), 4) for v in r["cut"]], room_to_stem_mm=round(1e3 * float(r["clearance"]), 1), stem_seen=bool(r.get("stem_seen", True)), reachable=pl is not None)
+        self.register.picture_cut(lid, rgb, T, self._K(), r["cut"], r["dir"], r["stem_xy"], r.get("path"))
         if pl is None:
             res.reason, res.message = RC.WINDOW_OR_B8_VIOLATION, f"{LABEL}: refined cut point of {lid} is not reachable in any band"
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note="stalk found, but the arm cannot reach the cut point", no_path=True, stem_seen=bool(r.get("stem_seen", True)),
@@ -727,6 +781,7 @@ class CamPerceptionGateway(Node):
         if res.detached:
             with self._lock:
                 self.state.cut.add(lid)
+                self.register.stage(lid, "cut", self._now())
                 self.seen = C.Seen()                     # the fallen leaf no longer blocks anything
                 self.memory[tr.side] = C.ScanMemory()    # the cut leaf is gone: its points must not stay
                 self.covered[tr.side] = []               # lower bands of this side are scanned again (top-down: they are visible now)

@@ -61,8 +61,9 @@ def test_frame_stamped_just_before_the_request_is_asked_again():
 def test_given_up_leaf_is_not_measured_any_more():
     import types
 
+    from greenhouse_a5_bringup.leaf_register import LeafRegister
     from greenhouse_interfaces.srv import Blacklist
-    f = types.SimpleNamespace(state=types.SimpleNamespace(blacklist=lambda *a: None), station=1, active="a", _event=lambda *a, **k: None)
+    f = types.SimpleNamespace(state=types.SimpleNamespace(blacklist=lambda *a: None), station=1, active="a", _event=lambda *a, **k: None, _now=lambda: 0.0, register=LeafRegister())
     rq = Blacklist.Request()
     rq.leaf_id = "b"
     G._srv_blacklist(f, rq, Blacklist.Response())
