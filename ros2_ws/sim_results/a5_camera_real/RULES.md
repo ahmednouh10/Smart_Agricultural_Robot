@@ -372,3 +372,9 @@ Frequent reason on the first picture of each leaf: only 1 of the 5 starting poin
 The four tyre contacts get a stiffer friction (`--tyre-grip`: solreffriction 0.002 1, solimp 0.99 0.999). Friction limit, plants, arm, gains and the robot's software are unchanged. Measured: 5 N at the wrist 0.05 deg/min (before 2.73); 100 N on the body 0.1 mm
 sideways (before 10.2 mm); 250 N still slides. Without the option the generated model is identical to before.
 **Check added for `real_c13`:** true heading change while parked, reported per stop (by `turns.py`; before: up to 1.7 deg). Earlier missions are not corrected; results from `real_b1` to `real_c12` contain this artefact. K1 to K8 and S1 to S3 stay.
+
+### CORRECTION (2026-12-19, during `real_c13`): no main stem was hit in `real_c11`
+The check script behind "blade on a main stem, twice" compared the blade with stem positions up to 12 cm higher or lower, and the stems curve. With the stem's axis at the blade's own height the two closings of `real_c11` were **17.5 and 24.1 mm** from the axis
+(not 4.8 and 6.7 mm); stem radius about 6.5 mm. Corrected values of the sick-leaf cuts: 18.2, 16.7, 23.3, 13.3 mm; healthy-leaf cut of `real_c8`: 16.5 mm (written before as 17.5 mm).
+What stays true: both closings were on a healthy leaf (S1 unchanged), and S3 stays NOT met because of the safe stop. What falls: the stated reason of amendment 23, rule 1 (skip a leaf after two too-near warnings).
+The rule stays in force for `real_c13`, which had already started with it, and is decided again afterwards.
