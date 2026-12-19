@@ -1,0 +1,72 @@
+[
+{
+"seed": 5,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "a1_L2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 14.1,
+"stem_seen": false,
+"branch_seen": false,
+"shown": 1.0,
+"err": 1.8,
+"pos": 0.48,
+"beside": 1.8,
+"gap": 16.36,
+"s": 15.5
+},
+{
+"seed": 5,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"the traced stalk starts 28 mm from the joint",
+"stalk trace: no depth at the seed",
+"stalk trace: no branch found (look again)",
+"stalk trace: no branch found (look again)",
+"stem not seen, one more angle",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"stalk trace: no depth at the seed",
+"stalk trace: points away from the leaf"
+],
+"angle": 12,
+"s": 58.8
+},
+{
+"seed": 5,
+"stop": 1,
+"id": "cam1_right_1",
+"leaf": "a1_R1",
+"method": "present",
+"pictures": 6,
+"hidden": false,
+"outcome": "right",
+"notes": [],
+"angle": 1,
+"room": 16.0,
+"stem_seen": true,
+"branch_seen": false,
+"shown": 1.0,
+"err": 5.1,
+"pos": 0.33,
+"beside": 1.8,
+"gap": 28.52,
+"s": 4.2
+}
+]

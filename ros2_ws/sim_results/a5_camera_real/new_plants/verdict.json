@@ -1,0 +1,68 @@
+{
+ "D6": {
+  "sick_leaves": 23,
+  "right": 14,
+  "wrong": 3,
+  "near_stem": 0,
+  "no_path": 0,
+  "not_found": 6,
+  "not_found_hidden": 0,
+  "hidden": 0,
+  "nearer_than_9mm": 1,
+  "median_angle": 1.0,
+  "right_leaves": [
+   "5:a1_L2",
+   "5:a1_R1",
+   "5:a2_L2",
+   "5:a3_R2",
+   "5:a3_R1",
+   "6:a1_L2",
+   "6:a1_R2",
+   "6:a1_L1",
+   "6:a3_L2",
+   "7:a1_R2",
+   "7:a2_L2",
+   "7:a3_L2",
+   "7:a3_R2",
+   "7:a3_L1"
+  ],
+  "wrong_leaves": [
+   "6:a1_L2 err 48.5 pos 0.07 beside 47.5 gap 23",
+   "7:a1_L2 err 24.7 pos -0.1 beside 21.3 gap 22",
+   "7:a3_L2 err 41.1 pos 0.54 beside 41.1 gap 30"
+  ]
+ },
+ "present": {
+  "sick_leaves": 23,
+  "right": 14,
+  "wrong": 3,
+  "near_stem": 0,
+  "no_path": 0,
+  "not_found": 6,
+  "not_found_hidden": 0,
+  "hidden": 0,
+  "nearer_than_9mm": 0,
+  "median_angle": 1.0,
+  "right_leaves": [
+   "5:a1_L2",
+   "5:a1_R1",
+   "5:a2_L2",
+   "5:a3_R2",
+   "5:a3_R1",
+   "6:a1_L2",
+   "6:a1_R2",
+   "6:a1_L1",
+   "6:a3_L2",
+   "7:a1_R2",
+   "7:a2_L2",
+   "7:a3_L2",
+   "7:a3_R2",
+   "7:a3_L1"
+  ],
+  "wrong_leaves": [
+   "6:a1_L2 err 48.8 pos 0.18 beside 48.2 gap 23",
+   "7:a1_L2 err 23.0 pos -0.02 beside 19.9 gap 22",
+   "7:a3_L2 err 41.6 pos 0.69 beside 41.2 gap 30"
+  ]
+ }
+}

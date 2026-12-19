@@ -1,0 +1,48 @@
+[
+{
+"seed": 2,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "a1_L2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "right",
+"notes": [],
+"angle": 1,
+"room": 11.3,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 3.7,
+"pos": 0.28,
+"beside": 0.8,
+"gap": 16.68,
+"s": 13.6
+},
+{
+"seed": 2,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "healthy",
+"method": "present",
+"pictures": 11,
+"hidden": null,
+"outcome": "not found",
+"notes": [
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"stalk trace: no branch found (look again)",
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk"
+],
+"angle": 11,
+"s": 164.9
+}
+]

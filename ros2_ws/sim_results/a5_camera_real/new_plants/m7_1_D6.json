@@ -1,0 +1,93 @@
+[
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "healthy",
+"method": "D6",
+"pictures": 12,
+"hidden": null,
+"outcome": "healthy leaf",
+"notes": [],
+"angle": 1,
+"room": 11.4,
+"stem_seen": true,
+"branch_seen": false,
+"shown": null,
+"s": 9.7
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "D6",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"only 2 of 10 starts lead to the same cut point",
+"stem not seen, one more angle"
+],
+"angle": 3,
+"room": 12.9,
+"stem_seen": false,
+"branch_seen": true,
+"shown": 1.0,
+"err": 4.2,
+"pos": 0.32,
+"beside": 1.2,
+"gap": 21.34,
+"s": 35.7
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_2",
+"leaf": "a1_L2",
+"method": "D6",
+"pictures": 12,
+"hidden": false,
+"outcome": "wrong",
+"notes": [
+"the cut is only 7.5 mm from the main stem's axis (needs 10.5)",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk"
+],
+"angle": 6,
+"room": 11.2,
+"stem_seen": true,
+"branch_seen": false,
+"shown": 1.0,
+"err": 24.7,
+"pos": -0.1,
+"beside": 21.3,
+"gap": 22.42,
+"s": 41.4
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_1",
+"leaf": "a1_L1",
+"method": "D6",
+"pictures": 9,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed"
+],
+"angle": 9,
+"s": 103.6
+}
+]

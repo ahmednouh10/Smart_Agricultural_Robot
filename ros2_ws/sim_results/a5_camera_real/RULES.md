@@ -489,6 +489,10 @@ Set-up result with the final settings: greenhouses 2 and 3: 12 of 16 right, 0 wr
 The student accepted this ratio for now (2026-12-20, then 11 of 16). The judged test below still runs: it is the only one on greenhouses that were not used for adjusting.
 **Final settings: `stem_thin`, `piece_start`, `start_gap` 6 mm, `max_out` 7 mm, `max_out_room` 12 mm, `seed_min` 3. Frozen by the commit that holds this line.**
 
+**Result of the judged test (seeds 5, 6, 7; one run, 2026-12-20; `new_plants/verdict.json`): option D NOT passed.** 23 leaf tracks near sick leaves (the scan did not follow the stalks of the others): option D 14 right, 3 wrong, 6 not found; present method 14, 3, 6, on the same leaves.
+D1 82 % (limit 80 %): pass. D2 11 against 11, not higher: **fail**. D3 one accepted point at 8.3 mm on a healthy leaf: **fail**. D4 14 of 23 = 61 % (limit 70 %): **fail**. D5: pass.
+So the gain on the set-up greenhouses (12 right, 0 wrong against 11, 2) did not repeat on unseen ones. Option D stays off by default. All three wrong points lie 21 to 48 mm beside the stalk of the named leaf, for both methods (in two cases the same leaf also has a track with a right point), so the start from the scan, not the tracer, is the suspect; not investigated yet.
+
 ### Amendment 28 (2026-12-20, student): full mission `real_c16` (written BEFORE the run)
 The student: best.pt finds the infected leaf, the robot locks and saves it, then traces its stalk, the stem and the cut point; a full mission in an aisle with physics, collision check and cut. This is the go for a mission with option D, also if the picture test on greenhouses 5 to 7 is not passed (its verdict is reported beside the mission).
 - **Same as `real_c14`:** scene seed 1, the approved arm gains, MoveIt, guards on, `align_unseen:=true` (simulation trial setting), best.pt unchanged, no ground truth for the perception node.

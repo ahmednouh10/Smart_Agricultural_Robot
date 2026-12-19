@@ -1,0 +1,74 @@
+[
+{
+"seed": 6,
+"stop": 2,
+"id": "cam2_right_0",
+"leaf": "healthy",
+"method": "D6",
+"pictures": 12,
+"hidden": null,
+"outcome": "healthy leaf",
+"notes": [
+"stalk trace: lost the stalk",
+"stem not seen, one more angle"
+],
+"angle": 3,
+"room": 27.3,
+"stem_seen": false,
+"branch_seen": true,
+"shown": null,
+"s": 63.0
+},
+{
+"seed": 6,
+"stop": 2,
+"id": "cam2_right_1",
+"leaf": "a2_R2",
+"method": "D6",
+"pictures": 12,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"only 2 of 10 starts lead to the same cut point",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: no depth at the seed",
+"stalk trace: no depth at the seed",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"stalk trace: no depth at the seed",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk"
+],
+"angle": 12,
+"s": 147.3
+},
+{
+"seed": 6,
+"stop": 2,
+"id": "cam2_right_2",
+"leaf": "a2_R2",
+"method": "D6",
+"pictures": 12,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"stalk trace: no branch found (look again)",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"the camera looks along the stalk",
+"the camera looks along the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"the camera looks along the stalk",
+"the camera looks along the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: no branch found (look again)",
+"the camera looks along the stalk"
+],
+"angle": 12,
+"s": 134.9
+}
+]

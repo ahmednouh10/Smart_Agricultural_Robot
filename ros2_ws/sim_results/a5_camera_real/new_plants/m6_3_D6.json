@@ -1,0 +1,83 @@
+[
+{
+"seed": 6,
+"stop": 3,
+"id": "cam3_right_0",
+"leaf": "healthy",
+"method": "D6",
+"pictures": 12,
+"hidden": null,
+"outcome": "healthy leaf",
+"notes": [
+"stem not seen, one more angle",
+"stem not seen, one more angle"
+],
+"angle": 3,
+"room": 8.3,
+"stem_seen": false,
+"branch_seen": false,
+"shown": null,
+"s": 42.8
+},
+{
+"seed": 6,
+"stop": 3,
+"id": "cam3_left_0",
+"leaf": "a3_L2",
+"method": "D6",
+"pictures": 12,
+"hidden": false,
+"outcome": "right",
+"notes": [],
+"angle": 1,
+"room": 11.5,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 4.7,
+"pos": 0.27,
+"beside": 1.9,
+"gap": 18.38,
+"s": 5.7
+},
+{
+"seed": 6,
+"stop": 3,
+"id": "cam3_right_1",
+"leaf": "healthy",
+"method": "D6",
+"pictures": 12,
+"hidden": null,
+"outcome": "healthy leaf",
+"notes": [],
+"angle": 1,
+"room": 14.3,
+"stem_seen": true,
+"branch_seen": true,
+"shown": null,
+"s": 9.2
+},
+{
+"seed": 6,
+"stop": 3,
+"id": "cam3_right_2",
+"leaf": "a3_R1",
+"method": "D6",
+"pictures": 9,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: too close for the camera",
+"the traced stalk starts 44 mm from the joint",
+"stalk trace: no branch found (look again)",
+"stalk trace: lost the stalk",
+"stalk trace: no branch found (look again)",
+"the stalk is hidden next to the main stem (the trace begins 10 mm out)",
+"only 2 of 10 starts lead to the same cut point"
+],
+"angle": 9,
+"s": 153.9
+}
+]

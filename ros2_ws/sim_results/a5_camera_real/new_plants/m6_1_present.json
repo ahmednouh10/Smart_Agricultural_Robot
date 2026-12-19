@@ -1,0 +1,92 @@
+[
+{
+"seed": 6,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "a1_L2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "wrong",
+"notes": [
+"stalk trace: answers disagree (look again)"
+],
+"angle": 2,
+"room": 15.6,
+"stem_seen": true,
+"branch_seen": false,
+"shown": 1.0,
+"err": 48.8,
+"pos": 0.18,
+"beside": 48.2,
+"gap": 23.0,
+"s": 13.4
+},
+{
+"seed": 6,
+"stop": 1,
+"id": "cam1_left_1",
+"leaf": "a1_L2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "right",
+"notes": [],
+"angle": 1,
+"room": 17.8,
+"stem_seen": true,
+"branch_seen": false,
+"shown": 1.0,
+"err": 1.0,
+"pos": 0.49,
+"beside": 0.9,
+"gap": 23.0,
+"s": 4.5
+},
+{
+"seed": 6,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "present",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 17.3,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 1.4,
+"pos": 0.48,
+"beside": 1.3,
+"gap": 22.77,
+"s": 19.4
+},
+{
+"seed": 6,
+"stop": 1,
+"id": "cam1_left_2",
+"leaf": "a1_L1",
+"method": "present",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 15.8,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 3.2,
+"pos": 0.76,
+"beside": 0.6,
+"gap": 12.52,
+"s": 11.9
+}
+]

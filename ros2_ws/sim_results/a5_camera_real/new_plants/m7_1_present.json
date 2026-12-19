@@ -1,0 +1,88 @@
+[
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "healthy",
+"method": "present",
+"pictures": 12,
+"hidden": null,
+"outcome": "healthy leaf",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 20.7,
+"stem_seen": false,
+"branch_seen": false,
+"shown": null,
+"s": 10.0
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "present",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stalk trace: answers disagree (look again)"
+],
+"angle": 2,
+"room": 10.0,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 7.1,
+"pos": 0.16,
+"beside": 0.4,
+"gap": 21.34,
+"s": 16.0
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_2",
+"leaf": "a1_L2",
+"method": "present",
+"pictures": 12,
+"hidden": false,
+"outcome": "wrong",
+"notes": [],
+"angle": 1,
+"room": 12.8,
+"stem_seen": true,
+"branch_seen": false,
+"shown": 0.0,
+"err": 23.0,
+"pos": -0.02,
+"beside": 19.9,
+"gap": 22.42,
+"s": 4.0
+},
+{
+"seed": 7,
+"stop": 1,
+"id": "cam1_left_1",
+"leaf": "a1_L1",
+"method": "present",
+"pictures": 9,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed"
+],
+"angle": 9,
+"s": 53.5
+}
+]

@@ -1,0 +1,52 @@
+[
+{
+"seed": 5,
+"stop": 2,
+"id": "cam2_right_0",
+"leaf": "a2_R2",
+"method": "D6",
+"pictures": 12,
+"hidden": false,
+"outcome": "not found",
+"notes": [
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: no depth at the seed",
+"stalk trace: no depth at the seed",
+"stalk trace: lost the stalk",
+"stalk trace: lost the stalk"
+],
+"angle": 12,
+"s": 228.2
+},
+{
+"seed": 5,
+"stop": 2,
+"id": "cam2_left_0",
+"leaf": "a2_L2",
+"method": "D6",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stalk trace: too close for the camera",
+"stem not seen, one more angle"
+],
+"angle": 3,
+"room": 14.3,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 0.6,
+"pos": 0.52,
+"beside": 0.4,
+"gap": 15.65,
+"s": 21.3
+}
+]

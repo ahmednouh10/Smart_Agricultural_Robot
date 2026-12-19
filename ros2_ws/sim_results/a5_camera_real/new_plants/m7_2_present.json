@@ -1,0 +1,23 @@
+[
+{
+"seed": 7,
+"stop": 2,
+"id": "cam2_left_0",
+"leaf": "a2_L2",
+"method": "present",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [],
+"angle": 1,
+"room": 13.4,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 4.5,
+"pos": 0.33,
+"beside": 2.9,
+"gap": 20.93,
+"s": 4.8
+}
+]
