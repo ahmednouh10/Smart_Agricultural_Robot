@@ -361,3 +361,14 @@ Nothing else changes; K1 to K8 and S1 to S3 stay. Not covered: a wrong leaf whos
 Stop 1 only: a1_L2 and a1_R2 were chosen; no cut point from 6 and 12 angles, no blade closing up to then. Both leaves were cut at the first angle in `real_c11`, so one mission is not enough to judge a version.
 Frequent reason on the first picture of each leaf: only 1 of the 5 starting points gave an answer (rule: 2 must agree).
 **Open, to test next on the recorded pictures before any new mission:** accept a single answer when no angle gets two; a better measurement of the main stem's position (a2_L2 in `real_c11`).
+
+### Findings on the recordings of `real_c8`, `real_c11`, `real_c12` (2026-12-19, before `real_c13`)
+- **Accepting a single tracer answer: rejected.** It changed 5 of 75 close-ups: 1 right (2.6 mm), 1 still refused (too near the stem), 3 wrong by 10 to 24 mm.
+- **The parked robot turned in the simulator.** True heading of the parked base changed by 1.7 deg in 48 s (`real_c12`), 0.6 deg in 14 s (`real_c11`), 1.0 deg in 32 s (`real_c8`) while the arm only leaned on soft leaves with about 1 to 6 N. The wheels do not roll,
+  so `/odom` does not see it, and stored leaf positions became wrong: 4 mm at the first picture of a1_R2, 21 to 25 mm later in the same attempt and in the retry.
+- **Cause: a simulator artefact, not the robot.** MuJoCo's soft friction lets a contact creep under any steady load. Test on the mission model (robot 35.6 kg, joints held): 5 N sideways at the wrist turns the parked robot 2.73 deg/min; the tyre friction limit is about 175 N.
+
+### Amendment 24 (2026-12-19, before `real_c13`; simulation only, scene `real` only)
+The four tyre contacts get a stiffer friction (`--tyre-grip`: solreffriction 0.002 1, solimp 0.99 0.999). Friction limit, plants, arm, gains and the robot's software are unchanged. Measured: 5 N at the wrist 0.05 deg/min (before 2.73); 100 N on the body 0.1 mm
+sideways (before 10.2 mm); 250 N still slides. Without the option the generated model is identical to before.
+**Check added for `real_c13`:** true heading change while parked, reported per stop (by `turns.py`; before: up to 1.7 deg). Earlier missions are not corrected; results from `real_b1` to `real_c12` contain this artefact. K1 to K8 and S1 to S3 stay.

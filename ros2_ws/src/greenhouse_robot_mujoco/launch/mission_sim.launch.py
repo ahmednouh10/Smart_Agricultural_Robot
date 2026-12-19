@@ -89,6 +89,7 @@ def setup(context):
            "--world", arg("world"), "--tank-fill", arg("tank_fill"), "--out", robot,
            "--scene", arg("scene"), "--scene-seed", arg("scene_seed")]
     if arg("visual") == "true": cmd.append("--visual")
+    if arg("scene") == "real": cmd.append("--tyre-grip")       # RULES a5_camera_real amendment 24
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0: raise RuntimeError(f"generate_mjcf.py failed:\n{r.stdout}\n{r.stderr}")
     linkage = json.load(open(os.path.splitext(robot)[0] + ".linkage.json"))

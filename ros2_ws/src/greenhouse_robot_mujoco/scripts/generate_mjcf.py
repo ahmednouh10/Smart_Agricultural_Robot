@@ -405,16 +405,17 @@ def build(args):
         if a in bodies and b in bodies and geoms.get(a) and geoms.get(b):
             ET.SubElement(contact, "exclude", body1=a, body2=b); n_ex += 1
     tors = mu * c["patch_radius"] * 3 * math.pi / 16
+    grip = dict(solreffriction="0.002 1", solimp="0.99 0.999") if args.tyre_grip else {}     # MuJoCo's soft friction lets a parked robot creep under a few N
     for gnd in ground:                                   # every ground surface: same tyre-soil parameters
         for w in wheels:
             mw = mu_tire[w]
             tw = mw * c["patch_radius"] * 3 * math.pi / 16
             if rolling_model == "contact":
                 ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="6",
-                              friction=fmt([mw, mw, tw, mu_roll, mu_roll]), solref=solref)
+                              friction=fmt([mw, mw, tw, mu_roll, mu_roll]), solref=solref, **grip)
             else:                                        # sliding + torsional (steering at standstill), no rolling term
                 ET.SubElement(contact, "pair", name=f"tyre_{w}_{gnd}", geom1=geoms[w][0], geom2=gnd, condim="4",
-                              friction=fmt([mw, mw, tw, 0, 0]), solref=solref)
+                              friction=fmt([mw, mw, tw, 0, 0]), solref=solref, **grip)
         for n in geoms.get("base_link", []):
             ET.SubElement(contact, "pair", geom1=n, geom2=gnd, condim="3", friction=fmt([mu, mu, 0.005, 0.0001, 0.0001]), solref=solref)
 
@@ -552,6 +553,7 @@ def main():
     p.add_argument("--track", choices=["A", "B"], required=True)
     p.add_argument("--tank-fill", type=float, default=0.0)
     p.add_argument("--slope-deg", type=float, default=0.0)
+    p.add_argument("--tyre-grip", action="store_true", help="tyres hold still under small loads (5 N at the wrist turned the parked robot 2.7 deg/min without it); the friction limit mu is unchanged")
     p.add_argument("--mu", type=float); p.add_argument("--crr", type=float)
     p.add_argument("--mu-rear-left", type=float); p.add_argument("--mu-rear-right", type=float)
     p.add_argument("--clearance", type=float, default=0.002, help="initial height of the footprint above the floor [m]")
