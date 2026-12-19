@@ -378,3 +378,20 @@ The check script behind "blade on a main stem, twice" compared the blade with st
 (not 4.8 and 6.7 mm); stem radius about 6.5 mm. Corrected values of the sick-leaf cuts: 18.2, 16.7, 23.3, 13.3 mm; healthy-leaf cut of `real_c8`: 16.5 mm (written before as 17.5 mm).
 What stays true: both closings were on a healthy leaf (S1 unchanged), and S3 stays NOT met because of the safe stop. What falls: the stated reason of amendment 23, rule 1 (skip a leaf after two too-near warnings).
 The rule stays in force for `real_c13`, which had already started with it, and is decided again afterwards.
+
+### Result of `real_c13` (2026-12-19, scene seed 1, simulation, amendments 21 to 24, `align_unseen:=true`): VALID, FAIL, 4 of 12 cut, row finished, no safe stop
+Full table: `../a5_camera/real_c13/SUMMARY.md`. Cut and confirmed by the robot: a1_L2, a1_L1, a2_R2, a2_R1.
+- **S1 met:** 4 of 5 blade closings on the right place of a sick leaf (80 %, rule 70 %). **S2 not met:** 4 of 6 chosen sick leaves cut (67 %, rule 70 %; not cut: a1_R2, a2_L2). **S3 not met:** the blade closed once on a main stem (attempt 6, for a2_L2, 0.5 mm from the stem's axis).
+- **Check of amendment 24:** true heading change while parked 0.03 deg at most (before: up to 2.1 deg); at stop 3 the robot stood 2 mm from the centre line, heading 0.05 deg.
+- **Cause of the stem hit:** the stem leans (about 4 cm between 20 and 72 cm of height); the scan's single position was 14 mm beside it at the leaf's height, in `real_c8` and `real_c11` too.
+- **Stop 3, no attempt:** left, a leaf stalk was taken for a main stem, the row line moved by 26 mm and the working plant was rejected; right, 7 leaves were marked, each from one camera place only (2 needed).
+
+### Amendment 25 (2026-12-19, before `real_c14`; simulation)
+1. **A main stem is tall:** a strip counts as a stem only when it fills at least 15 cm of height; height, not the number of points, chooses the row line; 30 mm beside the line allowed (was 20). Recordings of `real_c8`, `c11`, `c12`, `c13` (20 sides; the same data chose the
+   number, so it is not a proof): false stems 25 -> 1, true stems 38 -> 40, working plant found 18 of 20 in both.
+2. **The stem is measured again in each close-up** at the leaf's height, when at least 64 mm of it is seen; otherwise the scan's value is used as before.
+3. **The stalk's direction is also tried turned by 25 deg to both sides**, and a cut more than 22.5 mm from the stem's axis is refused (half of the longest gap in the field photos, 31 mm, plus the stem radius). Hang guard of one close-up 30 s -> 60 s.
+   85 recorded close-ups: good cut points (within 8 mm) 12 -> 13 with point 2 alone, wrong 5 -> 1; with point 3 and before its distance limit, good 17, wrong 5 (four of them beyond the limit).
+4. **One extra picture** of each leaf marked from a single camera place (`check_views` 1). The rule of two places stays.
+   **Final settings of points 2 and 3 on the same 85 close-ups: good 13, wrong 1, nearer than 9 mm to the stem's axis 0** (old settings: good 12, wrong 5, at the stem 5).
+K1 to K8 and S1 to S3 stay. Not covered: a wrong leaf marked from two places is still cut.

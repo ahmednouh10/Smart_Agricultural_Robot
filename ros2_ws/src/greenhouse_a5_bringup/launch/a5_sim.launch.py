@@ -262,7 +262,7 @@ def launch_setup(context):
             tree = next_angle_tree(camera_tree(tree), int(lc("camera_angles")), float(lc("camera_align_tol_mm")), int(lc("camera_align_frames")))
             bt_params["cut_timeout_ms"] = 600000     # student D2 2026-12-14: no time limit fails a cut in camera mode (10 min hang guard only)
             bt_params["look_timeout_ms"] = 30000       # amendment 22: hang guard of planning one viewing angle (2 s lost 24 of 30 angles in real_c10)
-            bt_params["refine_timeout_s"] = 30.0         # amendment 1: same rule, hang guard of one close-up fit
+            bt_params["refine_timeout_s"] = 60.0         # amendment 1: same rule, hang guard of one close-up fit
         bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
                           "sim_safety_bypass": lc("safety_bypass").lower() in ("true", "1", "yes")})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",

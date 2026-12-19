@@ -187,8 +187,39 @@ def test_refine_cut_trace_refuses_a_cut_beside_the_main_stem():
     good, _, _ = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
     assert good is not None
     tr.stem_xy = good["cut"][:2] - np.array([0.0057, 0.0])
-    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(stem_again=False))      # no long piece of stem in the picture: the scan's value counts too
     assert r is None and reason == "WINDOW_OR_B8_VIOLATION", note
+
+
+def test_leaning_stem_is_measured_again_at_the_height_of_the_leaf():
+    """real_c13: the scan's stem was 14 mm beside the true one at the leaf's height, the blade closed 0.5 mm from the stem's axis."""
+    dep, intr, T, tr, cut, d = trace_view()
+    J = tr.junction.copy()
+    for shift in (-0.014, 0.014):
+        tr.stem_xy, tr.junction = J[:2] + np.array([shift, 0.0]), J + np.array([shift, 0.0, 0.0])
+        s = C.tall_stem(C.cloud_near(dep, intr, T, tr.junction, C.CamConfig()), tr.stem_xy, 0.40)
+        assert s is not None and np.linalg.norm(np.asarray(s["xy_at"](0.40)) - [1.0, 0.46]) < 0.002
+        r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+        assert reason == "OK" and np.linalg.norm(r["cut"] - cut) < 0.004, note
+    assert C.tall_stem(np.zeros((0, 3)), J[:2], 0.40) is None
+    stub = cylinder([1.0, 0.46, 0.38], [0, 0, 1], 0.005, 0.04, 4000)                          # 4 cm of stem: too short to trust
+    assert C.tall_stem(stub, J[:2], 0.40) is None
+
+
+def test_a_cut_beyond_the_first_branch_distance_is_refused():
+    """No first branch in the field photos is more than 31 mm from the stem: a cut farther out means the trace ran past it."""
+    dep, intr, T, tr, cut, d = trace_view(n_gap=0.020)
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(max_room=0.008))
+    assert r is None and "too far" in note
+
+
+def test_a_thick_short_leaf_stalk_is_not_a_main_stem():
+    """real_c13, stop 3 left: a near leaf stalk with many points moved the row line by 26 mm and hid the working plant."""
+    cfg = C.CamConfig(stem_line_y=0.46)
+    stem = lambda x, y, h, n, i: cylinder([x, y, 0.40], [0, 0, 1], 0.005, h, n, np.random.default_rng(i))      # noqa: E731
+    cl = np.vstack([stem(5.64, 0.457, 0.30, 900, 1), stem(5.327, 0.433, 0.12, 5000, 2)])
+    st, dy = C.find_row_stems(cl, "left", cfg, with_line=True)
+    assert len(st) == 1 and abs(st[0][0] - 5.64) < 0.01 and abs(dy) < 0.008
 
 
 def test_unconfirmed_cut_is_looked_at_once_more_from_the_close_up():

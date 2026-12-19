@@ -38,6 +38,11 @@ COARSE_CUT_DIST = 0.045          # m along the petiole from the junction: middle
 class CamConfig:
     cut_pitch: float = 1.0471976             # rad, 60 deg nose down: the cut-pitch design rule (the manifest has this one value for every leaf)
     line_search: float = 0.08                # m: how far the measured row line may lie beside the expected one
+    stem_min_height: float = 0.15            # m of height a strip must fill to be a main stem: leaf stalks fill less (real_c8, c11 to c13: 25 false stems without it, 1 with it)
+    stem_line_tol: float = 0.03              # m beside the row line; stems lean by up to 4 cm
+    stem_again: bool = True                  # measure the main stem again in each close-up, at the leaf's height (a leaning stem was 14 mm beside the scan's value, mission real_c13)
+    turn_deg: tuple = (0.0, 25.0, -25.0)     # directions of the stalk tried, turned in the picture from the scan's direction
+    max_room: float = 0.0225                 # m from the stem's axis: half of the longest gap in the field photos (31 mm) plus the stem radius; farther out the trace has missed the first branch
     plant_spacing: float = 0.45              # m between plants in a row (the grower's planting distance): only says where to look for a stem that no wide view showed
     stem_line_y: float = 0.50                # m, |y| of the plant stems from the aisle centre line (row layout, not a leaf position)
     scan_y_inset: float = 0.0                # m, scan targets this far in front of the stem line (towards the aisle, where leaves hang)
@@ -70,7 +75,7 @@ class CamConfig:
     #                                          (real_c5 to real_c8: 1 place 36 % right, 2 places 76 %, 3 places 90 % but fewer sick leaves)
     strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
     strong_marks: int = 0
-    check_views: int = 0                     # OFF (amendment 21): extra pictures of a leaf that was marked from one place too few
+    check_views: int = 1                     # (amendment 25; was off since 21) extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different
     eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
     look_min_free: float = 0.4               # a close-up with less of the stalk visible is not worth a look
@@ -178,30 +183,35 @@ def wide_views(kin, fk, side, cfg: CamConfig):
     return scan_views(kin, fk, side, wc)
 
 
-def find_row_stems(cloud, side, cfg: CamConfig, line_tol=0.02, min_n=400, sep=0.10, dy=0.0, with_line=False):
+def find_row_stems(cloud, side, cfg: CamConfig, line_tol=None, min_n=300, sep=0.10, dy=0.0, with_line=False):
     """Stage 1 result: plant stems of `side` from the fused depth cloud (odom): find_stems' vertical strips that lie on the stem line and are farther than `sep`
     apart. Returns [np.array([x, y])] sorted by x; with_line: also the measured sideways shift of the row line (None = no stem found).
 
     The row line is measured, not assumed: wheel odometry turns by about 1 deg in 5 m, which moves the row 5 cm sideways in odom (mission real_c7 threw clear stems
-    away). Every strip proposes a line and a first plant; the proposal with the most depth points on plants one planting distance apart wins. dy = shift found before
+    away). Every strip proposes a line and a first plant; the proposal with the tallest strips on plants one planting distance apart wins. dy = shift found before
     (other side, last stop); proposals far from it count less."""
+    line_tol = cfg.stem_line_tol if line_tol is None else line_tol
     sg = side_sign(side)
     P = np.asarray(cloud, float)
     y0 = sg * cfg.stem_line_y + dy
     band = P[(np.abs(P[:, 1] - y0) < 0.10) & (P[:, 2] > 0.25)] if len(P) else P
-    strips = [(np.asarray(s["xy"], float), s["n"]) for s in (find_stems(band, max_stems=12) if len(band) > 100 else [])]
+    strips = []                                          # (place, weight): a stem is tall, so height counts, not the number of points (a near leaf has many)
+    for s in (find_stems(band, max_stems=12) if len(band) > 100 else []):
+        h = 0.01 * len(np.unique((band[np.hypot(*(band[:, :2] - s["xy"]).T) <= 0.012, 2] * 100).astype(int)))
+        if h >= cfg.stem_min_height and s["n"] >= min_n:
+            strips.append((np.asarray(s["xy"], float), h * h))
     best = (0.0, None, None)
     for c, _ in strips:
         off = c[1] - y0
         if abs(off) > cfg.line_search:
             continue
         on = [(q, n) for q, n in strips if abs(q[1] - c[1]) <= 0.015 and abs((q[0] - c[0] + cfg.plant_spacing / 2) % cfg.plant_spacing - cfg.plant_spacing / 2) <= 0.04]
-        score = sum(min(n, 2500) for _, n in on) * (1.0 - abs(off) / (2 * cfg.line_search))
-        if score > best[0] and max(n for _, n in on) >= min_n:
+        score = sum(n for _, n in on) * (1.0 - abs(off) / (2 * cfg.line_search))
+        if score > best[0]:
             best = (score, float(np.average([q[1] for q, _ in on], weights=[n for _, n in on])), c[0])
     out = []
     for xy, n in strips:
-        if best[1] is None or n < min_n or abs(xy[1] - best[1]) > line_tol or any(abs(xy[0] - o[0]) < sep for o in out):
+        if best[1] is None or abs(xy[1] - best[1]) > line_tol or any(abs(xy[0] - o[0]) < sep for o in out):
             continue
         out.append(xy)
     out.sort(key=lambda p: p[0])
@@ -723,6 +733,31 @@ def _path_points(path, intr, T, radius):
     return np.array([T[:3, :3] @ _axis_point(np.array([(u - intr.cx) * z / intr.fx, (v - intr.cy) * z / intr.fy, z]), radius) + T[:3, 3] for u, v, _, z in path])
 
 
+def cloud_near(depth, intr, T, p, cfg, r=0.10):
+    P = cloud_from_depth(depth, intr, T, 1, cfg.max_range)
+    return P[np.linalg.norm(P - np.asarray(p, float), axis=1) <= r] if len(P) else P
+
+
+def tall_stem(P, xy, z, reach=0.035, half=0.06, min_h=0.064, max_n=5000):
+    """The main stem in a close-up cloud, near the place the scan gave but at this height: the thick, nearly vertical cylinder that fills the most height.
+    None when less than min_h of it is seen (short pieces gave errors of 8 to 11 mm). Same dict as steady_stem."""
+    P = np.asarray(P, float)
+    P = P[np.abs(P[:, 2] - z) <= half]
+    if len(P) > max_n:
+        P = P[np.random.default_rng(0).permutation(len(P))[:max_n]]
+    best = None
+    for dx in (-0.025, -0.0125, 0.0, 0.0125, 0.025):                     # along the row: that is where a lean goes unnoticed
+        f = fit_stem(P, np.asarray(xy, float)[:2] + (dx, 0.0), (z - half, z + half), search=0.012) if len(P) else None
+        if f is None or not 0.0045 <= f["r"] <= 0.0085 or abs(f["d"][2]) < 0.9 or np.hypot(*(np.asarray(f["xy_at"](z)) - np.asarray(xy, float)[:2])) > reach:
+            continue
+        on = np.abs(np.linalg.norm(np.cross(P - f["p0"], f["d"]), axis=1) - f["r"]) < 0.0015
+        h = 0.004 * len(np.unique((P[on, 2] * 250).astype(int)))
+        score = h + 1e-5 * min(int(on.sum()), 1500)
+        if h >= min_h and (best is None or score > best[0]):
+            best = (score, dict(f, fitted=True, height=h))
+    return None if best is None else best[1]
+
+
 def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     """One (fused) close-up depth image -> cut point between the main stem and the first side branch, on the stalk's axis (odom).
     Same return as refine_cut. The stem is fitted again in the close-up to place the start of the trace on its axis."""
@@ -736,23 +771,34 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     xy = np.asarray(stem["xy_at"](zj), float)
     if np.hypot(*(xy - track.stem_xy)) > 0.02:                           # the close-up does not show this stem clearly
         xy = np.asarray(track.stem_xy, float)
+    again = tall_stem(cloud_near(depth, intr, T, track.junction, cfg), track.stem_xy, zj) if cfg.stem_again else None
+    if again is not None:
+        stem, xy = again, np.asarray(again["xy_at"](zj), float)
     J = np.array([xy[0], xy[1], zj])
     d0 = np.asarray(track.dir, float) / np.linalg.norm(track.dir)
     side = np.cross(J - T[:3, 3], d0)                                    # sideways in the picture, across the stalk
     side /= max(float(np.linalg.norm(side)), 1e-9)
-    tries = [_one_cut_trace(depth, intr, T, J, J + cfg.seed_out * d0 + k * cfg.seed_step * side, d0, stem, cfg) for k in (0, -1, 1, -2, 2)[:max(1, int(cfg.seed_starts))]]
-    good = [r for r, _, _ in tries if r is not None]
-    if not good:
-        return tries[0]
-    near = [[o for o in good if np.linalg.norm(o["cut"] - r["cut"]) <= cfg.seed_agree] for r in good]
-    best = max(range(len(good)), key=lambda k: len(near[k]))
-    if len(near[best]) < min(cfg.seed_min, len(tries)):
-        return None, "PETIOLE_NOT_FOUND", f"only {len(near[best])} of {len(tries)} starts lead to the same cut point"
+    first = None
+    for a in cfg.turn_deg:
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ax = np.cross(side, d0) / max(float(np.linalg.norm(np.cross(side, d0))), 1e-9)
+        d, sd = c * d0 + sn * np.cross(ax, d0), c * side + sn * np.cross(ax, side)
+        tries = [_one_cut_trace(depth, intr, T, J, J + cfg.seed_out * d + k * cfg.seed_step * sd, d, stem, cfg) for k in (0, -1, 1, -2, 2)[:max(1, int(cfg.seed_starts))]]
+        good = [r for r, _, _ in tries if r is not None and r["clearance"] <= cfg.max_room]
+        near = [[o for o in good if np.linalg.norm(o["cut"] - r["cut"]) <= cfg.seed_agree] for r in good]
+        best = max(range(len(good)), key=lambda k: len(near[k])) if good else None
+        if good and len(near[best]) >= min(cfg.seed_min, len(tries)):
+            break
+        first = first or ((None, "PETIOLE_NOT_FOUND", f"only {len(near[best])} of {len(tries)} starts lead to the same cut point") if good else
+                          (None, "PETIOLE_NOT_FOUND", "the traced cut lies too far from the main stem") if any(t[0] is not None for t in tries) else tries[0])
+    else:
+        return first
     mid = np.median([o["cut"] for o in near[best]], axis=0)
     r = min(near[best], key=lambda o: float(np.linalg.norm(o["cut"] - mid)))
     # room to the main stem: the smaller of both estimates. The stem fitted in the close-up can tilt away: mission real_c5 believed 15 mm, the scan's stem said
     # 5.7 mm, the truth was 9.5 mm from the stem's axis (3 mm from its surface), and the blade closed there.
-    room = min(r["clearance"], float(np.hypot(*(r["cut"][:2] - np.asarray(track.stem_xy, float)))))
+    # A stem seen over 64 mm or more at this height replaces the scan's value (a leaning stem: the scan was 14 mm off and the blade closed on the stem, real_c13).
+    room = r["clearance"] if again is not None else min(r["clearance"], float(np.hypot(*(r["cut"][:2] - np.asarray(track.stem_xy, float)))))
     need = max(float(r["stem_r"]), cfg.stem_r_min) + cfg.min_stem_gap
     if room < need:
         return None, "WINDOW_OR_B8_VIOLATION", f"the cut is only {1e3 * room:.1f} mm from the main stem's axis (needs {1e3 * need:.1f})"
