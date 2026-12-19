@@ -356,3 +356,8 @@ Full table: `../a5_camera/real_c11/SUMMARY.md`. Cut and confirmed by the robot: 
 1. A leaf is skipped once 2 pictures put its cut too near the main stem; remembered for the retry. One warning still leads to the next angle (a2_R1 was cut correctly after one).
 2. No viewing angle with the wrist beyond 1.50 rad (4 deg from its end stop).
 Nothing else changes; K1 to K8 and S1 to S3 stay. Not covered: a wrong leaf whose cut is never measured as too near the stem can still be cut.
+
+### `real_c12` (2026-12-19): STOPPED by request of the student after 1024 s, no result
+Stop 1 only: a1_L2 and a1_R2 were chosen; no cut point from 6 and 12 angles, no blade closing up to then. Both leaves were cut at the first angle in `real_c11`, so one mission is not enough to judge a version.
+Frequent reason on the first picture of each leaf: only 1 of the 5 starting points gave an answer (rule: 2 must agree).
+**Open, to test next on the recorded pictures before any new mission:** accept a single answer when no angle gets two; a better measurement of the main stem's position (a2_L2 in `real_c11`).
