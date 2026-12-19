@@ -395,3 +395,14 @@ Full table: `../a5_camera/real_c13/SUMMARY.md`. Cut and confirmed by the robot: 
 4. **One extra picture** of each leaf marked from a single camera place (`check_views` 1). The rule of two places stays.
    **Final settings of points 2 and 3 on the same 85 close-ups: good 13, wrong 1, nearer than 9 mm to the stem's axis 0** (old settings: good 12, wrong 5, at the stem 5).
 K1 to K8 and S1 to S3 stay. Not covered: a wrong leaf marked from two places is still cut.
+
+### Result of `real_c14` (2026-12-19, scene seed 1, simulation, amendments 21 to 25, `align_unseen:=true`): VALID, FAIL, 3 of 12 cut, row finished, no safe stop
+Full table: `../a5_camera/real_c14/SUMMARY.md`. Cut (cut log of the simulator): a1_L2, a1_R2, a2_R2; the robot itself could not confirm a1_R2.
+- **S1 not met:** 3 of 6 blade closings on the right place of a sick leaf (50 %, rule 70 %); two closings on one healthy leaf (marked from two places), one on a main stem. **S2 not met:** 3 of 5 chosen sick leaves cut (60 %, rule 70 %; not cut: a2_L1, a2_L2).
+  **S3 not met:** the blade closed 2.2 mm from the axis of the leaning main stem (attempt 5, for a2_L2), as in `real_c13`.
+- **Cause of the stem hit:** amendment 25 rule 2 did find the right stem in the close-up, but measured its radius as 4.4 mm; my limit was 4.5 mm, so it was thrown away and the scan's wrong position was used.
+- **Why a2_L1 was given up:** its stalk is hidden. Of 11 close-up angles the arm can reach, none shows 80 % of it (true render). In 18 close-ups of a2_L1 and a2_L2 the true stem position and direction, given to the cut finder, would have helped in one.
+- **Stop 3 left, no attempt:** the working plant stood hidden behind leaves and the robot did not look for it, because another plant was within reach.
+- **The second closing on the healthy leaf is partly a simulator effect:** healthy leaves cannot come off in the simulator, so the robot sees "still attached" and tries again. Both closings are counted.
+- Heading change while parked: 0.06 deg at most.
+- The two-warnings rule (amendment 23, rule 1) skipped nothing here. In `real_c13` it skipped this same healthy leaf; that was luck.
