@@ -696,7 +696,7 @@ class CamPerceptionGateway(Node):
         res.frame_stamp.sec, res.frame_stamp.nanosec = int(t), int((t % 1) * 1e9)
         res.message = f"{LABEL}: refined cut point of {lid} ({r['d'] * 100:.1f} cm from the stem, {r['inliers']} inliers)"
         self.active = lid
-        self._event("refine", leaf=lid, ok=True, mode=int(req.mode), stem_seen=bool(r.get("stem_seen", True)), clearance=r["clearance"], inliers=r["inliers"],
+        self._event("refine", leaf=lid, ok=True, mode=int(req.mode), method=r.get("method", ""), stem_seen=bool(r.get("stem_seen", True)), clearance=r["clearance"], inliers=r["inliers"],
                     cut_odom=[float(v) for v in r["cut"]], cut_bl=[float(v) for v in pl.cut_bl], dt=time.monotonic() - t0)
         return res
 

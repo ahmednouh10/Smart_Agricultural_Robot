@@ -421,3 +421,18 @@ K1 to K8 and S1 to S3 stay. Expected weak points: the healthy leaf at stop 2 lef
 The laptop lid was closed at 18:19:41 and the computer slept for 371 s (system log) during the scan of stop 2 right. At wake-up the safety status was 1.03 s old and the robot went into its safe stop, as designed. The mission is not scored and is repeated as `real_c16` with the same settings.
 Seen before that (not a result): a1_L2 cut 3 mm from the ideal point; a1_R2 given up after 12 angles; the healthy leaf at stop 2 left refused twice (too near the stem); a2_L2 not cut, one angle refused at 3.6 mm from the main stem.
 Rule 2 of amendment 26 held back two cut points of a1_R2 measured without seeing the main stem: one 12 mm and one 2 mm from the ideal point. They were 10 mm apart, so neither was used. One leaf is not enough to change the rule.
+
+### Trial "trace from the leaf back to the stem" (2026-12-19, written BEFORE the trial; saved pictures, no mission)
+Design: `docs/superpowers/specs/2026-12-19-trace-from-the-leaf-design.md` (approved by the student). New: `leaf_to_stem.py`, setting `from_leaf`.
+**Pictures:** saved close-ups, re-rendered from the recorded scene with 3 new draws of camera noise. Set up on `real_c11` + `real_c13`; `real_c14` + `real_c15` are judged once, with settings frozen in a commit. The stalk pieces are rebuilt from the saved scan
+pictures up to the time of each close-up. All missions show the same 12 sick leaves, so this is a check, not a proof.
+**Counted:** one answer = one picture and one noise draw. **Good** = within 8 mm of the ideal cut point and between the stem surface and the first side branch along the stalk.
+"Acted on" = an answer the robot would use from one picture (the new method, or the present one with the main stem seen). The present method is compared with ALL its answers, which favours it.
+| | Rule on `c14` + `c15` | Limit |
+|---|---|---|
+| T1 | good answers, new against present method | at least 1.5 times |
+| T2 | share of good answers among those acted on, sick leaves | at least 80 % |
+| T3 | answers acted on nearer than 9 mm to a true main stem axis, all leaves | 0 |
+| T4 | sick leaves with a good answer in at least 2 of 3 draws of one picture | at least one more than the present method |
+| T5 | real recording `112103`, start 3 cm out with up to 6 mm error | at least 18 of 24 answers, median error at most 4 mm |
+All five are needed. If one fails: stop, report, no mission. `112103` was already used to grade the present tracer, so T5 can only show that nothing got worse.

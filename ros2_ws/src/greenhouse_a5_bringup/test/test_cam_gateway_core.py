@@ -154,7 +154,7 @@ def test_refine_cut_reports_blind_zone():
     assert r is None and reason == "BLIND_ZONE_OR_OUT_OF_FOV"
 
 
-def trace_view(leaf=False, n_gap=0.020):
+def trace_view(leaf=False, n_gap=0.020, front=False):
     """Close-up depth image of a stem with one stalk and its first side branch n_gap from the stem surface, seen from 13 cm. Returns (depth, intr, T, track, true cut, d)."""
     from greenhouse_perception.camera_model import Intrinsics
     intr = Intrinsics.from_fovy()
@@ -162,6 +162,8 @@ def trace_view(leaf=False, n_gap=0.020):
     edge = J + rs / d[0] * d; B = edge + n_gap * d
     side = np.array([0.35, 0.0, 0.94])
     P = [cylinder([1.0, 0.46, 0.30], [0, 0, 1], rs, 0.20, 250000), cylinder(J, d, rp, 0.07, 90000), cylinder(B, side, 0.002, 0.03, 40000)]
+    if front:                                                                 # the half of the stem the camera sees (cylinder() draws the far half of an upright one)
+        P[0] = cylinder([1.0, 0.46, 0.50], [0, 0, -1], rs, 0.20, 250000)
     if leaf:
         g = np.random.default_rng(1); P.append(np.c_[g.uniform(1.004, 1.06, 250000), np.full(250000, 0.425), g.uniform(0.34, 0.41, 250000)])
     P = np.vstack(P)
@@ -232,6 +234,33 @@ def test_the_known_piece_of_the_stalk_is_kept():
     tr.refined = True
     tk.add("left", [dict(ce, piece=p + 1.0)])
     assert np.allclose(tr.piece, p)
+
+
+def test_with_the_known_piece_a_wrong_stem_position_does_not_move_the_cut():
+    """Design 2026-12-19: the close-up starts on the stalk and finds the stem itself."""
+    dep, intr, T, tr, cut, d = trace_view(front=True)
+    J = tr.junction.copy()
+    s = np.arange(0.015, 0.0455, 0.0015)[:, None]
+    old = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())[0]
+    assert old["method"] == "stem"                                                              # no piece: the present method
+    tr.piece = J + s * d + np.array([0.0, 0.003, 0.002])
+    off = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(from_leaf=False))[0]
+    assert off["method"] == "stem" and np.allclose(off["cut"], old["cut"])
+    for shift in (-0.014, 0.0, 0.014):
+        tr.stem_xy, tr.junction = J[:2] + [shift, 0.0], J + [shift, 0.0, 0.0]
+        r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig())
+        assert reason == "OK" and r["method"] == "leaf" and r["stem_seen"], note
+        assert np.linalg.norm(r["cut"] - cut) < 0.004 and np.linalg.norm(r["stem_xy"] - [1.0, 0.46]) < 0.003
+        assert abs(r["clearance"] - np.hypot(*(cut[:2] - [1.0, 0.46]))) < 0.004 and np.degrees(np.arccos(r["dir"] @ d)) < 12
+    p = C.measure_cut_trace(dep, intr, T, r)                                                    # the alignment check sees the same point
+    assert p is not None and np.linalg.norm(p - r["cut"]) < 0.002
+
+
+def test_a_stalk_too_short_for_the_blade_is_refused_by_the_walk():
+    dep, intr, T, tr, cut, d = trace_view(front=True)
+    tr.piece = tr.junction + np.arange(0.015, 0.0455, 0.0015)[:, None] * d
+    r, reason, note = C.refine_cut_trace(dep, intr, T, tr, C.CamConfig(min_stem_gap=0.02))
+    assert r is None and reason == "WINDOW_OR_B8_VIOLATION", note
 
 
 def test_a_cut_without_a_visible_stem_needs_a_second_angle():

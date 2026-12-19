@@ -25,6 +25,7 @@ from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOL
                                                 leaf_candidates)
 from greenhouse_perception.stalk_tracer import TracerConfig, trace, trace_vote
 from greenhouse_perception.stalk_tracker import refit_known
+from greenhouse_perception.leaf_to_stem import trace_to_stem
 from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem, tall_stem
 from greenhouse_perception.viewsearch import ArmCameraFK, VoxelOccupancy, solve_views, solve_views_seeded, visibility
 
@@ -77,6 +78,7 @@ class CamConfig:
     #                                          (real_c5 to real_c8: 1 place 36 % right, 2 places 76 %, 3 places 90 % but fewer sick leaves)
     strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
     strong_marks: int = 0
+    from_leaf: bool = True                   # walk from the known piece of the stalk to the stem first; the present tracer second (design 2026-12-19)
     unseen_agree: float = 0.006              # m: two cut points measured without seeing the main stem count as the same
     check_views: int = 1                     # (amendment 25; was off since 21) extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different
@@ -770,6 +772,10 @@ def cloud_near(depth, intr, T, p, cfg, r=0.10):
 def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     """One (fused) close-up depth image -> cut point between the main stem and the first side branch, on the stalk's axis (odom).
     Same return as refine_cut. The stem is fitted again in the close-up to place the start of the trace on its axis."""
+    if cfg.from_leaf and track.piece is not None:
+        r, reason, note = _cut_from_leaf(depth, intr, T, track, cfg)
+        if r is not None or reason == "WINDOW_OR_B8_VIOLATION":
+            return r, reason, note
     P = cloud_from_depth(depth, intr, T, 1, cfg.max_range)
     if len(P):
         P = P[np.linalg.norm(P - track.cut, axis=1) <= crop]
@@ -811,7 +817,30 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     need = max(float(r["stem_r"]), cfg.stem_r_min) + cfg.min_stem_gap
     if room < need:
         return None, "WINDOW_OR_B8_VIOLATION", f"the cut is only {1e3 * room:.1f} mm from the main stem's axis (needs {1e3 * need:.1f})"
-    return dict(r, clearance=room, junction=J, stem_xy=xy, stem_seen=again is not None, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
+    return dict(r, clearance=room, junction=J, stem_xy=xy, method="stem", stem_seen=again is not None, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
+
+
+def _cut_from_leaf(depth, intr, T, track: Track, cfg: CamConfig):
+    """The walk from the known piece of the stalk to the main stem, in odom: same return as refine_cut_trace. The stem is the one the walk met, not the scan's."""
+    R, p = T[:3, :3], T[:3, 3]
+    t = trace_to_stem(depth, (intr.fx, intr.fy, intr.cx, intr.cy), (np.asarray(track.piece, float) - p) @ R, R.T @ np.array([0.0, 0.0, 1.0]))
+    if not t.ok:
+        return None, "PETIOLE_NOT_FOUND", f"walk from the leaf: {t.reason}"
+    c, u, cut, e = R @ t.stem_axis[0] + p, R @ t.stem_axis[1], R @ t.cut_3d + p, R @ t.edge_3d + p
+    if abs(u[2]) < 0.7:
+        return None, "PETIOLE_NOT_FOUND", "walk from the leaf: what it met is not upright"
+
+    def axis(z):
+        return c + u * (z - c[2]) / u[2]
+    J = axis(float(e[2]))
+    room = float(np.hypot(*(cut - axis(float(cut[2])))[:2]))
+    if room > cfg.max_room:
+        return None, "PETIOLE_NOT_FOUND", "walk from the leaf: the cut lies too far from the main stem"
+    need = max(t.stem_r, cfg.stem_r_min) + cfg.min_stem_gap
+    if room < need:
+        return None, "WINDOW_OR_B8_VIOLATION", f"the cut is only {1e3 * room:.1f} mm from the main stem's axis (needs {1e3 * need:.1f})"
+    return dict(cut=cut, dir=R @ t.direction, inliers=len(t.path) * 10, clearance=room, r=0.5e-3 * float(np.median([q[2] for q in t.path[:10]])), stem_r=t.stem_r,
+                branch_seen=bool(t.branch_seen), junction=J, stem_xy=J[:2], method="leaf", stem_seen=True, agree=0, d=float(np.linalg.norm(cut - J))), "OK", ""
 
 
 def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
