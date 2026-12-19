@@ -214,6 +214,26 @@ def test_leaning_stem_is_measured_again_at_the_height_of_the_leaf():
     assert C.tall_stem(stub, J[:2], 0.40) is None
 
 
+def test_the_known_piece_of_the_stalk_is_kept():
+    """Design 2026-12-19: the scan's path from the stem to the leaf, 15 to 45 mm out, is where the close-up starts to look."""
+    d = np.array([0.6, -0.8, 0.0])
+    path = np.array([1.0, 0.46, 0.5]) + np.arange(0.0, 0.0605, 0.0015)[:, None] * d
+    p = C.stalk_piece(path)
+    r = np.linalg.norm(p - path[0], axis=1)
+    assert abs(r[0] - 0.015) < 0.002 and abs(r[-1] - 0.045) < 0.002 and np.all(np.diff(r) > 0)
+    assert C.stalk_piece(path[:9]) is None and C.stalk_piece(None) is None                     # 12 mm of path: nothing to start from
+    ce = dict(not_healthy=True, coarse_cut=path[10], junction=path[0], petiole_dir=d, stem_xy=path[0][:2], classes=["x"], scores=[0.5], piece=p)
+    tk = C.LeafTracker(C.CamConfig(), 1)
+    tk.add("left", [dict(ce, piece=None)])
+    tr = next(iter(tk.tracks.values()))
+    assert tr.piece is None
+    tk.add("left", [ce])
+    assert np.allclose(tr.piece, p)                                                             # a later picture brings it
+    tr.refined = True
+    tk.add("left", [dict(ce, piece=p + 1.0)])
+    assert np.allclose(tr.piece, p)
+
+
 def test_a_cut_without_a_visible_stem_needs_a_second_angle():
     """real_c13 replay: with the stem not recognised one answer of 19 on sick leaves lay on the stem; the error does not repeat from another angle."""
     cfg, cut, cam = C.CamConfig(), np.array([1.0, 0.45, 0.5]), np.array([0.9, 0.3, 0.6])

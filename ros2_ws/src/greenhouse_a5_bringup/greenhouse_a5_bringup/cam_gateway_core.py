@@ -421,6 +421,17 @@ def leaflet_bases(ce, dets, depth_m, intr, T):
     return out
 
 
+def stalk_piece(path, lo=0.015, hi=0.045):
+    """The part of a leaf's path (stem -> leaf, odom) between lo and hi m from the stem; None when under 10 mm of it is there. The scan knows this piece to 1 to 6 mm,
+    the joint on a leaning stem only to 15 mm (real_c13, real_c14)."""
+    if path is None or len(path) < 2:
+        return None
+    path = np.asarray(path, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    p = path[(s >= lo - 1e-9) & (s <= hi + 1e-9)]
+    return p if len(p) >= 3 and np.linalg.norm(p[-1] - p[0]) >= 0.010 else None
+
+
 def analyse_scan_follow(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(), memory=None):
     """As analyse_scan, but the joint comes from following the leaf back to the stem (leaf_follow.StemGraph). Leaves that cannot be followed yet are tried again when
     another view has added points around their stem."""
@@ -461,7 +472,8 @@ def analyse_scan_follow(dets, depth_m, intr, T_odom_cam, cfg: CamConfig, stems=(
             continue
         f, g = best
         J = f["junction"]
-        ce.update(coarse_cut=J + (g.r + cfg.coarse_out) * f["dir"], junction=J, petiole_dir=f["dir"], stem_xy=g.axis(J[2]), stem_r=g.r, petiole_r=0.002, plausible=True)
+        ce.update(coarse_cut=J + (g.r + cfg.coarse_out) * f["dir"], junction=J, petiole_dir=f["dir"], stem_xy=g.axis(J[2]), stem_r=g.r, petiole_r=0.002, plausible=True,
+                  piece=stalk_piece(f["path"]), piece_cost=float(f["cost"]))
     return out, memory.P
 
 
@@ -481,6 +493,13 @@ class Track:
     refined: bool = False
     centre: np.ndarray | None = None               # the marked leaflets themselves (odom), where the extra pictures look
     views: list = field(default_factory=list)      # camera places (odom) from which best.pt marked this leaf
+    piece: np.ndarray | None = None                # the stalk 15 to 45 mm from the stem (odom, stem -> leaf), from the path with the lowest cost
+    piece_cost: float = float("inf")
+
+    def keep_piece(self, ce):
+        """The best path so far; averaging two paths could leave the stalk."""
+        if ce.get("piece") is not None and float(ce.get("piece_cost", 0.0)) < self.piece_cost:
+            self.piece, self.piece_cost = np.array(ce["piece"], float), float(ce.get("piece_cost", 0.0))
 
     def seen_from(self, ce, apart=0.03):
         v = ce.get("view")
@@ -493,6 +512,7 @@ class Track:
         return self.refined or not self.views or (len(self.views) >= cfg.confirm_views and strong >= cfg.strong_marks)
 
     def add(self, ce):
+        self.keep_piece(ce)
         w = self.n
         if ce.get("centre") is not None:
             c = np.asarray(ce["centre"], float)
@@ -547,6 +567,7 @@ class LeafTracker:
                                      list(ce["scores"]), bool(ce.get("plausible", False)),
                                      centre=None if ce.get("centre") is None else np.array(ce["centre"], float))
             self.tracks[tid].seen_from(ce)
+            self.tracks[tid].keep_piece(ce)
             n_new += 1
         return n_new
 

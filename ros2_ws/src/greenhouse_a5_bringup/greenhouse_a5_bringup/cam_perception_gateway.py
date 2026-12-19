@@ -653,7 +653,7 @@ class CamPerceptionGateway(Node):
         if dbg:                                          # every close-up input, for offline diagnosis (never read by the loop)
             try:
                 np.savez_compressed(os.path.join(dbg, f"refine_{lid}_{int(req.mode)}_{int(t * 1000)}.npz"), cloud=cloud.astype(np.float32),
-                                    cam=T, cut=tr.cut, junction=tr.junction, dir=tr.dir, stem_xy=tr.stem_xy, ok=r is not None,
+                                    cam=T, cut=tr.cut, junction=tr.junction, dir=tr.dir, stem_xy=tr.stem_xy, piece=np.zeros((0, 3)) if tr.piece is None else tr.piece, ok=r is not None,
                                     reason=reason, rgb=rgb)
             except OSError:
                 pass
