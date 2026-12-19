@@ -105,6 +105,14 @@ def test_expected_stems_fill_the_hidden_plant():
     assert len(C.expected_stems([], 1.0, "right", cfg)) == 2 and C.expected_stems([], 1.0, "right", cfg)[0][1] == -0.46
 
 
+def test_a_gap_in_front_of_the_arm_is_looked_at_although_another_plant_is_in_reach():
+    """real_c14, stop 3 left: the plant at 5.64 was found, the sick one at 5.20 was hidden and nobody looked for it."""
+    cfg = C.CamConfig(stem_line_y=0.46)
+    miss = lambda f, x: C.missing_plants(C.expected_stems(f, x, "left", cfg), f, x, cfg)      # noqa: E731
+    assert [round(float(g[0]), 2) for g in miss([np.array([5.642, 0.457])], 4.97)] == [5.19]
+    assert miss([np.array([1.60, 0.46]), np.array([2.04, 0.456])], 1.36) == []                  # nothing missing in front of the arm
+
+
 @pytest.mark.parametrize("shift", (-0.055, 0.0, 0.05))
 def test_find_row_stems_when_the_heading_has_drifted(shift):
     """real_c7, stop 3: odometry had turned 0.9 deg, the row stood 5 cm beside the expected line and clear stems were thrown away."""
@@ -204,6 +212,17 @@ def test_leaning_stem_is_measured_again_at_the_height_of_the_leaf():
     assert C.tall_stem(np.zeros((0, 3)), J[:2], 0.40) is None
     stub = cylinder([1.0, 0.46, 0.38], [0, 0, 1], 0.005, 0.04, 4000)                          # 4 cm of stem: too short to trust
     assert C.tall_stem(stub, J[:2], 0.40) is None
+
+
+def test_a_cut_without_a_visible_stem_needs_a_second_angle():
+    """real_c13 replay: with the stem not recognised one answer of 19 on sick leaves lay on the stem; the error does not repeat from another angle."""
+    cfg, cut, cam = C.CamConfig(), np.array([1.0, 0.45, 0.5]), np.array([0.9, 0.3, 0.6])
+    seen = []
+    assert not C.second_view_agrees(seen, cut, cam, cfg)                                        # the first answer waits
+    assert not C.second_view_agrees(seen, cut + 0.001, cam + [0.01, 0, 0], cfg)                 # the same angle again proves nothing
+    assert not C.second_view_agrees(seen, cut + [0.012, 0, 0], cam + [0.06, 0, 0], cfg)         # another angle, another answer
+    assert C.second_view_agrees(seen, cut + [0.003, 0, 0], cam + [0, 0.05, 0], cfg)             # another angle, the same answer
+    assert C.second_view_agrees([], cut, cam, cfg, refined=cut + [0.002, 0, 0])                 # already accepted before
 
 
 def test_a_cut_beyond_the_first_branch_distance_is_refused():

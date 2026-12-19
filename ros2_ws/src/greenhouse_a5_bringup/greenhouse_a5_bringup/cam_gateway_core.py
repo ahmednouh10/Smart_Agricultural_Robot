@@ -25,7 +25,7 @@ from greenhouse_perception.optionb_core import (CLEARANCE_B8, CUT_WINDOW, PETIOL
                                                 leaf_candidates)
 from greenhouse_perception.stalk_tracer import TracerConfig, trace, trace_vote
 from greenhouse_perception.stalk_tracker import refit_known
-from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem
+from greenhouse_perception.petiole_finder import find_petioles, petiole_of_leaf, same_petiole, steady_stem, tall_stem
 from greenhouse_perception.viewsearch import ArmCameraFK, VoxelOccupancy, solve_views, solve_views_seeded, visibility
 
 from .gateway_core import Leaf
@@ -43,6 +43,8 @@ class CamConfig:
     stem_again: bool = True                  # measure the main stem again in each close-up, at the leaf's height (a leaning stem was 14 mm beside the scan's value, mission real_c13)
     turn_deg: tuple = (0.0, 25.0, -25.0)     # directions of the stalk tried, turned in the picture from the scan's direction
     max_room: float = 0.0225                 # m from the stem's axis: half of the longest gap in the field photos (31 mm) plus the stem radius; farther out the trace has missed the first branch
+    plant_jitter: float = 0.08               # m: how far a plant may stand from its place in the row (a stalk 13 cm away was taken for the hidden stem, real_c14)
+    work_ahead: tuple = (0.0, 0.40)          # m along the row, from the base: where the parked arm works on a plant
     plant_spacing: float = 0.45              # m between plants in a row (the grower's planting distance): only says where to look for a stem that no wide view showed
     stem_line_y: float = 0.50                # m, |y| of the plant stems from the aisle centre line (row layout, not a leaf position)
     scan_y_inset: float = 0.0                # m, scan targets this far in front of the stem line (towards the aisle, where leaves hang)
@@ -75,6 +77,7 @@ class CamConfig:
     #                                          (real_c5 to real_c8: 1 place 36 % right, 2 places 76 %, 3 places 90 % but fewer sick leaves)
     strong_score: float = 0.47               # OFF (amendment 21): ... and at least strong_marks of the marks have this score
     strong_marks: int = 0
+    unseen_agree: float = 0.006              # m: two cut points measured without seeing the main stem count as the same
     check_views: int = 1                     # (amendment 25; was off since 21) extra pictures of a leaf that was marked from one place too few
     confirm_apart: float = 0.03              # m between two camera places that count as different
     eye_base: float = 0.018                  # m: the D405 measures depth with two eyes; a close-up must be free for both
@@ -230,6 +233,11 @@ def expected_stems(found, base_x, side, cfg: CamConfig, reach=0.40, dy=0.0):
         if all(abs(x - o[0]) > d / 3 for o in out):
             out.append(np.array([x, y]))
     return sorted(out, key=lambda p: p[0])
+
+
+def missing_plants(expected, found, base_x, cfg: CamConfig):
+    """Expected plants in front of the arm where no stem was found: gaps in the row."""
+    return [g for g in expected if cfg.work_ahead[0] <= g[0] - base_x <= cfg.work_ahead[1] and all(abs(g[0] - s[0]) > cfg.plant_spacing / 3 for s in found)]
 
 
 def stem_views(kin, fk, stems_odom, base, side, cfg: CamConfig, inset=0.10, below=0.04):
@@ -738,26 +746,6 @@ def cloud_near(depth, intr, T, p, cfg, r=0.10):
     return P[np.linalg.norm(P - np.asarray(p, float), axis=1) <= r] if len(P) else P
 
 
-def tall_stem(P, xy, z, reach=0.035, half=0.06, min_h=0.064, max_n=5000):
-    """The main stem in a close-up cloud, near the place the scan gave but at this height: the thick, nearly vertical cylinder that fills the most height.
-    None when less than min_h of it is seen (short pieces gave errors of 8 to 11 mm). Same dict as steady_stem."""
-    P = np.asarray(P, float)
-    P = P[np.abs(P[:, 2] - z) <= half]
-    if len(P) > max_n:
-        P = P[np.random.default_rng(0).permutation(len(P))[:max_n]]
-    best = None
-    for dx in (-0.025, -0.0125, 0.0, 0.0125, 0.025):                     # along the row: that is where a lean goes unnoticed
-        f = fit_stem(P, np.asarray(xy, float)[:2] + (dx, 0.0), (z - half, z + half), search=0.012) if len(P) else None
-        if f is None or not 0.0045 <= f["r"] <= 0.0085 or abs(f["d"][2]) < 0.9 or np.hypot(*(np.asarray(f["xy_at"](z)) - np.asarray(xy, float)[:2])) > reach:
-            continue
-        on = np.abs(np.linalg.norm(np.cross(P - f["p0"], f["d"]), axis=1) - f["r"]) < 0.0015
-        h = 0.004 * len(np.unique((P[on, 2] * 250).astype(int)))
-        score = h + 1e-5 * min(int(on.sum()), 1500)
-        if h >= min_h and (best is None or score > best[0]):
-            best = (score, dict(f, fitted=True, height=h))
-    return None if best is None else best[1]
-
-
 def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     """One (fused) close-up depth image -> cut point between the main stem and the first side branch, on the stalk's axis (odom).
     Same return as refine_cut. The stem is fitted again in the close-up to place the start of the trace on its axis."""
@@ -802,7 +790,7 @@ def refine_cut_trace(depth, intr, T, track: Track, cfg: CamConfig, crop=0.14):
     need = max(float(r["stem_r"]), cfg.stem_r_min) + cfg.min_stem_gap
     if room < need:
         return None, "WINDOW_OR_B8_VIOLATION", f"the cut is only {1e3 * room:.1f} mm from the main stem's axis (needs {1e3 * need:.1f})"
-    return dict(r, clearance=room, junction=J, stem_xy=xy, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
+    return dict(r, clearance=room, junction=J, stem_xy=xy, stem_seen=again is not None, agree=len(near[best]), d=float(np.linalg.norm(r["cut"] - J))), "OK", ""
 
 
 def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
@@ -834,6 +822,16 @@ def _one_cut_trace(depth, intr, T, J, start, d0, stem, cfg):
         cut = e + 1e-3 * TracerConfig().default_cut * d / np.linalg.norm(d)
     clearance = float(np.hypot(*(cut[:2] - np.asarray(stem["xy_at"](cut[2]), float))))
     return dict(cut=cut, dir=d / np.linalg.norm(d), inliers=len(r.path) * 10, clearance=clearance, r=rad, stem_r=float(stem["r"]), branch_seen=bool(r.branch_seen)), "OK", ""
+
+
+def second_view_agrees(earlier, cut, cam, cfg: CamConfig, refined=None):
+    """Main stem not visible in the close-up: its place is then only the scan's value, up to 14 mm wrong. One such picture is not enough; a cut point within
+    unseen_agree of one measured from another camera place (or of the accepted one) is. The measurement is kept in `earlier` for the next angle."""
+    cut, cam = np.asarray(cut, float), np.asarray(cam, float)
+    ok = refined is not None and np.linalg.norm(cut - refined) <= cfg.unseen_agree
+    ok = ok or any(np.linalg.norm(cut - c) <= cfg.unseen_agree and np.linalg.norm(cam - p) > 0.03 for c, p in earlier)
+    earlier.append((cut, cam))
+    return bool(ok)
 
 
 def measure_cut_trace(depth, intr, T, refined, reach=0.008, max_move=0.006):

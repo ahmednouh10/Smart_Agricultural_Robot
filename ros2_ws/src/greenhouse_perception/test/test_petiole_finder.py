@@ -71,3 +71,18 @@ def test_same_petiole_rejects_a_neighbour():
     assert same_petiole(J, D, [dict(p0=J, d=other)]) is None
     x = dict(p0=J + 0.002, d=D)
     assert same_petiole(J, D, [dict(p0=J, d=other), x]) is x
+
+
+def test_main_stem_of_a_thin_fit_is_still_found_and_a_stalk_is_not():
+    """real_c14: the right stem was thrown away because it was measured 4.4 mm thick (limit 4.5), and the blade closed on it."""
+    from greenhouse_perception.petiole_finder import tall_stem
+    g = np.random.default_rng(0)
+    n = 12000
+    z, a = g.uniform(0.28, 0.72, n), g.uniform(-np.pi / 2, np.pi / 2, n)
+
+    def stem(r, m=n):
+        return np.c_[1.0 + r * np.sin(a[:m]), 0.5 - r * np.cos(a[:m]), z[:m]]
+    s = tall_stem(stem(0.0042), (0.988, 0.5), 0.45)
+    assert s is not None and np.hypot(*(np.asarray(s["xy_at"](0.45)) - [1.0, 0.5])) < 0.002
+    assert tall_stem(stem(0.0025), (1.0, 0.5), 0.45) is None                                    # a leaf stalk is thinner
+    assert tall_stem(stem(0.0050, 300), (1.0, 0.5), 0.45) is None                               # too few points: wrong stems looked like this

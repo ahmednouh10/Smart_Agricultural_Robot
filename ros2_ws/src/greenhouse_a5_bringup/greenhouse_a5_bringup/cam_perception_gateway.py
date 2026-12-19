@@ -282,6 +282,7 @@ class CamPerceptionGateway(Node):
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
         self.seen = C.Seen()                             # all depth points of this stop: which close-up views are blocked
         self.look_used = {}                              # leaf id -> close-up poses already tried
+        self.unseen_cuts = {}                            # leaf id -> [(cut, camera place)] measured while the main stem was not visible
         self.near_stem = {}                              # leaf id -> pictures that put the cut too near the main stem (kept for the retry)
         self.covered = {"left": [], "right": []}       # scanned band heights since the side's last detached leaf
         self.scan_plans = {}
@@ -394,9 +395,12 @@ class CamPerceptionGateway(Node):
         cfg = C.CamConfig(**{**self.cfg.__dict__, "scan_lifts": (self.gcfg.levels()[max(0, min(int(z_level), len(self.gcfg.levels()) - 1))],)})
         views = C.stem_views(self.kin, self.fk, self.stems[side], base, side, cfg)
         self.stem_guess[side] = []
-        if not views:                                    # no found stem within reach at this height: look where the next plant should stand
-            self.stem_guess[side] = C.expected_stems(self.stems[side], float(base["p"][0]), side, self.cfg, dy=self.row_dy)
-            views = C.stem_views(self.kin, self.fk, self.stem_guess[side], base, side, cfg)
+        guess = C.expected_stems(self.stems[side], float(base["p"][0]), side, self.cfg, dy=self.row_dy)
+        if views:                                        # a plant in reach was found, but another one may be hidden in front of the arm (real_c14, stop 3 left)
+            guess = C.missing_plants(guess, self.stems[side], float(base["p"][0]), self.cfg)
+        if guess:
+            self.stem_guess[side] = guess
+            views = views + C.stem_views(self.kin, self.fk, guess, base, side, cfg)
             self._event("stems_expected", side=side, z_level=int(z_level), stems=[[float(s[0]), float(s[1])] for s in self.stem_guess[side]], views=len(views))
         for v in C.drop_repeated(self._valid_views(views, side, "aimed")):
             pl["views"].append(v)
@@ -456,7 +460,7 @@ class CamPerceptionGateway(Node):
                     near = C.cloud_from_depth(depth, self.intr, T, 2, 0.6)       # only the surroundings of the expected stems: the search time grows with the points
                     self.wide_clouds[side].append(near[np.min([np.abs(near[:, 0] - g[0]) for g in self.stem_guess[side]], axis=0) < 0.15])
                     new = [s for s in C.find_row_stems(np.vstack(self.wide_clouds[side]), side, self.cfg, dy=self.row_dy)
-                           if any(abs(s[0] - g[0]) < 0.15 for g in self.stem_guess[side]) and all(abs(s[0] - o[0]) > 0.10 for o in self.stems[side])]
+                           if any(abs(s[0] - g[0]) < self.cfg.plant_jitter for g in self.stem_guess[side]) and all(abs(s[0] - o[0]) > 0.10 for o in self.stems[side])]
                     if new:
                         self.stems[side] = sorted(list(self.stems[side]) + new, key=lambda p: p[0])
                         self._event("stems", side=side, stems=[[float(s[0]), float(s[1])] for s in self.stems[side]], nearer=True)
@@ -664,6 +668,11 @@ class CamPerceptionGateway(Node):
             res.reason, res.message = RC.WINDOW_OR_B8_VIOLATION, f"{LABEL}: jaw-stem clearance {r['clearance'] * 1e3:.1f} mm < B8"
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), clearance=r["clearance"])
             return res
+        if traced and not r["stem_seen"] and not C.second_view_agrees(self.unseen_cuts.setdefault(lid, []), r["cut"], T[:3, 3], self.cfg, tr.cut if tr.refined else None):
+            res.reason, res.message = RC.PETIOLE_NOT_FOUND, f"{LABEL}: main stem not visible, the cut point needs the same answer from another angle"
+            self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note="stem not visible, one more angle needed", stem_seen=False, clearance=r["clearance"],
+                        cut_odom=[float(v) for v in r["cut"]], dt=time.monotonic() - t0)
+            return res
         with self._lock:
             tr.cut, tr.dir, tr.junction, tr.stem_xy, tr.refined = r["cut"], r["dir"], r["junction"], r["stem_xy"], True
             self.refined[lid] = r
@@ -687,7 +696,7 @@ class CamPerceptionGateway(Node):
         res.frame_stamp.sec, res.frame_stamp.nanosec = int(t), int((t % 1) * 1e9)
         res.message = f"{LABEL}: refined cut point of {lid} ({r['d'] * 100:.1f} cm from the stem, {r['inliers']} inliers)"
         self.active = lid
-        self._event("refine", leaf=lid, ok=True, mode=int(req.mode), clearance=r["clearance"], inliers=r["inliers"],
+        self._event("refine", leaf=lid, ok=True, mode=int(req.mode), stem_seen=bool(r.get("stem_seen", True)), clearance=r["clearance"], inliers=r["inliers"],
                     cut_odom=[float(v) for v in r["cut"]], cut_bl=[float(v) for v in pl.cut_bl], dt=time.monotonic() - t0)
         return res
 

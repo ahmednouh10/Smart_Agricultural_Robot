@@ -406,3 +406,13 @@ Full table: `../a5_camera/real_c14/SUMMARY.md`. Cut (cut log of the simulator): 
 - **The second closing on the healthy leaf is partly a simulator effect:** healthy leaves cannot come off in the simulator, so the robot sees "still attached" and tries again. Both closings are counted.
 - Heading change while parked: 0.06 deg at most.
 - The two-warnings rule (amendment 23, rule 1) skipped nothing here. In `real_c13` it skipped this same healthy leaf; that was luck.
+
+### Amendment 26 (2026-12-19, before `real_c15`; simulation)
+1. **Main stem in the close-up:** accepted from 3.8 mm radius (was 4.5) when at least 180 depth points lie on it; of two equally tall candidates the one that fits more points closely. Measured on 23 close-ups of `real_c13`/`c14` with 4 noise draws each: wrong stems rested mostly on 60 to 140
+   points, right ones typically on 275 to 490. Same data chose the numbers, so this is not a proof.
+2. **Main stem not visible: two angles must agree.** A cut point is then used only when a second camera place (more than 3 cm away) gives the same point within 6 mm; otherwise the next angle is tried. With the stem visible one picture is enough, as before.
+   Reason: 34 close-ups (4 missions), 3 noise draws each, 47 answers with the stem seen and 31 without: with the stem seen every cut lay at least 9 mm from its axis; the one dangerous answer of the replay (1 mm from the axis, `real_c13`, a2_L2) came from the other group.
+3. **A plant missing in front of the parked arm is looked for** even when another plant is within reach (planting distance 0.45 m); a stem counts as that plant only within 8 cm of its expected place. Reason: stop 3 left of `real_c14`.
+**Replay of 120 recorded close-ups with rule 1, without rule 2:** 19 answers on sick leaves, 17 good (within 8 mm), one 8.1 mm off at a safe place, one on the main stem.
+**Tried and dropped:** measuring the stem at several heights during the scan (leaves hide it there: no leaf improved, one got worse, 4 -> 9 mm).
+K1 to K8 and S1 to S3 stay. Expected weak points: the healthy leaf at stop 2 left is still cut; a2_L1 and a3_R1 show their stalk from no reachable angle.

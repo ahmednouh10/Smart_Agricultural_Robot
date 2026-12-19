@@ -15,6 +15,29 @@ def steady_stem(P, xy, z, r_ok=(0.003, 0.008), max_shift=0.010, half=0.08):
     return dict(p0=np.array([xy[0], xy[1], z]), d=np.array([0, 0, 1.0]), r=0.0055, n=0, rms=float("nan"), diameter_ok=False, fitted=False, xy_at=lambda q: xy)
 
 
+def tall_stem(P, xy, z, reach=0.035, half=0.06, min_h=0.064, max_n=5000, r_ok=(0.0038, 0.0085), min_on=180):
+    """The main stem in a close-up cloud, near the place the scan gave but at this height: the thick, nearly vertical cylinder that fills the most height.
+    None when less than min_h of it is seen (short pieces gave errors of 8 to 11 mm). Same dict as steady_stem. Leaf stalks are thinner than r_ok;
+    4.5 mm as the lower limit threw the right stem away at 4.4 mm (mission real_c14). min_on: wrong stems rested on 60 to 180 points, right ones on about 200 to 1000
+    (22 close-ups of real_c13 and c14, 4 noise draws each, simulation)."""
+    P = np.asarray(P, float)
+    P = P[np.abs(P[:, 2] - z) <= half]
+    if len(P) > max_n:
+        P = P[np.random.default_rng(0).permutation(len(P))[:max_n]]
+    best = None
+    for dx in (-0.025, -0.0125, 0.0, 0.0125, 0.025):                     # along the row: that is where a lean goes unnoticed
+        f = fit_stem(P, np.asarray(xy, float)[:2] + (dx, 0.0), (z - half, z + half), search=0.012) if len(P) else None
+        if f is None or not r_ok[0] <= f["r"] <= r_ok[1] or abs(f["d"][2]) < 0.9 or np.hypot(*(np.asarray(f["xy_at"](z)) - np.asarray(xy, float)[:2])) > reach:
+            continue
+        e = np.abs(np.linalg.norm(np.cross(P - f["p0"], f["d"]), axis=1) - f["r"])
+        on = e < 0.0015
+        h = 0.004 * len(np.unique((P[on, 2] * 250).astype(int)))
+        score = (round(h / 0.012), int((e < 0.0007).sum()))             # the tallest; of equally tall ones the one that fits more points closely
+        if h >= min_h and on.sum() >= min_on and (best is None or score > best[0]):
+            best = (score, dict(f, fitted=True, height=h))
+    return None if best is None else best[1]
+
+
 def find_petioles(P, stem, zr, n_pairs=6000, seed=0, lo=0.012, hi=0.065, tube=0.0035, shell=0.009, keep=8, gap=0.010, rms_max=0.00035, min_n=25,
                   min_fill=0.5, d_ok=PETIOLE_D, tries=1):
     """Petioles that leave the stem at a height inside zr, best first: dict(p0 (on the axis at the stem), d (away from the stem), r, n, rms, fill, iso, score).
