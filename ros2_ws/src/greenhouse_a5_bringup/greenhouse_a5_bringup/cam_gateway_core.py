@@ -56,6 +56,8 @@ class CamConfig:
     #                                          "axis": 4-5 cm out on a straight stalk (rule of 2026-12-04, clean scene only)
     near_joint: float = 0.06                 # m: only depth within this of the joint is traced
     max_start: float = 0.025                 # m: the traced stalk must start this close to the joint (stem radius + error of the coarse estimate)
+    near_stem_max: int = 2                   # a leaf is skipped once this many pictures put its cut too near the main stem, whatever another angle says
+    wrist_max: float = 1.50                  # rad: no viewing angle closer than 4 deg to the wrist's end stop
     stem_r_min: float = 0.005                # m: a thinner fitted main stem is not believed when the room beside it is checked
     min_stem_gap: float = 0.004              # m: the cut is at least this far from the stem axis plus its radius (the final gripper's blades are thin)
     look_pitches_deg: tuple = (-20.0, 0.0, 20.0, 40.0, 60.0)    # close-up views tried around the joint

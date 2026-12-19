@@ -282,6 +282,7 @@ class CamPerceptionGateway(Node):
         self.memory = {"left": C.ScanMemory(), "right": C.ScanMemory()}
         self.seen = C.Seen()                             # all depth points of this stop: which close-up views are blocked
         self.look_used = {}                              # leaf id -> close-up poses already tried
+        self.near_stem = {}                              # leaf id -> pictures that put the cut too near the main stem (kept for the retry)
         self.covered = {"left": [], "right": []}       # scanned band heights since the side's last detached leaf
         self.scan_plans = {}
         self.refined = {}                              # leaf id -> refine result (odom)
@@ -329,6 +330,8 @@ class CamPerceptionGateway(Node):
     def valid(self, q):
         """MoveIt state validity of an arm configuration (self-collision + planning scene), ARM JOINTS ONLY in the request (live run 18:
         a joint unknown to MoveIt in a request crashed move_group). True when the service is not there (bench / unit test)."""
+        if abs(float(q[3])) > self.cfg.wrist_max:        # at its 90 deg end stop the wrist makes the whole arm shake (safe stop of mission real_c11)
+            return False
         if not self._val.service_is_ready():
             return True
         from greenhouse_arm_commander import moveit_requests as MR
@@ -584,6 +587,10 @@ class CamPerceptionGateway(Node):
                 res.message = f"{LABEL}: the close-up view of {req.leaf_id} again, to see whether it is detached"
                 self._event("look_pose", leaf=req.leaf_id, ok=True, backup=False, again=True)
                 return res
+            if self.near_stem.get(req.leaf_id, 0) >= self.cfg.near_stem_max:      # real_c11: three angles refused, the fourth measured wrong and the blade met the stem
+                res.message = f"{LABEL}: {req.leaf_id} skipped, {self.near_stem[req.leaf_id]} pictures put the cut too near the main stem"
+                self._event("look_pose", leaf=req.leaf_id, ok=False, backup=backup, near_stem=self.near_stem[req.leaf_id])
+                return res
             if self.cfg.cut_method == "trace":           # the least blocked view of the stalk's first piece; BACKUP = another one, knowing the first picture
                 v = self._close_up(req.leaf_id, pl, base)
                 if v is not None:
@@ -648,6 +655,8 @@ class CamPerceptionGateway(Node):
                 pass
         if r is None:
             res.reason, res.message = getattr(RC, reason), f"{LABEL}: {note}"
+            if traced and reason == "WINDOW_OR_B8_VIOLATION":
+                self.near_stem[lid] = self.near_stem.get(lid, 0) + 1
             self._event("refine", leaf=lid, ok=False, reason=int(res.reason), note=note, dt=time.monotonic() - t0)
             return res
         b8 = r.get("stem_r", 0.005) + self.cfg.min_stem_gap if traced else float(self.get_parameter("b8_min_m").value)

@@ -343,3 +343,16 @@ Full table: `../a5_camera/real_c10/SUMMARY.md`. Verdicts: S1 not met (0 of 1), S
 1. The mission program waits up to 30 s (hang guard) for a viewing angle in camera mode (parameter `look_timeout_ms`, was 2 s). Unit test `SlowLookPoseAnswerIsAwaitedWhenTheLimitAllowsIt`.
 2. Angles forecast as hidden are tried too, after the free and the partly free ones: the picture decides, not the forecast (student 2026-12-19).
 Nothing else changes; pass rules K1 to K8 and S1 to S3 stay. Expected weak points: more pictures per leaf, so a longer mission; the heading drift is not fixed by this.
+
+### Result of `real_c11` (2026-12-19, scene seed 1, simulation, amendments 21 and 22, `align_unseen:=true`): VALID, FAIL, 4 of 12 cut, SAFE STOP at stop 3
+Full table: `../a5_camera/real_c11/SUMMARY.md`. Cut and confirmed by the robot: a1_L2, a1_R2, a2_R2, a2_R1 (two with `align_unseen`).
+- **S1 not met:** 4 of 6 blade closings on sick leaves (67 %, rule 70 %). **S2 not met:** 4 of the 6 chosen sick leaves cut (67 %, rule 70 %; not cut: a2_L2, a3_L2). **S3 not met:** see the next two points.
+- **Blade on a main stem, twice, same healthy leaf (cam2_left_0, plant_L06):** tool point 4.8 and 6.7 mm from the stem's axis (stem radius about 6.5 mm). Three angles had refused the cut as too near the stem; the next-angle loop of amendment 21
+  went on until one angle measured it wrongly. The loop went around the stem protection: a fault of amendment 21.
+- **Safe stop at 2440 s:** the arm shook at a viewing angle with the wrist at 1.567 rad, its 90 deg end stop, so the standstill check before the next move failed. Still moments with the wrist above 1.5 rad shook in 16 of 25 cases, elsewhere in 0 of 545.
+- a2_L2 (12 angles, no cut point): the scan put the main stem 13 to 20 mm beside the true one and the stalk direction 26 to 30 deg off; the stalk is visible in several pictures. Starting the trace higher or lower was tried on the recordings: no gain, not used.
+
+### Amendment 23 (2026-12-19, before `real_c12`; simulation)
+1. A leaf is skipped once 2 pictures put its cut too near the main stem; remembered for the retry. One warning still leads to the next angle (a2_R1 was cut correctly after one).
+2. No viewing angle with the wrist beyond 1.50 rad (4 deg from its end stop).
+Nothing else changes; K1 to K8 and S1 to S3 stay. Not covered: a wrong leaf whose cut is never measured as too near the stem can still be cut.

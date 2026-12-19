@@ -67,3 +67,33 @@ def test_next_target_without_leaves_and_bookkeeping(node):
     assert node._srv_blacklist(b, Blacklist.Response()).success
     q = RequeueBlacklisted.Request(); q.side = "left"
     assert node._srv_requeue(q, RequeueBlacklisted.Response()).n_requeued == 0   # unknown leaf (no track): nothing to requeue
+
+
+def test_two_too_near_the_main_stem_skip_the_leaf_also_in_the_retry(node, monkeypatch):
+    """Mission real_c11: three angles refused the cut, the loop went on, the fourth angle measured the stem wrongly and the blade closed on it (twice)."""
+    from types import SimpleNamespace as NS
+
+    import greenhouse_a5_bringup.cam_gateway_core as C
+    from greenhouse_interfaces.srv import RefineCutPoint
+    lid = "cam1_left_7"
+    node.tracker.tracks[lid] = C.Track(lid, "left", np.zeros(3), np.zeros(3), np.array([0, -1.0, 0]), np.zeros(2))
+    monkeypatch.setattr(node, "plans", lambda: ({lid: NS(q_pre=np.zeros(4), pitch=0.0)}, dict(p=np.zeros(3), quat=np.array([1.0, 0, 0, 0]))))
+    monkeypatch.setattr(node, "_close_up", lambda *a: dict(q=[0.1, 0.2, 0.3, 0.4], visible=1.0, side=1.0, standoff=0.2, push=0, pitch=0.4, n=1))
+    monkeypatch.setattr(node, "capture", lambda *a, **k: (np.zeros((480, 848, 3), np.uint8), np.full((480, 848), 0.3), np.eye(4), 1.0))
+    monkeypatch.setattr(node, "intr", C.Intrinsics.from_fovy(848, 480) if hasattr(C, "Intrinsics") else __import__("greenhouse_perception.camera_model", fromlist=["x"]).Intrinsics.from_fovy(848, 480))
+    monkeypatch.setattr(node, "fits", NS(call=lambda *a: (None, "WINDOW_OR_B8_VIOLATION", "the cut is only 6.9 mm from the main stem's axis")))
+    for k in (1, 2):
+        assert look(node, lid, GetLookPose.Request.PRIMARY).success          # one warning is not enough: a short stalk gets another angle
+        req = RefineCutPoint.Request()
+        req.leaf_id = lid
+        assert not node._srv_refine(req, RefineCutPoint.Response()).success and node.near_stem[lid] == k
+    r = look(node, lid, GetLookPose.Request.PRIMARY)
+    assert not r.success and "main stem" in r.message
+    node._srv_requeue(RequeueBlacklisted.Request(side=""), RequeueBlacklisted.Response())
+    assert not look(node, lid, GetLookPose.Request.PRIMARY).success          # remembered for the second round
+    del node.tracker.tracks[lid]
+
+
+def test_no_view_at_the_wrist_end_stop(node):
+    assert node.valid([0.1, 0.0, 0.0, 1.45])
+    assert not node.valid([0.1, 0.0, 0.0, 1.567]) and not node.valid([0.1, 0.0, 0.0, -1.56])
