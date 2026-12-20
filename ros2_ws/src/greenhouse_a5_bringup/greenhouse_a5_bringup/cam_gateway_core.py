@@ -97,6 +97,8 @@ class CamConfig:
     seed_out: float = 0.006                  # m from the stem's axis towards the leaf (its surface): from above, the axis is hidden by the stem itself
     seed_agree: float = 0.004                # m: ... and answers only when seed_min of them lead to the same cut point
     seed_min: int = 2
+    route_cost_max: float = float("inf")     # trial G (2026-12-20): a record whose best route from the marked leaflet to the stem (scan, leaf_follow) costs more than this is not
+    #                                          cut. inf = off. On greenhouses 2, 3, 5 to 7 all three wrong cut points and all records stuck to a healthy leaf had a route above 0.30
     look_split: float = 1.0                  # weight of seeing the stalk beside the main stem, not in front of it (mission real_c4)
     look_apart: float = 0.04                 # m: another close-up of the same leaf must be at least this far from the ones tried
     look_min_side: float = 0.5               # sine of the angle between line of sight and stalk: below this the camera looks along the stalk
@@ -519,7 +521,11 @@ class Track:
     def confirmed(self, cfg):
         """Enough different views (candidates of the older straight-piece search carry no camera place and are not gated)."""
         strong = sum(s >= cfg.strong_score and str(c).lower() != "healthy" for c, s in zip(self.classes, self.scores))
-        return self.refined or not self.views or (len(self.views) >= cfg.confirm_views and strong >= cfg.strong_marks)
+        return self.refined or (self.route_trusted(cfg) and (not self.views or (len(self.views) >= cfg.confirm_views and strong >= cfg.strong_marks)))
+
+    def route_trusted(self, cfg):
+        """Trial G: the scan's route from the leaflet to the stem was cheap enough (no route at all: not judged here, as before)."""
+        return self.refined or self.piece is None or self.piece_cost <= cfg.route_cost_max
 
     def add(self, ce):
         self.keep_piece(ce)

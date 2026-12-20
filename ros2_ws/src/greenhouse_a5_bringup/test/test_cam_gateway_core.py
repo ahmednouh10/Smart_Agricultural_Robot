@@ -47,6 +47,21 @@ def test_tracker_fuses_close_cuts_and_keeps_ids():
     assert all(lf.pitch == pytest.approx(C.CamConfig().cut_pitch) for lf in leaves)
 
 
+def test_route_check_off_by_default_and_drops_unclear_routes_when_set():
+    """Trial G (RULES, 2026-12-20): a record whose best route from the leaflet to the stem is costly is not cut; a record without a route is not affected."""
+    piece = np.array([[1.0, 0.45, 0.4], [1.0, 0.43, 0.4], [1.0, 0.41, 0.4]])
+    tr = C.LeafTracker(C.CamConfig())
+    tr.add("left", [dict(cand([1.0, 0.45, 0.4]), piece=piece, piece_cost=0.45), dict(cand([1.0, 0.45, 0.6]), piece=piece, piece_cost=0.10), cand([1.0, 0.45, 0.8])])
+    assert len(tr.leaves(C.CamConfig())) == 3                                            # off: every record is cut, as before
+    on = C.CamConfig(route_cost_max=0.30)
+    tr.cfg = on
+    assert sorted(lf.id for lf in tr.leaves(on)) == ["cam0_left_1", "cam0_left_2"]        # 0.45 dropped, 0.10 kept, no route kept
+    assert not tr.tracks["cam0_left_0"].route_trusted(on) and tr.tracks["cam0_left_1"].route_trusted(on) and tr.tracks["cam0_left_2"].route_trusted(on)
+    tr.tracks["cam0_left_0"].refined = True                                              # a close-up already measured it: the scan's route no longer matters
+    assert len(tr.leaves(on)) == 3
+    assert not tr.tracks["cam0_left_1"].route_trusted(C.CamConfig(route_cost_max=0.0))   # positive control: 0 trusts no route of an unmeasured record
+
+
 def test_tracker_sides_never_mix_and_refined_track_is_frozen():
     tr = C.LeafTracker(C.CamConfig())
     tr.add("left", [cand([1.0, 0.45, 0.4])])

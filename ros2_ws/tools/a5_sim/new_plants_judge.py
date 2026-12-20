@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Cut points on the pictures of new_plants_pictures.py, as the robot would do it: angle after angle until a cut point is accepted. Every method gets the same pictures in the same order.
 usage: new_plants_judge.py measure <pictures.pkl> <out.json> [method ...]      |      new_plants_judge.py table <out.json> ...      (workspace sourced)
-Outcome of a leaf: "right" = between the stem surface and the first side branch and at most 4 mm beside the true stalk; "wrong"; "near stem" = skipped after two pictures with the
+Outcome of a leaf: "route unclear" = trial G: the scan's route to the stem was too costly, the record is not cut (counts as not found). "right" = between the stem surface and the first side branch and at most 4 mm beside the true stalk; "wrong"; "near stem" = skipped after two pictures with the
 cut too near the main stem; "no path" = right cut point, but no joint angles for it (not a failure, student 2026-12-19); "not found". "hidden" = no angle showed 80 % of the cut place (truth)."""
 import json, pickle, sys, time, zlib
 import numpy as np
 
 METHODS = dict(present={}, D=dict(stem_thin=True, piece_start=True, max_out=0.009), D6=dict(stem_thin=True, piece_start=True, max_out=0.007, max_out_room=0.012, start_gap=0.006, seed_min=3))
+METHODS.update(G=dict(route_cost_max=0.30), D6G=dict(METHODS["D6"], route_cost_max=0.30), G0=dict(route_cost_max=0.0))   # trial G (RULES 2026-12-20); G0 = control: no route trusted
 
 
 def place(t, c):
@@ -26,6 +27,7 @@ def measure(src, dst, names):
         shown = [p["shown"] for p in L["pictures"]]; D = [np.frombuffer(zlib.decompress(p["depth"]), np.uint16).reshape(480, 848) * 1e-4 for p in L["pictures"]]
         for m in names:
             cfg = C.CamConfig(stem_line_y=0.46, **METHODS[m]); row = dict(seed=B["seed"], stop=B["stop"], id=L["id"], leaf=L["leaf"], method=m, pictures=len(D), hidden=None if L["leaf"] == "healthy" else not any(x >= 0.8 for x in shown), outcome="not found", notes=[]); near, earlier, h = 0, [], time.time()
+            if not L["track"].route_trusted(cfg): row.update(outcome="route unclear", angle=0, s=0.0); out.append(row); print({k: v for k, v in row.items() if k != "notes"}, flush=True); continue
             for k, (p, d) in enumerate(zip(L["pictures"], D)):
                 z = np.where(d > 0, d, np.nan); r, why, note = C.refine_cut_trace(z, intr, p["cam"], L["track"], cfg); row["angle"] = k + 1
                 if why == "WINDOW_OR_B8_VIOLATION": near += 1
@@ -47,7 +49,7 @@ def table(files):
         if r["outcome"] in ("right", "wrong"): r["outcome"] = "right" if 0.0 <= r["pos"] <= 1.0 and r["beside"] <= 4.0 else "wrong"
     for m in dict.fromkeys(r["method"] for r in R):
         Q = [r for r in R if r["method"] == m and r["leaf"] != "healthy"]; n = lambda o: sum(r["outcome"] == o for r in Q); acted = [r for r in R if r["method"] == m and r["outcome"] in ("right", "wrong", "healthy leaf")]
-        S[m] = dict(sick_leaves=len(Q), right=n("right"), wrong=n("wrong"), near_stem=n("near stem"), no_path=n("no path"), not_found=n("not found"), not_found_hidden=sum(r["outcome"] == "not found" and r["hidden"] for r in Q), hidden=sum(r["hidden"] for r in Q),
+        S[m] = dict(sick_leaves=len(Q), right=n("right"), wrong=n("wrong"), near_stem=n("near stem"), no_path=n("no path"), not_found=n("not found"), route_unclear=n("route unclear"), healthy_cut=sum(r["method"] == m and r["outcome"] == "healthy leaf" for r in R), healthy_records=sum(r["method"] == m and r["leaf"] == "healthy" for r in R), not_found_hidden=sum(r["outcome"] == "not found" and r["hidden"] for r in Q), hidden=sum(r["hidden"] for r in Q),
                     nearer_than_9mm=sum(r["room"] < 9 for r in acted), median_angle=float(np.median([r["angle"] for r in Q if r["outcome"] == "right"] or [0])), right_leaves=[f"{r['seed']}:{r['leaf']}" for r in Q if r["outcome"] == "right"],
                     wrong_leaves=[f"{r['seed']}:{r['leaf']} err {r['err']} pos {r['pos']} beside {r['beside']} gap {r['gap']:.0f}" for r in Q if r["outcome"] == "wrong"])
     return S

@@ -515,3 +515,21 @@ The student: best.pt finds the infected leaf, the robot locks and saves it, then
 - **a3_L2:** the elbow already stood 0.011 rad beside its target before the last move and four soft leaves touched the wrist. The 5 mm path limit then stopped the arm. Contact as the cause is likely, not proven.
 - **Obstacle function:** no leaf ended with "no path"; no stroke or retract was refused because of a stem.
 - **Label error:** the live attempt log said "no path" for attempt 14; the report (`arm not in place`) is right.
+
+### Trial G "route check" (2026-12-20, written BEFORE the judged pictures were drawn; no mission; student: "continue development on the cutting point estimation")
+**Finding behind it (saved pictures of greenhouses 2, 3, 5, 6, 7, all already used before):** the three wrong cut points of the option D judgment did not come from the tracer. In each case the scan made a second record of the same leaf
+whose joint was 28 to 47 mm off (the leaf also had a good record, cut right). The scan's route from the marked leaflet to the stem (`leaf_follow`, the cheapest walk on 3 mm cubes) was expensive on those records:
+over 49 records, route cost <= 0.30: 34 good starts, 2 bad (> 20 mm off), 0 records stuck to a healthy leaf; > 0.30: 1 good start, 4 bad, 8 records stuck to a healthy leaf.
+**Change (setting `route_cost_max` of `CamConfig`, off = inf by default):** a record whose best route costs more than **0.30** is not cut (it is listed "route unclear"); a record already measured in a close-up and a record without any route are not affected.
+0.30 lies between the highest good value 0.21 and the next bad value 0.37 of the set-up data. **Nothing is changed after this line; the judged greenhouses are drawn after the commit that holds it.**
+**Judged once: NEW scene seeds 8, 9, 10, 11** (never drawn before this text), all three stops each, pictures made as for option D (`new_plants_pictures.py`, truth marks, up to 12 angles). Methods on the same pictures in the same order:
+`present` (default), `G` = present + route check, `D6` (option D), `D6G` = D6 + route check, `G0` = control with 0 (no route trusted).
+| | Rule on seeds 8 to 11 | Limit |
+|---|---|---|
+| G1 | wrong cut points on sick leaves, `G` against `present` | fewer; if `present` has 0 wrong: 0 (then G1 is "not shown", not a pass) |
+| G2 | cuts on records of healthy leaves, `G` against `present` | not more |
+| G3 | right cut points on sick leaves, `G` against `present` | at most 1 fewer |
+| G4 | control `G0` | no record cut at all; `present` must not change between the runs (it is the default) |
+| G5 | the same rules G1 to G3 for `D6G` against `D6` | reported, not needed for the verdict |
+G1 to G4 together are needed to recommend switching the check on (the student decides). Real data: the field recordings are close-ups by hand without a scan, so this check cannot be tested on real data yet; it uses only depth geometry and runs on real D405 pictures unchanged.
+Expected weak point, said before the run: when the only record of a leaf has a costly route the leaf is lost (seed 6, stop 2: both records of `a2_R2` above 0.30, not found anyway).
