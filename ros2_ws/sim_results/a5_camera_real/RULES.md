@@ -507,3 +507,11 @@ The student: best.pt finds the infected leaf, the robot locks and saves it, then
 - **Repair:** the service of Servo has its own name (`/servo_node/get_planning_scene`, launch file only); 30 of 30 answers then come from `move_group`. Regression test in `test_launch_modes.py`. No rule, gain, angle or cut setting changed.
 - **`real_c17`:** same arguments and same rules as amendment 28.
 - **Earlier missions:** the two lists were equal then (no obstacles), so their results do not change.
+
+### Result of `real_c17` (2026-12-20, simulation): 4 of 12 sick leaves cut; not better than before in a way one mission can show
+- **Graded** (`sim_results/a5_camera/real_c17/`): cut a1_R2, a2_L2, a2_R2, a2_R1; 0 healthy leaves cut; the blade closed twice on nothing (the same wrong spot, cam2_left_0); no safe stop; all three stops worked through in 56 minutes. `real_c14`: 3 of 12, `real_c11`: 4 of 12.
+- **Where the other 8 went:** 5 never locked by the scan (a1_L1, a1_R1, a3_L1, a3_R1, a3_R2); 2 locked, stalk never traced (a1_L2, a2_L1); 1 traced within 2 mm but the arm left its line in the last move (a3_L2).
+- **Looks that gave no cut point:** 38 on leaves still hanging: 17 lost the stalk, 9 no depth at the start point, 5 only 1 or 2 of 10 starts agree, 7 other. Another 12 looks went to the two leaves that were already cut but not confirmed.
+- **a3_L2:** the elbow already stood 0.011 rad beside its target before the last move and four soft leaves touched the wrist. The 5 mm path limit then stopped the arm. Contact as the cause is likely, not proven.
+- **Obstacle function:** no leaf ended with "no path"; no stroke or retract was refused because of a stem.
+- **Label error:** the live attempt log said "no path" for attempt 14; the report (`arm not in place`) is right.

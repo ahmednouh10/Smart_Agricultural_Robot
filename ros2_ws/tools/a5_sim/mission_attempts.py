@@ -38,6 +38,7 @@ while True:
     elif d.get("event") == "node_failure" and cur:
         s = str(d.get("detail")); a = cur[list(cur)[-1]]
         if "RefineTarget" in s: a["notes"].append("arm not exactly in place")
+        elif "tolerance violation" in s: a["notes"].append("arm left its path, stopped")
         elif "PreCut" in s or "Approach" in s: a["notes"].append("no path to the stalk")
         elif "LookPose" in s and "preflight" not in s: a["notes"].append("arm could not reach the angle")
     elif "BLADE" in l.upper() and "clos" in l.lower() and cur: cur[list(cur)[-1]]["blade"] = True
