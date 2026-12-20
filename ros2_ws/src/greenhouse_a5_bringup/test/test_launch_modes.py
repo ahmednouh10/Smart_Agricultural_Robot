@@ -47,3 +47,24 @@ def test_unknown_perception_mode_is_refused(tmp_path):
             a.visit(ctx)
     with pytest.raises(RuntimeError):
         m.launch_setup(ctx)
+
+
+def test_only_move_group_answers_the_planning_scene_service(tmp_path):
+    """Mission real_c16: Servo offered /get_planning_scene too, so the BT read the wrong contact list and wrote it into move_group (safe stop before the first cut)."""
+    m, ctx = load(), LaunchContext()
+    ctx.launch_configurations.update(run_dir=str(tmp_path), perception="camera", headless="true")
+    for a in m.generate_launch_description().entities:
+        if isinstance(a, DeclareLaunchArgument):
+            a.visit(ctx)
+    flat, todo = [], list(m.launch_setup(ctx))
+    while todo:
+        a = todo.pop()
+        flat.append(a)
+        todo += list(getattr(a, "actions", None) or [])
+        h = getattr(a, "event_handler", None)
+        todo += [e for e in (h.describe()[1] if h else []) if e is not a]
+    servo = [a for a in flat if getattr(a, "node_executable", None) == "servo_node_main"]
+    assert len(servo) == 1
+    text = lambda subs: "".join(s.perform(ctx) for s in subs)
+    remaps = {text(a): text(b) for a, b in servo[0]._Node__remappings}
+    assert remaps.get("get_planning_scene") == "/servo_node/get_planning_scene"

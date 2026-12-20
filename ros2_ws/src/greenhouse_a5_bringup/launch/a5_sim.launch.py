@@ -27,6 +27,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 SERVO_SERVICES = ["start_servo", "stop_servo", "pause_servo", "unpause_servo"]
+# Servo keeps its own planning scene and offers it under the same service name as move_group. A client then gets either of the two answers (28 of 30 from Servo):
+# in mission real_c16 the BT read the contact list of Servo, wrote it to move_group and so deleted the rule that the gripper may work beside a main stem.
+SERVO_SCENE_REMAP = [("get_planning_scene", "/servo_node/get_planning_scene")]
 GL_ENV = {"nvidia": {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia"},
           "software": {"LIBGL_ALWAYS_SOFTWARE": "1"}}
 # BT executor overrides (the Phase 2 file stays as it is)
@@ -171,6 +174,7 @@ def launch_setup(context):
     sp, aligner_block = servo_params(os.path.join(share("greenhouse_robot_moveit_config"), "config", "servo_arm.yaml"))
     proxy = lc("servo_proxy") == "true"
     remaps = [("/servo_node/%s" % s, "/servo_node_real/%s" % s) for s in SERVO_SERVICES] if proxy else []
+    remaps = remaps + SERVO_SCENE_REMAP
     acts.append(Node(package="moveit_servo", executable="servo_node_main", name="servo_node", output="screen",
                      parameters=[sp, rd, cfg.robot_description_semantic, cfg.robot_description_kinematics, sim_time], remappings=remaps))
     if proxy:

@@ -500,3 +500,10 @@ The student: best.pt finds the infected leaf, the robot locks and saves it, then
   `leaves.json` + two pictures per leaf: the robot's own list of infected leaves (written only, no decision uses it).
 - **Graded** by `camera_report.py` as before, with "no path" (amendment 27). Reported besides: leaves cut of 12, healthy leaves cut, blade closed at a wrong place, safe stops, contacts of the arm with main stems if the recording shows them.
 - Two things change at once (cut point, obstacles). If more leaves end with "no path" than in `real_c14` (0), the obstacles are the first suspect. One mission is not a campaign: seed 1 was also used to set option D up.
+
+### Amendment 29 (2026-12-20, AFTER `real_c16`, before the next run): `real_c16` is not a graded mission; it is repeated as `real_c17`
+- **What happened:** safe stop after 5 minutes, before the first cut. One leaf was locked (a1_L2) and its cut point was found; 0 cuts. The result stays visible here: 0 of 12, one safe stop.
+- **Cause (proven):** a software fault of the new obstacle function, not of the cut point. Servo keeps its own planning scene and offered it under the same service name as `move_group` (`/get_planning_scene`). In a test with both programs 28 of 30 answers came from Servo, which does not know the stems. The BT read that list before the stroke and wrote it into `move_group`; this deleted the rule "the gripper may work beside a stem", the stroke and the retract were refused, and the failed retract is a safe stop.
+- **Repair:** the service of Servo has its own name (`/servo_node/get_planning_scene`, launch file only); 30 of 30 answers then come from `move_group`. Regression test in `test_launch_modes.py`. No rule, gain, angle or cut setting changed.
+- **`real_c17`:** same arguments and same rules as amendment 28.
+- **Earlier missions:** the two lists were equal then (no obstacles), so their results do not change.
