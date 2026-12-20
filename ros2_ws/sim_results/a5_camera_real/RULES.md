@@ -533,3 +533,12 @@ over 49 records, route cost <= 0.30: 34 good starts, 2 bad (> 20 mm off), 0 reco
 | G5 | the same rules G1 to G3 for `D6G` against `D6` | reported, not needed for the verdict |
 G1 to G4 together are needed to recommend switching the check on (the student decides). Real data: the field recordings are close-ups by hand without a scan, so this check cannot be tested on real data yet; it uses only depth geometry and runs on real D405 pictures unchanged.
 Expected weak point, said before the run: when the only record of a leaf has a costly route the leaf is lost (seed 6, stop 2: both records of `a2_R2` above 0.30, not found anyway).
+
+**Result of trial G (seeds 8, 9, 10, 11; one run, 2026-12-21; `new_plants/verdict_G.json`, per stop `m<seed>_<stop>_present_G_G0.json`, `..._D6_D6G.json`): PASSED, G1 to G4.**
+28 records on sick leaves, 5 records on healthy leaves. `present` 19 right, 7 wrong, 2 not found, 2 cuts on healthy leaves; `G` 18 right, 6 wrong, 2 not found, 2 route unclear, 0 cuts on healthy leaves.
+G1 6 against 7 wrong: fewer, pass. G2 0 against 2 healthy cuts: pass. G3 18 against 19 right (the lost one: seed 8 `a3_L2`, good start, route 0.89): pass. G4 `G0` cut nothing (28 route unclear); `present` ran once, with the default settings: pass.
+G5 (reported): `D6G` 22 right, 3 wrong, 0 healthy cuts against `D6` 22, 3, 3.
+What the check removed: all 5 records stuck to healthy leaves (route 0.46 to 0.83) and one wrong record (seed 11 `a1_R1`, 0.53). It did NOT catch the ghost record of seed 10 `a2_R2` (joint 46 mm off, route only 0.18; cut 53 mm beside the stalk with every method).
+Over greenhouses 2, 3, 5 to 11 every record stuck to a healthy leaf (13 of 13) had a route above 0.30.
+Reported, not a rule of this trial: on these new greenhouses option D (`D6`) did better than `present` (22 right, 3 wrong against 19, 7); on seeds 5 to 7 they were equal (14, 3 each). Most wrong points of `present` here lie past the first branch on short gaps (9 to 10 mm); option D's 7 mm limit stops them.
+Recommendation (the student decides): switch the route check on (`route_cost_max` 0.30). Not tested on real data (no scan in the hand recordings).

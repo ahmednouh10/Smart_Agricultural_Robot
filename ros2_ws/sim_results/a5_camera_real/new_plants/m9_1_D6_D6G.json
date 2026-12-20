@@ -1,0 +1,140 @@
+[
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "D6",
+"pictures": 10,
+"hidden": false,
+"outcome": "wrong",
+"notes": [
+"only 2 of 10 starts lead to the same cut point"
+],
+"angle": 2,
+"room": 15.8,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 5.9,
+"pos": 1.03,
+"beside": 3.7,
+"gap": 8.61,
+"s": 52.2
+},
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_right_0",
+"leaf": "a1_R2",
+"method": "D6G",
+"pictures": 10,
+"hidden": false,
+"outcome": "wrong",
+"notes": [
+"only 2 of 10 starts lead to the same cut point"
+],
+"angle": 2,
+"room": 15.8,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 5.9,
+"pos": 1.03,
+"beside": 3.7,
+"gap": 8.61,
+"s": 52.0
+},
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "a1_L2",
+"method": "D6",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 13.0,
+"stem_seen": false,
+"branch_seen": false,
+"shown": 1.0,
+"err": 1.7,
+"pos": 0.67,
+"beside": 0.6,
+"gap": 9.82,
+"s": 21.1
+},
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_left_0",
+"leaf": "a1_L2",
+"method": "D6G",
+"pictures": 11,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"stem not seen, one more angle"
+],
+"angle": 2,
+"room": 13.0,
+"stem_seen": false,
+"branch_seen": false,
+"shown": 1.0,
+"err": 1.7,
+"pos": 0.67,
+"beside": 0.6,
+"gap": 9.82,
+"s": 21.0
+},
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_left_1",
+"leaf": "a1_L1",
+"method": "D6",
+"pictures": 9,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"the stalk is hidden next to the main stem (the trace begins 10 mm out)"
+],
+"angle": 2,
+"room": 10.7,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 1.9,
+"pos": 0.46,
+"beside": 1.9,
+"gap": 9.16,
+"s": 36.3
+},
+{
+"seed": 9,
+"stop": 1,
+"id": "cam1_left_1",
+"leaf": "a1_L1",
+"method": "D6G",
+"pictures": 9,
+"hidden": false,
+"outcome": "right",
+"notes": [
+"the stalk is hidden next to the main stem (the trace begins 10 mm out)"
+],
+"angle": 2,
+"room": 10.7,
+"stem_seen": true,
+"branch_seen": true,
+"shown": 1.0,
+"err": 1.9,
+"pos": 0.46,
+"beside": 1.9,
+"gap": 9.16,
+"s": 36.0
+}
+]
