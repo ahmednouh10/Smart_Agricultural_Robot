@@ -127,6 +127,8 @@ class StandoffAligner(Node):
             # fresh measurement ever comes. true = then hold the arm against the refined cut point with the same tolerance, speed limit and count.
             # A fresh frame that disagrees still fails the alignment.
             accept_unseen=P("accept_unseen", False).value,
+            # amendment 30: no picture of the stalk within this time after the move = it is hidden here, stop waiting. 0 = off. Seen once = the full timeout.
+            first_sight=P("first_sight_s", 0.0).value,
             # live run p3a_try14 (2026-12-06): a target stamped "now" is newer than the newest TF this node has received, a zero-wait
             # lookup at the stamp failed for EVERY verification frame and the result reported the pre-correction error. Wait up to this long
             # for TF to reach the stamp (a real camera frame is older than its processing time, so this costs nothing there).
@@ -439,6 +441,8 @@ class StandoffAligner(Node):
                 self._score_frames(frames, crit, ctx)
                 if crit.met:
                     return R.ALIGNED
+            if not got_frame and 0.0 < self.p["first_sight"] < time.monotonic() - t_verify0:
+                break
             time.sleep(0.01)
         if not got_frame and self.p["accept_unseen"]:
             held = self._holds_refined_point(cut, ctx)

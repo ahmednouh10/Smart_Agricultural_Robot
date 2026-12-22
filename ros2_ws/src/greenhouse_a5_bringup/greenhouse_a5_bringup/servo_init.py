@@ -33,10 +33,12 @@ def main(args=None):
     node = Node("servo_init")
     node.declare_parameter("ns", "/servo_node")
     node.declare_parameter("wait_s", 120.0)
+    node.declare_parameter("answer_s", 5.0)          # start_servo answers only when Servo has joint states: longer when everything starts at once
+    answer = float(node.get_parameter("answer_s").value)
     ns, wait = node.get_parameter("ns").value, float(node.get_parameter("wait_s").value)
     ok = True
     for s in ("start_servo", "pause_servo"):
-        good, msg = call(node, f"{ns}/{s}", wait)
+        good, msg = call(node, f"{ns}/{s}", wait, answer)
         node.get_logger().info(f"servo_init: {s} -> success={good} {msg}")
         ok = ok and good
         if not good:

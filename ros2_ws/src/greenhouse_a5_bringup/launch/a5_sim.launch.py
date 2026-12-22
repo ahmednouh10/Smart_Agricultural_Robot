@@ -11,12 +11,9 @@ Overrides of Phase 2 defaults (handoff I_HANDOFF.md section 3): cut_pitch_rad +1
 RefineTargetAtStandoff timeout 3 s (student decision, M4), ik_min_sin_phi 0.05 and planning pipelines (M5), Servo params without the
 aligner block (M7). Existing launch/config files are NOT changed. Rendering: NVIDIA PRIME offload (never the AMD iGPU)."""
 import datetime
-import importlib.util
 import json
 import os
-import re
 
-import yaml
 from ament_index_python.packages import get_package_share_directory as share
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, LogInfo, OpaqueFunction, RegisterEventHandler,
@@ -26,114 +23,18 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+from greenhouse_a5_bringup import mission_parts as M
+from greenhouse_a5_bringup.mission_parts import NICE, PIPELINES, SERVO_SCENE_REMAP, servo_params
+
 SERVO_SERVICES = ["start_servo", "stop_servo", "pause_servo", "unpause_servo"]
-# Servo keeps its own planning scene and offers it under the same service name as move_group. A client then gets either of the two answers (28 of 30 from Servo):
-# in mission real_c16 the BT read the contact list of Servo, wrote it to move_group and so deleted the rule that the gripper may work beside a main stem.
-SERVO_SCENE_REMAP = [("get_planning_scene", "/servo_node/get_planning_scene")]
 GL_ENV = {"nvidia": {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia"},
           "software": {"LIBGL_ALWAYS_SOFTWARE": "1"}}
-# BT executor overrides (the Phase 2 file stays as it is)
-BT_OVERRIDES = {"z_start": 0.065, "z_max": 0.415, "cut_pitch_rad": 1.0471976}
 # SIM RELAY (live runs p3a_try5/6: 1 kHz /clock and /joint_states cost each rclpy node 20-45 % of a core, the stack heated the laptop
 # to 86 C): Python nodes get these topics through greenhouse_sim_relay/topic_throttle. C++ nodes (controllers, MoveIt, Servo, BT)
 # keep the full-rate topics. The real robot has no /clock and its joint states come at the link rate.
 RELAY = [("/clock", "/clock_py", 250.0), ("/joint_states", "/joint_states_py", 100.0), ("/ground_truth", "/ground_truth_py", 100.0),
          ("/odom", "/odom_py", 100.0)]
 PY_REMAPS = [(a, b) for a, b, _ in RELAY]
-# live run p3a_try7: ~10 Python processes starting at once on the pinned CPUs starved the MuJoCo physics thread (/clock stalled 10 s).
-# Our Python nodes run at lower priority; the simulation, MoveIt and Servo keep the normal priority.
-NICE = "nice -n 10"
-
-
-def _moveit_config(pipelines):
-    """moveit_config() of move_group.launch.py, imported by path (same robot description, SRDF and kinematics as move_group)."""
-    path = os.path.join(share("greenhouse_robot_moveit_config"), "launch", "move_group.launch.py")
-    spec = importlib.util.spec_from_file_location("gh_move_group_launch", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.moveit_config("mock", "kinematics_analytic_plugin.yaml", pipelines)
-
-
-def servo_params(servo_yaml_path):
-    """servo_arm.yaml without the standoff_aligner block, wrapped for servo_node_main; plus the aligner block separately."""
-    raw = yaml.safe_load(open(servo_yaml_path))
-    aligner = raw.pop("standoff_aligner", {}) or {}
-    return {"moveit_servo": raw}, aligner
-
-
-def tree_with_timeout(src, dst, timeout_s):
-    """Copy the installed tree, changing ONLY the RefineTargetAtStandoff timeout (student decision: 3 s). Exactly one replacement."""
-    xml = open(src).read()
-    new, n = re.subn(r'(<RefineTargetAtStandoff\b[^>]*?\btimeout_s=")[0-9.]+(")', r"\g<1>%s\g<2>" % timeout_s, xml)
-    if n != 1:
-        raise RuntimeError("expected exactly one RefineTargetAtStandoff timeout_s in %s, found %d" % (src, n))
-    open(dst, "w").write(new)
-    return dst
-
-
-SCAN_BAND_TREE = """
-  <!-- camera mode (step 6, design D1 refined 2026-12-14): scan the band before inspecting it; the gateway hands out views until none
-       is left (stem-finding views once per side, then views aimed at the stems at this band's height; none if the band is covered) -->
-  <BehaviorTree ID="ScanBand">
-    <ForceSuccess>
-      <Sequence name="ScanBandBody">
-        <Script code="scan_k := 0"/>
-        <KeepRunningUntilFailure>
-          <Sequence name="ScanStep">
-            <MoveToScanView side="{side}" z_level="{z_level}" index="{scan_k}"/>
-            <ForceSuccess><CaptureScan side="{side}" z_level="{z_level}" index="{scan_k}" timeout_s="60.0"/></ForceSuccess>
-            <Script code="scan_k += 1"/>
-          </Sequence>
-        </KeepRunningUntilFailure>
-      </Sequence>
-    </ForceSuccess>
-  </BehaviorTree>
-"""
-
-
-# camera mode (student 2026-12-19, RULES a5_camera_real amendment 21): go to an angle; stalk and path clear = cut, otherwise the next angle. A move, close-up or alignment
-# that fails ends only this angle. The gateway never hands out the same angle twice for a leaf.
-NEXT_ANGLE = """<RetryUntilSuccessful num_attempts="%d">
-        <Sequence name="OneAngle">
-          <MoveToLookPose leaf="{leaf}"/>
-          <CloseUpConfirm leaf="{leaf}" cut_plan="{cut_plan}"/>
-          <Fallback name="ReachOrBackOff">
-            <Sequence name="ReachCutPoint">
-              <MoveToPreCut cut_plan="{cut_plan}" tool="tcp"/>
-              <RefineTargetAtStandoff cut_plan="{cut_plan}" tol_mm="%.1f" timeout_s="%s" n_frames="%d" max_correction_mm="6.0"/>
-            </Sequence>
-            <Sequence name="BackOff"><RecoverRetract side="{side}"/><AlwaysFailure/></Sequence>
-          </Fallback>
-        </Sequence>
-      </RetryUntilSuccessful>"""
-
-
-def next_angle_tree(path, angles, tol_mm, n_frames):
-    """Camera mode: the steps from the look pose to the alignment become a loop over viewing angles. Exactly one replacement."""
-    xml = open(path).read()
-    t = re.search(r'<RefineTargetAtStandoff\b[^>]*?\btimeout_s="([0-9.]+)"', xml).group(1)
-    loop = NEXT_ANGLE % (angles, tol_mm, t, n_frames)
-    xml, n = re.subn(r'<MoveToLookPose leaf="\{leaf\}"/>(?:(?!<BehaviorTree)(?!<ScopedAllowOctomap).)*?<RefineTargetAtStandoff\b[^>]*/>', lambda _m: loop, xml, count=1, flags=re.S)
-    if n != 1 or xml.count("<RefineTargetAtStandoff") != 1:
-        raise RuntimeError("next_angle_tree: expected exactly one look-to-alignment block in CutLeaf")
-    open(path, "w").write(xml)
-    return path
-
-
-def camera_tree(path):
-    """Camera mode: insert ScanBand after SettlePose in ProcessLevel and add its definition. Exactly one insertion each."""
-    xml = open(path).read()
-    xml, n = re.subn(r'(<SettlePose settle_ms="300"/>\s*\n)(\s*)(<SubTree ID="Vantage")',
-                     r'\g<1>\g<2><SubTree ID="ScanBand" side="{side}" z_level="{z_level}"/>\n\g<2>\g<3>', xml)
-    if n != 1:
-        raise RuntimeError("camera_tree: expected exactly one SettlePose -> Vantage in ProcessLevel, found %d" % n)
-    xml, n = re.subn(r"</root>\s*$", SCAN_BAND_TREE + "</root>\n", xml)
-    if n != 1:
-        raise RuntimeError("camera_tree: no </root>")
-    open(path, "w").write(xml)
-    return path
-
-
 def launch_setup(context):
     lc = lambda n: LaunchConfiguration(n).perform(context)
     gl = lc("gl")
@@ -146,8 +47,8 @@ def launch_setup(context):
     model_dir = os.path.join(run_dir, "model")
     os.makedirs(model_dir, exist_ok=True)
     manifest = os.path.join(model_dir, "robot_mission.aisle.json")
-    pipelines = ["ompl_chomp", "pilz_industrial_motion_planner", "ompl"]
-    cfg = _moveit_config(pipelines)
+    pipelines = PIPELINES
+    cfg = M.moveit_config(pipelines)
     rd = cfg.robot_description
     sim_time = {"use_sim_time": True}
 
@@ -195,6 +96,7 @@ def launch_setup(context):
     aligner = dict(aligner_block)
     aligner.update({"mode": lc("aligner_mode"), "timeout_s": float(lc("camera_align_timeout" if perception == "camera" else "align_timeout"))})
     aligner["accept_unseen"] = perception == "camera" and lc("align_unseen").lower() in ("true", "1", "yes")      # RULES a5_camera_real amendment 16 (CANDIDATE)
+    aligner["first_sight_s"] = float(lc("camera_first_sight_s")) if perception == "camera" else 0.0       # amendment 30
     # DIAGNOSTIC BYPASS (student request 2026-12-06 "bypass this guarded mission for now"): align_verify:=false skips the post-correction
     # 1.2 mm x 4 verification of the one-shot aligner (the correction move still runs). Runs with it are context only, never Phase 3 results.
     if lc("align_verify").lower() in ("false", "0", "no"):
@@ -223,16 +125,14 @@ def launch_setup(context):
                   "--ros-args", "-p", "use_sim_time:=true", "-p", "urdf_file:=" + os.path.join(model_dir, "robot_mission.urdf"),
                   "-p", "model_path:=" + os.path.expanduser(lc("model_path")), "-p", "debug_dir:=" + run_dir]
         if lc("scene") == "real":                    # RULES a5_camera_real amendment 10: rows at 0.46 m, views close enough for best.pt in clutter
-            gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(stem_line_y=0.46, scan_standoff=[0.20, 0.18, 0.24], steep_look=[40.0, 0.20],
-                                                                   **(dict(stem_thin=True, piece_start=True, max_out=0.007, max_out_room=0.012, start_gap=0.006, seed_min=3) if lc("cut_start") == "piece" else {}))) + "'"]
+            gw_cmd += ["-p", M.plants_cam_config(lc("cut_start"))]
         else:                                        # clean scene: straight stalks, its true cut points lie 4-5 cm out (rule of 2026-12-04)
             gw_cmd += ["-p", "cam_config:='" + json.dumps(dict(cut_method="axis", scan_method="tube")) + "'"]
         gw_cmd += ["-p", "stem_obstacles:=" + lc("stem_obstacles")]
         if lc("relay") == "true":
             gw_cmd += ["-r", "/joint_states:=/joint_states_py", "-r", "/clock:=/clock_py", "-r", "/odom:=/odom_py"]
         acts.append(ExecuteProcess(cmd=gw_cmd, output="screen", name="cam_perception_gateway",
-                                   additional_env={"PYTHONPATH": perc_src + os.pathsep + os.environ.get("PYTHONPATH", ""),
-                                                   "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}))   # small matrices: more threads only cost time
+                                   additional_env=M.perception_env()))
     # 6b. live wrist camera (student request 2026-12-06: camera feed next to the BT view and the MuJoCo viewer). The existing D405 mirror
     # renderer (greenhouse_perception/d405_sim_camera: the run's MJCF, state from joints + ground truth + leaves, NVIDIA EGL) under the
     # yolo venv (rclpy + mujoco 3.17); its own 85 C render pause is off (student 2026-12-06). VIEW ONLY: nothing in the A5 stack reads it.
@@ -261,15 +161,10 @@ def launch_setup(context):
                                       "gt_decimation": gtd(100, 10)}, sim_time], remappings=pyr, prefix=NICE))
     # 7. BT executor, started only after the ready gate (a tree ticking before healthy goes straight to SafeStop)
     if lc("bt") == "true":
-        tree = tree_with_timeout(os.path.join(share("greenhouse_bt"), "trees", "main_tree.xml"), os.path.join(run_dir, "main_tree.xml"),
-                                 lc("camera_align_timeout" if perception == "camera" else "align_timeout"))
-        bt_params = dict(BT_OVERRIDES)
-        if perception == "camera":
-            tree = next_angle_tree(camera_tree(tree), int(lc("camera_angles")), float(lc("camera_align_tol_mm")), int(lc("camera_align_frames")))
-            bt_params["cut_timeout_ms"] = 600000     # student D2 2026-12-14: no time limit fails a cut in camera mode (10 min hang guard only)
-            bt_params["look_timeout_ms"] = 30000       # amendment 22: hang guard of planning one viewing angle (2 s lost 24 of 30 angles in real_c10)
-            bt_params["refine_timeout_s"] = 60.0         # amendment 1: same rule, hang guard of one close-up fit
-        bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree,
+        tree = M.mission_tree(run_dir, lc("camera_align_timeout" if perception == "camera" else "align_timeout"), perception == "camera",
+                              lc("camera_angles"), lc("camera_align_tol_mm"), lc("camera_align_frames"))
+        bt_params = M.bt_params(perception == "camera")
+        bt_params.update({"groot_port": int(lc("groot_port")), "event_log_dir": run_dir, "tree_file": tree, "shear_empty_close_s": float(lc("shear_empty_close_s")),
                           "sim_safety_bypass": lc("safety_bypass").lower() in ("true", "1", "yes")})
         bt = Node(package="greenhouse_bt", executable="bt_executor", output="screen",
                   parameters=[os.path.join(share("greenhouse_bt"), "config", "bt_executor.yaml"), bt_params, sim_time])
@@ -308,6 +203,9 @@ def generate_launch_description():
             ("camera_angles", "6", "camera mode: viewing angles tried per leaf and attempt before it is skipped (student 2026-12-19)"),
             ("camera_align_tol_mm", "2.0", "camera mode: the arm must stand this close to the cut point (was 1.2; the present jaws catch a stalk within about 2.4 mm)"),
             ("camera_align_frames", "2", "camera mode: samples inside that tolerance (was 4)"),
+            ("shear_empty_close_s", "0.0", "diagnostic only: a close faster than this counts as nothing cut (0.5 separates the logs). Off: healthy stalks have no resistance in the simulator, "
+             "so a fast close also gives away a wrong stalk, which the real robot cannot know (RULES a5_camera_real amendment 30, correction)"),
+            ("camera_first_sight_s", "5.0", "camera mode: no picture of the stalk within this time after the arm has stopped = hidden here, stop waiting (amendment 30; 0 = off)"),
             ("camera_align_timeout", "15.0", "the same in camera mode: a hang guard (student D2; RULES a5_camera amendment 1). Accuracy check unchanged"),
             ("camera", "false", "true = live wrist D405 view (mirror renderer, NVIDIA EGL) in an rqt_image_view window; view only"),
             ("camera_rate_hz", "5.0", "camera frame rate (Hz)"),

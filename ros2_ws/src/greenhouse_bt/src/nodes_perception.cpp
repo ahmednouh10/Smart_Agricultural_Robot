@@ -4,6 +4,8 @@
 #include <optional>
 
 #include "behaviortree_cpp/action_node.h"
+#include <cstdio>
+
 #include "control_msgs/action/gripper_command.hpp"
 #include "greenhouse_bt/acm_utils.hpp"
 #include "greenhouse_bt/jaws.hpp"
@@ -269,13 +271,15 @@ class ActuateShear : public RosActionNode<control_msgs::action::GripperCommand>
 {
 public:
   ActuateShear(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx) : RosActionNode(n, c, ctx, ctx->p.blade_action) {}
-  static BT::PortsList providedPorts() {return {BT::InputPort<double>("cut_timeout_s", 3.0, "mission.yaml cut.cut_timeout")};}
+  static BT::PortsList providedPorts() {return {BT::InputPort<double>("cut_timeout_s", 3.0, "mission.yaml cut.cut_timeout"),
+      BT::OutputPort<std::string>("load", "cut | empty | unknown: from the closing time (amendment 30)")};}
 protected:
   bool buildGoal(Goal & g) override
   {
     g.command.position = ctx_->p.shear_closed_rad;
     g.command.max_effort = ctx_->p.shear_effort;
     seq_ = ctx_->jaws->commanded(true);
+    t_close_ = ctx_->node->now();
     ctx_->emit("shear_close_cmd");
     return true;
   }
@@ -287,17 +291,43 @@ protected:
     if (w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->reached_goal) {
       ctx_->jaws->confirmed(seq_, Jaws::Closed);
       ctx_->emit("jaws_through", "reached");
+      // How long it took tells whether something was between the jaws. It does not tell whether that was the right stalk.
+      const double s = (ctx_->node->now() - t_close_).seconds(), lim = ctx_->p.shear_empty_close_s;
+      const std::string load = lim <= 0.0 ? "unknown" : (s < lim ? "empty" : "cut");
+      setOutput("load", load);
+      char b[48];
+      std::snprintf(b, sizeof(b), "%s %.2f s", load.c_str(), s);
+      ctx_->emit("shear_load", b);
       return BT::NodeStatus::SUCCESS;
     }
     if (w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->stalled) {
       ctx_->emit("shear_jammed", "stopped at " + std::to_string(w.result->position) + " rad");
     }
-    ctx_->emit("node_failure", name() + ": the shear did not close");
+    ctx_->emit("node_failure", name() + ": the shear did not close (goal status " + std::to_string(static_cast<int>(w.code)) + ")");
     return BT::NodeStatus::FAILURE;
   }
   double goalTimeoutS() const override {double t = 3.0; getInput("cut_timeout_s", t); return t;}
 private:
   std::uint64_t seq_ = 0;
+  rclcpp::Time t_close_;
+};
+
+// After the straight retract: FAILURE only when the shear is known to have closed on nothing, so the leaf still hangs and no look is needed.
+class ShearNotEmpty : public BT::ConditionNode
+{
+public:
+  ShearNotEmpty(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx) : BT::ConditionNode(n, c), ctx_(std::move(ctx)) {}
+  static BT::PortsList providedPorts() {return {BT::InputPort<std::string>("load", "unknown", "from ActuateShear")};}
+  BT::NodeStatus tick() override
+  {
+    std::string load = "unknown";
+    getInput("load", load);
+    if (load != "empty") {return BT::NodeStatus::SUCCESS;}
+    ctx_->emit("node_failure", name() + ": the shear closed on nothing, the leaf is not cut");
+    return BT::NodeStatus::FAILURE;
+  }
+private:
+  CtxPtr ctx_;
 };
 
 // ------------------------------------------------------------------------------------------------------------- base
@@ -539,6 +569,7 @@ void registerPerceptionNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<
   f.registerNodeType<RefineService>("VerifyDetached", RefineService::verifyPorts(), ctx, RefineService::Kind::Verify);
   f.registerNodeType<InspectWindow>("InspectWindow", ctx);
   f.registerNodeType<ActuateShear>("ActuateShear", ctx);
+  f.registerNodeType<ShearNotEmpty>("ShearNotEmpty", ctx);
   f.registerNodeType<DriveSegment>("DriveSegment", ctx);
   f.registerNodeType<RefineTargetAtStandoff>("RefineTargetAtStandoff", ctx);
   f.registerNodeType<VerifyAcmClosed>("VerifyAcmClosed", ctx);

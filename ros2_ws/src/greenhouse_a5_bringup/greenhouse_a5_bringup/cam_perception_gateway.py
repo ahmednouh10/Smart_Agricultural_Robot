@@ -640,6 +640,8 @@ class CamPerceptionGateway(Node):
                 res.message = f"{LABEL}: leaf {req.leaf_id!r} has no plan"
                 return res
             backup = req.mode == GetLookPose.Request.BACKUP
+            if req.mode == GetLookPose.Request.CHECK_CUT and req.leaf_id in self.good_view:
+                self.look_again.add(req.leaf_id)
             if lid_again(self, req.leaf_id):             # after the cut: the view that showed the stalk before (jaws and leaves hide it from the cut pose)
                 q = self.good_view[req.leaf_id]
                 res.success, res.joint_goal, res.pitch = True, [float(x) for x in q], float(q[3])

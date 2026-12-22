@@ -1,0 +1,4761 @@
+{
+ "summary": {
+  "closes camera / clean": {
+   "cut": [
+    1.213,
+    1.26,
+    1.268,
+    1.27,
+    1.27,
+    1.27,
+    1.31,
+    1.31,
+    1.351,
+    1.352,
+    1.36,
+    1.36,
+    1.367,
+    1.367,
+    1.367,
+    1.368,
+    1.37,
+    1.37,
+    1.37,
+    1.37,
+    1.37,
+    1.37,
+    1.371,
+    1.373,
+    1.4,
+    1.4,
+    1.407,
+    1.408,
+    1.408,
+    1.408,
+    1.409,
+    1.409,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.41,
+    1.411,
+    1.411,
+    1.412,
+    1.412,
+    1.412,
+    1.412,
+    1.413,
+    1.413,
+    1.413,
+    1.415,
+    1.418,
+    1.42,
+    1.42,
+    1.42,
+    1.452,
+    1.454,
+    1.46,
+    1.46,
+    1.469,
+    1.47,
+    1.47,
+    1.47,
+    1.471,
+    1.473,
+    1.507,
+    1.509,
+    1.51,
+    1.512,
+    1.513,
+    1.514,
+    1.516,
+    1.521,
+    1.556,
+    1.557
+   ],
+   "empty": []
+  },
+  "closes camera / real": {
+   "cut": [
+    1.02,
+    1.061,
+    1.07,
+    1.11,
+    1.16,
+    1.16,
+    1.164,
+    1.17,
+    1.17,
+    1.203,
+    1.22,
+    1.272,
+    1.314,
+    1.36,
+    1.364,
+    1.367,
+    1.369,
+    1.369,
+    1.37,
+    1.41,
+    1.511,
+    1.55,
+    1.614,
+    1.917
+   ],
+   "empty": [
+    0.1,
+    0.1,
+    0.1,
+    0.102,
+    0.104,
+    0.104,
+    0.105,
+    0.105,
+    0.11,
+    0.126,
+    0.13,
+    0.164,
+    0.166
+   ]
+  },
+  "closes ground truth / real": {
+   "cut": [
+    1.301,
+    1.305,
+    1.306,
+    1.314,
+    1.32,
+    1.357,
+    1.361,
+    1.362,
+    1.362,
+    1.362,
+    1.362,
+    1.362,
+    1.363,
+    1.363,
+    1.363,
+    1.363,
+    1.363,
+    1.363,
+    1.363,
+    1.364,
+    1.364,
+    1.364,
+    1.365,
+    1.365,
+    1.366,
+    1.367,
+    1.369,
+    1.379,
+    1.402,
+    1.403,
+    1.404,
+    1.404,
+    1.404,
+    1.405,
+    1.405,
+    1.405,
+    1.405,
+    1.406,
+    1.407,
+    1.408,
+    1.409,
+    1.409,
+    1.409,
+    1.41,
+    1.411,
+    1.412,
+    1.414,
+    1.415,
+    1.416,
+    1.417,
+    1.42,
+    1.457,
+    1.474,
+    1.506,
+    1.51
+   ],
+   "empty": []
+  },
+  "look 1": {
+   "n": 35,
+   "saw": 0,
+   "detached": 0,
+   "total_s": 163.6
+  },
+  "look 2": {
+   "n": 31,
+   "saw": 28,
+   "detached": 19,
+   "total_s": 77.9
+  },
+  "align": {
+   "n": 60,
+   "seen": 16,
+   "total_s": 773.4,
+   "limits": {
+    "3.0": {
+     "late": 4,
+     "saved_s": 484.4
+    },
+    "4.0": {
+     "late": 3,
+     "saved_s": 442.1
+    },
+    "5.0": {
+     "late": 1,
+     "saved_s": 394.7
+    },
+    "6.0": {
+     "late": 1,
+     "saved_s": 358.7
+    },
+    "8.0": {
+     "late": 1,
+     "saved_s": 286.7
+    }
+   }
+  }
+ },
+ "runs": [
+  {
+   "run": "cam_diag2",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 256.643,
+     "close_s": 1.556,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 351.171,
+     "close_s": 1.514,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 491.761,
+     "close_s": 1.409,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 592.6,
+     "close_s": 1.367,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 764.289,
+     "close_s": 1.408,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 864.461,
+     "close_s": 1.413,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1023.93,
+     "close_s": 1.47,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1104.06,
+     "close_s": 1.27,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1304.85,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 1471.98,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1873.14,
+     "close_s": 1.27,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    },
+    {
+     "t": 1897.94,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_R1"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 249.796,
+     "first_sight_s": 0.56,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 4.14,
+     "end": "seen"
+    },
+    {
+     "t": 344.277,
+     "first_sight_s": 0.95,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 4.1,
+     "end": "seen"
+    },
+    {
+     "t": 487.68,
+     "first_sight_s": 0.28,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.92,
+     "end": "seen"
+    },
+    {
+     "t": 588.423,
+     "first_sight_s": 0.36,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.02,
+     "end": "seen"
+    },
+    {
+     "t": 758.93,
+     "first_sight_s": 0.42,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.03,
+     "end": "seen"
+    },
+    {
+     "t": 858.865,
+     "first_sight_s": 1.32,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.15,
+     "end": "seen"
+    },
+    {
+     "t": 1019.14,
+     "first_sight_s": 0.42,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.46,
+     "end": "seen"
+    },
+    {
+     "t": 1099.87,
+     "first_sight_s": 0.3,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.92,
+     "end": "seen"
+    },
+    {
+     "t": 1299.7,
+     "first_sight_s": 0.27,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.89,
+     "end": "seen"
+    },
+    {
+     "t": 1466.2,
+     "first_sight_s": 0.2,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.43,
+     "end": "seen"
+    },
+    {
+     "t": 1673.3,
+     "first_sight_s": 0.07,
+     "pictures": 38,
+     "lost": 0,
+     "wait_s": 15.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 1869.22,
+     "first_sight_s": 0.54,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.76,
+     "end": "seen"
+    },
+    {
+     "t": 1893.83,
+     "first_sight_s": 0.16,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.78,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_g1",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 265.76,
+     "close_s": 1.509,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 358.072,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 535.189,
+     "close_s": 1.408,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 638.198,
+     "close_s": 1.407,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 814.653,
+     "close_s": 1.368,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 260.383,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.81,
+     "end": "seen"
+    },
+    {
+     "t": 352.723,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.88,
+     "end": "seen"
+    },
+    {
+     "t": 530.928,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.06,
+     "end": "seen"
+    },
+    {
+     "t": 634.071,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.96,
+     "end": "seen"
+    },
+    {
+     "t": 809.316,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.07,
+     "end": "seen"
+    },
+    {
+     "t": 907.302,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 16.0,
+     "end": "failed 1"
+    }
+   ]
+  },
+  {
+   "run": "cam_r1",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 260.953,
+     "close_s": 1.512,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 352.746,
+     "close_s": 1.412,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 519.95,
+     "close_s": 1.412,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 620.461,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 788.521,
+     "close_s": 1.469,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 890.99,
+     "close_s": 1.367,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1035.92,
+     "close_s": 1.4,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1120.56,
+     "close_s": 1.27,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1379.62,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 1490.3,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1683.54,
+     "close_s": 1.4,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 255.352,
+     "first_sight_s": 0.03,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.02,
+     "end": "seen"
+    },
+    {
+     "t": 347.389,
+     "first_sight_s": 0.21,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.78,
+     "end": "seen"
+    },
+    {
+     "t": 515.928,
+     "first_sight_s": 0.23,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.82,
+     "end": "seen"
+    },
+    {
+     "t": 616.1,
+     "first_sight_s": 0.3,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.11,
+     "end": "seen"
+    },
+    {
+     "t": 783.131,
+     "first_sight_s": 0.4,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.04,
+     "end": "seen"
+    },
+    {
+     "t": 885.464,
+     "first_sight_s": 0.14,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.92,
+     "end": "seen"
+    },
+    {
+     "t": 1031.87,
+     "first_sight_s": 0.08,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.68,
+     "end": "seen"
+    },
+    {
+     "t": 1116.28,
+     "first_sight_s": 0.34,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.15,
+     "end": "seen"
+    },
+    {
+     "t": 1374.35,
+     "first_sight_s": 0.04,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.04,
+     "end": "seen"
+    },
+    {
+     "t": 1484.73,
+     "first_sight_s": 0.23,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.32,
+     "end": "seen"
+    },
+    {
+     "t": 1679.49,
+     "first_sight_s": 0.04,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.69,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_r2",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 263.246,
+     "close_s": 1.521,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 358.56,
+     "close_s": 1.411,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 541.581,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 647.842,
+     "close_s": 1.516,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 827.502,
+     "close_s": 1.418,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 936.43,
+     "close_s": 1.411,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1093.27,
+     "close_s": 1.46,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1167.81,
+     "close_s": 1.26,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1363.14,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 1517.63,
+     "close_s": 1.31,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1720.46,
+     "close_s": 1.42,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 257.316,
+     "first_sight_s": 0.07,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.28,
+     "end": "seen"
+    },
+    {
+     "t": 352.954,
+     "first_sight_s": 0.42,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.07,
+     "end": "seen"
+    },
+    {
+     "t": 536.962,
+     "first_sight_s": 0.06,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.5,
+     "end": "seen"
+    },
+    {
+     "t": 642.1,
+     "first_sight_s": 0.18,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.55,
+     "end": "seen"
+    },
+    {
+     "t": 821.807,
+     "first_sight_s": 0.38,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.24,
+     "end": "seen"
+    },
+    {
+     "t": 930.725,
+     "first_sight_s": 0.06,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.27,
+     "end": "seen"
+    },
+    {
+     "t": 1089.2,
+     "first_sight_s": 0.15,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.79,
+     "end": "seen"
+    },
+    {
+     "t": 1163.53,
+     "first_sight_s": 0.26,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.07,
+     "end": "seen"
+    },
+    {
+     "t": 1357.74,
+     "first_sight_s": 0.46,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.04,
+     "end": "seen"
+    },
+    {
+     "t": 1512.27,
+     "first_sight_s": 0.09,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.13,
+     "end": "seen"
+    },
+    {
+     "t": 1716.17,
+     "first_sight_s": 0.22,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.86,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_r3",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 591.015,
+     "close_s": 1.454,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 697.209,
+     "close_s": 1.352,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 736.871,
+     "close_s": 1.452,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 762.007,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 922.583,
+     "close_s": 1.409,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 1020.54,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1180.32,
+     "close_s": 1.42,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1258.3,
+     "close_s": 1.36,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1459.78,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 1617.46,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1825.9,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 586.95,
+     "first_sight_s": 0.19,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.86,
+     "end": "seen"
+    },
+    {
+     "t": 692.738,
+     "first_sight_s": 0.25,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.32,
+     "end": "seen"
+    },
+    {
+     "t": 731.367,
+     "first_sight_s": 0.19,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.85,
+     "end": "seen"
+    },
+    {
+     "t": 756.579,
+     "first_sight_s": 0.04,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.81,
+     "end": "seen"
+    },
+    {
+     "t": 917.175,
+     "first_sight_s": 0.45,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 2.98,
+     "end": "seen"
+    },
+    {
+     "t": 1015.12,
+     "first_sight_s": 0.23,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.13,
+     "end": "seen"
+    },
+    {
+     "t": 1175.97,
+     "first_sight_s": 0.37,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.02,
+     "end": "seen"
+    },
+    {
+     "t": 1253.7,
+     "first_sight_s": 0.1,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 2.35,
+     "end": "seen"
+    },
+    {
+     "t": 1454.56,
+     "first_sight_s": 0.17,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 3.01,
+     "end": "seen"
+    },
+    {
+     "t": 1611.66,
+     "first_sight_s": 0.12,
+     "pictures": 7,
+     "lost": 0,
+     "wait_s": 3.57,
+     "end": "seen"
+    },
+    {
+     "t": 1821.72,
+     "first_sight_s": 0.19,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 1.9,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_smoke10",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 246.774,
+     "close_s": 1.51,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 336.616,
+     "close_s": 1.408,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 508.472,
+     "close_s": 1.47,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 617.034,
+     "close_s": 1.367,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 804.751,
+     "close_s": 1.46,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 905.022,
+     "close_s": 1.413,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1067.02,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1152.82,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1353.45,
+     "close_s": 1.47,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 1532.21,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1712.83,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 241.352,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.84,
+     "end": "seen"
+    },
+    {
+     "t": 330.89,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.11,
+     "end": "seen"
+    },
+    {
+     "t": 501.17,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 5.21,
+     "end": "seen"
+    },
+    {
+     "t": 613.012,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.79,
+     "end": "seen"
+    },
+    {
+     "t": 799.531,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.83,
+     "end": "seen"
+    },
+    {
+     "t": 899.85,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.76,
+     "end": "seen"
+    },
+    {
+     "t": 1062.98,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.79,
+     "end": "seen"
+    },
+    {
+     "t": 1148.53,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.08,
+     "end": "seen"
+    },
+    {
+     "t": 1348.11,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.07,
+     "end": "seen"
+    },
+    {
+     "t": 1526.79,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.26,
+     "end": "seen"
+    },
+    {
+     "t": 1708.67,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.9,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_smoke7",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 167.162,
+     "close_s": 1.557,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 338.719,
+     "close_s": 1.507,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 161.588,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.99,
+     "end": "seen"
+    },
+    {
+     "t": 220.482,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 16.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 333.281,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.97,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_smoke8",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 192.192,
+     "close_s": 1.471,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 229.113,
+     "close_s": 1.42,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 331.819,
+     "close_s": 1.412,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 393.077,
+     "close_s": 1.351,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 505.123,
+     "close_s": 1.412,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 567.413,
+     "close_s": 1.371,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 824.236,
+     "close_s": 1.413,
+     "detail": "reached",
+     "cut": [
+      "a3_L2"
+     ]
+    },
+    {
+     "t": 870.426,
+     "close_s": 1.373,
+     "detail": "reached",
+     "cut": [
+      "a3_L1"
+     ]
+    },
+    {
+     "t": 1037.52,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a3_R2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 187.107,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.5,
+     "end": "seen"
+    },
+    {
+     "t": 223.453,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.16,
+     "end": "seen"
+    },
+    {
+     "t": 326.392,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.21,
+     "end": "seen"
+    },
+    {
+     "t": 388.135,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.74,
+     "end": "seen"
+    },
+    {
+     "t": 499.711,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.87,
+     "end": "seen"
+    },
+    {
+     "t": 556.14,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 8.72,
+     "end": "seen"
+    },
+    {
+     "t": 813.74,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 8.29,
+     "end": "seen"
+    },
+    {
+     "t": 864.67,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.46,
+     "end": "seen"
+    },
+    {
+     "t": 964.393,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 15.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 1032.17,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 3.02,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "cam_smoke9",
+   "mode": "camera",
+   "scene": "clean",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 269.323,
+     "close_s": 1.513,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 380.399,
+     "close_s": 1.473,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 572.157,
+     "close_s": 1.415,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 684.685,
+     "close_s": 1.31,
+     "detail": "reached",
+     "cut": [
+      "a1_R1"
+     ]
+    },
+    {
+     "t": 869.035,
+     "close_s": 1.213,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 973.234,
+     "close_s": 1.268,
+     "detail": "reached",
+     "cut": [
+      "a2_L1"
+     ]
+    },
+    {
+     "t": 1132.9,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1217.29,
+     "close_s": 1.36,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 263.803,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.86,
+     "end": "seen"
+    },
+    {
+     "t": 371.417,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 6.4,
+     "end": "seen"
+    },
+    {
+     "t": 568.041,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.76,
+     "end": "seen"
+    },
+    {
+     "t": 680.848,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.43,
+     "end": "seen"
+    },
+    {
+     "t": 864.352,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.41,
+     "end": "seen"
+    },
+    {
+     "t": 968.584,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 2.5,
+     "end": "seen"
+    },
+    {
+     "t": 1128.79,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.8,
+     "end": "seen"
+    },
+    {
+     "t": 1213.52,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.53,
+     "end": "seen"
+    },
+    {
+     "t": 1421.64,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 15.98,
+     "end": "failed 1"
+    }
+   ]
+  },
+  {
+   "run": "fi_F10_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.503,
+     "close_s": 1.409,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.824,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.62,
+     "end": "seen"
+    },
+    {
+     "t": 176.475,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.05,
+     "end": "failed 8"
+    },
+    {
+     "t": 204.572,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.13,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F10_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.084,
+     "close_s": 1.405,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.535,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.52,
+     "end": "seen"
+    },
+    {
+     "t": 175.359,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.04,
+     "end": "failed 8"
+    },
+    {
+     "t": 203.293,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F10_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.806,
+     "close_s": 1.42,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.308,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.45,
+     "end": "seen"
+    },
+    {
+     "t": 174.801,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.05,
+     "end": "failed 8"
+    },
+    {
+     "t": 202.902,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.425,
+     "close_s": 1.416,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.687,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.68,
+     "end": "seen"
+    },
+    {
+     "t": 176.754,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.07,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_10",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.004,
+     "close_s": 1.408,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.416,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.56,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.309,
+     "close_s": 1.414,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.673,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.58,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 109.17,
+     "close_s": 1.404,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 106.58,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.57,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 112.981,
+     "close_s": 1.411,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 109.311,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.62,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.855,
+     "close_s": 1.365,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.271,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.56,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_7",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.021,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.356,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.62,
+     "end": "seen"
+    },
+    {
+     "t": 174.041,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_8",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.692,
+     "close_s": 1.506,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.841,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.84,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F1_9",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 109.615,
+     "close_s": 1.409,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.963,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.6,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 109.917,
+     "close_s": 1.417,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 106.188,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.66,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.096,
+     "close_s": 1.51,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.27,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.78,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 110.74,
+     "close_s": 1.369,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 107.178,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.5,
+     "end": "seen"
+    },
+    {
+     "t": 178.052,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 206.29,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.86,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.436,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_6",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.078,
+     "close_s": 1.357,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.45,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.61,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_7",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.505,
+     "close_s": 1.32,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.978,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.51,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F2_8",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.003,
+     "close_s": 1.362,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.575,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.506,
+     "close_s": 1.402,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.796,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.69,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_10",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.734,
+     "close_s": 1.364,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.343,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.38,
+     "end": "seen"
+    },
+    {
+     "t": 172.19,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 199.784,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.12,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.381,
+     "close_s": 1.406,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.905,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.47,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.368,
+     "close_s": 1.305,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 101.907,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.47,
+     "end": "seen"
+    },
+    {
+     "t": 170.896,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.376,
+     "close_s": 1.404,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.731,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.63,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_8",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.271,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.79,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.47,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F3_9",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.353,
+     "close_s": 1.362,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.883,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.45,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.578,
+     "close_s": 1.403,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.908,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.65,
+     "end": "seen"
+    },
+    {
+     "t": 173.246,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_10",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 108.464,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.1,
+     "end": "failed 3"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.941,
+     "close_s": 1.379,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.313,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.64,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.658,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.196,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.45,
+     "end": "seen"
+    },
+    {
+     "t": 172.355,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 199.887,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.12,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.336,
+     "close_s": 1.306,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.906,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.43,
+     "end": "seen"
+    },
+    {
+     "t": 173.031,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.793,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.368,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    },
+    {
+     "t": 172.317,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_6",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.282,
+     "close_s": 1.301,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.86,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F4_9",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 111.35,
+     "close_s": 1.474,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 107.691,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.58,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F5_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.981,
+     "close_s": 1.367,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.324,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.64,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F5_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 111.707,
+     "close_s": 1.405,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 108.187,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.5,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F5_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.684,
+     "close_s": 1.405,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.246,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.4,
+     "end": "seen"
+    },
+    {
+     "t": 175.59,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 203.757,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F5_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.805,
+     "close_s": 1.409,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.297,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.48,
+     "end": "seen"
+    },
+    {
+     "t": 175.76,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F5_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.88,
+     "close_s": 1.362,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.374,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.49,
+     "end": "seen"
+    },
+    {
+     "t": 171.323,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 198.915,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.12,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F6_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.191,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.698,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.48,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F6_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.439,
+     "close_s": 1.366,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.873,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.57,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F6_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.156,
+     "close_s": 1.407,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.569,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.59,
+     "end": "seen"
+    },
+    {
+     "t": 171.036,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 198.619,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F6_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.232,
+     "close_s": 1.412,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.705,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.48,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F7_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.834,
+     "close_s": 1.362,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.271,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.57,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F7_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.581,
+     "close_s": 1.361,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.111,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.45,
+     "end": "seen"
+    },
+    {
+     "t": 173.175,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 200.772,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F7_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.274,
+     "close_s": 1.364,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.8,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.45,
+     "end": "seen"
+    },
+    {
+     "t": 172.269,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 199.802,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F8_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.993,
+     "close_s": 1.404,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.458,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.51,
+     "end": "seen"
+    },
+    {
+     "t": 173.165,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "fi_F8_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 108.481,
+     "close_s": 1.364,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.054,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F9_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.359,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.685,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.67,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F9_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 105.395,
+     "close_s": 1.363,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.709,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 0.67,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "fi_F9_5",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 109.931,
+     "close_s": 1.314,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.971,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.8,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "old_fi_F5_1",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 109.203,
+     "close_s": 1.457,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 105.449,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.65,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "old_fi_F5_2",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 112.992,
+     "close_s": 1.365,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 109.464,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.51,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "old_fi_F5_3",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.631,
+     "close_s": 1.415,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 103.112,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.47,
+     "end": "seen"
+    },
+    {
+     "t": 173.254,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.06,
+     "end": "failed 8"
+    },
+    {
+     "t": 201.197,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "old_fi_F5_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 107.508,
+     "close_s": 1.405,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 104.057,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.43,
+     "end": "seen"
+    },
+    {
+     "t": 173.639,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.04,
+     "end": "failed 8"
+    },
+    {
+     "t": 201.55,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "old_fi_F6_4",
+   "mode": "ground truth",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 106.375,
+     "close_s": 1.362,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 102.951,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.41,
+     "end": "seen"
+    },
+    {
+     "t": 171.928,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.04,
+     "end": "failed 8"
+    },
+    {
+     "t": 199.481,
+     "first_sight_s": null,
+     "pictures": 0,
+     "lost": 0,
+     "wait_s": 1.1,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "real_b2",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 481.809,
+     "close_s": 0.105,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 475.601,
+     "first_sight_s": 0.18,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 4.1,
+     "end": "seen"
+    },
+    {
+     "t": 544.463,
+     "first_sight_s": null,
+     "pictures": 32,
+     "lost": 0,
+     "wait_s": 15.94,
+     "end": "failed 2"
+    },
+    {
+     "t": 759.687,
+     "first_sight_s": null,
+     "pictures": 28,
+     "lost": 0,
+     "wait_s": 15.95,
+     "end": "failed 2"
+    }
+   ]
+  },
+  {
+   "run": "real_c10",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 856.239,
+     "close_s": 0.126,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.57
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": false,
+     "look_s": 5.13
+    }
+   ],
+   "aligns": [
+    {
+     "t": 507.554,
+     "first_sight_s": null,
+     "pictures": 13,
+     "lost": 2,
+     "wait_s": 16.58,
+     "end": "failed 2"
+    },
+    {
+     "t": 838.695,
+     "first_sight_s": null,
+     "pictures": 8,
+     "lost": 7,
+     "wait_s": 15.56,
+     "end": "unseen"
+    },
+    {
+     "t": 1174.41,
+     "first_sight_s": 14.23,
+     "pictures": 8,
+     "lost": 8,
+     "wait_s": 15.04,
+     "end": "failed 1"
+    }
+   ]
+  },
+  {
+   "run": "real_c11",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 266.063,
+     "close_s": 1.367,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 542.694,
+     "close_s": 1.614,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 841.199,
+     "close_s": 0.104,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1252.36,
+     "close_s": 1.07,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1377.61,
+     "close_s": 1.36,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1602.53,
+     "close_s": 0.11,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.12
+    },
+    {
+     "number": 2,
+     "saw": 0.79,
+     "detached": true,
+     "look_s": 0.94
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.92
+    },
+    {
+     "number": 2,
+     "saw": 0.57,
+     "detached": true,
+     "look_s": 1.28
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.7
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": false,
+     "look_s": 4.78
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.33
+    },
+    {
+     "number": 2,
+     "saw": 0.93,
+     "detached": true,
+     "look_s": 1.28
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.89
+    },
+    {
+     "number": 2,
+     "saw": 0.57,
+     "detached": true,
+     "look_s": 0.85
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.65
+    },
+    {
+     "number": 2,
+     "saw": 0.71,
+     "detached": false,
+     "look_s": 5.01
+    }
+   ],
+   "aligns": [
+    {
+     "t": 248.278,
+     "first_sight_s": null,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.62,
+     "end": "unseen"
+    },
+    {
+     "t": 532.835,
+     "first_sight_s": 3.95,
+     "pictures": 5,
+     "lost": 1,
+     "wait_s": 6.26,
+     "end": "seen"
+    },
+    {
+     "t": 824.959,
+     "first_sight_s": 4.31,
+     "pictures": 9,
+     "lost": 4,
+     "wait_s": 13.91,
+     "end": "seen"
+    },
+    {
+     "t": 1234.58,
+     "first_sight_s": null,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.65,
+     "end": "unseen"
+    },
+    {
+     "t": 1370.29,
+     "first_sight_s": 1.3,
+     "pictures": 3,
+     "lost": 0,
+     "wait_s": 2.51,
+     "end": "seen"
+    },
+    {
+     "t": 1428.56,
+     "first_sight_s": 0.68,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 1473.94,
+     "first_sight_s": 0.25,
+     "pictures": 11,
+     "lost": 4,
+     "wait_s": 15.04,
+     "end": "failed 1"
+    },
+    {
+     "t": 1534.02,
+     "first_sight_s": 0.24,
+     "pictures": 6,
+     "lost": 10,
+     "wait_s": 15.05,
+     "end": "failed 1"
+    },
+    {
+     "t": 1596.67,
+     "first_sight_s": 0.18,
+     "pictures": 4,
+     "lost": 0,
+     "wait_s": 3.65,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "real_c13",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 267.529,
+     "close_s": 1.369,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 371.579,
+     "close_s": 1.314,
+     "detail": "reached",
+     "cut": [
+      "a1_L1"
+     ]
+    },
+    {
+     "t": 1119.11,
+     "close_s": 0.13,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1465.69,
+     "close_s": 1.02,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1569.67,
+     "close_s": 1.22,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.82
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": true,
+     "look_s": 1.04
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.31
+    },
+    {
+     "number": 2,
+     "saw": 0.5,
+     "detached": true,
+     "look_s": 1.02
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.13
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.36
+    },
+    {
+     "number": 2,
+     "saw": 0.36,
+     "detached": true,
+     "look_s": 0.99
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.18
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": true,
+     "look_s": 1.62
+    }
+   ],
+   "aligns": [
+    {
+     "t": 249.752,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 15.62,
+     "end": "unseen"
+    },
+    {
+     "t": 351.227,
+     "first_sight_s": null,
+     "pictures": 12,
+     "lost": 2,
+     "wait_s": 15.44,
+     "end": "unseen"
+    },
+    {
+     "t": 1099.2,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 17.29,
+     "end": "unseen"
+    },
+    {
+     "t": 1387.99,
+     "first_sight_s": 1.3,
+     "pictures": 11,
+     "lost": 4,
+     "wait_s": 15.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 1448.15,
+     "first_sight_s": null,
+     "pictures": 7,
+     "lost": 9,
+     "wait_s": 15.43,
+     "end": "unseen"
+    },
+    {
+     "t": 1559.33,
+     "first_sight_s": 4.27,
+     "pictures": 2,
+     "lost": 4,
+     "wait_s": 5.47,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "real_c14",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 255.295,
+     "close_s": 1.364,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 631.272,
+     "close_s": 1.511,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 994.423,
+     "close_s": 0.105,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1152.77,
+     "close_s": 0.1,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1436.58,
+     "close_s": 1.16,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1568.65,
+     "close_s": 0.1,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.91
+    },
+    {
+     "number": 2,
+     "saw": 0.64,
+     "detached": true,
+     "look_s": 1.23
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.21
+    },
+    {
+     "number": 2,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.15
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.18
+    },
+    {
+     "number": 2,
+     "saw": 0.93,
+     "detached": false,
+     "look_s": 4.8
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.67
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": false,
+     "look_s": 4.12
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.54
+    },
+    {
+     "number": 2,
+     "saw": 0.36,
+     "detached": true,
+     "look_s": 1.01
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.47
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": false,
+     "look_s": 4.54
+    }
+   ],
+   "aligns": [
+    {
+     "t": 237.498,
+     "first_sight_s": null,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.63,
+     "end": "unseen"
+    },
+    {
+     "t": 468.861,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 16.43,
+     "end": "failed 2"
+    },
+    {
+     "t": 614.912,
+     "first_sight_s": 11.37,
+     "pictures": 7,
+     "lost": 8,
+     "wait_s": 14.31,
+     "end": "seen"
+    },
+    {
+     "t": 974.513,
+     "first_sight_s": null,
+     "pictures": 17,
+     "lost": 0,
+     "wait_s": 17.5,
+     "end": "unseen"
+    },
+    {
+     "t": 1133,
+     "first_sight_s": null,
+     "pictures": 11,
+     "lost": 6,
+     "wait_s": 17.23,
+     "end": "unseen"
+    },
+    {
+     "t": 1419.11,
+     "first_sight_s": null,
+     "pictures": 9,
+     "lost": 6,
+     "wait_s": 15.45,
+     "end": "unseen"
+    },
+    {
+     "t": 1548.73,
+     "first_sight_s": null,
+     "pictures": 9,
+     "lost": 8,
+     "wait_s": 17.43,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c15",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 263.083,
+     "close_s": 1.369,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.59
+    },
+    {
+     "number": 2,
+     "saw": 0.71,
+     "detached": true,
+     "look_s": 1.3
+    }
+   ],
+   "aligns": [
+    {
+     "t": 245.247,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 15.66,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c16",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 241.29,
+     "first_sight_s": null,
+     "pictures": 9,
+     "lost": 8,
+     "wait_s": 15.66,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c17",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 654.834,
+     "close_s": 1.917,
+     "detail": "reached",
+     "cut": [
+      "a1_R2"
+     ]
+    },
+    {
+     "t": 981.523,
+     "close_s": 0.104,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1184.26,
+     "close_s": 1.55,
+     "detail": "reached",
+     "cut": [
+      "a2_L2"
+     ]
+    },
+    {
+     "t": 1626.48,
+     "close_s": 1.11,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1820.13,
+     "close_s": 1.17,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    },
+    {
+     "t": 1912.42,
+     "close_s": 0.1,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.53
+    },
+    {
+     "number": 2,
+     "saw": 0.79,
+     "detached": true,
+     "look_s": 1.38
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.09
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": false,
+     "look_s": 4.77
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.17
+    },
+    {
+     "number": 2,
+     "saw": 0.07,
+     "detached": false,
+     "look_s": 4.52
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.53
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": true,
+     "look_s": 1.46
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.66
+    },
+    {
+     "number": 2,
+     "saw": 0.07,
+     "detached": false,
+     "look_s": 4.32
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.46
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": false,
+     "look_s": 4.69
+    }
+   ],
+   "aligns": [
+    {
+     "t": 637.085,
+     "first_sight_s": null,
+     "pictures": 7,
+     "lost": 9,
+     "wait_s": 15.65,
+     "end": "unseen"
+    },
+    {
+     "t": 974.428,
+     "first_sight_s": 1.58,
+     "pictures": 3,
+     "lost": 2,
+     "wait_s": 4.59,
+     "end": "seen"
+    },
+    {
+     "t": 1173.31,
+     "first_sight_s": 1.85,
+     "pictures": 5,
+     "lost": 4,
+     "wait_s": 8.63,
+     "end": "seen"
+    },
+    {
+     "t": 1606.89,
+     "first_sight_s": null,
+     "pictures": 9,
+     "lost": 9,
+     "wait_s": 17.49,
+     "end": "unseen"
+    },
+    {
+     "t": 1725.53,
+     "first_sight_s": 1.28,
+     "pictures": 8,
+     "lost": 8,
+     "wait_s": 15.05,
+     "end": "failed 1"
+    },
+    {
+     "t": 1812.02,
+     "first_sight_s": 1.13,
+     "pictures": 3,
+     "lost": 1,
+     "wait_s": 3.37,
+     "end": "seen"
+    },
+    {
+     "t": 1905.86,
+     "first_sight_s": 1.89,
+     "pictures": 3,
+     "lost": 1,
+     "wait_s": 4.08,
+     "end": "seen"
+    },
+    {
+     "t": 2763.93,
+     "first_sight_s": null,
+     "pictures": 6,
+     "lost": 10,
+     "wait_s": 16.7,
+     "end": "failed 2"
+    },
+    {
+     "t": 3294.72,
+     "first_sight_s": null,
+     "pictures": 8,
+     "lost": 6,
+     "wait_s": 15.44,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c2",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 230.633,
+     "close_s": 0.164,
+     "detail": "reached",
+     "cut": []
+    }
+   ],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 222.53,
+     "first_sight_s": 0.59,
+     "pictures": 6,
+     "lost": 0,
+     "wait_s": 5.41,
+     "end": "seen"
+    },
+    {
+     "t": 708.127,
+     "first_sight_s": 0.83,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 7.19,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "real_c3",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 487.005,
+     "first_sight_s": null,
+     "pictures": 4,
+     "lost": 1,
+     "wait_s": 3.99,
+     "end": "failed 8"
+    },
+    {
+     "t": 1016.78,
+     "first_sight_s": null,
+     "pictures": 2,
+     "lost": 0,
+     "wait_s": 1.37,
+     "end": "failed 8"
+    }
+   ]
+  },
+  {
+   "run": "real_c4",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [],
+   "looks": [],
+   "aligns": [
+    {
+     "t": 939.938,
+     "first_sight_s": null,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.24,
+     "end": "failed 2"
+    },
+    {
+     "t": 1006.69,
+     "first_sight_s": null,
+     "pictures": 10,
+     "lost": 5,
+     "wait_s": 15.04,
+     "end": "failed 2"
+    }
+   ]
+  },
+  {
+   "run": "real_c5",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 281.313,
+     "close_s": 1.164,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 766.756,
+     "close_s": 0.102,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1082.66,
+     "close_s": 1.16,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.77
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.66
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.01
+    }
+   ],
+   "aligns": [
+    {
+     "t": 262.977,
+     "first_sight_s": null,
+     "pictures": 17,
+     "lost": 0,
+     "wait_s": 16.08,
+     "end": "unseen"
+    },
+    {
+     "t": 757.341,
+     "first_sight_s": 0.14,
+     "pictures": 8,
+     "lost": 0,
+     "wait_s": 6.77,
+     "end": "seen"
+    },
+    {
+     "t": 1064.79,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 15.86,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c6",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 279.634,
+     "close_s": 1.272,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    },
+    {
+     "t": 985.657,
+     "close_s": 1.061,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1174.7,
+     "close_s": 1.41,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.1
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": true,
+     "look_s": 1.01
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.79
+    },
+    {
+     "number": 2,
+     "saw": 0.93,
+     "detached": true,
+     "look_s": 1.16
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.14
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": true,
+     "look_s": 1.16
+    }
+   ],
+   "aligns": [
+    {
+     "t": 260.507,
+     "first_sight_s": null,
+     "pictures": 7,
+     "lost": 10,
+     "wait_s": 16.84,
+     "end": "unseen"
+    },
+    {
+     "t": 759.974,
+     "first_sight_s": 1.81,
+     "pictures": 14,
+     "lost": 0,
+     "wait_s": 15.03,
+     "end": "failed 1"
+    },
+    {
+     "t": 967.654,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 15.85,
+     "end": "unseen"
+    },
+    {
+     "t": 1119.51,
+     "first_sight_s": 10.79,
+     "pictures": 9,
+     "lost": 8,
+     "wait_s": 15.91,
+     "end": "failed 1"
+    },
+    {
+     "t": 1164.32,
+     "first_sight_s": 1.46,
+     "pictures": 6,
+     "lost": 0,
+     "wait_s": 5.5,
+     "end": "seen"
+    }
+   ]
+  },
+  {
+   "run": "real_c7",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 279.411,
+     "close_s": 1.203,
+     "detail": "reached",
+     "cut": [
+      "a1_L2"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.34
+    },
+    {
+     "number": 2,
+     "saw": 0.79,
+     "detached": true,
+     "look_s": 1.28
+    }
+   ],
+   "aligns": [
+    {
+     "t": 261.215,
+     "first_sight_s": null,
+     "pictures": 16,
+     "lost": 0,
+     "wait_s": 15.97,
+     "end": "unseen"
+    }
+   ]
+  },
+  {
+   "run": "real_c8",
+   "mode": "camera",
+   "scene": "real",
+   "has_truth": true,
+   "closes": [
+    {
+     "t": 797.097,
+     "close_s": 0.166,
+     "detail": "reached",
+     "cut": []
+    },
+    {
+     "t": 1164.84,
+     "close_s": 1.17,
+     "detail": "reached",
+     "cut": [
+      "a2_R2"
+     ]
+    },
+    {
+     "t": 1260.84,
+     "close_s": 1.37,
+     "detail": "reached",
+     "cut": [
+      "a2_R1"
+     ]
+    }
+   ],
+   "looks": [
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.11
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": false,
+     "look_s": 4.58
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 4.29
+    },
+    {
+     "number": 2,
+     "saw": 1.0,
+     "detached": true,
+     "look_s": 1.26
+    },
+    {
+     "number": 1,
+     "saw": 0.0,
+     "detached": false,
+     "look_s": 5.37
+    },
+    {
+     "number": 2,
+     "saw": 0.86,
+     "detached": true,
+     "look_s": 1.22
+    }
+   ],
+   "aligns": [
+    {
+     "t": 253.539,
+     "first_sight_s": null,
+     "pictures": 8,
+     "lost": 9,
+     "wait_s": 15.41,
+     "end": "failed 2"
+    },
+    {
+     "t": 777.603,
+     "first_sight_s": 16.47,
+     "pictures": 8,
+     "lost": 10,
+     "wait_s": 16.71,
+     "end": "unseen"
+    },
+    {
+     "t": 1147.1,
+     "first_sight_s": null,
+     "pictures": 9,
+     "lost": 7,
+     "wait_s": 15.87,
+     "end": "unseen"
+    },
+    {
+     "t": 1251.49,
+     "first_sight_s": 1.48,
+     "pictures": 5,
+     "lost": 0,
+     "wait_s": 4.77,
+     "end": "seen"
+    },
+    {
+     "t": 1313.68,
+     "first_sight_s": 0.53,
+     "pictures": 11,
+     "lost": 5,
+     "wait_s": 16.82,
+     "end": "failed 2"
+    },
+    {
+     "t": 1575.76,
+     "first_sight_s": null,
+     "pictures": 15,
+     "lost": 0,
+     "wait_s": 15.25,
+     "end": "failed 2"
+    }
+   ]
+  }
+ ]
+}

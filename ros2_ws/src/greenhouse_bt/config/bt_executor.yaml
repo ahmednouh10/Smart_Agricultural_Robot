@@ -15,6 +15,7 @@ bt_executor:
     servo_required: true         # pause_servo before every MoveArm; false only for benches without a servo_node
     battery_min_v: 11.0          # V, ASSUMED: replace with the value of the battery datasheet. Lower for battery_low_s = stop after the current leaf (B-Q5)
     battery_low_s: 5.0
+    shear_empty_close_s: 0.0     # s, a faster close cut nothing. 0 = off: the real shear has no sensor yet, and the simulator gives healthy stalks no resistance
     groot_enable: true
     groot_port: 1667
     groot_bind: 127.0.0.1        # the Groot2 port has no authentication: local only, SSH tunnel for remote use

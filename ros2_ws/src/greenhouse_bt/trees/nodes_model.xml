@@ -151,6 +151,7 @@
     <!-- perception gateway /perception/get_look_pose (PROPOSED) + M3d-cal move -->
     <Action ID="MoveToLookPose" editable="true">
       <input_port name="leaf" type="std::string"/>
+      <input_port name="after_cut" type="bool" default="false">true: back to the view that showed the stalk, to see whether it is gone</input_port>
     </Action>
     <!-- camera mode (step 6): scan view <index> of (side, z_level) from /perception/get_look_pose mode SCAN; FAILURE = no more views -->
     <Action ID="MoveToScanView" editable="true">
@@ -196,7 +197,12 @@
     <!-- /blade_controller/gripper_cmd (control_msgs/GripperCommand): SUCCESS only with reached_goal; stalled = jammed = not cut, the next arm motion opens the jaws first -->
     <Action ID="ActuateShear" editable="true">
       <input_port name="cut_timeout_s" type="double" default="3.0">mission.yaml cut.cut_timeout</input_port>
+      <output_port name="load" type="std::string">cut | empty | unknown: from the closing time (amendment 30)</output_port>
     </Action>
+    <!-- FAILURE only when the shear is known to have closed on nothing (shear_empty_close_s) -->
+    <Condition ID="ShearNotEmpty" editable="true">
+      <input_port name="load" type="std::string" default="unknown">from ActuateShear</input_port>
+    </Condition>
     <Action ID="LinearRetract" editable="true">
       <input_port name="length_mm" type="double" default="30"/>
     </Action>

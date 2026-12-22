@@ -97,3 +97,21 @@ def test_two_too_near_the_main_stem_skip_the_leaf_also_in_the_retry(node, monkey
 def test_no_view_at_the_wrist_end_stop(node):
     assert node.valid([0.1, 0.0, 0.0, 1.45])
     assert not node.valid([0.1, 0.0, 0.0, 1.567]) and not node.valid([0.1, 0.0, 0.0, -1.56])
+
+
+def test_after_the_cut_the_first_look_is_the_view_that_showed_the_stalk(node, monkeypatch):
+    """Amendment 30: the look from the cut pose never saw anything (0 of 35), so the BT asks for this view at once (mode CHECK_CUT)."""
+    from types import SimpleNamespace as NS
+    lid, near = "cam1_left_8", [0.1, 0.2, 0.3, 0.4]
+    monkeypatch.setattr(node, "plans", lambda: ({lid: NS(q_pre=np.zeros(4), pitch=0.0)}, dict(p=np.zeros(3), quat=np.array([1.0, 0, 0, 0]))))
+    monkeypatch.setattr(node, "_close_up", lambda *a: dict(q=[0.5, 0.5, 0.5, 0.5], visible=1.0, side=1.0, standoff=0.2, push=0, pitch=0.5, n=1))
+    r = look(node, lid, GetLookPose.Request.CHECK_CUT)
+    assert r.success and list(r.joint_goal) == [0.5] * 4                     # never measured from a close-up: a normal one
+    node.good_view[lid] = near
+    try:
+        assert list(look(node, lid, GetLookPose.Request.PRIMARY).joint_goal) == [0.5] * 4        # still searching: the next angle, never the old one
+        r = look(node, lid, GetLookPose.Request.CHECK_CUT)
+        assert r.success and list(r.joint_goal) == near
+        assert lid in node.look_done                                         # the check from there is the last one
+    finally:
+        node.good_view.pop(lid), node.look_done.discard(lid)

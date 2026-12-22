@@ -17,29 +17,40 @@ def place(t, c):
     return 1e3 * float(np.linalg.norm(c - np.array(t["cut_point_world"]))), float((at(c) - e) / max(b - e, 1e-6)), 1e3 * float(np.min(np.linalg.norm(q - c, axis=1)))
 
 
-def measure(src, dst, names):
+def judge(B, L, m, kin, pl):
+    """One record, one method: angle after angle until a cut point is accepted."""
     from dataclasses import replace
     from greenhouse_a5_bringup import cam_gateway_core as C
-    from greenhouse_a5_bringup.gateway_core import GatewayConfig, Planner
-    B = pickle.load(open(src, "rb")); T, intr, out = B["T"], B["intr"], []; kin, _ = C.make_camera_fk(open(B["model"] + "/robot_mission.urdf").read()); pl = Planner(kin, GatewayConfig())
+    T, intr = B["T"], B["intr"]
     room = lambda c: min(1e3 * float(np.hypot(np.interp(c[2], v[:, 0], v[:, 1]) - c[0], np.interp(c[2], v[:, 0], v[:, 2]) - c[1])) for v in B["stems"].values())
+    cfg = C.CamConfig(stem_line_y=0.46, **METHODS[m]); row = dict(seed=B["seed"], stop=B["stop"], id=L["id"], leaf=L["leaf"], method=m, pictures=len(L["pictures"]), hidden=None if L["leaf"] == "healthy" else not any(p["shown"] >= 0.8 for p in L["pictures"]), outcome="not found", notes=[]); near, earlier, h = 0, [], time.time()
+    if not L["track"].route_trusted(cfg): row.update(outcome="route unclear", angle=0, s=0.0); return row
+    for k, p in enumerate(L["pictures"]):
+        d = np.frombuffer(zlib.decompress(p["depth"]), np.uint16).reshape(480, 848) * 1e-4
+        z = np.where(d > 0, d, np.nan); r, why, note = C.refine_cut_trace(z, intr, p["cam"], L["track"], cfg); row["angle"] = k + 1
+        if why == "WINDOW_OR_B8_VIOLATION": near += 1
+        if near >= cfg.near_stem_max: row["outcome"] = "near stem"; break
+        if r is None: row["notes"].append(note); continue
+        if not r["stem_seen"] and not C.second_view_agrees(earlier, r["cut"], p["cam"][:3, 3], cfg): row["notes"].append("stem not seen, one more angle"); continue
+        tr = replace(L["track"], cut=r["cut"], dir=r["dir"], junction=r["junction"], stem_xy=r["stem_xy"], refined=True); tk = C.LeafTracker(cfg); tk.tracks = {tr.id: tr}; reach = pl.plan(tk.leaves(cfg)[0], B["base"])[0] is not None
+        row.update(room=round(room(r["cut"]), 1), stem_seen=bool(r["stem_seen"]), branch_seen=bool(r["branch_seen"]), shown=p["shown"]); ok = None
+        if L["leaf"] != "healthy": e, pos, side = place(T[L["leaf"]], r["cut"]); ok = 0.0 <= pos <= 1.0 and side <= 4.0; row.update(err=round(e, 1), pos=round(pos, 2), beside=round(side, 1), gap=T[L["leaf"]]["gap_mm"])
+        if not reach: row["notes"].append("no path"); row["outcome"] = "no path" if ok is not False else "not found"; continue
+        row["outcome"] = "healthy leaf" if ok is None else "right" if ok else "wrong"; break
+    row["s"] = round(time.time() - h, 1); return row
+
+
+def planner(B):
+    from greenhouse_a5_bringup import cam_gateway_core as C
+    from greenhouse_a5_bringup.gateway_core import GatewayConfig, Planner
+    kin, _ = C.make_camera_fk(open(B["model"] + "/robot_mission.urdf").read()); return kin, Planner(kin, GatewayConfig())
+
+
+def measure(src, dst, names):
+    B, out = pickle.load(open(src, "rb")), []; kin, pl = planner(B)
     for L in B["leaves"]:
-        shown = [p["shown"] for p in L["pictures"]]; D = [np.frombuffer(zlib.decompress(p["depth"]), np.uint16).reshape(480, 848) * 1e-4 for p in L["pictures"]]
         for m in names:
-            cfg = C.CamConfig(stem_line_y=0.46, **METHODS[m]); row = dict(seed=B["seed"], stop=B["stop"], id=L["id"], leaf=L["leaf"], method=m, pictures=len(D), hidden=None if L["leaf"] == "healthy" else not any(x >= 0.8 for x in shown), outcome="not found", notes=[]); near, earlier, h = 0, [], time.time()
-            if not L["track"].route_trusted(cfg): row.update(outcome="route unclear", angle=0, s=0.0); out.append(row); print({k: v for k, v in row.items() if k != "notes"}, flush=True); continue
-            for k, (p, d) in enumerate(zip(L["pictures"], D)):
-                z = np.where(d > 0, d, np.nan); r, why, note = C.refine_cut_trace(z, intr, p["cam"], L["track"], cfg); row["angle"] = k + 1
-                if why == "WINDOW_OR_B8_VIOLATION": near += 1
-                if near >= cfg.near_stem_max: row["outcome"] = "near stem"; break
-                if r is None: row["notes"].append(note); continue
-                if not r["stem_seen"] and not C.second_view_agrees(earlier, r["cut"], p["cam"][:3, 3], cfg): row["notes"].append("stem not seen, one more angle"); continue
-                tr = replace(L["track"], cut=r["cut"], dir=r["dir"], junction=r["junction"], stem_xy=r["stem_xy"], refined=True); tk = C.LeafTracker(cfg); tk.tracks = {tr.id: tr}; reach = pl.plan(tk.leaves(cfg)[0], B["base"])[0] is not None
-                row.update(room=round(room(r["cut"]), 1), stem_seen=bool(r["stem_seen"]), branch_seen=bool(r["branch_seen"]), shown=p["shown"]); ok = None
-                if L["leaf"] != "healthy": e, pos, side = place(T[L["leaf"]], r["cut"]); ok = 0.0 <= pos <= 1.0 and side <= 4.0; row.update(err=round(e, 1), pos=round(pos, 2), beside=round(side, 1), gap=T[L["leaf"]]["gap_mm"])
-                if not reach: row["notes"].append("no path"); row["outcome"] = "no path" if ok is not False else "not found"; continue
-                row["outcome"] = "healthy leaf" if ok is None else "right" if ok else "wrong"; break
-            row["s"] = round(time.time() - h, 1); out.append(row); print({k: v for k, v in row.items() if k != "notes"}, flush=True)
+            row = judge(B, L, m, kin, pl); out.append(row); print({k: v for k, v in row.items() if k != "notes"}, flush=True)
         json.dump(out, open(dst, "w"), indent=0)
 
 

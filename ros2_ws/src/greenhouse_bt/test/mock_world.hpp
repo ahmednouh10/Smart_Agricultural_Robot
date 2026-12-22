@@ -72,9 +72,12 @@ public:
   using Result = typename A::Result;
 
   MockAction(
-    rclcpp::Node::SharedPtr node, const std::string & name, rclcpp::CallbackGroup::SharedPtr cbg, std::function<void(const std::string &)> log)
+    rclcpp::Node::SharedPtr node, const std::string & name, std::function<void(const std::string &)> log)
   : log_(std::move(log)), name_(name)
   {
+    // One request at a time, as in the real servers. Humble's C++ server answers "accepted" before it has stored the goal: in a reentrant group a second
+    // thread could take the client's result request in between and answer "goal unknown" (status 0). Same load, 2026-12-22: 14 of 14 test runs hit it with a reentrant group, 0 of 14 with this one.
+    cbg_ = node->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
     server_ = rclcpp_action::create_server<A>(
       node, name,
       [this](const rclcpp_action::GoalUUID &, std::shared_ptr<const Goal> g) {
@@ -96,7 +99,7 @@ public:
         std::lock_guard<std::mutex> lk(m);
         threads.emplace_back([this, gh]() {run(gh);});
       },
-      rcl_action_server_get_default_options(), cbg);
+      rcl_action_server_get_default_options(), cbg_);
   }
   ~MockAction()
   {
@@ -145,6 +148,7 @@ private:
   }
   std::function<void(const std::string &)> log_;
   std::string name_;
+  rclcpp::CallbackGroup::SharedPtr cbg_;
   typename rclcpp_action::Server<A>::SharedPtr server_;
   std::vector<std::thread> threads;
   std::atomic<bool> stop{false};
@@ -201,12 +205,12 @@ public:
     node = std::make_shared<rclcpp::Node>("mock_world_" + std::to_string(counter++));
     cbg = node->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
     auto lg = [this](const std::string & s) {log(s);};
-    move_arm = std::make_unique<MockAction<gi::action::MoveArm>>(node, "/arm_commander/move_arm", cbg, lg);
-    fjt = std::make_unique<MockAction<Fjt>>(node, "/arm_controller/follow_joint_trajectory", cbg, lg);
-    align = std::make_unique<MockAction<gi::action::AlignAtStandoff>>(node, "/standoff_aligner/align", cbg, lg);
-    gripper = std::make_unique<MockAction<Gripper>>(node, "/blade_controller/gripper_cmd", cbg, lg);
-    drive = std::make_unique<MockAction<gi::action::DriveSegment>>(node, "/row_drive/drive_segment", cbg, lg);
-    inspect = std::make_unique<MockAction<gi::action::InspectWindow>>(node, "/perception/inspect_window", cbg, lg);
+    move_arm = std::make_unique<MockAction<gi::action::MoveArm>>(node, "/arm_commander/move_arm", lg);
+    fjt = std::make_unique<MockAction<Fjt>>(node, "/arm_controller/follow_joint_trajectory", lg);
+    align = std::make_unique<MockAction<gi::action::AlignAtStandoff>>(node, "/standoff_aligner/align", lg);
+    gripper = std::make_unique<MockAction<Gripper>>(node, "/blade_controller/gripper_cmd", lg);
+    drive = std::make_unique<MockAction<gi::action::DriveSegment>>(node, "/row_drive/drive_segment", lg);
+    inspect = std::make_unique<MockAction<gi::action::InspectWindow>>(node, "/perception/inspect_window", lg);
     pause = std::make_unique<MockService<std_srvs::srv::Trigger>>(node, "/servo_node/pause_servo", cbg, lg);
     next_target = std::make_unique<MockService<gi::srv::NextTarget>>(node, "/perception/next_target", cbg, lg);
     blacklist = std::make_unique<MockService<gi::srv::Blacklist>>(node, "/perception/blacklist", cbg, lg);

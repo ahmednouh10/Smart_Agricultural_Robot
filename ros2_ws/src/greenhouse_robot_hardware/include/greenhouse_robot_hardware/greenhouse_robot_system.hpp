@@ -45,6 +45,7 @@ public:
   CallbackReturn on_cleanup(const rclcpp_lifecycle::State &) override;
   CallbackReturn on_activate(const rclcpp_lifecycle::State &) override;
   CallbackReturn on_deactivate(const rclcpp_lifecycle::State &) override;
+  CallbackReturn on_error(const rclcpp_lifecycle::State &) override;   // closes the ports; the component can then be configured again (link_keeper does)
   return_type read(const rclcpp::Time & time, const rclcpp::Duration & period) override;
   return_type write(const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
@@ -81,6 +82,7 @@ private:
   void update_imu(uint64_t now);                      // base board's IMU sample -> state interfaces; NaN if it is not a recent one
   bool send_hold(Link & l);                           // HOLD request + all axes on hold
   bool stop_both(uint64_t now);                       // true: one board stopped, so the other must too
+  void report_lost();                                 // link_ok = enabled = 0 in the status
   void set_gpio(const std::string & gpio, const char * name, double v);
   void throttled(const char * key, const std::string & msg, bool error = true);
   int find(Role r) const;
@@ -105,6 +107,7 @@ private:
   uint64_t sample_time_us();                            // steady-clock time for which the controllers sampled this cycle's references
   double front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
   bool active_ = false;
+  bool after_error_ = false;                            // the next activation follows a lost link: it stays in HOLD, only a request enables
   uint64_t cycle_us_ = 0, last_cycle_us_ = 0;   // host time at the start of the last read(); stamp of the previous setpoints
   static constexpr double kSlewUs = 1.0;                // 100 ppm: follows crystal drift; more would itself ask for acceleration (step 5)
 

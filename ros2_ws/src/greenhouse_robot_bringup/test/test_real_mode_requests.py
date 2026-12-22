@@ -15,6 +15,7 @@ os.environ["ROS_LOCALHOST_ONLY"] = "1"
 import pytest  # noqa: E402
 import rclpy  # noqa: E402
 import yaml  # noqa: E402
+from controller_manager_msgs.srv import ListControllers  # noqa: E402
 from control_msgs.msg import DynamicJointState  # noqa: E402
 from std_msgs.msg import Float64MultiArray  # noqa: E402
 
@@ -52,7 +53,13 @@ def robot(tmp_path_factory):
             if pred():
                 return True
         return False
-    yield flags, seen, lambda v: pub.publish(Float64MultiArray(data=[v])), until, pub
+    ask, asked = node.create_client(ListControllers, "/controller_manager/list_controllers"), []
+
+    def active(name):                                    # the topic exists 20-120 ms before the controller listens; a request in that gap is dropped on purpose
+        if not asked and ask.service_is_ready():
+            asked.append(ask.call_async(ListControllers.Request()))
+        return bool(asked and asked[0].done() and any(c.name == name and c.state == "active" for c in asked.pop().result().controller))
+    yield flags, seen, lambda v: pub.publish(Float64MultiArray(data=[v])), until, active
     node.destroy_node(); rclpy.shutdown()
     os.killpg(p.pid, signal.SIGINT)                      # only the process group started above
     try:
@@ -63,9 +70,9 @@ def robot(tmp_path_factory):
 
 
 def test_requests_reach_the_firmware_also_twice_in_a_row(robot):
-    flags, seen, send, until, pub = robot
+    flags, seen, send, until, active = robot
     assert until(lambda: flags.get("enabled") == 1.0, 40.0), f"the robot never came up: {flags}"
-    assert until(lambda: pub.get_subscription_count() > 0, 15.0), "nobody listens to the BT's mode requests"
+    assert until(lambda: active("esp32_mode_controller"), 15.0), "nobody listens to the BT's mode requests"
     for _ in range(2):                                   # HOLD, ENABLE, HOLD, ENABLE
         send(HOLD); assert until(lambda: flags["enabled"] == 0.0, 2.0), "HOLD did not arrive"
         send(ENABLE); assert until(lambda: flags["enabled"] == 1.0, 2.0), "ENABLE did not arrive"

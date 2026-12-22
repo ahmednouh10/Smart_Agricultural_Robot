@@ -339,6 +339,25 @@ TEST(Tree, FailedInspectionAfterAGoodCutDoesNotBlacklistTheLeaf)
   EXPECT_EQ(fx.world->count("blacklist:leaf0"), 0) << "the leaf was cut and seen to be gone";
 }
 
+// Amendment 30: nothing was between the jaws, so the leaf hangs: back out straight, no look, the leaf goes to the retry list
+TEST(Tree, AnEmptyCloseIsNotACut)
+{
+  Fixture fx(twoBands());
+  ASSERT_TRUE(fx.ready);
+  fx.world->leaves_left = 1;
+  fx.ctx->p.shear_empty_close_s = 0.5;                                     // the mock shear closes in a few ms
+  fx.factory.registerBehaviorTreeFromFile(kMain);
+  auto t = fx.factory.createTree("Mission");
+  greenhouse_bt::setGlobals(t.rootBlackboard(), execParams(twoBands()));
+  EXPECT_EQ(runMission(fx, t, 60.0), BT::NodeStatus::SUCCESS);
+  const auto ev = fx.ctx->events();
+  EXPECT_EQ(cnt(ev, "jaws_through"), 1); EXPECT_EQ(cnt(ev, "verify_start"), 0);
+  EXPECT_EQ(fx.world->count("blacklist:leaf0"), 1);
+  const int c = idx(ev, "jaws_through"), r = idx(ev, "acm_restored"), b = idx(ev, "blacklist");
+  EXPECT_TRUE(c >= 0 && c < r && r < b) << "the straight retract comes first";
+  EXPECT_FALSE(fx.ctx->latch.isSet());
+}
+
 TEST(Tree, LowBatteryStopsBetweenTwoLeavesNotInACut)
 {
   auto p = twoBands(); p.battery_min_v = 11.0; p.battery_low_s = 0.2;

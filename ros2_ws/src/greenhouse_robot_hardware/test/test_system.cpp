@@ -367,3 +367,88 @@ TEST(SteeringEncoders, SE5_ThePiReportsTheMeasuredKingpinAngles)
     << "the reported angle follows the encoder, not the table of the executed nut";
   EXPECT_EQ(r.S("esp32/kingpin_ok"), 1.0);
 }
+
+// ---- a lost serial link comes back, always into HOLD (review recommendation 8, 2026-12-22) ------------------------------------------
+namespace
+{
+// one fake ESP32 on a pseudo-terminal: the real SerialTransport, and a board that keeps running while the cable is out
+struct Cable
+{
+  greenhouse_robot_hardware::PtyPort port; gh_hw::FakeEsp32 esp{1234567, true, 0}; std::atomic<bool> out{false}, stop{false}; std::atomic<bool> enabled{false}; std::atomic<double> shoulder{0.0}; std::thread th;
+  explicit Cable(const std::string & link)
+  {
+    EXPECT_TRUE(port.open(link));
+    th = std::thread([this]() {
+      uint8_t b[4096];
+      while (!stop) {
+        const uint64_t now = greenhouse_robot_hardware::host_now_us(); const size_t n = port.read(b, sizeof(b)); if (n && !out) {esp.receive(b, n, now);}
+        const size_t k = esp.poll(now, b, sizeof(b)); if (k && !out) {port.write(b, k);}
+        enabled = esp.core().enabled(); shoulder = esp.core().axis(gh_hw::SHOULDER).lim.p; std::this_thread::sleep_for(std::chrono::microseconds(500));
+      }
+    });
+  }
+  ~Cable() {stop = true; th.join();}
+};
+bool lose(Robot & r) {bool ok = true; for (int n = 0; ok && n < 60; ++n) {ok = r.cycle();} return !ok;}
+}  // namespace
+
+TEST(LostLink, IsCleanedUpAndCanBeConfiguredAgain)
+{
+  if (gh_hw::kNumBoards > 1) {GTEST_SKIP() << "written for one ESP32";}
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20); ASSERT_TRUE(r.enabled(0));
+  r.fake(0).set_silent(true); ASSERT_TRUE(lose(r));
+  r.C("esp32/mode_request", 1.0);                                                   // an ENABLE that came during the outage
+  ASSERT_EQ(r.sys.on_error(r.st), hi::CallbackReturn::SUCCESS) << "SUCCESS = unconfigured; anything else is final and needs a restart of the program";
+  EXPECT_EQ(r.sys.transport(0), nullptr) << "the port must be closed, otherwise the cable comes back under another name";
+  ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+  r.cycles(30); r.C("esp32/mode_request", 0.0); EXPECT_FALSE(r.enabled(0)) << "a link that came back never enables the robot"; EXPECT_EQ(r.S("esp32/enabled"), 0.0); EXPECT_EQ(r.S("esp32/link_ok"), 1.0);
+  r.request(1.0); r.cycles(10); EXPECT_TRUE(r.enabled(0)) << "a person or the mission does";
+}
+
+TEST(LostLink, ABoardThatKeptRunningIsPutInHoldAndDoesNotMove)
+{
+  if (gh_hw::kNumBoards > 1) {GTEST_SKIP() << "written for one ESP32";}
+  const std::string link = "/tmp/gh_lost_link_" + std::to_string(getpid()); Cable cable(link);
+  hi::HardwareInfo h = two_board_info(); h.hardware_parameters["transport"] = "serial"; h.hardware_parameters[std::string("port_") + gh_hw::kBoardName[0]] = link;
+  Robot r; ASSERT_TRUE(r.init(h)); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+  r.cycles(20); ASSERT_TRUE(cable.enabled);
+  cable.out = true; ASSERT_TRUE(lose(r)); ASSERT_TRUE(cable.enabled) << "the board did not hear the HOLD: it still counts as enabled (its watchdog holds it)";
+  r.C("shoulder_joint/position", 0.4);                                              // the arm controller still has an old target
+  ASSERT_EQ(r.sys.on_error(r.st), hi::CallbackReturn::SUCCESS);
+  EXPECT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::ERROR) << "the cable is still out"; ASSERT_EQ(r.sys.on_error(r.st), hi::CallbackReturn::SUCCESS) << "and that can be tried again";
+  cable.out = false; ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+  r.C("shoulder_joint/position", 0.4); r.cycles(30); EXPECT_FALSE(cable.enabled); EXPECT_NEAR(cable.shoulder, 0.0, 1e-3);
+  r.request(1.0); r.cycles(30); EXPECT_TRUE(cable.enabled); EXPECT_NEAR(cable.shoulder, 0.0, 1e-3) << "the old target is not driven to";
+}
+
+TEST(LostLink, ARestartedBoardComesBackWithoutAPosition)
+{
+  if (gh_hw::kNumBoards > 1) {GTEST_SKIP() << "written for one ESP32";}
+  hi::HardwareInfo h = two_board_info(); h.hardware_parameters["fake_start_homed"] = "false";
+  Robot r; ASSERT_TRUE(r.init(h)); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS); r.cycles(5);
+  r.request(3.0); r.cycles(60); ASSERT_EQ(r.S("esp32/position_valid_arm"), 1.0);
+  r.esp(0).reboot(greenhouse_robot_hardware::host_now_us()); ASSERT_TRUE(lose(r));
+  ASSERT_EQ(r.sys.on_error(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+  r.cycles(10); EXPECT_EQ(r.S("esp32/position_valid_arm"), 0.0) << "the operator must home the arm again"; EXPECT_EQ(r.S("esp32/enabled"), 0.0);
+}
+
+// Pulling the USB cable makes the WRITE fail first. After the error Humble leaves the controllers running on the last values (seen in
+// test_real_reconnect.py), so without this the status topic goes on saying "link ok, enabled" and the safety supervisor calls the robot healthy.
+TEST(LostLink, APulledCableIsInTheStatusAtOnce)
+{
+  if (gh_hw::kNumBoards > 1) {GTEST_SKIP() << "written for one ESP32";}
+  const std::string link = "/tmp/gh_pulled_" + std::to_string(getpid()); auto cable = std::make_unique<Cable>(link);
+  hi::HardwareInfo h = two_board_info(); h.hardware_parameters["transport"] = "serial"; h.hardware_parameters[std::string("port_") + gh_hw::kBoardName[0]] = link;
+  Robot r; ASSERT_TRUE(r.init(h)); ASSERT_EQ(r.sys.on_configure(r.st), hi::CallbackReturn::SUCCESS); ASSERT_EQ(r.sys.on_activate(r.st), hi::CallbackReturn::SUCCESS);
+  r.cycles(20); ASSERT_EQ(r.S("esp32/link_ok"), 1.0); ASSERT_EQ(r.S("esp32/enabled"), 1.0);
+  ASSERT_EQ(r.sys.read(r.t0, r.dt), hi::return_type::OK); cable.reset();                       // between read and write
+  EXPECT_EQ(r.sys.write(r.t0, r.dt), hi::return_type::ERROR);
+  EXPECT_EQ(r.S("esp32/link_ok"), 0.0); EXPECT_EQ(r.S("esp32/enabled"), 0.0);
+}
+
+TEST(LostLink, ASilentBoardIsInTheStatusAfterTheTimeout)
+{
+  if (gh_hw::kNumBoards > 1) {GTEST_SKIP() << "written for one ESP32";}
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20); r.fake(0).set_silent(true); ASSERT_TRUE(lose(r));
+  EXPECT_EQ(r.S("esp32/link_ok"), 0.0); EXPECT_EQ(r.S("esp32/enabled"), 0.0);
+}

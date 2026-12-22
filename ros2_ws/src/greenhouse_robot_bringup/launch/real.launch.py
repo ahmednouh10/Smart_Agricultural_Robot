@@ -59,6 +59,8 @@ def generate_launch_description():
         Node(package="controller_manager", executable="spawner", condition=IfCondition(use_ekf),
              arguments=["ackermann_steering_controller", "--param-file",
                         PathJoinSubstitution([bringup, "config", "ekf_odom_tf_off.yaml"])] + common),
+        # a lost ESP32 link is configured again by itself, always into HOLD
+        Node(package="greenhouse_base_executive", executable="link_keeper", name="link_keeper", output="screen"),
         # position estimate: wheel speed + turn rate (gyro bias removed while standing) -> /odometry/filtered and the TF odom -> base_footprint
         Node(package="greenhouse_base_executive", executable="gyro_zero", name="gyro_zero", condition=IfCondition(use_ekf), output="screen"),
         # the wheel odometry is measured at the rear axle (wheelbase comment in controllers.yaml); the filter needs to know where that is

@@ -363,3 +363,22 @@ TEST(FakeEsp32, HomingTakesTimeAndAnEstopEndsIt)
   s.esp.set_estop(true); s.run(0.1, hold_all); s.esp.set_estop(false); s.run(1.0, hold_all);
   EXPECT_FALSE(s.last.status & ST_HOMING); EXPECT_FALSE(s.last.status & ST_POS_VALID_ARM) << "an interrupted homing gives no position";
 }
+
+// ---- battery (review recommendation 7, 2026-12-22): a voltage nobody measured must not look like a full battery --------------------
+TEST(Battery, IsNotANumberUntilSomethingMeasuredIt)
+{
+  FirmwareCore core; EXPECT_TRUE(std::isnan(core.state(0).battery_v)) << core.state(0).battery_v;
+  core.set_battery(11.4); EXPECT_NEAR(core.state(0).battery_v, 11.4, 1e-5);
+  core.set_battery(std::nan("")); EXPECT_TRUE(std::isnan(core.state(0).battery_v)) << "a sensor that fails later is \"not measured\" again";
+}
+
+TEST(Battery, TheDriveRunsAsAtNominalVoltageWithoutAMeasurement)
+{
+  auto duty = [](double v) {DriveLoop d; d.reset(0, 0); double u = 0.0; for (int k = 0; k < 50; ++k) {d.sample(0, 0, 1e-3); u = d.update(true, DriveLoop::Mode::BRAKE, 0.001 * k, 1.0, 1e-3, v);} return u;};
+  EXPECT_TRUE(std::isfinite(duty(std::nan("")))); EXPECT_EQ(duty(std::nan("")), duty(kDriveLoop.v_nominal)); EXPECT_NE(duty(9.0), duty(kDriveLoop.v_nominal));
+}
+
+TEST(Battery, TheFakeBoardMeasuresItsBattery)
+{
+  Rig r; r.run(0.1, hold_all); EXPECT_NEAR(r.last.battery_v, 12.6, 1e-5); EXPECT_NEAR(r.esp.core().state(0).battery_v, 12.6, 1e-5) << "through the core, as the real board does";
+}

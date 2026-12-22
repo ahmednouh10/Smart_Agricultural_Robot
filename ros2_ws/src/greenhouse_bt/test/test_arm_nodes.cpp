@@ -36,6 +36,9 @@ BT::Tree mk(Fixture & fx, const std::string & body)
   return t;
 }
 
+// what the node reported: shown when a test fails
+std::string told(Fixture & fx) {std::string t = "events:"; for (const auto & e : fx.ctx->events()) {t += " [" + e.name + " " + e.detail + "]";} return t;}
+
 // positive control PC1: a node that (wrongly) sends a goal while halted
 class BadHaltNode : public BT::StatefulActionNode
 {
@@ -62,7 +65,7 @@ TEST(ArmNodes, PauseServoBeforeEveryMoveArmGoal)
   for (const auto & n : nodes) {
     fx.world->clearEvents();
     auto t = mk(fx, n);
-    EXPECT_EQ(fx.run(t, 6.0), BT::NodeStatus::SUCCESS) << n;
+    EXPECT_EQ(fx.run(t, 6.0), BT::NodeStatus::SUCCESS) << n << " " << told(fx);
     EXPECT_EQ(fx.world->count(PAUSE), 1) << n;
     EXPECT_EQ(fx.world->count(GOAL), 1) << n;
     EXPECT_LT(fx.world->firstSeq(PAUSE), fx.world->firstSeq(GOAL)) << n;
@@ -574,6 +577,42 @@ TEST(ArmNodes, NoArmMotionWhileTheJawsMayHoldThePlant)
     EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
     EXPECT_FALSE(fx.ctx->latch.isSet()) << "the jaws are free: the leaf is skipped, the mission goes on";
   }
+}
+
+// Amendment 30 (2026-12-22): 159 closes that cut a leaf took 1.02 s or more, 13 empty ones 0.17 s or less (simulation).
+TEST(ArmNodes, AFastCloseHadNothingBetweenTheJaws)
+{
+  struct Case {double limit; int close_ms; const char * load; BT::NodeStatus next;};
+  for (const auto & c : {Case{0.5, 50, "empty", BT::NodeStatus::FAILURE}, Case{0.5, 800, "cut", BT::NodeStatus::SUCCESS},
+      Case{0.0, 50, "unknown", BT::NodeStatus::SUCCESS}})                       // real robot: no sensor, no decision
+  {
+    SCOPED_TRACE(c.load);
+    Fixture fx;
+    ASSERT_TRUE(fx.ready);
+    fx.ctx->p.shear_empty_close_s = c.limit;
+    fx.world->gripper->delay_ms = c.close_ms;
+    auto t = mk(fx, "<Sequence><ActuateShear cut_timeout_s=\"3.0\" load=\"{load}\"/><ShearNotEmpty load=\"{load}\"/></Sequence>");
+    EXPECT_EQ(fx.run(t, 5.0), c.next);
+    EXPECT_TRUE(hasEvent(fx, "jaws_through")) << "the jaws closed: the arm may retract; " << told(fx);
+    std::string said;
+    for (const auto & e : fx.ctx->events()) {if (e.name == "shear_load") {said = e.detail;}}
+    EXPECT_EQ(said.rfind(c.load, 0), 0u) << said;
+    EXPECT_FALSE(fx.ctx->latch.isSet());
+  }
+}
+
+TEST(ArmNodes, LookPoseAfterTheCutAsksForTheViewThatShowedTheStalk)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  std::vector<int> modes;
+  auto keep = fx.world->look_pose->handler;
+  fx.world->look_pose->handler = [&modes, keep](const gi::srv::GetLookPose::Request & q, gi::srv::GetLookPose::Response & r) {modes.push_back(q.mode); keep(q, r);};
+  auto a = mk(fx, "<MoveToLookPose leaf=\"leaf0\"/>");
+  EXPECT_EQ(fx.run(a, 5.0), BT::NodeStatus::SUCCESS);
+  auto b = mk(fx, "<MoveToLookPose leaf=\"leaf0\" after_cut=\"true\"/>");
+  EXPECT_EQ(fx.run(b, 5.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(modes, (std::vector<int>{0, 3}));
 }
 
 TEST(ArmNodes, JawsThatDoNotOpenAreASafeStop)

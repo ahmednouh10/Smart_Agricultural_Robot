@@ -69,6 +69,9 @@ struct BtParams
   bool transit_prefetch = false;
   double shear_open_rad = 0.1745;       // mission.py BLADE_OPEN / controllers.yaml
   double shear_closed_rad = 0.0;
+  // A close faster than this had nothing between the jaws (simulation: 0.10-0.17 s without, 1.02-1.92 s with a loose leaf). 0 = off, the time is
+  // only logged: the real shear reports the commanded angle, and in the simulator healthy stalks have no resistance, so there "empty" can be a healthy stalk.
+  double shear_empty_close_s = 0.0;
   double shear_effort = 1.566;          // mission.py BLADE_EFF
   // names
   std::string mode_command_topic = "/esp32_mode_controller/commands";

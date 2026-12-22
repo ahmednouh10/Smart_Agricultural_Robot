@@ -14,7 +14,7 @@ def run(n=12, **over):
         t = 10.0 * i
         gw += [dict(src="gateway", t_sim=t, kind="next_target", found=True, leaf=f"c{i}", cut_bl=[i + .010, .45, .5]),
                dict(src="gateway", t_sim=t + 1, kind="refine", ok=True, leaf=f"c{i}", cut_bl=[i + .001 * over.get("off", 1.0), .45, .5])]
-        bt.append(dict(src="bt", t_sim=t + 2, event="look_done", detail=f"c{i}"))
+        bt.append(dict(src="bt", t_sim=t + 2, t_ros=t + 2, event="look_done", detail=f"c{i}"))
         tcp.append(dict(src="tcp", t_sim=t + 3, p=[float(i), over.get("y", .45), .5]))
         cuts.append(dict(t=t + 3, leaf=f"L{i}"))
     gw += over.get("gw", [])
@@ -93,3 +93,70 @@ def test_real_failures_stay_failures():
 def test_cut_leaves_are_cut():
     o = K.evaluate(run())["outcomes"]
     assert o["cut"] == o["counted"] == o["chosen"] == 12 and o["yield_of_counted"] == 1.0
+
+
+# ---- wrong cuts per right cut (2026-12-22) and the rules W1-W3 of a5_camera_real amendment 30
+def close(t, load=None):
+    ev = [dict(src="bt", t_sim=t - 1.2, t_ros=t - 1.2, event="shear_close_cmd", detail=""), dict(src="bt", t_sim=t, t_ros=t, event="jaws_through", detail="reached")]
+    return ev + ([dict(src="bt", t_sim=t, t_ros=t, event="shear_load", detail=load)] if load else [])
+
+
+def with_bt(R, *ev):
+    R["by"]["bt"] += [e for x in ev for e in x]
+    return K.evaluate(R)
+
+
+def test_a_healthy_stalk_cut_is_one_wrong_cut_not_two():
+    R = run(n=4, gw=[dict(src="gateway", t_sim=500, kind="refine", ok=True, leaf="x", cut_bl=[3.3, .45, .5])], cuts=[dict(t=502.0, leaf="healthy_1")])
+    q = with_bt(R, close(502.5))["cuts"]
+    assert (q["right"], q["wrong"], q["wrong_per_right"]) == (4, 1, 0.25)
+
+
+def test_a_healthy_leaf_cut_while_the_target_was_right_is_a_wrong_cut_too():
+    q = K.evaluate(run(n=4, cuts=[dict(t=33.0, leaf="healthy_1")]))["cuts"]
+    assert (q["right"], q["wrong"]) == (4, 1)
+
+
+def test_no_right_cut_has_no_ratio_and_is_said_in_words():
+    R = run(n=0, gw=[dict(src="gateway", t_sim=1, kind="next_target", found=True, leaf="x", cut_bl=[3.3, .45, .5]), dict(src="gateway", t_sim=2, kind="refine", ok=True, leaf="x", cut_bl=[3.3, .45, .5])])
+    r = with_bt(R, close(4.0))
+    assert r["cuts"]["wrong"] == 1 and r["cuts"]["wrong_per_right"] is None and "1 wrong, 0 right" in K.summary(r, True)
+
+
+def test_interval_of_4_of_12():
+    assert [round(x, 2) for x in K.interval(4, 12)] == [0.10, 0.65] and K.interval(0, 0) is None
+
+
+def test_w_rules():
+    R = run(n=2)
+    r = with_bt(R, close(3.2, "cut 1.20 s"), close(13.2, "cut 1.10 s"), close(60.0, "empty 0.12 s"))["W"]
+    assert (r["W1"]["verdict"], r["W1"]["wrong"]) == ("PASS", []) and r["W1"]["closes"] == 3
+    assert with_bt(run(n=2), close(3.2, "empty 0.40 s"))["W"]["W1"]["verdict"] == "FAIL"                 # a leaf fell although the time said "empty"
+    assert with_bt(run(n=2), close(60.0, "cut 1.2 s"))["W"]["W1"]["verdict"] == "FAIL"
+    look = lambda t: [dict(src="bt", t_sim=t, t_ros=t, event="verify_start", detail="c0")]
+    assert with_bt(run(n=2), close(3.2, "cut 1.2 s"), look(5.0))["W"]["W2"]["verdict"] == "PASS"
+    assert with_bt(run(n=2), close(3.2, "cut 1.2 s"), look(5.0), look(7.0))["W"]["W2"]["verdict"] == "FAIL"
+    al = lambda t, d, end: [dict(src="bt", t_sim=t, t_ros=t, event="align_start", detail=""), dict(src="bt", t_sim=t + d, t_ros=t + d, event="align_end", detail=end)]
+    assert with_bt(run(n=2), al(1.0, 6.5, "unseen"), al(40.0, 15.0, ""))["W"]["W3"]["verdict"] == "PASS"
+    assert with_bt(run(n=2), al(1.0, 15.9, "unseen"))["W"]["W3"]["verdict"] == "FAIL"
+
+
+def test_runs_before_the_closing_time_are_not_graded_on_it():
+    assert with_bt(run(n=2), close(3.2))["W"]["W1"]["verdict"] == "NOT EVALUATED"
+
+
+def test_table_over_missions(tmp_path):
+    import json
+    for name, k5 in (("real_c2", dict(cut=[], collateral=[], blade_on_other_stalk=[dict(t=1.0, leaf="x")])), ("real_c11", dict(cut=["a", "b"], missed=["c"], collateral=[dict(t=9.0, leaf="h")], blade_on_other_stalk=[dict(t=9.4, leaf="x")]))):
+        (tmp_path / name).mkdir(); json.dump(dict(run=name, K5=k5), open(tmp_path / name / "results.json", "w"))
+    t = K.table(str(tmp_path))
+    rows = [l for l in t.splitlines() if l.startswith("| real") or l.startswith("| all")]
+    assert rows[0].startswith("| real_c2 | 0 | 1 |") and rows[1].startswith("| real_c11 | 2 | 1 | 0.5 |") and rows[2].startswith("| all, realistic scene | 2 | 2 | 1.0 |") and len(rows) == 3
+
+
+def test_a_closing_beside_the_sick_leaf_is_counted_apart():
+    """real_c13: the blade closed on a leaning main stem next to a sick leaf: not a right cut and, without this, not visible."""
+    R = run(n=2)
+    R["cuts"] = R["cuts"][:1]
+    q = with_bt(R, close(3.2), close(13.2))["cuts"]
+    assert (q["right"], q["wrong"], q["still_on"]) == (1, 0, 1)

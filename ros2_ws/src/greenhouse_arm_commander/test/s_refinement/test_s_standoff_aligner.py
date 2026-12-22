@@ -353,3 +353,34 @@ def test_N12b_positive_control_rogue_servo_is_reported(make):
     rig = make("oneshot", world_kw=dict(rogue=True), params=dict(silence_confirm_timeout_s=0.5))
     res, status, t_rx, fb, _ = rig.run(rig.goal())
     assert res.servo_stopped is False
+
+
+@pytest.mark.parametrize("accept", [False, True])
+def test_N17_stalk_never_seen_ends_early(make, accept):
+    """RULES a5_camera_real amendment 30: 24 of 60 alignments waited the full 15 s without one picture of the stalk (387 s in 17 missions)."""
+    rig = make("oneshot", params={"accept_unseen": accept, "first_sight_s": 0.6})
+    rig.world.stream_on = False
+    t0 = time.monotonic()
+    res, status, t_rx, fb, _ = rig.run(rig.goal(timeout_s=8.0))
+    assert time.monotonic() - t0 < 5.0
+    assert res.aligned is accept and res.reason == (R_.ALIGNED if accept else R_.TARGET_LOST)
+    assert_always_paused(rig, res, t_rx)
+
+
+def test_N17b_a_stalk_that_was_seen_keeps_the_full_time(make):
+    """One picture arrives and disagrees, then the stream shows the stalk where it should be after the first-sight limit: still aligned."""
+    rig = make("oneshot", params={"first_sight_s": 0.6})
+    g = rig.goal(timeout_s=8.0)
+    good = rig.world.target.copy()
+    rig.world.target = good + 4.0 * MM * rig.R[:, 0]
+    threading.Timer(3.0, lambda: setattr(rig.world, "target", good)).start()
+    res, status, t_rx, fb, _ = rig.run(g)
+    assert res.aligned and res.duration_s > 1.0
+
+
+def test_N17c_off_by_default(make):
+    rig = make("oneshot")
+    rig.world.stream_on = False
+    t0 = time.monotonic()
+    res, status, t_rx, fb, _ = rig.run(rig.goal(timeout_s=2.0))
+    assert not res.aligned and time.monotonic() - t0 >= 2.0

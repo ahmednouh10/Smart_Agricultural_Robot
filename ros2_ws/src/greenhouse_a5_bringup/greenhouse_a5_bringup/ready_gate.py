@@ -20,6 +20,13 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 
 
+def status_ok(m, accept_not_homed):
+    """healthy, or (real robot at power-up) everything healthy except that arm / steering have no position yet: the BT homes them after the operator's ack."""
+    if m.healthy:
+        return True
+    return bool(accept_not_homed and m.link_ok and m.enabled and m.controllers_ok and m.clock_ok and not (m.estop or m.watchdog or m.fault or m.homing))
+
+
 def restart_controller(name, switch, state_of, log=print):
     """Restart controller `name`: one switch request that deactivates and activates it (one control cycle without a command); if that is
     refused or the controller is not active afterwards, two requests (deactivate, then activate). switch(deactivate, activate) -> bool,
@@ -67,6 +74,8 @@ def main(args=None):
     n.declare_parameter("servo", True)
     n.declare_parameter("extra_wait_s", 5.0)
     n.declare_parameter("reset_arm_controller", True)   # healthy WITHOUT a break this long (live run p3a_try7: a 60 ms check passed just before a CPU stall)
+    n.declare_parameter("accept_not_homed", False)      # real_mission.launch.py: true
+    not_homed = bool(n.get_parameter("accept_not_homed").value)
     timeout, servo = float(n.get_parameter("timeout_s").value), bool(n.get_parameter("servo").value)
     from greenhouse_interfaces.action import AlignAtStandoff, DriveSegment, InspectWindow, MoveArm
     from greenhouse_interfaces.msg import SafetyStatus
@@ -94,7 +103,7 @@ def main(args=None):
     last = [""]
 
     def on_status(m):
-        healthy[0] = healthy[0] + 1 if m.healthy else 0
+        healthy[0] = healthy[0] + 1 if status_ok(m, not_homed) else 0
         last[0] = m.reason
     n.create_subscription(SafetyStatus, "/safety/status", on_status, QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT))
     t_end = time.monotonic() + timeout

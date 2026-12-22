@@ -277,7 +277,19 @@ CallbackReturn GreenhouseRobotSystem::on_activate(const rclcpp_lifecycle::State 
   restart_base();
   if (!(st_.status & gh_hw::ST_POS_VALID_ARM)) {RCLCPP_WARN(log_, "arm position not valid: request homing (gpio mode_request = 3)");}
   if (!(st_.status & gh_hw::ST_POS_VALID_STEER)) {RCLCPP_WARN(log_, "steering position not valid: request homing (gpio mode_request = 4)");}
-  arm_free_ = shear_free_ = false; enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
+  arm_free_ = shear_free_ = false; enable_frames_ = after_error_ ? 0 : 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
+  for (auto & [k, v] : gpio_cmd_) {if (k.size() >= 12 && k.compare(k.size() - 12, 12, "mode_request") == 0) {v = 0.0;}}   // a request from before the start is void
+  last_mode_req_ = 0.0;
+  if (after_error_) {RCLCPP_WARN(log_, "link is back: the robot stays in HOLD until it gets an ENABLE request"); after_error_ = false;}
+  return CallbackReturn::SUCCESS;
+}
+
+// After a lost link, a restarted board or a failed start. SUCCESS makes the component "unconfigured", so it can be configured again without
+// restarting the program. on_configure() then sends HOLD frames until the clocks agree, so a board that kept running is disabled first.
+CallbackReturn GreenhouseRobotSystem::on_error(const rclcpp_lifecycle::State &)
+{
+  active_ = false; after_error_ = true; report_lost();
+  for (Link & l : link_) {if (l.transport) {l.transport->close(); l.transport.reset();} l.have_state = l.have_ack = false;}
   return CallbackReturn::SUCCESS;
 }
 
@@ -300,7 +312,7 @@ return_type GreenhouseRobotSystem::read(const rclcpp::Time &, const rclcpp::Dura
   update_imu(host_now_us());   // before the early return below: a lost base board must not leave old values behind
   if ((!link_ok || rebooted) && active_) {   // the robot never runs on one board: hold both (three frames, one may be lost), then report the error
     for (int k = 0; k < 3; ++k) {for (Link & l : link_) {send_hold(l);}}
-    throttled("link", "stopping both ESP32s:" + bad); return return_type::ERROR;
+    throttled("link", "stopping both ESP32s:" + bad); report_lost(); return return_type::ERROR;
   }
   merge_states();
   const gh_hw::StateMsg & s = st_;
@@ -461,8 +473,19 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
     uint8_t f[gh_hw::kMaxFrame]; const size_t n = gh_hw::encode_frame(c, l.seq++, f);
     if (!n || !l.transport->write(f, n)) {throttled("write", std::string("serial write to the ") + l.name + " ESP32 failed"); ok = false;}
   }
-  if (!ok) {for (Link & l : link_) {send_hold(l);} return return_type::ERROR;}
+  if (!ok) {for (Link & l : link_) {send_hold(l);} report_lost(); return return_type::ERROR;}   // a pulled USB cable is noticed here first
   return return_type::OK;
+}
+
+// After an error Humble drops the hardware but leaves the controllers running on the last values, so the status topic would go on saying "link ok,
+// enabled" for a board that is gone. These two flags make the safety supervisor report it (joint states and the rest stay frozen).
+void GreenhouseRobotSystem::report_lost()
+{
+  set_gpio("esp32", "link_ok", 0.0); set_gpio("esp32", "enabled", 0.0);
+  for (const Link & l : link_) {
+    const std::string g = std::string("esp32_") + l.name;
+    set_gpio(g, "link_ok", 0.0); set_gpio(g, "enabled", 0.0);     // all ports are closed now, on_error()
+  }
 }
 
 }  // namespace greenhouse_robot_hardware

@@ -2,6 +2,7 @@
 uint8 PRIMARY=0
 uint8 BACKUP=1
 uint8 SCAN=2                            # camera mode (step 6, design D1): leaf_id = "<side>:<z_level>:<index>", joint goal of scan view <index> of that band; success false = no more views
+uint8 CHECK_CUT=3                       # camera mode: after the cut, the close-up view that showed the stalk of leaf_id (to see whether it is gone); PRIMARY if there is none
 string leaf_id
 uint8 mode
 ---

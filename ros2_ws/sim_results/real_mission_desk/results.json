@@ -1,0 +1,274 @@
+{
+ "generator": "tools/real_robot/desk_report.py",
+ "verdicts": {
+  "D1": {
+   "verdict": "PASS",
+   "evidence": "first prompt after 12.5 s"
+  },
+  "D2": {
+   "verdict": "PASS",
+   "evidence": "ack at [13.5] s, homing at [13.6] s"
+  },
+  "D3": {
+   "verdict": "PASS",
+   "evidence": "32 bands, 410.1 s, safe stop None"
+  },
+  "D4": {
+   "verdict": "PASS",
+   "evidence": "0.401 m driven, 0.4 m asked"
+  },
+  "D5": {
+   "verdict": "PASS",
+   "evidence": "closings: 0"
+  },
+  "D6": {
+   "verdict": "PASS",
+   "evidence": "cable pulled at 26.3 s, safe stop at 27.3 s, after the reconnect enabled 0.0, arm position valid 0.0"
+  },
+  "D7": {
+   "verdict": "PASS",
+   "evidence": "reset at [40.5] s, homing at [14.3, 41.5] s, row complete: True"
+  }
+ },
+ "full": {
+  "generator": "tools/real_robot/desk_test.py",
+  "stand_ins": [
+   "fake ESP32 (firmware core, ideal motors)",
+   "camera: empty aisle"
+  ],
+  "stations": 2,
+  "spacing_m": 0.4,
+  "cable_pulled": false,
+  "timeline": [
+   [
+    2.0,
+    "esp32 link_ok = 1"
+   ],
+   [
+    2.0,
+    "esp32 enabled = 1"
+   ],
+   [
+    2.0,
+    "esp32 homing = 0"
+   ],
+   [
+    2.0,
+    "esp32 position_valid_arm = 0"
+   ],
+   [
+    12.5,
+    "BT: START ROW: align the robot at the first station (teleop is released), then acknowledge."
+   ],
+   [
+    13.5,
+    "operator: ack"
+   ],
+   [
+    13.6,
+    "esp32 homing = 1"
+   ],
+   [
+    13.9,
+    "esp32 homing = 0"
+   ],
+   [
+    13.9,
+    "esp32 position_valid_arm = 1"
+   ],
+   [
+    208.0,
+    "BT: CLEAR TO DRIVE: the arm is stowed. Check the path to the next station, then acknowledge to start DriveSegment."
+   ],
+   [
+    209.0,
+    "operator: ack"
+   ],
+   [
+    409.1,
+    "BT: HAND BACK: row complete"
+   ],
+   [
+    409.1,
+    "end: row complete"
+   ]
+  ],
+  "row_complete": true,
+  "seconds": 410.1,
+  "driven_m": 0.401,
+  "events": {
+   "HoldSettled": 2,
+   "StationReady": 4,
+   "acm_closed_ok": 2,
+   "arm_motion_done": 108,
+   "chassis_released": 1,
+   "drive_start": 1,
+   "homing_arm_done": 1,
+   "homing_arm_start": 1,
+   "node_failure": 32,
+   "octomap_cleared": 2,
+   "operator_ack": 2,
+   "perception_ready": 1,
+   "scan_captured": 70,
+   "scan_view_arrived": 70,
+   "servo_paused": 108,
+   "window_done": 32
+  },
+  "prompts": [
+   "START ROW: align the robot at the first station (teleop is released), then acknowledge.",
+   "CLEAR TO DRIVE: the arm is stowed. Check the path to the next station, then acknowledge to start DriveSegment.",
+   "HAND BACK: row complete"
+  ],
+  "safe_stop_s": null
+ },
+ "cable": {
+  "generator": "tools/real_robot/desk_test.py",
+  "stand_ins": [
+   "fake ESP32 (firmware core, ideal motors)",
+   "camera: empty aisle"
+  ],
+  "stations": 1,
+  "spacing_m": 0.4,
+  "cable_pulled": true,
+  "timeline": [
+   [
+    2.3,
+    "esp32 link_ok = 1"
+   ],
+   [
+    2.3,
+    "esp32 enabled = 1"
+   ],
+   [
+    2.3,
+    "esp32 homing = 0"
+   ],
+   [
+    2.3,
+    "esp32 position_valid_arm = 0"
+   ],
+   [
+    13.3,
+    "BT: START ROW: align the robot at the first station (teleop is released), then acknowledge."
+   ],
+   [
+    14.3,
+    "operator: ack"
+   ],
+   [
+    14.3,
+    "esp32 homing = 1"
+   ],
+   [
+    14.6,
+    "esp32 homing = 0"
+   ],
+   [
+    14.6,
+    "esp32 position_valid_arm = 1"
+   ],
+   [
+    26.3,
+    "CABLE PULLED"
+   ],
+   [
+    26.3,
+    "esp32 link_ok = 0"
+   ],
+   [
+    26.3,
+    "esp32 enabled = 0"
+   ],
+   [
+    27.3,
+    "BT: FAULT: ESP32 link lost. Operator: send 'reset' on /bt/operator_command after checking the robot."
+   ],
+   [
+    27.3,
+    "BT: SAFE STOP. The arm is halted and will be re-homed (blind sweep) after the reset. Send 'reset' on /bt/operator_"
+   ],
+   [
+    32.4,
+    "cable back (the board restarted: no position)"
+   ],
+   [
+    32.9,
+    "esp32 link_ok = 1"
+   ],
+   [
+    32.9,
+    "esp32 position_valid_arm = 0"
+   ],
+   [
+    40.5,
+    "operator: reset"
+   ],
+   [
+    40.5,
+    "esp32 enabled = 1"
+   ],
+   [
+    40.5,
+    "BT: START ROW: align the robot at the first station (teleop is released), then acknowledge. THE ARM MUST BE HOMED "
+   ],
+   [
+    41.5,
+    "operator: ack"
+   ],
+   [
+    41.5,
+    "esp32 homing = 1"
+   ],
+   [
+    41.8,
+    "esp32 homing = 0"
+   ],
+   [
+    41.8,
+    "esp32 position_valid_arm = 1"
+   ],
+   [
+    237.2,
+    "BT: HAND BACK: row complete"
+   ],
+   [
+    237.2,
+    "end: row complete"
+   ]
+  ],
+  "pulled_s": 26.3,
+  "after_reconnect": {
+   "enabled": 0.0,
+   "position_valid_arm": 0.0
+  },
+  "row_complete": true,
+  "seconds": 239.5,
+  "driven_m": 0.0,
+  "events": {
+   "HoldSettled": 2,
+   "StationReady": 3,
+   "acm_closed_ok": 3,
+   "arm_motion_done": 55,
+   "fault_notified": 1,
+   "halt_arm_start": 1,
+   "homing_arm_done": 2,
+   "homing_arm_start": 2,
+   "node_failure": 16,
+   "octomap_cleared": 2,
+   "operator_ack": 2,
+   "operator_reset": 1,
+   "scan_captured": 35,
+   "scan_view_arrived": 35,
+   "servo_paused": 56,
+   "window_done": 16
+  },
+  "prompts": [
+   "START ROW: align the robot at the first station (teleop is released), then acknowledge.",
+   "FAULT: ESP32 link lost. Operator: send 'reset' on /bt/operator_command after checking the robot.",
+   "SAFE STOP. The arm is halted and will be re-homed (blind sweep) after the reset. Send 'reset' on /bt/operator_command.",
+   "START ROW: align the robot at the first station (teleop is released), then acknowledge. THE ARM MUST BE HOMED FIRST AND THE HOMING IS A BLIND SWEEP: the lift, shoulder and elbow move toward their lower limits without any plant or obstacle check. Make sure the arm area is clear of plants and people before you acknowledge.",
+   "HAND BACK: row complete"
+  ],
+  "safe_stop_s": 27.3
+ }
+}

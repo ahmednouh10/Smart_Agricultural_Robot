@@ -151,10 +151,11 @@
       <ScopedAllowOctomap timeout_s="1.0">   <!-- E7 -->
         <Sequence name="Stroke">
           <CartesianApproach cut_plan="{cut_plan}" length_mm="30" tool="tcp"/>
-          <ActuateShear cut_timeout_s="3.0"/>
+          <ActuateShear cut_timeout_s="3.0" load="{shear_load}"/>
           <LinearRetract length_mm="30"/>
         </Sequence>
       </ScopedAllowOctomap>
+      <ShearNotEmpty load="{shear_load}"/>     <!-- closed on nothing = not cut: no look needed (amendment 30) -->
       <Fallback name="Detached">
         <VerifyDetached leaf="{leaf}"/>
         <Sequence name="LookAgain">              <!-- the cut pose often cannot see it (mission real_c5): once more from the close-up view -->

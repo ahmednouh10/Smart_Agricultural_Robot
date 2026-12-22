@@ -56,7 +56,9 @@ public:
         return {BT::InputPort<std::string>("side"), BT::BidirectionalPort<int>("z_level", "decremented; clamped at band 0 (z_start)")};
       case Kind::StowArm:
         return {};
-      case Kind::MoveToLookPose: case Kind::MoveToBackupView:
+      case Kind::MoveToLookPose:
+        return {BT::InputPort<std::string>("leaf"), BT::InputPort<bool>("after_cut", false, "true: back to the view that showed the stalk, to see whether it is gone")};
+      case Kind::MoveToBackupView:
         return {BT::InputPort<std::string>("leaf")};
       case Kind::MoveToPreCut:
         return {BT::InputPort<CutPlan>("cut_plan"), BT::InputPort<std::string>("tool", "tcp", "tool frame (the transform is done inside the arm commander)")};
@@ -106,7 +108,10 @@ protected:
             req->mode = gi::srv::GetLookPose::Request::SCAN;
           } else {
             getInput("leaf", req->leaf_id);
-            req->mode = (kind_ == Kind::MoveToBackupView) ? gi::srv::GetLookPose::Request::BACKUP : gi::srv::GetLookPose::Request::PRIMARY;
+            bool after_cut = false;
+            if (kind_ == Kind::MoveToLookPose) {getInput("after_cut", after_cut);}
+            req->mode = kind_ == Kind::MoveToBackupView ? gi::srv::GetLookPose::Request::BACKUP :
+              after_cut ? gi::srv::GetLookPose::Request::CHECK_CUT : gi::srv::GetLookPose::Request::PRIMARY;
           }
           look_.send(req);
           look_sent_ = true;

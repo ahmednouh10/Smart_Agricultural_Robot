@@ -204,7 +204,7 @@ Verified:
    - E-stop or fault on either board: both get HOLD in the same control cycle. ENABLE is refused until it is cleared.
    - One board enabled and the other not, or only one watchdog tripped, for more than 30 ms: both get HOLD. A short Pi hiccup trips both watchdogs, and both recover as before.
    - No STATE from one board for `link_timeout`, or its clock goes back (it restarted): both get HOLD and `read()` returns ERROR.
-   - Nothing re-enables by itself. The Pi must send ENABLE.
+   - Nothing re-enables by itself. The Pi must send ENABLE. That includes a link that comes back (section 6, "Lost link").
    - The E-stop button is wired to both boards (confirmed by the student 2026-12-16). The Pi rule is the second layer, not the first.
 9. **Wrist servo with encoder.**
    - Trim: `offset += ki · (plan − encoder)` while the plan is nearly at rest and the error is outside `band`, limited to ±`limit`.
@@ -220,12 +220,22 @@ Verified:
 - `on_deactivate`: HOLD.
 
 **read() and write()**
-- `read()` drains the port. If no STATE has arrived for more than `link_timeout` (200 ms), it returns ERROR, and the controller manager deactivates the hardware.
+- `read()` drains the port. If no STATE has arrived for more than `link_timeout` (200 ms), it returns ERROR, and the controller manager drops the hardware (see "Lost link").
 - A firmware fault or E-stop is reported through the GPIO states and a throttled log. The controllers then see the joints not following, and their tolerances abort the goals.
 - `write()` sends one COMMAND per cycle. A non-finite position command keeps the last reference. A missing velocity command is replaced by the finite difference of the position commands.
 
+**Lost link** (2026-12-22; `on_error()`, `greenhouse_base_executive/link_keeper`)
+- A silent board (200 ms), a restarted board or a failed write (a pulled USB cable) is an error of the hardware component. The plugin sets `link_ok` and `enabled` to 0 at once, closes the port, and the component becomes "unconfigured".
+- **The controllers go on running.** Humble 2.54 does not stop them after a hardware error (seen in `test_real_reconnect.py`). Joint states stay frozen at the last values, so only `link_ok` and `enabled` tell the truth. Before this change the status went on saying "link ok, enabled" after the cable was pulled.
+- The ESP32 stops the motors by itself: its watchdog trips after 200 ms without frames.
+- `link_keeper` (started by `real.launch.py`) asks for the component again every 2 s. `on_configure()` sends HOLD frames during the handshake, so a board that kept running is disabled first.
+- **It always comes back in HOLD.** The first start of the program sends ENABLE, a start after an error does not. A `mode_request` from before is void. The arm does not go on to its old target (`guard_arm()`).
+- A board that restarted has no arm position: home it. A failed first start is not repaired; it stays a failed start.
+- To check on the bench: many ESP32 boards reset when a program opens the serial port (DTR/RTS). Then every reconnect is also a restart with a new homing. The auto-reset can be disabled on the board, or the native USB port used.
+
 **GPIO** (in the URDF). `esp32/*` is the robot as a whole: `link_ok` and `enabled` need both boards; `estop`, `watchdog`, `fault` and `homing` come from either; the clock values are the worse link. `esp32_arm/*` and `esp32_base/*` give each board's own status.
 - State interfaces: `link_ok`, `enabled`, `estop`, `watchdog`, `fault`, `fault_code`, `position_valid_arm`, `position_valid_steer`, `homing`, `queue_depth`, `clamp_count`, `clamp_axes`, `clock_offset_us`, `link_delay_us`, `battery_v`.
+- `battery_v` is NaN until the firmware has measured it (2026-12-22): `set_battery()` was never called, or its sensor failed (`set_battery(NaN)`). The firmware must never send an assumed voltage. The drive loop then uses the nominal voltage.
 - Command interface: `mode_request`.
 
 **Parameters** (`<hardware><param>`): `transport` (serial | fake), `port_arm`, `port_base`, `baud`, `lead_time`, `link_timeout`, `steer_nut_zero_offset` (steering-zero calibration, the only place it is applied), `fake_start_homed`.

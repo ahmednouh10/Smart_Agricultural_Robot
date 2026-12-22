@@ -87,13 +87,12 @@ private:
     while (t_ + 1000 <= now) {
       t_ += 1000;
       plant();
-      core_.set_imu({0.0, 0.0, 0.0}, {0.0, 0.0, 9.81});   // a robot standing level
+      core_.set_imu({0.0, 0.0, 0.0}, {0.0, 0.0, 9.81}); core_.set_battery(12.6);   // a robot standing level with a full battery
       core_.tick(t_, 1e-3);
       homing();
       if (t_ >= next_state_) {
         StateMsg st = core_.state(t_);
         for (int k = 0; k < 2 && core_.owns(DRIVE); ++k) {st.wheel_counts[k] = st.axis[DRIVE].counts; st.wheel_vel[k] = st.axis[DRIVE].vel;}   // no turn split
-        st.battery_v = core_.owns(DRIVE) ? 12.6f : 0.f;
         emit(st); next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
       }
     }
