@@ -367,6 +367,14 @@ The first four issues were open when this section was written. They are **resolv
 6. **Sim-to-real gaps.** Ideal depth (no D405 noise), no leaf swing when touched, simulated lighting. *Open.*
 7. **Sprayer.** Decided (Q1): disabled stubs; pump + 4 valves are future hardware. Nothing to validate until the hardware exists.
 8. **Base driving between stations.** Decided (Q2): `DriveSegment` only after `WaitForOperatorAck`, `HandBackToOperator` as fallback, twist_mux with the lock on top. *To validate (Phase 2):* the lock actually blocks teleop and row_drive, and the base stops within `reference_timeout` (0.5 s, `controllers.yaml` line 44) when the mux goes silent.
+9. **Camera view planning (limitation).** The robot picks its close-up angles with a simple rule: least blocked view first, up to a fixed number of angles. It treats places it has never seen as free, evaluates each picture largely on its own, and does not stop early when the stalk is hidden from every angle. In the realistic scene much time goes into attempts that end without a cut (`ros2_ws/sim_results/a5_camera/CUT_TIMES.md`). *Open, not planned for this project: see 8.1.*
+
+### 8.1 Future research (student 2026-12-22: intended for the master's, not started)
+Nothing in this list is implemented or tested, and none of it is a step of the present roadmap.
+
+- **Next-best-view planning (NBV):** choose each new camera view by how much new information about the stalk it should give; mark unseen space as unknown; give up on a leaf when no view is promising; combine the pictures into one 3D model; use the same idea for scanning.
+  Published on tomato plants: [semantics-aware NBV](https://arxiv.org/abs/2306.09801) (82.7 % of the relevant plant parts with seven views), [gradient-based NBV](https://arxiv.org/abs/2311.16759) (ten times less computation than a sampling-based planner, simulation only).
+- **Reinforcement learning (RL):** not used anywhere in this project. A possible use is to learn in simulation which view to take next, as in [Zeng et al., ICRA 2022](https://doi.org/10.1109/ICRA46639.2022.9811800) (simulated crops). The MuJoCo model of this robot could be the training environment; its baseline would be the simple rule above and a normal NBV planner.
 
 ---
 
