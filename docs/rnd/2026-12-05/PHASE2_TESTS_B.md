@@ -42,12 +42,12 @@ Labels: [S] = student requirement (1..7 of the Phase 2 brief), [R] = reviewer / 
 | A4 [S3] | halt from the Timeout timer thread | `Timeout(200 ms)` around a motion: node halted from the timer thread, Timeout FAILURE, goal cancelled once, no new goal, `halt_violations` 0 |
 | A5 [S3] | positive control PC1 | the detector counts a violation for a node that sends from onHalted |
 | A6 [S5] | arm ownership in the tree | two arm nodes in a Parallel: never two goals, the Parallel FAILS and the latch is raised (the second node is refused); RefineTargetAtStandoff without a preceding MoveToPreCut FAILS and raises the latch; after MoveToPreCut it is granted ServoActive; while it runs another motion node is refused; at_precut is cleared by any other motion |
-| A7 [S4] | HomeArmIfNeeded | needs_homing false and position valid: SUCCESS at once, no mode command; needs_homing true: mode 3 (HOME_ARM) published exactly once, RUNNING until homing was seen true then false and position_valid_arm true, then SUCCESS and needs_homing false; E-stop during homing: FAILURE and mode 2 (HOLD); position invalid with needs_homing false also homes |
+| A7 [S4] | HomeArmIfNeeded | needs_homing false and position valid: SUCCESS at once, no mode command; needs_homing true: mode 3 (HOME_ARM) published exactly once, RUNNING until homing was seen true then false and position_valid_arm true, then SUCCESS and needs_homing false; *(amended 2026-12-22: no homing seen within 2 s = FAILURE and mode 2; jaws that may hold a stalk are opened before mode 3)*; E-stop during homing: FAILURE and mode 2 (HOLD); position invalid with needs_homing false also homes |
 | A8 [S4] | arm goals refused before homing | with needs_homing true or position_valid_arm false: motion node FAILURE, 0 MoveArm goals, latch raised |
 | A9 | level geometry | MoveToLevel/StepUp goals: frame base_link, x 0.30, y +-0.26 (LEFT +), z = 0.2151 + lift, lift = 0.20 + level * 0.05, clamped at 0.35; StepUp writes z_level+1; RetractToSafe goes to the last level; LINE goals +0.030 / -0.030 |
 | A10 | RecoverRetract | unhealthy: FAILURE, 0 goals, latch raised; healthy and goal fails: latch raised |
 | A11 | RefineTargetAtStandoff | goal carries tol 0.0012 / 4 frames / 6 mm defaults; result servo_stopped=false makes the node call pause_servo before SUCCESS; aligned=false -> FAILURE; ownership Idle afterwards in all cases |
-| A12 | ActuateShear | stalled or reached -> SUCCESS and event `jaws_through`; neither -> FAILURE; goal timeout cancels |
+| A12 | ActuateShear | reached -> SUCCESS and event `jaws_through`; *(amended 2026-12-22: stalled -> event `shear_jammed` and FAILURE, it was SUCCESS: jaws that stopped on the stalk have not cut it)*; neither -> FAILURE; goal timeout cancels. After every FAILURE or halt the next arm motion first opens the jaws and waits for it; not open within 3 s = fault latch, no arm goal |
 
 ## test_octomap
 | ID | Rule | Pass criterion |
@@ -70,7 +70,7 @@ Labels: [S] = student requirement (1..7 of the Phase 2 brief), [R] = reviewer / 
 | B2 | WaitForOperatorAck | enabled=false SUCCESS at once; an `ack` sent BEFORE the start is ignored; ack + OK hardware -> SUCCESS; ack with an E-stop -> stays RUNNING until the hardware is OK; start_row releases the lock; the start_row text with needs_homing names the blind sweep |
 | B3 | DriveSegment | SUCCESS on success; FAILURE on abort, rejection and missing server; goal fields; halt sends exactly 1 cancel |
 | B4 | WaitForOperatorReset | no reset command -> RUNNING; reset with fault -> mode 5 then, when cleared, mode 1 if not enabled; after healthy hardware: SUCCESS, latch cleared, arm Idle, needs_homing true; E-stop still pressed -> stays RUNNING |
-| B5 | perception nodes | HasInfectedLeaf found / none; HasRetryLeaf; CloseUpConfirm failure reasons -> FAILURE; mode backup request; VerifyDetached detached / not; InspectWindow output; RequeueBlacklisted 0 -> FAILURE; BlacklistTarget sends and returns SUCCESS also without the service; ClearOctomap; spray stubs SUCCESS when disabled, FAILURE when enabled |
+| B5 | perception nodes | HasInfectedLeaf found / none; *(amended 2026-12-22: service missing or silent -> FAILURE and fault latch)*; HasRetryLeaf; CloseUpConfirm failure reasons -> FAILURE; mode backup request; VerifyDetached detached / not; InspectWindow output; RequeueBlacklisted 0 -> FAILURE; BlacklistTarget sends and returns SUCCESS also without the service; ClearOctomap; spray stubs SUCCESS when disabled, FAILURE when enabled |
 | B6 | SettlePose / HandBack / IsArmStowed / RowEndReached | settle needs speed < limit for settle_ms; hand-back wait_for_ack; stow tolerance 2 mm / 1 deg |
 
 ## test_tree

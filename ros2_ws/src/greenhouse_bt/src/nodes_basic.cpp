@@ -1,20 +1,24 @@
 // Conditions, sync nodes, base / operator / homing nodes (BT_DESIGN.md 3.2 and 3.3).
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <optional>
 
 #include "behaviortree_cpp/action_node.h"
 #include "behaviortree_cpp/condition_node.h"
+#include "greenhouse_bt/jaws.hpp"
 #include "greenhouse_bt/nodes.hpp"
 #include "greenhouse_bt/ros_nodes.hpp"
 
 namespace greenhouse_bt
 {
 
-std::string ackPrompt(const std::string & purpose, bool needs_homing)
+std::string ackPrompt(const std::string & purpose, bool needs_homing, int station_index)
 {
   if (purpose == "start_row") {
-    std::string t = "START ROW: align the robot at the first station (teleop is released), then acknowledge.";
+    // after a SafeStop the mission goes on at the station where it stopped
+    std::string t = "START ROW: align the robot at " + (station_index > 0 ? "station " + std::to_string(station_index + 1) + " of the row (the mission continues there)" : std::string("the first station")) +
+      " (teleop is released), then acknowledge.";
     if (needs_homing) {
       t += " THE ARM MUST BE HOMED FIRST AND THE HOMING IS A BLIND SWEEP: the lift, shoulder and elbow move toward their lower "
         "limits without any plant or obstacle check. Make sure the arm area is clear of plants and people before you acknowledge.";
@@ -47,6 +51,25 @@ public:
     std::string reason;
     if (ctx_->systemHealthy(max_age, reason)) {return BT::NodeStatus::SUCCESS;}
     setOutput("reason", reason);
+    return BT::NodeStatus::FAILURE;
+  }
+private:
+  CtxPtr ctx_;
+};
+
+// Checked before each leaf and before each drive, never inside a cut (student decision B-Q5: stop after the current leaf).
+class BatteryOk : public BT::ConditionNode
+{
+public:
+  BatteryOk(const std::string & n, const BT::NodeConfig & c, CtxPtr ctx) : BT::ConditionNode(n, c), ctx_(std::move(ctx)) {}
+  static BT::PortsList providedPorts() {return {};}
+  BT::NodeStatus tick() override
+  {
+    double v = 0.0;
+    if (!ctx_->batteryLow(v)) {return BT::NodeStatus::SUCCESS;}
+    char b[80];
+    std::snprintf(b, sizeof(b), "battery low: %.1f V (limit %.1f V)", v, ctx_->p.battery_min_v);
+    ctx_->latch.raise(b);
     return BT::NodeStatus::FAILURE;
   }
 private:
@@ -311,7 +334,7 @@ public:
     return {BT::InputPort<std::string>("purpose", "start_row", "start_row or clear_to_drive"),
       BT::InputPort<bool>("enabled", true, "false = SUCCESS at once (gate switched off)"),
       BT::InputPort<bool>("needs_homing", false, "true: the prompt names the blind homing sweep"),
-      BT::BidirectionalPort<int>("station_index", "written when the ack carries a station number (resume)")};
+      BT::InputPort<int>("station_index", 0, "0-based; above 0 the prompt names the station where the mission continues")};
   }
   BT::NodeStatus onStart() override
   {
@@ -325,7 +348,9 @@ public:
     ack_ = false;
     last_prompt_.reset();
     if (purpose_ == "start_row") {ctx_->releaseChassis();}   // the operator aligns the robot with teleop
-    text_ = ackPrompt(purpose_, nh);
+    int station = 0;
+    getInput("station_index", station);
+    text_ = ackPrompt(purpose_, nh, station);
     prompt(text_);
     return onRunning();
   }
@@ -482,24 +507,38 @@ public:
       if (!g.ok) {ctx_->latch.raise(g.why); return BT::NodeStatus::FAILURE;}
       token_ = g.token;
     }
-    seen_homing_ = false;
-    t0_ = SteadyClock::now();
-    ctx_->sendMode(arm_ ? MODE_HOME_ARM : MODE_HOME_STEER);
-    ctx_->emit(arm_ ? "homing_arm_start" : "homing_steer_start");
-    return BT::NodeStatus::RUNNING;
+    valid0_ = valid;
+    sent_ = false;
+    jaws_.reset();
+    return onRunning();
   }
   BT::NodeStatus onRunning() override
   {
     double to = arm_ ? 60.0 : 30.0;
     getInput("timeout_s", to);
+    if (!sent_) {
+      // the arm homing is a blind sweep: jaws that may still hold a stalk are opened first
+      const auto js = arm_ ? jaws_.step(ctx_, false, name()) : BT::NodeStatus::SUCCESS;
+      if (js != BT::NodeStatus::SUCCESS) {return js == BT::NodeStatus::RUNNING ? js : end(false);}
+      homing_msgs0_ = ctx_->homing_msgs.load();
+      t0_ = SteadyClock::now();
+      ctx_->sendMode(arm_ ? MODE_HOME_ARM : MODE_HOME_STEER);
+      ctx_->emit(arm_ ? "homing_arm_start" : "homing_steer_start");
+      sent_ = true;
+      return BT::NodeStatus::RUNNING;
+    }
     greenhouse_interfaces::msg::SafetyStatus s;
     double age = 0.0;
     const double el = std::chrono::duration<double>(SteadyClock::now() - t0_).count();
     if (!ctx_->safety.get(s, age) || age > ctx_->p.safety_max_age_ms || s.estop || s.fault) {return end(false);}
-    if (s.homing) {seen_homing_ = true;}
     const bool valid = arm_ ? s.position_valid_arm : s.position_valid_steer;
-    const bool started = seen_homing_ || el >= grace_s_;   // a very fast (simulated) homing may never show homing=true
+    // Proof that the firmware did it: homing was reported, or the position became valid. "Valid" alone proves nothing: the encoders keep it true.
+    const bool started = ctx_->homing_msgs.load() > homing_msgs0_ || (!valid0_ && valid);
     if (started && !s.homing && valid) {return end(true);}
+    if (!started && el > kStartTimeoutS) {
+      ctx_->emit("node_failure", name() + ": the ESP32 did not start homing (request lost or refused)");
+      return end(false);
+    }
     if (el > to) {return end(false);}
     return BT::NodeStatus::RUNNING;
   }
@@ -521,8 +560,10 @@ private:
   CtxPtr ctx_;
   bool arm_;
   std::uint64_t token_ = 0;
-  bool seen_homing_ = false;
-  double grace_s_ = 0.5;
+  static constexpr double kStartTimeoutS = 2.0;   // ASSUMED: request -> homing = true takes a few cycles
+  std::uint64_t homing_msgs0_ = 0;
+  bool valid0_ = false, sent_ = false;
+  JawOpener jaws_;
   SteadyClock::time_point t0_;
 };
 
@@ -531,6 +572,7 @@ private:
 void registerBasicNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<BtContext> & ctx)
 {
   f.registerNodeType<SystemHealthy>("SystemHealthy", ctx);
+  f.registerNodeType<BatteryOk>("BatteryOk", ctx);
   f.registerNodeType<IsArmStowed>("IsArmStowed", ctx);
   f.registerNodeType<RowEndReached>("RowEndReached");
   f.registerNodeType<NotifyFault>("NotifyFault", ctx);

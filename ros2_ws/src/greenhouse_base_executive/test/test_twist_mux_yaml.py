@@ -52,11 +52,9 @@ def test_M2_launch_file_remap_bench_override_and_not_wired():
     real = SRC / "greenhouse_robot_bringup" / "launch" / "real.launch.py"
     assert real.exists()
     assert re.search(r'"/ackermann_steering_controller/reference_unstamped",\s*"/cmd_vel"', real.read_text())
-    # not wired into any existing launch file
-    for lf in SRC.glob("*/launch/*.py"):
-        if "greenhouse_base_executive" in str(lf):
-            continue
-        assert "base_executive" not in lf.read_text(), lf
+    # Row driving is started by the simulated mission only (step A5). The real robot has no mission launch yet: when it gets one, add it here.
+    users = {lf.name for lf in SRC.glob("*/launch/*.py") if "greenhouse_base_executive" not in str(lf) and 'executable="row_drive"' in lf.read_text()}
+    assert users == {"a5_sim.launch.py"}
 
 
 def test_M2_row_drive_and_safety_yaml_keys_are_declared_parameters():

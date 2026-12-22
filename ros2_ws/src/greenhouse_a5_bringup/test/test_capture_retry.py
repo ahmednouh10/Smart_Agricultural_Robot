@@ -83,3 +83,25 @@ def test_ready_check_needs_a_fresh_picture_with_depth():
         f = types.SimpleNamespace(capture=lambda timeout, attempts, fr=frame: fr, _event=lambda *a, **k: None)
         r = G._srv_ready(f, None, Trigger.Response())
         assert r.success is ok and r.message
+
+
+def test_pose_history_refuses_a_pose_that_is_too_far_in_time():
+    """Review 2026-12-22 (N12): with a gap in /odom or /joint_states the picture was placed with an old pose, before the first sample with a later one."""
+    from greenhouse_a5_bringup.cam_perception_gateway import History
+    h = History()
+    assert h.at(1.0) is None
+    h.add(10.0, "a")
+    h.add(10.2, "b")
+    assert h.at(10.1) == "a" and h.at(10.25) == "b"
+    assert h.at(10.6) == "b" and h.at(10.71) is None                               # up to 0.5 s old
+    assert h.at(9.99) is None                                                       # no sample yet at that time
+
+
+def test_live_target_waits_longer_than_a_normal_capture():
+    """Review 2026-12-22: the limit was 1.0 s, a normal capture takes 0.95 s (median, real_c17): 169 of 315 pictures were given up just before they arrived."""
+    import types
+    seen = []
+    f = types.SimpleNamespace(active="a", refined={"a": {}}, _event=lambda *a, **k: None)
+    f.capture = lambda timeout=None, attempts=4: seen.append(timeout)
+    G._stream_target(f)
+    assert seen and seen[0] >= 2 * 0.95

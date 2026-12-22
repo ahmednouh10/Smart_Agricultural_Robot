@@ -53,8 +53,12 @@ def quat_wxyz_R(w, x, y, z):
     return gc.quat_R(w, x, y, z)
 
 
+MAX_POSE_AGE_S = 0.5           # /odom and /joint_states arrive at 50-100 Hz; a larger gap means the pose of the picture is not known
+STREAM_FRAME_TIMEOUT_S = 2.0   # live target: a normal capture takes 0.95 s (median) and longer when the camera is asked twice; 1.0 s lost every second picture
+
+
 class History:
-    """Time-stamped samples (sim time); value at or before t."""
+    """Time-stamped samples (sim time); value at or before t, None if there is none or it is older than MAX_POSE_AGE_S."""
 
     def __init__(self, n=400):
         self.t, self.v, self.n, self.lock = [], [], n, threading.Lock()
@@ -72,7 +76,7 @@ class History:
             if not self.t:
                 return None
             i = bisect.bisect_right(self.t, t) - 1
-            return self.v[max(i, 0)]
+            return self.v[i] if i >= 0 and t - self.t[i] <= MAX_POSE_AGE_S else None
 
     def last(self):
         with self.lock:
@@ -265,6 +269,8 @@ class CamPerceptionGateway(Node):
             return None
         T = self.T_odom_cam(t)
         if T is None or self.intr is None:
+            if T is None:
+                self._event("no_pose_for_picture", stamp=t)
             return None
         return image_to_array(cm), C.without_own_gripper(depth, self.intr, self.cam_tool), T, t
 
@@ -833,7 +839,7 @@ class CamPerceptionGateway(Node):
             return
         r = self.refined.get(lid)
         t0 = time.monotonic()
-        fr = self.capture(timeout=1.0, attempts=1)
+        fr = self.capture(timeout=STREAM_FRAME_TIMEOUT_S, attempts=1)
         t1 = time.monotonic()
         if r is None or fr is None or self.active != lid:
             self._event("target", leaf=lid, out="no_refine" if r is None else "no_frame" if fr is None else "inactive", capture=t1 - t0)

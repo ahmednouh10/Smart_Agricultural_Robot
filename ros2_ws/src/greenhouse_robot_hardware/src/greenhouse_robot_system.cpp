@@ -277,7 +277,7 @@ CallbackReturn GreenhouseRobotSystem::on_activate(const rclcpp_lifecycle::State 
   restart_base();
   if (!(st_.status & gh_hw::ST_POS_VALID_ARM)) {RCLCPP_WARN(log_, "arm position not valid: request homing (gpio mode_request = 3)");}
   if (!(st_.status & gh_hw::ST_POS_VALID_STEER)) {RCLCPP_WARN(log_, "steering position not valid: request homing (gpio mode_request = 4)");}
-  enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
+  arm_free_ = shear_free_ = false; enable_frames_ = 5; active_ = true; last_cycle_us_ = 0; differ_since_us_ = 0;
   return CallbackReturn::SUCCESS;
 }
 
@@ -377,6 +377,22 @@ void GreenhouseRobotSystem::restart_base()
   nut_.restart(st_.axis[gh_hw::STEER_NUT].pos);
 }
 
+void GreenhouseRobotSystem::guard_arm()
+{
+  // the watchdog is not a reason: it ends by itself after a short silence of the Pi, and the path tolerance of the controller covers it
+  const uint16_t s = st_.status; const bool on = (s & gh_hw::ST_ENABLED) && !(s & (gh_hw::ST_ESTOP | gh_hw::ST_FAULT));
+  const bool arm_on = on && (s & gh_hw::ST_POS_VALID_ARM) && !(s & gh_hw::ST_HOMING);
+  bool near = true, shear_ok = true;
+  for (const auto & J : joints_) {
+    if (J.role != Role::STEPPER && J.role != Role::SERVO) {continue;}
+    const double e = J.cmd_pos - J.pos;                                    // NaN (no command yet): not near
+    if (J.axis == gh_hw::SHEAR) {shear_ok = e > -kNearJoint;}              // opening is the safe direction: always allowed
+    else {near = near && std::fabs(e) <= (J.axis == gh_hw::LIFT ? kNearLift : kNearJoint);}
+  }
+  arm_free_ = arm_on && (arm_free_ || near); shear_free_ = on && (shear_free_ || shear_ok);
+  if (arm_on && !arm_free_) {throttled("stale_arm", "the arm waits: its controller still has the target from before the stop (send a new plan)", false);}
+}
+
 return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Duration & period)
 {
   if (!active_) {return return_type::OK;}
@@ -402,9 +418,12 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
     }
   }
   for (auto & a : c.axis) {a.cmd = AxisCmd::TRACK;}
+  guard_arm();
   for (auto & J : joints_) {
     if (J.role == Role::STEPPER || J.role == Role::SERVO) {
       const double ref = std::isfinite(J.cmd_pos) ? J.cmd_pos : J.last_ref;
+      const bool free = J.axis == gh_hw::SHEAR ? shear_free_ : arm_free_;
+      if (!free) {c.axis[J.axis].cmd = AxisCmd::HOLD; J.last_ref = ref; continue;}
       const double rd = std::isfinite(J.cmd_vel) ? J.cmd_vel : (ref - J.last_ref) / dt;
       c.axis[J.axis].ref = static_cast<float>(ref); c.axis[J.axis].ref_dot = static_cast<float>(rd); J.last_ref = ref;
     }
@@ -427,7 +446,7 @@ return_type GreenhouseRobotSystem::write(const rclcpp::Time &, const rclcpp::Dur
   for (int k : {rr, rl}) {if (k >= 0 && std::isfinite(joints_[k].cmd_vel)) {v += joints_[k].cmd_vel; ++nv;}}
   drive_.step(nv ? v / nv : 0.0, gh_hw::kAxes[gh_hw::DRIVE].a_max / gh_hw::kLimitMargin, dt, kDriveSoftStart);
   c.axis[gh_hw::DRIVE].ref = static_cast<float>(drive_.p); c.axis[gh_hw::DRIVE].ref_dot = static_cast<float>(drive_.v);
-  // stop rule: while one board is stopped, both get HOLD; only requests that help to recover pass (clear fault, homing)
+  // stop rule: while one board is stopped, both get HOLD; only the other requests pass (clear fault; the firmware refuses homing during a stop)
   const uint64_t now = host_now_us();
   if (c.mode == ModeRequest::ENABLE) {enable_us_ = now;}
   if (stop_both(now) && (c.mode == ModeRequest::NONE || c.mode == ModeRequest::ENABLE)) {

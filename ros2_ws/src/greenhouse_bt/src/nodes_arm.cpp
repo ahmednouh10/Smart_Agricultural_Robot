@@ -9,6 +9,7 @@
 #include "behaviortree_cpp/action_node.h"
 #include "control_msgs/action/follow_joint_trajectory.hpp"
 #include "control_msgs/action/gripper_command.hpp"
+#include "greenhouse_bt/jaws.hpp"
 #include "greenhouse_bt/nodes.hpp"
 #include "greenhouse_bt/ros_nodes.hpp"
 #include "greenhouse_interfaces/action/move_arm.hpp"
@@ -26,21 +27,6 @@ using Fjt = control_msgs::action::FollowJointTrajectory;
 using Gripper = control_msgs::action::GripperCommand;
 
 std::string upper(std::string s) {for (auto & c : s) {c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));} return s;}
-
-// Shear open/close: a goal to blade_controller (not an arm motion, but still never from onHalted).
-void commandShear(const CtxPtr & ctx, bool open)
-{
-  if (!ctx->allowMotionSend("shear")) {return;}
-  auto c = ctx->actionClient<Gripper>(ctx->p.blade_action);
-  if (!c->action_server_is_ready()) {
-    RCLCPP_WARN(ctx->node->get_logger(), "blade_controller not available: shear %s not commanded", open ? "open" : "close");
-    return;
-  }
-  Gripper::Goal g;
-  g.command.position = open ? ctx->p.shear_open_rad : ctx->p.shear_closed_rad;
-  g.command.max_effort = ctx->p.shear_effort;
-  c->async_send_goal(g);
-}
 
 enum class Kind
 {
@@ -168,6 +154,8 @@ protected:
       pause_ok_ = true;
       clearMark();
     }
+    // ---- 4. never move while the jaws may hold the plant; the approach needs them open
+    if (const auto js = jaws_.step(ctx_, kind_ == Kind::CartesianApproach, name()); js != BT::NodeStatus::SUCCESS) {return js;}
     ctx_->emit("servo_paused", name());
     return BT::NodeStatus::SUCCESS;
   }
@@ -215,7 +203,7 @@ protected:
           g.tcp_position = preCutPoint(plan, ctx_->p.precut_standoff_m);
           g.pitch = plan.pitch;
           g.ik_branch = static_cast<int8_t>(plan.ik_branch);
-          commandShear(ctx_, true);   // open the shear while the arm moves (mission.py)
+          openShear(ctx_);   // open the shear while the arm moves (mission.py); CartesianApproach checks that it is open
           return true;
         }
       case Kind::CartesianApproach: case Kind::LinearRetract: {
@@ -263,7 +251,8 @@ protected:
     ctx_->emit("arm_motion_done", name() + " " + w.result->method);
     return BT::NodeStatus::SUCCESS;
   }
-  double goalTimeoutS() const override {return 20.0;}   // goal.timeout_s 15 + margin
+  double goalTimeoutS() const override {return ctx_->p.arm_goal_timeout_s;}
+  void onGoalTimeout() override {ctx_->arm.markCancelling(token_); token_ = 0;}   // terminalHook frees the arm when the goal has really ended
 
   void onHaltedExtra(bool sent) override
   {
@@ -285,7 +274,7 @@ protected:
         case Kind::OrientArmToRow: ctx_->current_lift_m = ctx_->p.z_start; ctx_->emit("StationReady"); break;
         case Kind::MoveToLookPose: case Kind::MoveToBackupView: ctx_->emit("look_arrived"); break;
         case Kind::MoveToScanView: if (!view_skipped_) {ctx_->emit("scan_view_arrived");} break;
-        case Kind::RetractToSafe: case Kind::RecoverRetract: commandShear(ctx_, true); break;
+        case Kind::RetractToSafe: case Kind::RecoverRetract: openShear(ctx_); break;
         default: break;
       }
       if (kind_ == Kind::StepUp || kind_ == Kind::StepDown) {setOutput("z_level", new_level_);}
@@ -340,11 +329,13 @@ private:
     pause_sent_ = pause_ok_ = look_sent_ = look_done_ = health_checked_ = homing_checked_ = marked_ = false;
     look_joints_.clear();
     view_skipped_ = false;
+    jaws_.reset();
   }
 
   Kind kind_;
   AsyncCall<Trigger> pause_;
   AsyncCall<gi::srv::GetLookPose> look_;
+  JawOpener jaws_;
   std::uint64_t token_ = 0;
   bool view_skipped_ = false;       // scan view given up after a failed arm motion
   bool pause_sent_ = false, pause_ok_ = false, look_sent_ = false, look_done_ = false, health_checked_ = false, homing_checked_ = false, marked_ = false;

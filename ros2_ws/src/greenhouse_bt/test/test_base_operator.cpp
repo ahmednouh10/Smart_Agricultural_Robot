@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <cctype>
+#include <limits>
 
 #include "mock_world.hpp"
 
@@ -258,6 +259,80 @@ TEST(PerceptionNodes, RequeueBlacklistClearOctomapAndSprayStubs)
   EXPECT_EQ(b2.tickOnce(), BT::NodeStatus::SUCCESS);     // a lost call is logged, the loop moves on
   auto sp = fx.make("<Sequence><SelectPesticide pesticide_id=\"{pid}\"/><AimSprayer pesticide_id=\"{pid}\"/><Spray pesticide_id=\"{pid}\"/><CloseAllValves/></Sequence>");
   EXPECT_EQ(sp.tickOnce(), BT::NodeStatus::SUCCESS);     // disabled stubs
+}
+
+// ----------------------------------------------------------------------------------------------------- review 2026-12-22: N7, N4, N5, low battery
+TEST(PerceptionNodes, ASilentGatewayIsAFaultNotAnEmptyBand)
+{
+  greenhouse_bt::BtParams p;
+  p.server_wait_ms = 600; p.look_timeout_ms = 500;
+  for (const std::string id : {"HasInfectedLeaf side=\"LEFT\" z_level=\"1\" leaf=\"{leaf}\"", "HasRetryLeaf leaf=\"{leaf}\" leaf_side=\"{ls}\""}) {
+    SCOPED_TRACE(id);
+    Fixture fx(p);
+    ASSERT_TRUE(fx.ready);
+    fx.world->leaves_left = 0;
+    auto none = fx.make("<" + id + "/>");
+    EXPECT_EQ(fx.run(none, 3.0), BT::NodeStatus::FAILURE); EXPECT_FALSE(fx.ctx->latch.isSet()) << "no leaf left is a normal answer";
+    fx.world->next_target->disable();
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    auto dead = fx.make("<" + id + "/>");
+    EXPECT_EQ(fx.run(dead, 4.0), BT::NodeStatus::FAILURE);
+    EXPECT_TRUE(fx.ctx->latch.isSet()) << "otherwise the robot drives on and reports sick plants as done";
+    EXPECT_NE(fx.ctx->latch.reason().find("perception"), std::string::npos) << fx.ctx->latch.reason();
+  }
+}
+
+TEST(PerceptionNodes, NextLeafWaitsAsLongAsTheCameraModeAllows)
+{
+  greenhouse_bt::BtParams p;
+  p.look_timeout_ms = 6000;                                 // camera mode: the gateway may still be busy with a picture (real_c10 lost all its retries after 2 s)
+  Fixture fx(p);
+  ASSERT_TRUE(fx.ready);
+  fx.world->leaves_left = 1; fx.world->next_target->delay_ms = 2600;
+  auto t = fx.make("<HasInfectedLeaf side=\"LEFT\" z_level=\"1\" leaf=\"{leaf}\"/>");
+  EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::SUCCESS);
+}
+
+TEST(Events, AreValidJsonWithFullTimes)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  std::mutex m; std::vector<std::string> got;
+  auto sub = fx.world->node->create_subscription<std_msgs::msg::String>("/bt/events", 100, [&](std_msgs::msg::String::ConstSharedPtr s) {std::lock_guard<std::mutex> lk(m); got.push_back(s->data);});
+  ASSERT_TRUE(waitFor([&]() {return fx.ctx->node->count_subscribers("/bt/events") >= 1;}, 3.0)); std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  fx.ctx->emit("probe", "a \"quoted\" path C:\\x\nnext line");
+  ASSERT_TRUE(waitFor([&]() {std::lock_guard<std::mutex> lk(m); return !got.empty();}, 2.0));
+  std::lock_guard<std::mutex> lk(m); const std::string & j = got.back(); const double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+  EXPECT_NE(j.find("a \\\"quoted\\\" path C:\\\\x\\nnext line"), std::string::npos) << j;
+  EXPECT_NEAR(std::stod(j.substr(j.find("\"t_wall\":") + 9)), now, 5.0) << j;                  // six digits gave steps of 10 000 s
+  EXPECT_NE(j.find('.', j.find("\"t_ros\":")), std::string::npos) << j;
+}
+
+TEST(Operator, StartRowPromptNamesTheStationToContinueAt)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = fx.make("<WaitForOperatorAck purpose=\"start_row\" station_index=\"{station_index}\"/>");
+  t.rootBlackboard()->set<int>("station_index", 2);
+  EXPECT_EQ(t.tickOnce(), BT::NodeStatus::RUNNING);
+  ASSERT_TRUE(waitFor([&]() {return !fx.world->statusTexts().empty();}, 2.0));
+  const auto x = fx.world->statusTexts().back();
+  EXPECT_EQ(x.rfind("START ROW", 0), 0u); EXPECT_NE(x.find("station 3"), std::string::npos) << x; EXPECT_EQ(x.find("first station"), std::string::npos) << x;
+}
+
+TEST(SmallNodes, BatteryLowForAWhileIsAFaultAndUnknownIsNot)
+{
+  greenhouse_bt::BtParams p;
+  p.battery_min_v = 11.0; p.battery_low_s = 0.4;
+  Fixture fx(p);
+  ASSERT_TRUE(fx.ready);
+  auto say = [&](float v) {auto s = fx.world->getSafety(); s.battery_v = v; fx.world->setSafety(s);};
+  auto ok = [&]() {auto t = fx.make("<BatteryOk/>"); return t.tickOnce() == BT::NodeStatus::SUCCESS;};
+  auto wait = [](int ms) {std::this_thread::sleep_for(std::chrono::milliseconds(ms));};
+  for (float v : {12.0f, std::numeric_limits<float>::quiet_NaN(), 0.0f}) {say(v); wait(700); EXPECT_TRUE(ok()) << v;}   // good, not measured, not measured
+  say(10.0f); wait(150); EXPECT_TRUE(ok()) << "a short dip (motor start) is not a low battery";
+  say(12.0f); wait(150); say(10.0f); wait(150); EXPECT_TRUE(ok()); EXPECT_FALSE(fx.ctx->latch.isSet());
+  wait(600); EXPECT_FALSE(ok()); EXPECT_TRUE(fx.ctx->latch.isSet()); EXPECT_NE(fx.ctx->latch.reason().find("battery"), std::string::npos) << fx.ctx->latch.reason();
 }
 
 TEST(PerceptionNodes, SprayStubsFailWhenEnabledWithoutHardware)

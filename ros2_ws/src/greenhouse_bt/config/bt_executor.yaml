@@ -11,8 +11,10 @@ bt_executor:
     n_stations: 3
     station_spacing: 1.8
     octomap_links: ["right_blade_link", "left_blade_link"]   # board O1: ONLY the two blade links
-    mode_command_topic: /esp32_mode_controller/commands      # forward controller on esp32/mode_request: not in bringup yet
+    mode_command_topic: /esp32_mode_controller/commands      # ModeRequestController of real.launch.py -> esp32/mode_request
     servo_required: true         # pause_servo before every MoveArm; false only for benches without a servo_node
+    battery_min_v: 11.0          # V, ASSUMED: replace with the value of the battery datasheet. Lower for battery_low_s = stop after the current leaf (B-Q5)
+    battery_low_s: 5.0
     groot_enable: true
     groot_port: 1667
     groot_bind: 127.0.0.1        # the Groot2 port has no authentication: local only, SSH tunnel for remote use

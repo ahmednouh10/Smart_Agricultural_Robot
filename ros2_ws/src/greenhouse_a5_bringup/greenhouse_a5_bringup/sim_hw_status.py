@@ -51,7 +51,8 @@ class SimHwStatus(Node):
         self._clk_change_wall = None
         self._ctrl = {}
         self._ctrl_rx = None
-        self._ctrl_pending = False
+        self._ctrl_fut = None
+        self._ctrl_sent = 0.0
         self.pub = self.create_publisher(SafetyStatus, "/safety/status", 10)
         self.create_subscription(ClockMsg, "/clock", self._on_clock, QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT))
         self.create_subscription(Float64MultiArray, gp("mode_topic"), self._on_mode, QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))
@@ -108,13 +109,18 @@ class SimHwStatus(Node):
         return res
 
     def _poll(self):
-        if self._ctrl_pending or not self.cli.service_is_ready():
+        if not self.cli.service_is_ready():
             return
-        self._ctrl_pending = True
-        self.cli.call_async(ListControllers.Request()).add_done_callback(self._on_ctrl)
+        if self._ctrl_fut is not None:                       # as in safety_supervisor: a lost answer is asked again
+            if self._wall_s() - self._ctrl_sent < float(self.get_parameter("controllers_timeout_s").value):
+                return
+            self.cli.remove_pending_request(self._ctrl_fut)
+        self._ctrl_sent = self._wall_s()
+        self._ctrl_fut = self.cli.call_async(ListControllers.Request())
+        self._ctrl_fut.add_done_callback(self._on_ctrl)
 
     def _on_ctrl(self, fut):
-        self._ctrl_pending = False
+        self._ctrl_fut = None
         try:
             r = fut.result()
         except Exception as exc:          # noqa: BLE001

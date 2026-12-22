@@ -53,7 +53,7 @@ def generate_launch_description():
                          PathJoinSubstitution([bringup, "config", "controllers_real.yaml"])],
              remappings=BASE_REMAPS + [("~/robot_description", "/robot_description")], output="screen"),
         *[Node(package="controller_manager", executable="spawner", arguments=[c] + common)
-          for c in ["joint_state_broadcaster", "arm_controller", "blade_controller", "imu_sensor_broadcaster", "sample_clock_controller"]],
+          for c in ["joint_state_broadcaster", "arm_controller", "blade_controller", "imu_sensor_broadcaster", "sample_clock_controller", "esp32_mode_controller"]],
         Node(package="controller_manager", executable="spawner", condition=UnlessCondition(use_ekf),
              arguments=["ackermann_steering_controller"] + common),
         Node(package="controller_manager", executable="spawner", condition=IfCondition(use_ekf),

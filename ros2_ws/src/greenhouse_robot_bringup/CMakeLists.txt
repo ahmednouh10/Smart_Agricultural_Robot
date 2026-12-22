@@ -8,4 +8,9 @@ install(DIRECTORY config launch worlds models
 install(PROGRAMS scripts/live_plot.py scripts/base_scenario.py
   DESTINATION lib/${PROJECT_NAME})
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_real_mode_requests test/test_real_mode_requests.py TIMEOUT 120)
+endif()
+
 ament_package()

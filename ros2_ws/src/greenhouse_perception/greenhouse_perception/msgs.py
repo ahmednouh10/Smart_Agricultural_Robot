@@ -32,7 +32,8 @@ from .camera_model import R_to_quat
 
 
 def stamp_msg(sec_float):
-    s = int(np.floor(sec_float)); return Time(sec=s, nanosec=int(round((sec_float - s) * 1e9)))
+    s = int(np.floor(sec_float)); ns = int(round((sec_float - s) * 1e9))
+    return Time(sec=s + ns // 10 ** 9, nanosec=ns % 10 ** 9)      # rounding can give a full second
 
 
 def stamp_to_sec(t):

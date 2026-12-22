@@ -33,7 +33,8 @@ class SafetySupervisor(Node):
         self._flags_rx = None
         self._ctrl_rx = None               # node-clock time of the last list_controllers answer
         self._ctrl_states = {}
-        self._ctrl_pending = False
+        self._ctrl_fut = None              # the request that is waiting for an answer
+        self._ctrl_sent = 0.0
         self.pub = self.create_publisher(SafetyStatus, "/safety/status", 10)
         self.create_subscription(DynamicJointState, "/dynamic_joint_states", self._on_states, qos_profile_sensor_data)
         self.cli = self.create_client(ListControllers, self.get_parameter("list_controllers_service").value)
@@ -53,14 +54,19 @@ class SafetySupervisor(Node):
         self._flags_rx = self._now()
 
     def _poll_controllers(self) -> None:
-        if not self.get_parameter("check_controllers").value or self._ctrl_pending or not self.cli.service_is_ready():
+        if not self.get_parameter("check_controllers").value or not self.cli.service_is_ready():
             return
-        self._ctrl_pending = True
-        fut = self.cli.call_async(ListControllers.Request())
-        fut.add_done_callback(self._on_controllers)
+        if self._ctrl_fut is not None:
+            if self._now() - self._ctrl_sent < float(self.get_parameter("controllers_timeout_s").value):
+                return
+            self.get_logger().warn("list_controllers was not answered: asking again")      # e.g. the controller manager was restarted
+            self.cli.remove_pending_request(self._ctrl_fut)
+        self._ctrl_sent = self._now()
+        self._ctrl_fut = self.cli.call_async(ListControllers.Request())
+        self._ctrl_fut.add_done_callback(self._on_controllers)
 
     def _on_controllers(self, fut) -> None:
-        self._ctrl_pending = False
+        self._ctrl_fut = None
         try:
             res = fut.result()
         except Exception as exc:           # noqa: BLE001

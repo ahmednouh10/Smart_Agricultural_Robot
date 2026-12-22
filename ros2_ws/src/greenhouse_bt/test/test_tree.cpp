@@ -228,13 +228,14 @@ TEST(Tree, UnhealthyDuringTheCutEndsInSafeStop)
   Fixture fx(twoBands());
   ASSERT_TRUE(fx.ready);
   fx.world->leaves_left = 1;
-  fx.world->gripper->mode = Mode::HOLD;                   // ActuateShear stays RUNNING
   fx.factory.registerBehaviorTreeFromFile(kMain);
   auto t = fx.factory.createTree("Brain");
   greenhouse_bt::setGlobals(t.rootBlackboard(), execParams(twoBands()));
   bool acked = false;
   ASSERT_TRUE(fx.tickUntil(t, [&]() {
       if (!acked) {for (const auto & x : fx.world->statusTexts()) {if (x.find("START ROW") != std::string::npos) {fx.world->say("ack"); acked = true; break;}}}
+      // the shear opens before the approach (since 2026-12-22 the approach waits for it), then its closing never ends: ActuateShear stays RUNNING
+      if (idx(fx.ctx->events(), "align_start") >= 0 && fx.world->gripper->n_done.load() >= 1) {fx.world->gripper->mode = Mode::HOLD;}
       // wait for the CUT itself: the first gripper goal is the shear-open command before the approach (reviewer fix 2026-12-05)
       return idx(fx.ctx->events(), "shear_close_cmd") >= 0 && fx.world->gripper->n_goals.load() >= 2;
     }, 60.0));
@@ -301,6 +302,61 @@ TEST(Tree, CameraCheckBeforeTheDrive)
     }
     EXPECT_EQ(fx.ctx->halt_violations.load(), 0);
   }
+}
+
+// ------------------------------------------------------------------------------------------------------------ review 2026-12-22 (N5, N7, battery)
+TEST(Tree, StationCounterStartsAgainAfterTheRow)
+{
+  Fixture fx(twoBands());
+  ASSERT_TRUE(fx.ready);
+  fx.world->leaves_left = 0;
+  fx.factory.registerBehaviorTreeFromFile(kMain);
+  auto t = fx.factory.createTree("Mission");
+  auto e = execParams(twoBands()); e.n_stations = 3;
+  greenhouse_bt::setGlobals(t.rootBlackboard(), e);
+  t.rootBlackboard()->set<int>("station_index", 2);                       // the last station of the row
+  EXPECT_EQ(runMission(fx, t, 60.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(t.rootBlackboard()->get<int>("station_index"), 0) << "the next row would end after one station";
+}
+
+TEST(Tree, FailedInspectionAfterAGoodCutDoesNotBlacklistTheLeaf)
+{
+  Fixture fx(twoBands());
+  ASSERT_TRUE(fx.ready);
+  fx.world->leaves_left = 1;
+  fx.factory.registerBehaviorTreeFromFile(kMain);
+  auto t = fx.factory.createTree("Mission");
+  greenhouse_bt::setGlobals(t.rootBlackboard(), execParams(twoBands()));
+  std::atomic<bool> stop{false}; std::atomic<int> failed{0};
+  std::thread w([&]() {                                                   // only the inspection that follows the cut fails
+      if (!waitFor([&]() {return stop || idx(fx.ctx->events(), "verify_end") >= 0;}, 60.0) || stop) {return;}
+      const int n = fx.world->inspect->n_done.load(); fx.world->inspect->mode = Mode::ABORT;
+      waitFor([&]() {return stop || fx.world->inspect->n_done.load() > n;}, 20.0); fx.world->inspect->mode = Mode::SUCCEED; failed = 1;
+    });
+  EXPECT_EQ(runMission(fx, t, 60.0), BT::NodeStatus::SUCCESS);
+  stop = true; w.join();
+  EXPECT_EQ(failed.load(), 1); EXPECT_EQ(cnt(fx.ctx->events(), "jaws_through"), 1);
+  EXPECT_EQ(fx.world->count("blacklist:leaf0"), 0) << "the leaf was cut and seen to be gone";
+}
+
+TEST(Tree, LowBatteryStopsBetweenTwoLeavesNotInACut)
+{
+  auto p = twoBands(); p.battery_min_v = 11.0; p.battery_low_s = 0.2;
+  Fixture fx(p);
+  ASSERT_TRUE(fx.ready);
+  fx.world->leaves_left = 2;
+  fx.factory.registerBehaviorTreeFromFile(kMain);
+  auto t = fx.factory.createTree("Brain");
+  greenhouse_bt::setGlobals(t.rootBlackboard(), execParams(p));
+  bool acked = false, low = false;
+  EXPECT_TRUE(fx.tickUntil(t, [&]() {
+      if (!acked) {for (const auto & x : fx.world->statusTexts()) {if (x.find("START ROW") != std::string::npos) {fx.world->say("ack"); acked = true; break;}}}
+      if (!low && idx(fx.ctx->events(), "align_start") >= 0) {auto s = fx.world->safetyOk(); s.battery_v = 10.0f; fx.world->setSafety(s); low = true;}
+      return idx(fx.ctx->events(), "fault_notified") >= 0;
+    }, 60.0));
+  const auto ev = fx.ctx->events();
+  EXPECT_EQ(cnt(ev, "jaws_through"), 1); EXPECT_EQ(cnt(ev, "verify_end"), 1) << "the running cut is finished, the next leaf is not started";
+  const int f = idx(ev, "fault_notified"); ASSERT_GE(f, 0); EXPECT_NE(ev[f].detail.find("battery"), std::string::npos) << ev[f].detail;
 }
 
 // ----------------------------------------------------------------------------------------------------------------------- T6

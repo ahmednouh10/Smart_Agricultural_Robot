@@ -349,7 +349,7 @@ private:
       r.success = true; r.error_code = 0; r.method = "m3d_cal"; r.duration_s = 0.02f;
     };
     move_arm->fill_abort = [](gi::action::MoveArm::Result & r) {r.success = false; r.error_code = 3; r.message = "mock abort";};
-    gripper->fill = [](const Gripper::Goal &, Gripper::Result & r) {r.reached_goal = false; r.stalled = true;};
+    gripper->fill = [](const Gripper::Goal & g, Gripper::Result & r) {r.reached_goal = true; r.stalled = false; r.position = g.command.position;};
     drive->fill = [](const gi::action::DriveSegment::Goal & g, gi::action::DriveSegment::Result & r) {r.success = true; r.travelled_m = g.distance_m;};
     drive->fill_abort = [](gi::action::DriveSegment::Result & r) {r.success = false; r.error_code = 3;};
     inspect->fill = [](const gi::action::InspectWindow::Goal &, gi::action::InspectWindow::Result & r) {r.success = true; r.n_confirmed = 1;};

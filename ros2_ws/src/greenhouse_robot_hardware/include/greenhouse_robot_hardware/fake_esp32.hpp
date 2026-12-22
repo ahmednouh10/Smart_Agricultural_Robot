@@ -39,8 +39,6 @@ public:
         emit(a);
       } else if (parse(p, c)) {
         core_.on_command(c, now);
-        if (c.mode == ModeRequest::HOME_ARM) {const double home[3] = {kAxes[0].lower, 0.0, 0.0}; core_.homed_arm(home);}
-        if (c.mode == ModeRequest::HOME_STEER) {core_.homed_steer(0.0);}
       } else {++bad_frames_;}
     });
   }
@@ -91,6 +89,7 @@ private:
       plant();
       core_.set_imu({0.0, 0.0, 0.0}, {0.0, 0.0, 9.81});   // a robot standing level
       core_.tick(t_, 1e-3);
+      homing();
       if (t_ >= next_state_) {
         StateMsg st = core_.state(t_);
         for (int k = 0; k < 2 && core_.owns(DRIVE); ++k) {st.wheel_counts[k] = st.axis[DRIVE].counts; st.wheel_vel[k] = st.axis[DRIVE].vel;}   // no turn split
@@ -98,6 +97,13 @@ private:
         emit(st); next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
       }
     }
+  }
+  // The homing routine: homing = true for kHomingTicks, then the position is valid. An E-stop, HOLD or fault ends it without a position.
+  void homing()
+  {
+    home_ticks_[0] = core_.homing_arm() ? home_ticks_[0] + 1 : 0; home_ticks_[1] = core_.homing_steer() ? home_ticks_[1] + 1 : 0;
+    if (home_ticks_[0] >= kHomingTicks) {const double home[3] = {kAxes[0].lower, 0.0, 0.0}; core_.homed_arm(home);}
+    if (home_ticks_[1] >= kHomingTicks) {core_.homed_steer(0.0);}
   }
   void plant()   // encoders read the ideal plant (rotor = emitted steps + slip)
   {
@@ -122,6 +128,7 @@ private:
   FirmwareCore core_; FrameSplitter split_; uint8_t pkt_[kMaxPacket];
   uint8_t out_[16 * kMaxFrame]; size_t out_n_ = 0;
   int64_t off_; uint64_t t_ = 0, next_state_ = 0; uint16_t seq_ = 0; uint32_t bad_frames_ = 0;
+  static constexpr int kHomingTicks = 300; int home_ticks_[2] = {0, 0};   // ms, simulated: the real sweep takes seconds
   double slip_[kNumAxes] = {}, sag_[kNumAxes] = {}, frozen_[kNumAxes] = {}; bool blocked_[kNumAxes] = {};
 };
 

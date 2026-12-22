@@ -19,6 +19,6 @@ void registerScopedAllowOctomap(BT::BehaviorTreeFactory & f, const std::shared_p
 void registerAllNodes(BT::BehaviorTreeFactory & f, const std::shared_ptr<BtContext> & ctx);
 
 // Operator prompt text (student decision 8: the ack names the blind homing sweep).
-std::string ackPrompt(const std::string & purpose, bool needs_homing);
+std::string ackPrompt(const std::string & purpose, bool needs_homing, int station_index = 0);
 
 }  // namespace greenhouse_bt

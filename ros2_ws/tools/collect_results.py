@@ -10,6 +10,7 @@ PLAN = [
     ("1_Reports", "simulation", "Finished reports: start here", [
         (S + "fault_injection/Fault_Test_Report.pdf", None, "does the robot stop safely when something breaks? 66 runs"),
         (D + "2026-12-16/REPORT.md", "Report_steps_3_to_6.md", "deployable simulation, IMU, smooth motion, camera mission"),
+        (D + "2026-12-22/REVIEW.md", "Software_review_2026-12-22.md", "second software review: bugs fixed, what the mission logs say, recommendations"),
         ("docs/thesis_sections/ch3_software_standards.pdf", None, "thesis chapter 3: software standards")]),
     ("2_Architecture", "design", "System pictures", [
         ("docs/architecture/robot_architecture_deployment.p*", None, "the robot as it will be deployed"), ("docs/architecture/ros_system_diagram.p*", None, "all ROS 2 nodes and topics"),

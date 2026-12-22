@@ -90,6 +90,11 @@ struct BtParams
   double chassis_rate_hz = 10.0;
   double safety_max_age_ms = 200.0;
   bool servo_required = true;          // false only for benches without a servo_node (pause_servo is then skipped)
+  double arm_goal_timeout_s = 20.0;    // goal.timeout_s 15 + margin; then the goal is cancelled and the arm stays 'Cancelling' until it has ended
+  // Low battery (student decision B-Q5: stop after the current leaf). ASSUMED: 11.0 V = lower end of the range the drive was designed for; replace
+  // it with the value of the battery datasheet. Not measured (NaN, 0) = no stop. A dip shorter than battery_low_s (a motor starts) does not count.
+  double battery_min_v = 11.0;
+  double battery_low_s = 5.0;
 };
 
 template<class T>
@@ -130,6 +135,22 @@ private:
   std::string last_bypassed_;
 };
 
+// What is known about the shear jaws (see jaws.hpp). Only the result of the NEWEST command counts: a late answer of an older one is ignored.
+enum class Jaws { Unknown, Open, Closed, MayHold };
+class JawState
+{
+public:
+  std::uint64_t commanded(bool close) {std::lock_guard<std::mutex> lk(m_); if (close) {s_ = Jaws::MayHold;} return ++seq_;}
+  void confirmed(std::uint64_t seq, Jaws s) {std::lock_guard<std::mutex> lk(m_); if (seq == seq_) {s_ = s;}}
+  Jaws get() const {std::lock_guard<std::mutex> lk(m_); return s_;}
+private:
+  mutable std::mutex m_;
+  Jaws s_ = Jaws::Unknown;
+  std::uint64_t seq_ = 0;
+};
+
+std::string jsonEscape(const std::string & s);   // the inside of a JSON string
+
 struct Event
 {
   double t_wall = 0.0;
@@ -150,6 +171,7 @@ public:
   BtParams p;
   ArmOwnership arm;
   FaultLatch latch;
+  std::shared_ptr<JawState> jaws = std::make_shared<JawState>();
   std::atomic<int> halt_violations{0};
   std::atomic<double> current_lift_m{0.0};   // lift of the last MoveToLevel / StepUp (RetractToSafe goes back to this level)
   std::string current_side;                  // side of the last safe-pose goal (tick thread only; RetractToSafe prefetch target)
@@ -157,6 +179,7 @@ public:
 
   // ---- caches (filled by callbacks) ----
   Cached<greenhouse_interfaces::msg::SafetyStatus> safety;
+  std::atomic<std::uint64_t> homing_msgs{0};    // /safety/status messages with homing = true (a homing shorter than one tick is still seen)
   Cached<sensor_msgs::msg::JointState> joints;
   Cached<nav_msgs::msg::Odometry> odom;
   Cached<action_msgs::msg::GoalStatusArray> fjt_status;
@@ -196,7 +219,7 @@ public:
   bool commandSince(const std::string & cmd, std::uint64_t since_seq) const;
 
   // ---- outputs ----
-  void sendMode(int mode);                       // esp32/mode_request via a forward controller (not in Humble: topic only)
+  void sendMode(int mode);                       // esp32/mode_request via esp32_mode_controller (ModeRequestController)
   void notify(const std::string & text);         // /bt/status + log
   void emit(const std::string & name, const std::string & detail = "");   // event log (milestones for the time budgets)
   std::vector<Event> events() const;
@@ -209,6 +232,8 @@ public:
   bool systemHealthy(double max_age_ms, std::string & reason) const;      // with p.sim_safety_bypass: always true (logged)
   bool systemHealthyRaw(double max_age_ms, std::string & reason) const;   // the guard itself, never bypassed
   // the same flags without the arm-state term (operator gates, homing): hardware is up and fault-free
+  // battery below p.battery_min_v for longer than p.battery_low_s; v = the newest voltage
+  bool batteryLow(double & v) const;
   static bool hardwareOk(const greenhouse_interfaces::msg::SafetyStatus & s, std::string & reason);
   // max |joint speed| over the arm joints [rad/s, m/s]; negative when unknown (fail closed)
   double maxJointSpeed() const;
@@ -227,6 +252,11 @@ public:
 
 private:
   void tick10Hz();
+  void noteBattery(double v);
+  mutable std::mutex batt_m_;
+  double batt_v_ = 0.0;
+  bool batt_low_ = false;
+  SteadyClock::time_point batt_low_since_;
   void pollRestores();
 
   std::mutex clients_m_;

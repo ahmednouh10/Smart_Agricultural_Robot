@@ -98,6 +98,8 @@ protected:
   virtual double goalTimeoutS() const {return 0.0;}
   // Called in onHalted (non-blocking, may run on the Timeout timer thread). Never sends a goal.
   virtual void onHaltedExtra(bool /*goal_was_sent*/) {}
+  // The goal got no result in time: it was cancelled but may still run. Called before onFinished.
+  virtual void onGoalTimeout() {}
   // Called on every end of the node except halt (SUCCESS or FAILURE).
   virtual void onFinished(BT::NodeStatus /*status*/) {}
   // Returns a hook run by the executor thread when the goal reaches a terminal state (result, rejection), also after a halt.
@@ -203,6 +205,7 @@ private:
       if (sh->handle) {safeCancelGoal(client_, sh->handle, ctx_->node->get_logger());} else {sh->cancel_on_accept = true;}
       RCLCPP_WARN(ctx_->node->get_logger(), "%s: no result after %.1f s, goal cancelled", name().c_str(), to);
       ctx_->emit("node_failure", name() + ": timeout");
+      onGoalTimeout();
       onFinished(BT::NodeStatus::FAILURE);
       return BT::NodeStatus::FAILURE;
     }
@@ -246,6 +249,8 @@ protected:
   // SUCCESS / FAILURE from the answer
   virtual BT::NodeStatus handle(const Response & resp) = 0;
   virtual void onHaltedExtra() {}
+  // The service is missing or silent (different from a negative answer).
+  virtual void onNoAnswer(const std::string & /*why*/) {}
   virtual double timeoutS() const {return ctx_->p.service_timeout_ms / 1000.0;}
 
   BT::NodeStatus fail(const std::string & why)
@@ -265,7 +270,7 @@ private:
     const double ms = std::chrono::duration<double, std::milli>(SteadyClock::now() - t_).count();
     if (!sent_) {
       if (!call_.serviceReady()) {
-        if (ms > ctx_->p.server_wait_ms) {return fail("service not available");}
+        if (ms > ctx_->p.server_wait_ms) {onNoAnswer("service not available"); return fail("service not available");}
         return BT::NodeStatus::RUNNING;
       }
       auto req = std::make_shared<Request>();
@@ -282,6 +287,7 @@ private:
     }
     if (std::chrono::duration<double>(SteadyClock::now() - t_).count() > timeoutS()) {
       call_.forget();
+      onNoAnswer("no answer in time");
       return fail("no answer in time");
     }
     return BT::NodeStatus::RUNNING;

@@ -24,7 +24,7 @@ TEST(Protocol, CobsRoundTripAndNoZeroInside)
       const size_t k = cobs_encode(in.data(), n, enc.data());
       ASSERT_EQ(enc[k - 1], 0);
       for (size_t i = 0; i + 1 < k; ++i) {ASSERT_NE(enc[i], 0) << "zero inside a COBS frame";}
-      const size_t m = cobs_decode(enc.data(), k - 1, dec.data());
+      const size_t m = cobs_decode(enc.data(), k - 1, dec.data(), dec.size());
       ASSERT_EQ(m, n);
       ASSERT_TRUE(std::equal(in.begin(), in.end(), dec.begin()));
     }
@@ -75,6 +75,22 @@ TEST(Protocol, CorruptionIsRejected)
   Packet p; EXPECT_FALSE(decode_frame(f, 3, buf, p)); // truncated
 }
 
+// Review 2026-12-22 (N2): the splitter passes frames up to kMaxFrame bytes, the packet buffer holds kMaxPacket. Line noise without a zero byte must not write past it.
+TEST(Protocol, ALongCorruptFrameNeverWritesPastThePacketBuffer)
+{
+  std::mt19937 rng(3); int longest = 0;
+  for (size_t n = kMaxPacket - 4; n <= kMaxFrame; ++n) {
+    for (int rep = 0; rep < 50; ++rep) {
+      std::vector<uint8_t> f(n), buf(kMaxPacket + 64, 0xA5);
+      for (auto & b : f) {b = static_cast<uint8_t>(1 + rng() % 254);}
+      for (size_t i = 0; i < n; i += 255) {f[i] = static_cast<uint8_t>(n - i >= 255 ? 0xFF : n - i);}   // valid block codes: the whole frame decodes
+      Packet p; EXPECT_FALSE(decode_frame(f.data(), n, buf.data(), p));
+      int past = 0; for (size_t i = kMaxPacket; i < buf.size(); ++i) {past += buf[i] != 0xA5;}
+      longest = std::max(longest, past);
+    }
+  }
+  EXPECT_EQ(longest, 0) << "bytes written behind the 512-byte buffer";
+}
 
 TEST(Protocol, SE1_KingpinCountsAndOkBitRoundTrip)
 {

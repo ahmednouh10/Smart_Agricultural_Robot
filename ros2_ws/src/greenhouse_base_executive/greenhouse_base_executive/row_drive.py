@@ -37,7 +37,7 @@ class RowDrive(Node):
         self.declare_parameter("control_rate_hz", 20.0)
         self.declare_parameter("zero_repeat", 3)
         self.declare_parameter("odom_topic", "/odom")
-        self.declare_parameter("along_row", False)             # true: distance along the heading at the start (for the fused estimate); false: path length (wheel odometry)
+        self.declare_parameter("along_row", False)             # true: distance along the heading at the start (for the fused estimate); false: signed path length, forward +, backward - (wheel odometry)
         self.declare_parameter("wheel_topic", "/odom")         # inputs of the fused estimate, watched only with along_row
         self.declare_parameter("imu_topic", "/imu/zeroed")
         self.declare_parameter("cmd_topic", "/cmd_vel_row")
@@ -46,7 +46,7 @@ class RowDrive(Node):
         self._lock = threading.Lock()
         self._active = False               # a goal is accepted or running
         self._stop_event = threading.Event()
-        self._odom_path = 0.0              # accumulated path length of /odom since the node started [m]
+        self._odom_path = 0.0              # accumulated SIGNED path length of /odom since the node started [m]: rolling backwards counts down
         self._odom_xy = None
         self._pose = None                  # last (x, y, yaw) of the odometry topic
         self._odom_rx = None               # node-clock arrival time of the last /odom [s]
@@ -87,8 +87,8 @@ class RowDrive(Node):
         with self._lock:
             self._pose = (*xy, math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z)))
             if self._odom_xy is not None:
-                step = math.hypot(xy[0] - self._odom_xy[0], xy[1] - self._odom_xy[1])
-                if step > 1e-4:                    # ignore sub-0.1 mm jitter so noise does not accumulate as distance
+                step = (xy[0] - self._odom_xy[0]) * math.cos(self._pose[2]) + (xy[1] - self._odom_xy[1]) * math.sin(self._pose[2])
+                if abs(step) > 1e-4:               # ignore sub-0.1 mm jitter
                     self._odom_path += step
                     self._odom_xy = xy
             else:
@@ -137,7 +137,7 @@ class RowDrive(Node):
                     code = dl.CANCELED                       # node shutdown: abort, not cancel
                     break
                 path, age = self._odom_snapshot()
-                travelled = path - path0 if pose0 is None else sign * dl.along(pose0, self._pose)
+                travelled = sign * (path - path0 if pose0 is None else dl.along(pose0, self._pose))
                 st = logic.step(self._now(), travelled, age)
                 if st.done:
                     code = st.error_code

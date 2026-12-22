@@ -2,10 +2,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <iomanip>
 #include <sstream>
 
 namespace greenhouse_bt
 {
+
+std::string jsonEscape(const std::string & s)
+{
+  std::string o;
+  for (const char c : s) {
+    if (c == '"' || c == '\\') {o += '\\'; o += c;}
+    else if (c == '\n') {o += "\\n";}
+    else if (static_cast<unsigned char>(c) < 0x20) {char b[8]; std::snprintf(b, sizeof(b), "\\u%04x", c); o += b;}
+    else {o += c;}
+  }
+  return o;
+}
 
 void FaultLatch::raise(const std::string & reason)
 {
@@ -51,7 +65,11 @@ BtContext::BtContext(rclcpp::Node::SharedPtr n, const BtParams & params)
   auto be = rclcpp::QoS(5).best_effort();
 
   subs_.push_back(node->create_subscription<greenhouse_interfaces::msg::SafetyStatus>(
-      "/safety/status", be, [this](greenhouse_interfaces::msg::SafetyStatus::ConstSharedPtr m) {safety.set(*m);}, so));
+      "/safety/status", be, [this](greenhouse_interfaces::msg::SafetyStatus::ConstSharedPtr m) {
+        if (m->homing) {++homing_msgs;}
+        noteBattery(m->battery_v);
+        safety.set(*m);
+      }, so));
   subs_.push_back(node->create_subscription<sensor_msgs::msg::JointState>(
       "/joint_states", be, [this](sensor_msgs::msg::JointState::ConstSharedPtr m) {
         joints.set(*m);
@@ -103,6 +121,21 @@ BtContext::BtContext(rclcpp::Node::SharedPtr n, const BtParams & params)
   const auto period = std::chrono::duration<double>(1.0 / p.chassis_rate_hz);
   timer_ = node->create_wall_timer(
     std::chrono::duration_cast<std::chrono::nanoseconds>(period), [this]() {tick10Hz();}, cbg);
+}
+
+void BtContext::noteBattery(double v)
+{
+  std::lock_guard<std::mutex> lk(batt_m_);
+  const bool low = std::isfinite(v) && v > 1.0 && v < p.battery_min_v;   // NaN or 0: not measured
+  if (low && !batt_low_) {batt_low_since_ = SteadyClock::now();}
+  batt_low_ = low;
+  batt_v_ = v;
+}
+bool BtContext::batteryLow(double & v) const
+{
+  std::lock_guard<std::mutex> lk(batt_m_);
+  v = batt_v_;
+  return batt_low_ && std::chrono::duration<double>(SteadyClock::now() - batt_low_since_).count() >= p.battery_low_s;
 }
 
 void BtContext::tick10Hz()
@@ -163,7 +196,8 @@ void BtContext::emit(const std::string & name, const std::string & detail)
     if (events_.size() > 100000) {events_.erase(events_.begin(), events_.begin() + 50000);}
   }
   std::ostringstream os;
-  os << "{\"t_ros\":" << e.t_ros << ",\"t_wall\":" << e.t_wall << ",\"event\":\"" << name << "\",\"detail\":\"" << detail << "\"}";
+  os << std::fixed << std::setprecision(6);   // the default (6 digits) rounds the wall time to 10 000 s
+  os << "{\"t_ros\":" << e.t_ros << ",\"t_wall\":" << e.t_wall << ",\"event\":\"" << jsonEscape(name) << "\",\"detail\":\"" << jsonEscape(detail) << "\"}";
   std_msgs::msg::String s;
   s.data = os.str();
   events_pub_->publish(s);

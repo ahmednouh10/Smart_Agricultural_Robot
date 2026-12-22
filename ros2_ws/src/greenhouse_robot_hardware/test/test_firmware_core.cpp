@@ -293,3 +293,73 @@ TEST(SteeringEncoders, SE4_MismatchOrSilentEncoderIsAFault)
   b.esp.kingpins_answer(false); b.run(0.1, hold_all);
   EXPECT_TRUE(b.last.status & ST_FAULT); EXPECT_EQ(b.last.fault_code, F_STEER_ENCODER_LOST); EXPECT_FALSE(b.last.status & ST_KINGPIN_OK);
 }
+
+// ---- review bugs 1 and 2 (2026-12-22) -----------------------------------------------------------------------------------------------------------
+// A step-loss fault must not move the emitted step target: a jump there is a burst of steps in one tick, just when the joint has already slipped.
+namespace
+{
+struct Bench                                                 // the core alone, 1 kHz ticks, encoder set by hand
+{
+  FirmwareCore c; uint64_t t = 1000000;
+  Bench() {const double h[3] = {0.1, 0.0, 0.0}; c.homed_arm(h); tick(5);}
+  void mode(ModeRequest m) {CommandMsg q; q.mode = m; q.host_time_us = t; q.t_exec_us = t + 30000; for (auto & x : q.axis) {x.cmd = AxisCmd::HOLD;} c.on_command(q, t);}
+  void tick(int n = 1) {for (int i = 0; i < n; ++i) {c.set_kingpins(FirmwareCore::kingpin_counts(0, right_from_nut(0.0)), FirmwareCore::kingpin_counts(1, left_from_nut(0.0)), true, t); c.tick(t, 1e-3); t += 1000;}}
+  void shoulder_at(double full_steps) {const auto & a = kAxes[SHOULDER]; c.set_encoder(SHOULDER, static_cast<int32_t>(std::lround(full_steps * a.microsteps / a.steps_per_unit * a.counts_per_unit)));}
+};
+}  // namespace
+
+TEST(FirmwareCore, StepLossFaultEmitsNoStepBurst)
+{
+  for (int slips : {0, 3}) {                                 // without and with earlier re-bases (a standing offset)
+    Bench b; b.mode(ModeRequest::ENABLE); b.tick(5); double pos = 0.0; const AxisCore & a = b.c.axis(SHOULDER);
+    for (int k = 0; k < slips; ++k) {pos -= 4.0; b.shoulder_at(pos); for (int i = 0; i < 4; ++i) {b.mode(ModeRequest::NONE); b.tick(100);}}
+    ASSERT_FALSE(b.c.fault()); const int32_t before = a.step_target();
+    b.shoulder_at(pos - 20.0); b.tick();
+    ASSERT_EQ(b.c.fault_code(), F_STEP_LOSS_SHOULDER);
+    EXPECT_EQ(a.step_target(), before) << slips << " earlier slips: steps emitted in the tick of the fault";
+    b.tick(200); EXPECT_NEAR(a.step_target(), before, 1) << "and none afterwards";
+    EXPECT_NEAR(a.lim.p, a.encoder_pos(), 1e-9) << "the joint holds where the encoder says";
+  }
+}
+
+TEST(FirmwareCore, TooManyRebasesFaultEmitsNoStepBurst)
+{
+  // each re-base brakes from the measured speed, which emits a few steps: the limit is what the axis can do at full speed in one tick
+  Bench b; b.mode(ModeRequest::ENABLE); b.tick(5); const AxisCore & a = b.c.axis(SHOULDER); double pos = 0.0; int worst = 0, at_fault = 0;
+  for (int k = 0; k < 10 && !b.c.fault(); ++k) {
+    pos -= 4.0; b.shoulder_at(pos); b.mode(ModeRequest::NONE);
+    for (int i = 0; i < 20; ++i) {
+      const bool was = b.c.fault(); const int32_t t0 = a.step_target(); b.tick(); const int d = std::abs(a.step_target() - t0);
+      worst = std::max(worst, d); if (!was && b.c.fault()) {at_fault = d;}
+    }
+  }
+  ASSERT_EQ(b.c.fault_code(), F_STEP_LOSS_SHOULDER);
+  EXPECT_LE(worst, static_cast<int>(std::ceil(kAxes[SHOULDER].v_max * 1e-3 * kAxes[SHOULDER].steps_per_unit)) + 1); EXPECT_LE(at_fault, 1) << "steps in the tick of the fault";
+}
+
+TEST(FirmwareCore, EstopHoldAndFaultCancelAHomingRequest)
+{
+  for (const ModeRequest home : {ModeRequest::HOME_ARM, ModeRequest::HOME_STEER}) {
+    auto homing = [](const Bench & b) {return b.c.homing_arm() || b.c.homing_steer() || (b.c.state(b.t).status & ST_HOMING);};
+    Bench e; e.mode(home); e.tick(); ASSERT_TRUE(homing(e)) << "positive control";
+    e.c.set_estop(true); e.tick(); EXPECT_FALSE(homing(e)) << "during the E-stop";
+    e.mode(home); e.tick(); EXPECT_FALSE(homing(e)) << "refused while pressed";
+    e.c.set_estop(false); e.tick(100); EXPECT_FALSE(homing(e)) << "released: nothing starts by itself";
+    Bench h; h.mode(home); h.tick(); ASSERT_TRUE(homing(h)); h.mode(ModeRequest::HOLD); h.tick(); EXPECT_FALSE(homing(h)) << "HOLD";
+    Bench f; f.mode(ModeRequest::ENABLE); f.tick(5); f.mode(home); f.tick(); ASSERT_TRUE(homing(f));
+    f.shoulder_at(-20.0); f.tick(2); ASSERT_TRUE(f.c.fault()); EXPECT_FALSE(homing(f)) << "a fault";
+    f.mode(home); f.tick(); EXPECT_FALSE(homing(f)) << "refused during a fault";
+    f.mode(ModeRequest::CLEAR_FAULT); f.tick(100); EXPECT_FALSE(homing(f)) << "cleared: nothing starts by itself";
+  }
+}
+
+// The simulated boards show homing = true for a while, as the real routine will: the mission accepts a homing only when it saw one (review bug 5).
+TEST(FakeEsp32, HomingTakesTimeAndAnEstopEndsIt)
+{
+  Rig r; r.esp = FakeEsp32(0, false); r.run(0.1, hold_all, ModeRequest::ENABLE); ASSERT_FALSE(r.last.status & ST_POS_VALID_ARM);
+  r.run(0.1, hold_all, ModeRequest::HOME_ARM); EXPECT_TRUE(r.last.status & ST_HOMING); EXPECT_FALSE(r.last.status & ST_POS_VALID_ARM);
+  r.run(0.5, hold_all); EXPECT_FALSE(r.last.status & ST_HOMING); EXPECT_TRUE(r.last.status & ST_POS_VALID_ARM);
+  Rig s; s.esp = FakeEsp32(0, false); s.run(0.1, hold_all, ModeRequest::ENABLE); s.run(0.1, hold_all, ModeRequest::HOME_ARM);
+  s.esp.set_estop(true); s.run(0.1, hold_all); s.esp.set_estop(false); s.run(1.0, hold_all);
+  EXPECT_FALSE(s.last.status & ST_HOMING); EXPECT_FALSE(s.last.status & ST_POS_VALID_ARM) << "an interrupted homing gives no position";
+}

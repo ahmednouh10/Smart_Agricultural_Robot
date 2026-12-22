@@ -45,6 +45,7 @@
             <HomeSteeringIfNeeded timeout_s="30"/>
             <WaitForOperatorAck purpose="clear_to_drive" enabled="{@ack_before_drive}" station_index="{@station_index}"/>
             <PerceptionReady timeout_s="8.0"/>                             <!-- student 2026-12-18: no drive without a working camera; FAILURE = SafeStop, chassis still locked -->
+            <BatteryOk/>
             <ReleaseChassis/>
             <Fallback name="DriveOrHandBack">
               <DriveSegment distance_m="{@station_spacing}" max_speed_mps="0.20" timeout_s="120"/>
@@ -56,6 +57,7 @@
         <ScriptCondition code="row_end == true"/>
       </Fallback>
       <HandBackToOperator summary="row complete" wait_for_ack="false"/>
+      <Script code="@station_index := 0"/>                             <!-- the next row starts at its first station -->
     </Sequence>
   </BehaviorTree>
 
@@ -101,13 +103,15 @@
       <ForceSuccess>
         <KeepRunningUntilFailure>
           <Sequence name="TrimLoopBody">
+            <BatteryOk/>                                                   <!-- low = latched: SafeStop between two leaves, never inside a cut -->
             <HasInfectedLeaf side="{side}" z_level="{z_level}" leaf="{leaf}"/>
             <Fallback name="CutElseBlacklist">
               <Sequence name="CutAndReinspect">
                 <Timeout msec="{@cut_timeout_ms}">
                   <SubTree ID="CutLeaf" leaf="{leaf}" side="{side}"/>
                 </Timeout>
-                <InspectWindow side="{side}" z_level="{z_level}" k_frames="5" min_hits="3" timeout_s="3.0" n_confirmed="{n_confirmed}"/>
+                <!-- the leaf is cut and verified: a failed look at the window must not blacklist it -->
+                <ForceSuccess><InspectWindow side="{side}" z_level="{z_level}" k_frames="5" min_hits="3" timeout_s="3.0" n_confirmed="{n_confirmed}"/></ForceSuccess>
               </Sequence>
               <SubTree ID="RecoverThenBlacklist" leaf="{leaf}" side="{side}" reason="cut failed or timed out"/>
             </Fallback>
@@ -176,6 +180,7 @@
         <RequeueBlacklisted n_retry="{n_retry}"/>
         <KeepRunningUntilFailure>
           <Sequence name="RetryBody">
+            <BatteryOk/>
             <HasRetryLeaf leaf="{leaf}" leaf_side="{leaf_side}"/>
             <Fallback name="RetryCutElseBlacklist">
               <Timeout msec="{@cut_timeout_ms}">

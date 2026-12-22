@@ -318,6 +318,35 @@ TEST(Homing, InvalidPositionForcesHomingEvenWithoutFlag)
   EXPECT_EQ(fx.world->modesCopy(), std::vector<int>({3}));
 }
 
+// Review bug 5 (2026-12-22): the encoders keep position_valid_arm true, so a HOME_ARM that was lost or refused looked like a finished homing.
+TEST(Homing, IgnoredHomingRequestFails)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = mk(fx, "<HomeArmIfNeeded needs_homing=\"{needs_homing}\"/>");
+  t.rootBlackboard()->set<bool>("needs_homing", true);   // position_valid_arm stays true, homing never becomes true
+  EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::FAILURE);
+  EXPECT_TRUE(t.rootBlackboard()->get<bool>("needs_homing")) << "still not homed";
+  ASSERT_TRUE(waitFor([&]() {return fx.world->nModes() >= 2;}, 1.0));
+  EXPECT_EQ(fx.world->modesCopy(), std::vector<int>({3, 2}));
+  EXPECT_EQ(fx.ctx->arm.state(), ArmState::Idle);
+}
+
+// A homing shorter than the time between two ticks still counts: it is noted when the status message arrives, not when the tree ticks.
+TEST(Homing, ShortHomingBetweenTwoTicksIsSeen)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = mk(fx, "<HomeArmIfNeeded needs_homing=\"{needs_homing}\"/>");
+  t.rootBlackboard()->set<bool>("needs_homing", true);
+  EXPECT_EQ(t.tickOnce(), BT::NodeStatus::RUNNING);
+  auto s = fx.world->getSafety();
+  s.homing = true; fx.world->setSafety(s); std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  s.homing = false; fx.world->setSafety(s); std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  EXPECT_EQ(fx.run(t, 1.0), BT::NodeStatus::SUCCESS);
+  EXPECT_FALSE(t.rootBlackboard()->get<bool>("needs_homing"));
+}
+
 // ----------------------------------------------------------------------------------------------------------------------- A8
 TEST(Homing, ArmGoalsAreRefusedBeforeHoming)
 {
@@ -489,12 +518,6 @@ TEST(ArmNodes, ActuateShearReadsStalledAndReached)
 {
   Fixture fx;
   ASSERT_TRUE(fx.ready);
-  auto t = mk(fx, "<ActuateShear cut_timeout_s=\"3.0\"/>");
-  EXPECT_EQ(fx.run(t, 3.0), BT::NodeStatus::SUCCESS);    // stalled (default mock)
-  EXPECT_GE(fx.ctx->events().size(), 1u);
-  bool jaws = false;
-  for (const auto & e : fx.ctx->events()) {if (e.name == "jaws_through") {jaws = true;}}
-  EXPECT_TRUE(jaws);
   fx.world->gripper->fill = [](const control_msgs::action::GripperCommand::Goal &, control_msgs::action::GripperCommand::Result & r) {
     r.reached_goal = true; r.stalled = false;
   };
@@ -509,6 +532,124 @@ TEST(ArmNodes, ActuateShearReadsStalledAndReached)
   auto t4 = mk(fx, "<ActuateShear cut_timeout_s=\"0.4\"/>");
   EXPECT_EQ(fx.run(t4, 3.0), BT::NodeStatus::FAILURE);
   EXPECT_TRUE(waitFor([&]() {return fx.world->gripper->n_cancels.load() == 1;}, 1.0));
+}
+
+// Review bug 6 (2026-12-22): jaws that stop on the stalk have NOT cut it.
+namespace
+{
+using Grip = control_msgs::action::GripperCommand;
+void jamOnClose(Fixture & fx, bool opens)
+{
+  fx.world->gripper->fill = [opens](const Grip::Goal & g, Grip::Result & r) {
+    const bool closing = g.command.position < 0.05;
+    r.position = closing ? 0.08 : (opens ? 0.1745 : 0.08); r.stalled = closing || !opens; r.reached_goal = !r.stalled;
+  };
+}
+bool hasEvent(Fixture & fx, const std::string & n) {for (const auto & e : fx.ctx->events()) {if (e.name == n) {return true;}} return false;}
+}  // namespace
+
+// The jaws may still hold the plant after a jam, a cut timeout, a halt or an aborted goal. Whoever moves the arm next opens them first and waits for it.
+TEST(ArmNodes, NoArmMotionWhileTheJawsMayHoldThePlant)
+{
+  for (const std::string how : {"jam", "timeout", "halt", "aborted"}) {
+    SCOPED_TRACE(how);
+    Fixture fx;
+    ASSERT_TRUE(fx.ready);
+    if (how == "jam") {jamOnClose(fx, true);} else {fx.world->gripper->mode = how == "aborted" ? Mode::ABORT : Mode::HOLD;}
+    auto cut = mk(fx, "<ActuateShear cut_timeout_s=\"0.5\"/>");
+    if (how == "halt") {
+      ASSERT_TRUE(fx.tickUntil(cut, [&]() {return fx.world->gripper->n_goals.load() == 1;}, 3.0)); cut.haltTree();
+    } else {EXPECT_EQ(fx.run(cut, 3.0), BT::NodeStatus::FAILURE);}
+    EXPECT_FALSE(hasEvent(fx, "jaws_through")); EXPECT_EQ(hasEvent(fx, "shear_jammed"), how == "jam");
+    EXPECT_FALSE(fx.ctx->latch.isSet());
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    if (how != "jam") {fx.world->gripper->mode = Mode::SUCCEED;}
+    fx.world->gripper->delay_ms = 250;
+    std::atomic<int> opened_before_goal{-1};
+    auto t = mk(fx, "<RecoverRetract side=\"LEFT\"/>");
+    const int done0 = fx.world->gripper->n_done.load();
+    ASSERT_TRUE(fx.tickUntil(t, [&]() {if (fx.world->move_arm->n_goals.load() == 1) {opened_before_goal = fx.world->gripper->n_done.load() - done0; return true;} return false;}, 4.0));
+    EXPECT_EQ(opened_before_goal.load(), 1) << "the opening has finished before the arm goal is sent";
+    {std::lock_guard<std::mutex> lk(fx.world->gripper->m); EXPECT_NEAR(fx.world->gripper->goals.back().command.position, 0.1745, 1e-9);}
+    EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::SUCCESS);
+    EXPECT_FALSE(fx.ctx->latch.isSet()) << "the jaws are free: the leaf is skipped, the mission goes on";
+  }
+}
+
+TEST(ArmNodes, JawsThatDoNotOpenAreASafeStop)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  jamOnClose(fx, false);
+  auto cut = mk(fx, "<ActuateShear cut_timeout_s=\"3.0\"/>");
+  EXPECT_EQ(fx.run(cut, 5.0), BT::NodeStatus::FAILURE);
+  auto t = mk(fx, "<RecoverRetract side=\"LEFT\"/>");
+  EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::FAILURE);
+  EXPECT_EQ(fx.world->count(GOAL), 0) << "the arm must not pull on a plant it still holds";
+  EXPECT_TRUE(fx.ctx->latch.isSet()); EXPECT_NE(fx.ctx->latch.reason().find("jaws"), std::string::npos) << fx.ctx->latch.reason();
+}
+
+TEST(ArmNodes, HomingOpensJawsThatMayHoldThePlant)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  jamOnClose(fx, true);
+  auto cut = mk(fx, "<ActuateShear cut_timeout_s=\"3.0\"/>");
+  EXPECT_EQ(fx.run(cut, 5.0), BT::NodeStatus::FAILURE);
+  fx.world->gripper->delay_ms = 250;
+  auto t = mk(fx, "<HomeArmIfNeeded needs_homing=\"{needs_homing}\"/>");
+  t.rootBlackboard()->set<bool>("needs_homing", true);
+  ASSERT_TRUE(fx.tickUntil(t, [&]() {return fx.world->nModes() >= 1;}, 3.0));
+  EXPECT_EQ(fx.world->gripper->n_done.load(), 2) << "homing is a blind sweep: the jaws are open before it starts";
+  EXPECT_EQ(fx.world->modesCopy().front(), 3);
+}
+
+// The approach drives the blades around the stalk: with closed jaws they would push it away or hit it.
+TEST(ArmNodes, ApproachOnlyWithOpenJaws)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  fx.world->gripper->fill = [](const Grip::Goal &, Grip::Result & r) {r.reached_goal = false; r.stalled = true;};   // the shear does not open
+  auto t = mk(fx, "<CartesianApproach cut_plan=\"{cut_plan}\"/>");
+  EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::FAILURE);
+  EXPECT_EQ(fx.world->count(GOAL), 0);
+  EXPECT_FALSE(fx.ctx->latch.isSet()) << "nothing is held: this leaf is skipped";
+  fx.world->gripper->fill = [](const Grip::Goal &, Grip::Result & r) {r.reached_goal = true;};
+  auto ok = mk(fx, "<Sequence><MoveToPreCut cut_plan=\"{cut_plan}\"/><CartesianApproach cut_plan=\"{cut_plan}\"/></Sequence>");
+  const int g0 = fx.world->gripper->n_goals.load();
+  EXPECT_EQ(fx.run(ok, 6.0), BT::NodeStatus::SUCCESS);
+  EXPECT_EQ(fx.world->gripper->n_goals.load() - g0, 1) << "opened once, during the move to the pre-cut pose: no extra time";
+}
+
+// ------------------------------------------------------------------------------------------------- review 2026-12-22, N8 and the stale wait timer
+TEST(ArmNodes, ArmGoalThatTimedOutKeepsTheArmUntilItHasEnded)
+{
+  greenhouse_bt::BtParams p;
+  p.arm_goal_timeout_s = 0.5;
+  Fixture fx(p);
+  ASSERT_TRUE(fx.ready);
+  fx.world->move_arm->mode = Mode::IGNORE_CANCEL;                  // the server goes on moving although the goal was cancelled
+  auto t = mk(fx, "<StowArm/>");
+  EXPECT_EQ(fx.run(t, 4.0), BT::NodeStatus::FAILURE);
+  EXPECT_EQ(fx.ctx->arm.state(), ArmState::Cancelling) << "the old goal may still be moving the arm";
+  fx.world->move_arm->release = true;
+  EXPECT_TRUE(waitFor([&]() {return fx.ctx->arm.state() == ArmState::Idle;}, 2.0));
+}
+
+TEST(ArmNodes, RefineWaitsForACancelledMotionEveryTime)
+{
+  Fixture fx;
+  ASSERT_TRUE(fx.ready);
+  auto t = mk(fx, "<RefineTargetAtStandoff cut_plan=\"{cut_plan}\"/>");
+  for (int round = 0; round < 2; ++round) {                         // the second wait must not inherit the clock of the first
+    fx.ctx->arm.setAtPreCut(true);
+    const auto g = fx.ctx->arm.acquireServo(); ASSERT_TRUE(g.ok); fx.ctx->arm.markCancelling(g.token);
+    for (int i = 0; i < 10; ++i) {EXPECT_EQ(t.tickOnce(), BT::NodeStatus::RUNNING) << "round " << round; std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+    fx.ctx->arm.release(g.token);
+    EXPECT_EQ(fx.run(t, 5.0), BT::NodeStatus::SUCCESS) << "round " << round;
+    EXPECT_FALSE(fx.ctx->latch.isSet()) << fx.ctx->latch.reason();
+    std::this_thread::sleep_for(std::chrono::milliseconds(700));     // longer than cancel_wait_ms
+  }
 }
 
 int main(int argc, char ** argv)

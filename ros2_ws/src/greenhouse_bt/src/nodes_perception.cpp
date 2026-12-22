@@ -6,6 +6,7 @@
 #include "behaviortree_cpp/action_node.h"
 #include "control_msgs/action/gripper_command.hpp"
 #include "greenhouse_bt/acm_utils.hpp"
+#include "greenhouse_bt/jaws.hpp"
 #include "greenhouse_bt/nodes.hpp"
 #include "greenhouse_bt/ros_nodes.hpp"
 #include "greenhouse_interfaces/action/align_at_standoff.hpp"
@@ -69,6 +70,9 @@ protected:
     if (retry_) {setOutput("leaf_side", upper(r.target.side));}
     return BT::NodeStatus::SUCCESS;
   }
+  // FAILURE means "no leaf left" to the tree, so a silent gateway must not look like that: the robot would report sick plants as done.
+  void onNoAnswer(const std::string & why) override {ctx_->latch.raise("perception gateway silent (/perception/next_target: " + why + ")");}
+  double timeoutS() const override {return std::max(ctx_->p.service_timeout_ms, ctx_->p.look_timeout_ms) / 1000.0;}   // camera mode: it may still be busy with a picture
 private:
   bool retry_;
 };
@@ -253,7 +257,7 @@ protected:
   }
   BT::NodeStatus mapResult(const Wrapped & w) override
   {
-    if (w.code != rclcpp_action::ResultCode::SUCCEEDED || !w.result->success) {return BT::NodeStatus::FAILURE;}
+    if (w.code != rclcpp_action::ResultCode::SUCCEEDED || !w.result->success) {ctx_->emit("node_failure", name() + ": no inspection result"); return BT::NodeStatus::FAILURE;}
     setOutput("n_confirmed", static_cast<int>(w.result->n_confirmed));
     return BT::NodeStatus::SUCCESS;
   }
@@ -271,20 +275,29 @@ protected:
   {
     g.command.position = ctx_->p.shear_closed_rad;
     g.command.max_effort = ctx_->p.shear_effort;
+    seq_ = ctx_->jaws->commanded(true);
     ctx_->emit("shear_close_cmd");
     return true;
   }
-  // allow_stalling: the action SUCCEEDS on a stall with reached_goal=false, stalled=true: read the result, not the status
+  // allow_stalling: the action SUCCEEDS on a stall with reached_goal=false, stalled=true: read the result, not the status.
+  // Stalled = the jaws stopped before they were closed: the stalk is still between them, nothing was cut. After every end without "reached"
+  // (stall, abort, timeout, halt) the jaws stay "may hold": the next arm motion opens them first (jaws.hpp).
   BT::NodeStatus mapResult(const Wrapped & w) override
   {
-    if (w.code != rclcpp_action::ResultCode::SUCCEEDED) {return BT::NodeStatus::FAILURE;}
-    if (w.result->reached_goal || w.result->stalled) {
-      ctx_->emit("jaws_through", w.result->stalled ? "stalled" : "reached");
+    if (w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->reached_goal) {
+      ctx_->jaws->confirmed(seq_, Jaws::Closed);
+      ctx_->emit("jaws_through", "reached");
       return BT::NodeStatus::SUCCESS;
     }
+    if (w.code == rclcpp_action::ResultCode::SUCCEEDED && w.result->stalled) {
+      ctx_->emit("shear_jammed", "stopped at " + std::to_string(w.result->position) + " rad");
+    }
+    ctx_->emit("node_failure", name() + ": the shear did not close");
     return BT::NodeStatus::FAILURE;
   }
   double goalTimeoutS() const override {double t = 3.0; getInput("cut_timeout_s", t); return t;}
+private:
+  std::uint64_t seq_ = 0;
 };
 
 // ------------------------------------------------------------------------------------------------------------- base
@@ -396,12 +409,16 @@ protected:
       if (sent) {ctx_->arm.markCancelling(token_);} else {ctx_->arm.release(token_);}
     }
     token_ = 0;
+    pause_sent_ = false;
+    waiting_ = false;
   }
+  void onGoalTimeout() override {pause_.send(std::make_shared<std_srvs::srv::Trigger::Request>()); ctx_->arm.markCancelling(token_); token_ = 0;}   // as in a halt
   void onFinished(BT::NodeStatus) override
   {
     if (token_ != 0) {ctx_->arm.release(token_);}
     token_ = 0;
     pause_sent_ = false;
+    waiting_ = false;
   }
   std::function<void()> terminalHook() override
   {

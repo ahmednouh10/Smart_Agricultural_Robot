@@ -294,6 +294,69 @@ TEST(TwoEsp32, SetpointsAreStampedWithTheSamplingTime)
   }
 }
 
+// Review 2026-12-22 (N1): a stop leaves the old target in the arm controller. After ENABLE (or after a homing) the arm must stay where it is
+// until the controller gives a command that starts there (a new plan), instead of driving to the old target by itself, without a plan.
+namespace
+{
+void sweepShoulder(Robot & r, double from, double to, double s, double until = 1e9)   // cosine blend at the real time of each cycle
+{
+  const uint64_t t0 = greenhouse_robot_hardware::host_now_us();
+  for (double t = 0.0; t < std::min(s, until) + 0.1; t = (greenhouse_robot_hardware::host_now_us() - t0) * 1e-6) {
+    if (t > until) {return;}
+    const double u = std::min(1.0, t / s);
+    r.C("shoulder_joint/position", from + (to - from) * 0.5 * (1 - std::cos(M_PI * u)));
+    r.C("shoulder_joint/velocity", u < 1.0 ? (to - from) * 0.5 * M_PI / s * std::sin(M_PI * u) : 0.0);
+    ASSERT_TRUE(r.cycle());
+  }
+}
+}  // namespace
+
+TEST(ArmAfterAStop, WaitsForANewPlanAfterAnEstop)
+{
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+  sweepShoulder(r, 0.0, 0.3, 1.5, 0.7);                                                  // the E-stop comes in the middle of the motion
+  r.esp(kArmBoard).set_estop(true); r.C("shoulder_joint/position", 0.3); r.C("shoulder_joint/velocity", 0.0); r.cycles(20);
+  const double stood = r.S("shoulder_joint/position"); ASSERT_GT(stood, 0.05); ASSERT_LT(stood, 0.25);
+  r.esp(kArmBoard).set_estop(false); r.cycles(10); r.request(1.0); r.cycles(100);
+  EXPECT_EQ(r.S("esp32/enabled"), 1.0);
+  EXPECT_NEAR(r.S("shoulder_joint/position"), stood, 2e-3) << "the old target must not start a motion by itself";
+  sweepShoulder(r, r.S("shoulder_joint/position"), 0.3, 1.5); r.cycles(20);               // a new plan starts where the arm is: it is followed
+  EXPECT_NEAR(r.S("shoulder_joint/position"), 0.3, 2e-3);
+}
+
+TEST(ArmAfterAStop, WaitsForANewPlanAfterHoming)
+{
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+  r.request(2.0); r.cycles(5); r.C("shoulder_joint/position", 0.25); r.C("shoulder_joint/velocity", 0.0); r.cycles(5);   // held; an old target stays behind
+  r.request(1.0); r.cycles(5); r.request(3.0); r.cycles(60);                             // enabled, homed (0.3 s in the fake)
+  ASSERT_EQ(r.S("esp32/position_valid_arm"), 1.0); const double home = r.S("shoulder_joint/position"); r.cycles(80);
+  EXPECT_NEAR(r.S("shoulder_joint/position"), home, 2e-3); EXPECT_LT(std::fabs(home), 0.05) << "homing itself must not follow the old target either";
+}
+
+TEST(ArmAfterAStop, AllFourJointsAreReleasedTogether)
+{
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20);
+  r.esp(kArmBoard).set_estop(true); r.cycles(5); r.C("wrist_pitch_joint/position", 0.4); r.cycles(5);
+  r.esp(kArmBoard).set_estop(false); r.cycles(5); r.request(1.0); r.cycles(20);
+  sweepShoulder(r, r.S("shoulder_joint/position"), 0.2, 1.0);                             // the shoulder command is fresh, the wrist command is still the old one
+  EXPECT_NEAR(r.S("shoulder_joint/position"), 0.0, 2e-3) << "a path is only valid with all its joints";
+  EXPECT_NEAR(r.S("wrist_pitch_joint/position"), 0.0, 2e-3);
+}
+
+TEST(ArmAfterAStop, AStaleShearCloseIsNotCarriedOnButOpeningIsAllowed)
+{
+  const double open = gh_hw::kAxes[gh_hw::SHEAR].upper;
+  Robot r; ASSERT_TRUE(r.start()); r.cycles(20); r.C("right_blade_joint/position", open); r.cycles(80);
+  ASSERT_NEAR(r.S("right_blade_joint/position"), open, 5e-3);
+  r.esp(kArmBoard).set_estop(true); r.cycles(3); r.C("right_blade_joint/position", 0.0); r.cycles(5);
+  r.esp(kArmBoard).set_estop(false); r.cycles(5); r.request(1.0); r.cycles(80);
+  EXPECT_NEAR(r.S("right_blade_joint/position"), open, 5e-3) << "the jaws must not close by themselves";
+  r.C("right_blade_joint/position", open); r.cycles(5); r.C("right_blade_joint/position", 0.0); r.cycles(80);
+  EXPECT_NEAR(r.S("right_blade_joint/position"), 0.0, 5e-3) << "after an open command the shear works again";
+  r.esp(kArmBoard).set_estop(true); r.cycles(5); r.C("right_blade_joint/position", open); r.esp(kArmBoard).set_estop(false); r.cycles(5); r.request(1.0); r.cycles(80);
+  EXPECT_NEAR(r.S("right_blade_joint/position"), open, 5e-3) << "opening is the safe direction";
+}
+
 TEST(SteeringEncoders, SE5_ThePiReportsTheMeasuredKingpinAngles)
 {
   if (!gh_hw::kHasKingpinEncoders) {GTEST_SKIP() << "no kingpin encoders in motors.yaml";}

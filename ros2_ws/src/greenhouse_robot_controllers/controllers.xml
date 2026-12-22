@@ -10,4 +10,9 @@
          base_class_type="controller_interface::ControllerInterface">
     <description>Real robot: gives the hardware plugin the exact sampling time of this cycle's references.</description>
   </class>
+  <class name="greenhouse_robot_controllers/ModeRequestController"
+         type="greenhouse_robot_controllers::ModeRequestController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>Real robot: hands each mode request of the mission (enable, hold, home, clear fault) once to the ESP32 link.</description>
+  </class>
 </library>

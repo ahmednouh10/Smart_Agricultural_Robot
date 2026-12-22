@@ -37,15 +37,15 @@ inline size_t cobs_encode(const uint8_t * in, size_t n, uint8_t * out)
   return o;
 }
 
-// COBS decode one frame (without its 0x00 delimiter). Returns decoded length, or 0 on a malformed frame.
-inline size_t cobs_decode(const uint8_t * in, size_t n, uint8_t * out)
+// COBS decode one frame (without its 0x00 delimiter) into out (capacity cap). Returns decoded length, or 0 on a malformed or too long frame.
+inline size_t cobs_decode(const uint8_t * in, size_t n, uint8_t * out, size_t cap)
 {
   size_t i = 0, o = 0;
   while (i < n) {
     uint8_t code = in[i++];
-    if (code == 0 || i + code - 1 > n) {return 0;}
+    if (code == 0 || i + code - 1 > n || o + code > cap + 1) {return 0;}   // line noise can be longer than any real packet
     for (uint8_t k = 1; k < code; ++k) {out[o++] = in[i++];}
-    if (code != 0xFF && i < n) {out[o++] = 0;}
+    if (code != 0xFF && i < n) {if (o >= cap) {return 0;} out[o++] = 0;}
   }
   return o;
 }
@@ -219,7 +219,7 @@ struct Packet {MsgType type; uint16_t seq; const uint8_t * payload; size_t len;}
 inline bool decode_frame(const uint8_t * frame, size_t n, uint8_t * buf, Packet & p)
 {
   if (n == 0 || n > kMaxFrame) {return false;}
-  const size_t k = cobs_decode(frame, n, buf);
+  const size_t k = cobs_decode(frame, n, buf, kMaxPacket);
   if (k < 5) {return false;}
   uint16_t crc; std::memcpy(&crc, buf + k - 2, 2);
   if (crc != crc16_ccitt(buf, k - 2)) {return false;}

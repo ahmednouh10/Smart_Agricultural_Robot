@@ -147,3 +147,42 @@ def test_S6_clock_ok_through_the_node(make_rig):
         r.esp.flags = good_flags()
         assert r.rec.wait_for(lambda m: m.clock_ok and m.healthy, 2.0) is not None
     assert math.isnan(float("nan"))
+
+
+class SilentClient:
+    """list_controllers answers after `lost` requests that never get an answer (controller_manager restarted in between)."""
+    def __init__(self, lost):
+        self.lost, self.sent, self.removed = lost, 0, 0
+
+    def service_is_ready(self):
+        return True
+
+    def call_async(self, _req):
+        from controller_manager_msgs.msg import ControllerState
+        from controller_manager_msgs.srv import ListControllers
+        from rclpy.task import Future
+        self.sent += 1
+        f = Future()
+        if self.sent > self.lost:
+            f.set_result(ListControllers.Response(controller=[ControllerState(name="arm_controller", state="active")]))
+        return f
+
+    def remove_pending_request(self, _f):
+        self.removed += 1
+
+
+def test_one_lost_list_controllers_answer_does_not_lock_the_supervisor():
+    """Review 2026-12-22 (N9): one lost answer kept 'pending' true for ever, so /safety/status stayed unhealthy until a restart."""
+    sup = SafetySupervisor(parameter_overrides=overrides(required_controllers=["arm_controller"]))
+    try:
+        t = [100.0]
+        sup._now, sup.cli = lambda: t[0], SilentClient(lost=1)
+        for _ in range(8):
+            sup._poll_controllers()
+            for cb_done in [getattr(sup, "_ctrl_fut", None)]:                      # nobody spins here: run the callback of a finished future
+                if cb_done is not None and cb_done.done():
+                    sup._on_controllers(cb_done)
+            t[0] += 1.0
+        assert sup.cli.sent >= 2 and sup._controllers_status() == (True, "")
+    finally:
+        sup.destroy_node()

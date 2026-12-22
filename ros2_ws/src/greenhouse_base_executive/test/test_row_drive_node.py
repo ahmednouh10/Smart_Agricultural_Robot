@@ -206,3 +206,13 @@ def test_R4_node_goal_asks_1mps_is_clamped(rig_factory):
     res = r.client.result(gh)
     assert res.result.success
     assert max(abs(m[1]) for m in r.rec.msgs[mark:]) <= 0.3 + 1e-9
+
+
+@pytest.mark.parametrize("dist", [0.3, -0.3])
+def test_rolling_the_wrong_way_is_not_progress(rig_factory, dist):
+    """Review bug 3 (2026-12-22): the path length has no sign, so 0.3 m backwards was reported as 0.3 m done."""
+    r = rig_factory(plant_kw=dict(gain=-1.0), blocked_time_s=1.0)      # the base rolls against every command and /odom says so
+    res = r.client.result(r.client.send(dist, 0.2, 20.0), 10.0)
+    assert r.plant.x * dist < -0.01, "void test: the base did not roll the wrong way"
+    assert res.result.error_code == BLOCKED and not res.result.success
+    assert res.result.travelled_m == 0.0

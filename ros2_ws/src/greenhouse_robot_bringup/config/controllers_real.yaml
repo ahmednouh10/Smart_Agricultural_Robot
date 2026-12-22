@@ -17,6 +17,9 @@ controller_manager:
     # exact sampling time of the references -> setpoint stamps of the hardware plugin (roadmap step 5)
     sample_clock_controller:
       type: greenhouse_robot_controllers/SampleClockController
+    # enable / hold / homing / clear fault from the mission (/esp32_mode_controller/commands) -> esp32/mode_request
+    esp32_mode_controller:
+      type: greenhouse_robot_controllers/ModeRequestController
 
 imu_sensor_broadcaster:
   ros__parameters:

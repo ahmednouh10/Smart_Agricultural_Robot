@@ -77,3 +77,9 @@ def test_cut_targets_message_orientation_and_labels():
 def test_thermal_guard_pauses_resumes_and_fails_closed():
     temps = iter([60.0, 85.0, 80.0, 69.0, None, 50.0]); g = ThermalGuard(reader=lambda: next(temps), min_interval_s=0.0)
     assert [g.paused(now=i) for i in range(6)] == [False, True, True, False, True, False]
+
+
+def test_stamp_never_has_a_full_second_of_nanoseconds():
+    for t in (4.9999999999, 1797776512.9999999, 3.25, 7.0):
+        m = msgs.stamp_msg(t)
+        assert 0 <= m.nanosec < 10 ** 9 and abs(msgs.stamp_to_sec(m) - t) < 1e-6

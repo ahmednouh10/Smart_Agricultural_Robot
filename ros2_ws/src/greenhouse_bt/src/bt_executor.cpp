@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <thread>
 
@@ -23,6 +24,7 @@ public:
   : BT::StatusChangeLogger(root), out_(path), node_(std::move(n))
   {
     enableTransitionToIdle(true);
+    out_ << std::fixed << std::setprecision(6);   // the default (6 digits) loses the milliseconds after 1000 s
   }
   void callback(BT::Duration ts, const BT::TreeNode & node, BT::NodeStatus prev, BT::NodeStatus st) override
   {

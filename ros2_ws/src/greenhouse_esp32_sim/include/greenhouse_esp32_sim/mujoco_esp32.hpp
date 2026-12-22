@@ -118,8 +118,6 @@ public:
       } else if (parse(p, c)) {
         ++cmd_rx_; if (opt_.drive_brake) {c.axis[DRIVE].cmd = AxisCmd::BRAKE;}
         o.core.on_command(c, now);
-        if (c.mode == ModeRequest::HOME_ARM && o.core.owns(LIFT)) {home_arm();}
-        if (c.mode == ModeRequest::HOME_STEER && o.core.owns(STEER_NUT)) {home_steer();}
       } else {++bad_frames_;}
     });
   }
@@ -205,12 +203,21 @@ private:
     const uint64_t now = esp_now(host_now_us);
     if (t_ == 0) {t_ = now; next_state_ = now;}
     while (t_ + 1000 <= now) {
-      t_ += 1000; tick();
+      t_ += 1000; tick(); homing();
       if (t_ >= next_state_) {
         for (int b = 0; b < boards(); ++b) {Port & o = port_[b]; const StateMsg s = o.core.state(t_ + o.clock); last_status_[b] = s.status; emit(o, s); ++state_tx_;}
         next_state_ += static_cast<uint64_t>(1e6 / kRateHz);
       }
     }
+  }
+
+  // stand-in for the homing routine: homing = true for kHomingTicks, then the true position; an E-stop, HOLD or fault ends it without one
+  static constexpr int kHomingTicks = 300; int home_ticks_[2] = {0, 0};
+  void homing()
+  {
+    home_ticks_[0] = owner(LIFT).homing_arm() ? home_ticks_[0] + 1 : 0; home_ticks_[1] = owner(STEER_NUT).homing_steer() ? home_ticks_[1] + 1 : 0;
+    if (home_ticks_[0] >= kHomingTicks) {home_arm();}
+    if (home_ticks_[1] >= kHomingTicks) {home_steer();}
   }
 
   void tick()

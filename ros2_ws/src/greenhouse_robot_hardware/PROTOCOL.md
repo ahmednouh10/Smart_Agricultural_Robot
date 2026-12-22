@@ -177,11 +177,14 @@ Verified:
      for `kFaultGapTime` (100 ms); or an axis re-bases more than `kMaxResyncs` (5) times within `kResyncWindow` (1 s).
      Reading of the gap rule: "reference" is the limiter's planned position, not the raw setpoint: with the raw setpoint a rotor frozen for 300 ms
      while the reference moves at 1 rad/s is 28 full steps behind (more than 16) for 130 ms and would fault by construction.
+   - The FAULT is bookkeeping only too: the emitted step target does not move (2026-12-22; before, it jumped by the whole gap in one tick).
    - All thresholds are ASSUMED and must be checked on the bench.
 6. **Homing** is a firmware routine (deterministic switch timing).
    - Arm: toward the `home` side in two passes, snapping the switch reading to the step phase. `HOME_ARM` triggers it.
    - Steering: toward the **left** end only (`HOME_STEER`; R&D finding B-R2).
    - The firmware never starts any other motion on its own.
+   - An E-stop, `HOLD` or a fault ends a running homing for good (2026-12-22). It does not continue after the release; the Pi must ask again. `HOME_ARM` and `HOME_STEER` are refused during an E-stop or a fault.
+   - The routine must keep the status bit `HOMING` set while it runs: the mission accepts a homing only when it saw this bit.
 7. **Modes** (`mode` byte, edge-triggered):
 
    | Code | Mode | Meaning |
@@ -193,7 +196,10 @@ Verified:
    | 5 | CLEAR_FAULT | clear the fault |
 
    - The Pi sends ENABLE in its first 5 frames after `on_activate`.
-   - Any later request goes through the GPIO command `esp32/mode_request`, which the writer resets to 0.
+   - Any later request goes through the GPIO command `esp32/mode_request`, which the writer resets to 0. The writer is `esp32_mode_controller` (`greenhouse_robot_controllers/ModeRequestController`): each message on `/esp32_mode_controller/commands` is written for one cycle, then 0 for one cycle.
+   - **No old target after a stop** (Pi side, `guard_arm()`, 2026-12-22). After an E-stop, a fault, HOLD or a homing the arm controller still has its old target. The plugin sends axis
+     command HOLD to the four arm joints until the commands of all four start where the joints are (2 mm, 0.03 rad: a new plan does), then TRACK for all four together. The shear: an old
+     close command is not carried on; an open command always passes. The watchdog alone does not start this guard.
 8. **One stops, both stop** (Pi side, `stop_both()`). The robot never runs on one board.
    - E-stop or fault on either board: both get HOLD in the same control cycle. ENABLE is refused until it is cleared.
    - One board enabled and the other not, or only one watchdog tripped, for more than 30 ms: both get HOLD. A short Pi hiccup trips both watchdogs, and both recover as before.

@@ -97,6 +97,11 @@ private:
   static constexpr uint64_t kDifferUs = 30000;          // STATE frames of the two boards are up to 10 ms apart: shorter is not a disagreement
   VelocityRamp drive_; PositionRamp nut_;               // what is sent to the base: ramped, see command_shaper.hpp
   void restart_base();
+  // After a stop or a homing the arm controller still holds its OLD target. The arm (and the shear) get HOLD until the command starts where the
+  // joint is (a new plan does), so nothing drives to an old target by itself when ENABLE arrives. The arm joints are released together.
+  void guard_arm();
+  bool arm_free_ = false, shear_free_ = false;
+  static constexpr double kNearLift = 0.002, kNearJoint = 0.03;   // m, rad: more than one 10 ms cycle at full speed (0.4 mm, 0.015 rad)
   uint64_t sample_time_us();                            // steady-clock time for which the controllers sampled this cycle's references
   double front_wheel_pos_ = 0.0, last_kp_[2] = {0.0, 0.0};
   bool active_ = false;

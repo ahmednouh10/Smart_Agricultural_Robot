@@ -184,10 +184,10 @@ public:
     last_cmd_us_ = now_us; echo_host_ = m.host_time_us; echo_rx_ = now_us; watchdog_ = false;
     switch (m.mode) {
       case ModeRequest::ENABLE: if (!estop_ && !fault_) {enabled_ = true;} break;
-      case ModeRequest::HOLD: enabled_ = false; break;
+      case ModeRequest::HOLD: enabled_ = false; cancel_homing(); break;
       case ModeRequest::CLEAR_FAULT: if (!estop_) {fault_ = false; fault_code_ = F_NONE;} break;
-      case ModeRequest::HOME_ARM: if (!estop_ && owns(LIFT)) {homing_arm_ = true;} break;
-      case ModeRequest::HOME_STEER: if (!estop_ && owns(STEER_NUT)) {homing_steer_ = true;} break;
+      case ModeRequest::HOME_ARM: if (!estop_ && !fault_ && owns(LIFT)) {homing_arm_ = true;} break;
+      case ModeRequest::HOME_STEER: if (!estop_ && !fault_ && owns(STEER_NUT)) {homing_steer_ = true;} break;
       default: break;
     }
     for (int i = 0; i < kNumAxes; ++i) {
@@ -199,7 +199,7 @@ public:
   void set_estop(bool pressed)
   {
     if (pressed && !estop_) {
-      enabled_ = false;
+      enabled_ = false; cancel_homing();
       for (int i = 0; i < kNumAxes; ++i) {
         ax_[i].q.clear(); ax_[i].lim.v = 0.0;
         // A de-energised stepper WITHOUT encoder can be moved by hand: its position is no longer known. With an
@@ -248,6 +248,7 @@ public:
       if (a.servo_with_encoder() && enabled_ && !estop_ && !fault_) {servo_trim(a, dt);}
       if (a.has_encoder()) {const double e = a.encoder_pos(); a.enc_vel += 0.1 * ((e - a.enc_prev) / dt - a.enc_vel); a.enc_prev = e;}   // 10 ms filter, AFTER the check: a jump does not pollute the re-base velocity
     }
+    if (fault_) {cancel_homing();}
     drive_tick(now_us, dt);
     servo_frame(now_us);
   }
@@ -336,6 +337,8 @@ public:
   static int32_t kingpin_counts(int k, double angle) {return gh_hw::kingpin_counts(k, angle);}
 
 private:
+  // An E-stop, HOLD or a fault ends a homing for good: nothing may start moving by itself when it is released or cleared (PROTOCOL.md 5.6).
+  void cancel_homing() {homing_arm_ = false; homing_steer_ = false;}
   void invalidate(int i) {if (i == STEER_NUT) {pos_valid_steer_ = false;} else if (i <= ELBOW) {pos_valid_arm_ = false;}}
   // Closed loop on the encoder (PROTOCOL.md 5.5). A slip loses whole electrical cycles (4 full steps): the rotor sits at another
   // stable point of the field. Re-issuing the lost steps while the reference keeps moving makes the field run away from a rotor that
@@ -351,9 +354,10 @@ private:
     const bool nut = kHasKingpinEncoders && i == STEER_NUT;   // the steering is measured through the kingpin encoders: coarser, so its own thresholds
     const double band = nut ? kNutResyncBandFullSteps : kResyncBandFullSteps, limit = nut ? kNutStepLossFaultFullSteps : kStepLossFaultFullSteps;
     auto fault = [&]() {
+      const int64_t emitted = a.step_target();                 // the emitted target must not move: a jump is a burst of steps in one tick
       fault_ = true; fault_code_ = static_cast<uint16_t>(F_STEP_LOSS_LIFT + i); invalidate(i);
       for (auto & b : ax_) {b.q.clear();}
-      a.lim.reset(enc); a.offset = 0; a.gap_ticks = 0; a.err_prev = 0.0;
+      a.lim.reset(enc); a.offset = static_cast<int64_t>(std::llround(enc * a.cfg->steps_per_unit)) - emitted; a.gap_ticks = 0; a.err_prev = 0.0;
     };
     const bool jump = std::fabs(err_full - a.err_prev) > limit; a.err_prev = err_full;   // a single jump larger than the threshold
     if (std::fabs(err_full) > limit) {++a.gap_ticks;} else {a.gap_ticks = 0;}          // a persistent gap

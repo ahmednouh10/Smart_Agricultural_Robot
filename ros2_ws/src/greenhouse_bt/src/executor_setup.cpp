@@ -40,6 +40,8 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   b.arm_joint_names = param(n, "arm_joint_names", b.arm_joint_names);
   b.stow_joints = param(n, "stow_joints", b.stow_joints);
   b.server_wait_ms = param(n, "server_wait_ms", b.server_wait_ms);
+  b.battery_min_v = param(n, "battery_min_v", b.battery_min_v);                // ASSUMED until the battery datasheet is known
+  b.battery_low_s = param(n, "battery_low_s", b.battery_low_s);
   b.servo_required = param(n, "servo_required", b.servo_required);
   e.tree_file = param(n, "tree_file", e.tree_file);
   e.main_tree = param(n, "main_tree", e.main_tree);

@@ -17,6 +17,8 @@
       <input_port name="max_age_ms" type="int" default="200">fail if the newest /safety/status is older than this (fail closed)</input_port>
       <output_port name="reason" type="std::string">first failing item</output_port>
     </Condition>
+    <!-- battery_v of /safety/status below battery_min_v for longer than battery_low_s: latches the fault (B-Q5: stop after the current leaf) -->
+    <Condition ID="BatteryOk" editable="true"/>
     <!-- reads /joint_states against the SRDF group state stow -->
     <Condition ID="IsArmStowed" editable="true">
       <input_port name="tol_m" type="double" default="0.002">lift tolerance (goal gate 2 mm)</input_port>
@@ -80,7 +82,7 @@
       <input_port name="purpose" type="std::string" default="start_row">start_row or clear_to_drive (text shown to the operator)</input_port>
       <input_port name="enabled" type="bool" default="true">false = SUCCESS at once (gate switched off)</input_port>
       <input_port name="needs_homing" type="bool" default="false">true: the prompt names the blind homing sweep (student decision 8)</input_port>
-      <inout_port name="station_index" type="int">written when the ack carries a station number (resume)</inout_port>
+      <input_port name="station_index" type="int" default="0">0-based; above 0 the prompt names the station where the mission continues</input_port>
     </Action>
     <!-- esp32/position_valid_arm + gpio command esp32/mode_request = 3 (HOME_ARM) through a forward controller (Phase 2 bringup change) -->
     <Action ID="HomeArmIfNeeded" editable="true">
@@ -191,7 +193,7 @@
       <input_port name="length_mm" type="double" default="30">straight stroke length</input_port>
       <input_port name="tool" type="std::string" default="tcp"/>
     </Action>
-    <!-- /blade_controller/gripper_cmd (control_msgs/GripperCommand): reads result.stalled / reached_goal, not only the status -->
+    <!-- /blade_controller/gripper_cmd (control_msgs/GripperCommand): SUCCESS only with reached_goal; stalled = jammed = not cut, the next arm motion opens the jaws first -->
     <Action ID="ActuateShear" editable="true">
       <input_port name="cut_timeout_s" type="double" default="3.0">mission.yaml cut.cut_timeout</input_port>
     </Action>
