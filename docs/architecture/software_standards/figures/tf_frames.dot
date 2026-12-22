@@ -1,0 +1,38 @@
+// REP 105 / REP 103 frame chain of the greenhouse robot.
+// Sources: greenhouse_robot_description/urdf/greenhouse_robot_body.xacro (links/joints, optical joint lines 436-438),
+// greenhouse_robot_bringup/config/controllers.yaml:48-49 (odom -> base_footprint), recorded TF tree
+// ros2_ws/frames_2026-11-27_04.27.39.pdf (same base_footprint -> ... -> camera_color_optical_frame chain).
+digraph tf {
+  rankdir=TB; nodesep=0.35; ranksep=0.32;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ffffff", color="#555555"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  map   [label="map  (planned: per-row frame, roadmap step 6)", style="rounded,dashed", fillcolor="#f4f4f4", color="#999999", fontcolor="#777777"];
+  odom  [label="odom\ncontinuous, never jumps", fillcolor="#fff6dc", color="#c79a1e"];
+  bf    [label="base_footprint\nrobot origin on the floor", fillcolor="#fff6dc", color="#c79a1e"];
+  bl    [label="base_link\nx forward, y left, z up", fillcolor="#fff6dc", color="#c79a1e"];
+  lift  [label="lift_link"];
+  a1    [label="arm_link1"];
+  a2    [label="arm_link2"];
+  wr    [label="wrist_link"];
+  cam   [label="camera_link\nbody convention (x forward)"];
+  ccf   [label="camera_color_frame"];
+  opt   [label="camera_color_optical_frame\nz forward (out of the lens), x right, y down", fillcolor="#e3f0ff", color="#2f6fb5"];
+  tcp   [label="tcp  (shear cut point)"];
+  wheels [label="steering / wheel links,\ntank links", fontcolor="#777777", color="#aaaaaa"];
+
+  map  -> odom [label="  not published yet\n  (no global localisation)", style=dashed, color="#999999", fontcolor="#777777"];
+  odom -> bf   [label="  ackermann_steering_controller\n  controllers.yaml:48-49", color="#c79a1e", penwidth=1.6];
+  bf   -> bl   [label="  fixed (URDF)"];
+  bl   -> lift [label="  prismatic lift"];
+  bl   -> wheels [color="#aaaaaa"];
+  lift -> a1   [label="  shoulder"];
+  a1   -> a2   [label="  elbow"];
+  a2   -> wr   [label="  wrist pitch"];
+  wr   -> cam  [label="  fixed"];
+  wr   -> tcp  [label="  fixed"];
+  cam  -> ccf  [label="  fixed"];
+  ccf  -> opt  [label="  rpy = (-pi/2, 0, -pi/2)\n  body.xacro:436-438", color="#2f6fb5", penwidth=1.6, fontcolor="#2f6fb5"];
+
+  {rank=same; cam; tcp;}
+}

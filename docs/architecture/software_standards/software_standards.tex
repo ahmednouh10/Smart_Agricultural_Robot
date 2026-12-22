@@ -1,0 +1,429 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage{titlesec}
+
+\graphicspath{{figures/}{../}{../../kinematic_figures/}}
+\setlist{itemsep=1pt,topsep=3pt}
+\titleformat{\subsection}{\large\bfseries\color{NavyBlue!80!black}}{\thesubsection}{0.6em}{}
+\captionsetup{font=small,labelfont=bf}
+
+% project file reference: breaks at / and _
+\newcommand{\pf}[1]{\path{#1}}
+% status tags
+\newcommand{\tagbox}[2]{\colorbox{#1}{\strut\footnotesize\bfseries\color{white}#2}}
+\newcommand{\IMPL}{\tagbox{ForestGreen}{IMPLEMENTED}}
+\newcommand{\PART}{\tagbox{Bittersweet}{PARTIAL}}
+\newcommand{\GUIDE}{\tagbox{NavyBlue}{GUIDED BY}}
+\newcommand{\REF}{\tagbox{Gray}{REFERENCE}}
+\newcommand{\PLAN}{\tagbox{Plum}{PLANNED}}
+
+% one standard = one card
+\newenvironment{stdcard}{\par\noindent\renewcommand{\arraystretch}{1.25}\tabularx{\linewidth}{@{}>{\bfseries\small}p{3.1cm}>{\small}X@{}}\toprule}{\bottomrule\endtabularx\par\medskip}
+
+\title{\vspace{-1.2cm}\textbf{Software Standards of the Greenhouse Leaf-Trimming Robot}\\[4pt]
+\large Talk script and evidence of where each standard is used in the project}
+\author{Graduation project, Assem6\_urdf repository}
+\date{7 December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+\begin{center}
+\includegraphics[width=0.66\linewidth]{robot_kinematics_photo.png}\\[-2pt]
+{\small Figure 0: The robot (CAD) with the base frame $X_B$ forward, $Z_B$ up, and the tool frame at the shear.
+Source: \pf{docs/kinematic_figures/robot_kinematics_photo.png}.}
+\end{center}
+
+\noindent\textbf{How to read this document.}
+Section~1 is the spoken talk (about 3 minutes). Section~2 takes each standard in turn: what it asks,
+where the project uses it (file and line, relative to the repository root), and how strong the claim is.
+Section~3 is a one-page summary and Section~4 lists what is still open. Status labels:
+\IMPL{} visible in the code; \PART{} implemented with a named gap; \GUIDE{} used as a design reference, not verified
+or certified; \REF{} consulted, not applied; \PLAN{} applies to a part that is not built yet.
+Line numbers refer to branch \texttt{main} at commit \texttt{5b16db6}. Thesis lines refer to \pf{docs/overleaf/main.tex}.
+
+\newpage
+\tableofcontents
+\vspace{0.6cm}
+
+%=====================================================================
+\section{Talk script (about 3 minutes, 450 words)}
+%=====================================================================
+\begin{quote}\setlength{\parskip}{6pt}
+Our software follows three groups of standards. The first is the ROS Enhancement Proposals, known as REPs, which are the
+conventions that let our nodes work with the rest of the ROS ecosystem. The second is IEEE~754, which is built into our
+serial link. The third is a set of ISO, IEC and IEEE standards that guided our safety and AI design. As I go through them,
+I will be clear about which ones are implemented in the code and which ones served as design guidance.
+
+We start with REP~103, which sets units and axes. Every quantity in our system is in SI units, and we write the unit into
+the field name itself, such as lift z in metres or timeout in seconds. Even our 1.2 millimetre alignment tolerance is stored
+in metres. The robot body uses x forward, y left and z up, while each camera has its own optical frame with z pointing out
+of the lens, so a pixel and its depth become a 3D point without any hand-made rotations. REP~105 then names the frames of a
+mobile base. Our Ackermann controller publishes the odometry frame down to the base footprint, and the arm and camera hang
+from the base link. We follow this standard only in part, because there is no map frame yet; a per-row frame will come with
+the state estimator. Our seventeen packages also follow REP~144 for naming, sixteen of them use the format~3 manifest of
+REP~149, and REP~2000 fixes our platform as ROS~2 Humble on Ubuntu 22.04.
+
+The same discipline applies to how our nodes talk. Long tasks that can be cancelled are actions, quick queries are services,
+and continuous state is published on topics. All the motors go through ros2\_control at 100 hertz, which is why the same
+nodes run unchanged on the real robot and in our MuJoCo simulation. Below that layer, the Raspberry Pi talks to the ESP32
+over a serial link where every number is an IEEE~754 32-bit float, and each packet carries a sequence number and a CRC-16
+checksum, so a corrupted packet is detected and dropped, never executed.
+
+Safety began with an ISO~12100 risk assessment, which identified three hazards: a person in the aisle, pinch points at the
+joints, and the shear blade. Guided by ISO~13849-1 and ISO~13850, and by the safe stop on signal loss that ISO~4254-1 and
+ISO~18497 ask for, we built three stop layers. First, the ESP32 watchdog brings every axis to rest if commands stop for 200
+milliseconds. Second, a safety supervisor checks ten health conditions at 50 hertz. Third, the behavior tree re-checks that
+result on every tick, so any failure halts the mission and triggers the safe stop.
+
+For the leaf detector, ISO/IEC~22989 and 25059 shaped how we evaluate the model: we look at recall for each class, not only
+the average, and weigh it against processing time on the robot. The IEEE~7000 series guided us to report our results openly,
+including the configurations that failed.
+
+To close honestly, the REPs and IEEE~754 are implemented in our code, while the ISO standards guided the design. We have not
+calculated a Performance Level, and nothing is certified yet; that work comes before a real deployment. Even so, these
+standards give our robot a software stack that fits cleanly into ROS and a stop logic that protects it at every level, from
+the firmware up to the mission.
+\end{quote}
+
+\newpage
+%=====================================================================
+\section{The standards one by one}
+%=====================================================================
+
+%---------------------------------------------------------------------
+\subsection{REP 103: Standard Units of Measure and Coordinate Conventions \cite{rep103}}
+\begin{stdcard}
+Status & \IMPL \\
+What it asks & SI units everywhere (m, s, rad, V); right-handed body frames with x forward, y left, z up; camera
+\emph{optical} frames with z forward (out of the lens), x right, y down. \\
+Where in the project &
+\textbf{Units in the interfaces:} the unit is part of every field name, e.g.\ \texttt{lift\_z\_m}
+(\pf{ros2_ws/src/greenhouse_interfaces/msg/CutTarget.msg:6}), \texttt{exit\_tolerance\_m 0.0012} = 1.2\,mm stored in metres
+(\pf{ros2_ws/src/greenhouse_interfaces/action/AlignAtStandoff.action:6}), \texttt{timeout\_s}, \texttt{battery\_v}
+(\pf{ros2_ws/src/greenhouse_interfaces/msg/SafetyStatus.msg}).\newline
+\textbf{Body axes:} \pf{ros2_ws/tools/generate_body.py:235} (``Conventions: REP-103 (x forward, y left, z up)''),
+\pf{ros2_ws/URDF_ANALYSIS.md} \S3.2.\newline
+\textbf{Optical frame:} joint \texttt{camera\_color\_optical\_joint} with rpy $=(-\pi/2,\,0,\,-\pi/2)$ in
+\pf{ros2_ws/src/greenhouse_robot_description/urdf/greenhouse_robot_body.xacro:436-438}; generator
+\pf{ros2_ws/tools/generate_body.py:327}; the pixel-to-3D model uses it in
+\pf{ros2_ws/src/greenhouse_perception/greenhouse_perception/camera_model.py:3}. \\
+Why it matters & Any ROS tool (RViz, MoveIt, tf2, image\_geometry) reads our data correctly without conversions, and a
+detected pixel plus depth becomes a 3D cut point with no hand-made rotation. \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{REP 105: Coordinate Frames for Mobile Platforms \cite{rep105}}
+\begin{stdcard}
+Status & \PART \\
+What it asks & The frame chain \texttt{map} $\rightarrow$ \texttt{odom} $\rightarrow$ \texttt{base\_link} (with an
+optional \texttt{base\_footprint}); \texttt{odom} must be continuous (no jumps), \texttt{map} may jump when
+localisation corrects it. \\
+Where in the project &
+\texttt{odom} $\rightarrow$ \texttt{base\_footprint} is published by the Ackermann controller:
+\pf{ros2_ws/src/greenhouse_robot_bringup/config/controllers.yaml:48-49} (also \pf{controllers_effort.yaml:53-54}).
+\texttt{base\_footprint} $\rightarrow$ \texttt{base\_link} $\rightarrow$ arm $\rightarrow$ camera comes from the URDF
+(\texttt{base\_footprint\_joint}, \pf{greenhouse_robot_body.xacro}). A recorded TF tree confirms the chain:
+\pf{ros2_ws/frames_2026-11-27_04.27.39.pdf}. \\
+Gap & No \texttt{map} frame is published: there is no global localisation yet. The plan is a per-row frame that plays the role
+of \texttt{map}, corrected once per station: \pf{docs/rnd/2026-11-26/B_base_navigation_estimation.md:136}, \pf{:288}
+(roadmap step 6). REP~105 allows a robot without global localisation to work in \texttt{odom} alone. \\
+\end{stdcard}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.44\textheight]{tf_frames.pdf}
+\caption[Frame tree of the robot]{Frame tree of the robot (REP~105 chain in yellow, REP~103 optical frame in blue). Drawn from the URDF and
+\pf{controllers.yaml}; source \pf{docs/architecture/software_standards/figures/tf_frames.dot}.}
+\label{fig:tf}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsection{REP 144: ROS Package Naming \cite{rep144}}
+\begin{stdcard}
+Status & \IMPL \\
+What it asks & Package names in lowercase letters, digits and underscores, starting with a letter, with a specific prefix
+rather than a generic name. \\
+Where in the project & All 17 packages in \pf{ros2_ws/src/} use the prefix \texttt{greenhouse\_}, e.g.\
+\texttt{greenhouse\_bt}, \texttt{greenhouse\_robot\_hardware}, \texttt{greenhouse\_perception},
+\texttt{greenhouse\_interfaces}. \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{REP 149: Package Manifest Format Three \cite{rep149}}
+\begin{stdcard}
+Status & \IMPL{} (one exception) \\
+What it asks & \texttt{package.xml} in \texttt{format="3"} with explicit build, export and test dependencies. \\
+Where in the project & 16 of 17 \pf{ros2_ws/src/*/package.xml} use \texttt{format="3"}. Exception:
+\pf{greenhouse_arm_ikfast_plugin/package.xml} (format 2), an auto-generated IKFast package that is not used
+(the analytic IK plugin \texttt{greenhouse\_arm\_ik\_plugin} replaced it). \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{REP 2000: ROS 2 Releases and Target Platforms \cite{rep2000}}
+\begin{stdcard}
+Status & \IMPL \\
+What it asks & Each ROS~2 release names its tier-1 platforms; Humble Hawksbill targets Ubuntu 22.04 with its system
+Python 3.10. \\
+Where in the project & ROS~2 Humble with CycloneDDS on the Raspberry Pi~4
+(\pf{docs/architecture/ros_system_diagram.dot:30}). The system Python 3.10 is never changed; tools that need a newer
+Python (MuJoCo~4) run in a separate virtual environment. \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{REP 145: Conventions for IMU Sensor Drivers \cite{rep145}}
+\begin{stdcard}
+Status & \PLAN \\
+What it asks & IMU data in an \texttt{imu\_link} frame, REP~103 axes, covariance fields filled or marked unknown. \\
+Where in the project & The IMU appears in the hardware design (\pf{docs/architecture/robot_architecture_deployment.png},
+``Joint state + IMU publisher''), but the URDF has no IMU link yet. The measurement-only IMU model is roadmap step~4:
+that is where REP~145 must be applied. \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{ROS 2 interface and control conventions (design guidelines, not a REP) \cite{ros2tsa}}
+\begin{stdcard}
+Status & \IMPL \\
+What it asks & Actions for long, cancellable tasks with feedback; services for short request/reply; topics for continuous
+data. Hardware access through \texttt{ros2\_control}. \\
+Where in the project &
+\textbf{Actions:} \texttt{MoveArm}, \texttt{DriveSegment}, \texttt{InspectWindow}, \texttt{AlignAtStandoff}
+(\pf{ros2_ws/src/greenhouse_interfaces/action/}).
+\textbf{Services:} \texttt{NextTarget}, \texttt{RefineCutPoint}, \texttt{GetLookPose}, \texttt{Blacklist},
+\texttt{RequeueBlacklisted} (\pf{.../srv/}).
+\textbf{Topics:} \texttt{CutTarget}, \texttt{SafetyStatus} at 50\,Hz (\pf{.../msg/}).\newline
+\textbf{ros2\_control:} controller manager at 100\,Hz (\pf{ros2_ws/src/greenhouse_robot_bringup/config/controllers.yaml:5})
+with the arm trajectory, shear and Ackermann controllers; hardware plugin
+\pf{ros2_ws/src/greenhouse_robot_hardware/src/greenhouse_robot_system.cpp}. \\
+Result & The same nodes and controllers run unchanged on the real robot and in the MuJoCo simulation
+(\texttt{real.launch.py} with the simulated ESP32 behind a pseudo-terminal). \\
+\end{stdcard}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{robot_architecture_deployment.png}
+\caption[System architecture as deployed]{System architecture as deployed: perception computer, Raspberry Pi~4 (ROS~2, 100\,Hz control loop), ESP32
+firmware (1\,kHz) and hardware. Purple arrows are action/service requests, grey arrows data streams, red the serial link and
+safety. Source \pf{docs/architecture/robot_architecture_deployment.png}.}
+\label{fig:arch}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsection{IEEE 754: Standard for Floating-Point Arithmetic \cite{ieee754}}
+\begin{stdcard}
+Status & \IMPL \\
+What it asks & A bit-exact binary format for floating-point numbers; \emph{binary32} = 1 sign bit, 8 exponent bits,
+23 fraction bits. \\
+Where in the project & The Pi$\leftrightarrow$ESP32 serial protocol: ``All multi-byte fields little-endian; floats
+IEEE-754 binary32'' (\pf{ros2_ws/src/greenhouse_robot_hardware/include/greenhouse_robot_hardware/protocol.hpp:5-6}).
+Every axis set-point (\texttt{ref}, \texttt{ref\_dot}) and every measured position and velocity is a binary32
+(\pf{protocol.hpp:105}, \pf{:119-120}). Normative description: \pf{ros2_ws/src/greenhouse_robot_hardware/PROTOCOL.md}. \\
+Supporting techniques & Not formal standards, but widely used: CRC-16/CCITT-FALSE checksum with the CCITT polynomial
+0x1021 (\pf{protocol.hpp:5}, \pf{:22}) and COBS framing \cite{cobs} (\pf{protocol.hpp:27}, \pf{:40}). \\
+Why it matters & The Pi (C++ on ARM) and the ESP32 (Xtensa) compile one shared encoder/decoder, so both ends read the same
+bits; a corrupted frame fails the CRC and is dropped, never executed. \\
+\end{stdcard}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{packet_layout.pdf}
+\caption[Layout of the COMMAND frame]{Layout of the COMMAND frame (86 bytes) and one axis set-point with its two IEEE~754 binary32 fields. Drawn from
+\pf{protocol.hpp:78}, \pf{:104-112}, \pf{:146-150} and \pf{hw_config.hpp:39} (7 axes); source
+\pf{docs/architecture/software_standards/figures/make_packet_fig.py}.}
+\label{fig:packet}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsection{ISO 12100: Risk assessment and risk reduction \cite{iso12100}}
+\begin{stdcard}
+Status & \GUIDE \\
+What it asks & Identify hazards, estimate and evaluate risk, then reduce it in order: inherently safe design first, then
+safeguards, then information for use. \\
+Where in the project & Hazards found: a person entering the aisle, pinch points at the arm joints, the shear blade
+(\pf{docs/overleaf/main.tex:683}, \pf{:799}). Inherently safe design measure: the 50\,cm robot width leaves no room
+for a person to pass the robot. Safeguards in software: the stop layers of Section~\ref{sec:13849}. \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{ISO 13849-1 and ISO 13850: Safety-related control and emergency stop \cite{iso13849,iso13850}}
+\label{sec:13849}
+\begin{stdcard}
+Status & \GUIDE{} (no Performance Level calculated) \\
+What they ask & ISO 13849-1: design safety functions with a required Performance Level (PLr) and verify the achieved one
+(category, MTTFd, diagnostic coverage). ISO 13850: an emergency stop that overrides every other function. \\
+Where in the project &
+\textbf{Hardware E-stop:} button that cuts motor power while the lift holds its position
+(\pf{docs/architecture/robot_architecture_deployment.png}).\newline
+\textbf{Layer 1, ESP32 firmware (1\,kHz):} latched E-stop input \texttt{set\_estop()} blocks enable, homing and fault reset
+(\pf{greenhouse_robot_hardware/include/greenhouse_robot_hardware/firmware_core.hpp:117-129}); with any of watchdog, E-stop or
+fault the axis is no longer live and brakes to rest (\pf{firmware_core.hpp:154}, \pf{:164}).\newline
+\textbf{Layer 2, safety supervisor (50\,Hz):} \texttt{healthy} = AND of ten conditions (link, E-stop, fault, watchdog,
+enabled, arm and steering position valid, homing, controllers, clock), fail-closed on missing or stale input
+(\pf{greenhouse_base_executive/greenhouse_base_executive/safety_logic.py:3-4},
+\pf{greenhouse_base_executive/config/safety_supervisor.yaml:4-5}, \pf{safety_supervisor.py:40}).\newline
+\textbf{Layer 3, behavior tree:} \texttt{ReactiveSequence} re-checks \texttt{SystemHealthy} on every tick
+(\pf{greenhouse_bt/trees/main_tree.xml:17-27}, \pf{greenhouse_bt/src/bt_context.cpp:210-211}); on failure the
+\texttt{SafeStop} subtree halts the arm, holds the chassis, closes the valves, reports the fault and waits for an operator
+reset with re-homing (\pf{main_tree.xml:195-214}); a halted node may only cancel, never start a motion
+(\pf{greenhouse_bt/include/greenhouse_bt/ros_nodes.hpp:67}). \\
+Gap & No PLr/PL calculation, no category or MTTFd analysis. Say ``guided by ISO~13849-1 principles'', not ``compliant''. \\
+\end{stdcard}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{safety_layers.pdf}
+\caption[The stop logic]{The stop logic: hardware E-stop plus three software layers, each able to stop the robot without the layer above.
+Source \pf{docs/architecture/software_standards/figures/safety_layers.dot}.}
+\label{fig:safety}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsection{ISO 4254-1 and ISO 18497: Agricultural machinery and highly automated machines \cite{iso4254,iso18497}}
+\begin{stdcard}
+Status & \GUIDE \\
+What they ask & Stability and warnings for agricultural machines; for highly automated machines, a safe state on a fault or on
+loss of the control signal. \\
+Where in the project & Stability and safe-stop requirements: \pf{docs/overleaf/main.tex:801}. Loss of signal is handled
+twice: the firmware watchdog stops every axis when no valid command arrives for 0.2\,s
+(\pf{greenhouse_robot_hardware/include/greenhouse_robot_hardware/hw_config.hpp:14},
+\pf{greenhouse_robot_bringup/config/motors.yaml:152}, \pf{firmware_core.hpp:147}), and the supervisor marks the system
+unhealthy when its input is older than 0.5\,s (\pf{safety_supervisor.yaml:5}). The base also stays parked (chassis held)
+while the arm works (\texttt{HoldChassis}, \pf{main_tree.xml}). \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{ISO 10218: Robotics, safety requirements \cite{iso10218}}
+\begin{stdcard}
+Status & \REF \\
+Where in the project & Consulted for manipulator hazards only; the arm is not an industrial robot cell, so the standard is
+not applied (\pf{docs/overleaf/main.tex:422}). \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{ISO/IEC 22989 and ISO/IEC 25059: AI terminology and AI system quality \cite{iso22989,iso25059}}
+\begin{stdcard}
+Status & \GUIDE \\
+What they ask & Shared terms for AI systems (22989); a quality model for AI systems, including functional correctness and
+performance efficiency (25059). \\
+Where in the project & Metrics defined with these terms: precision, recall and F1 per class, not only the macro average,
+because an average can hide a weak disease class (\pf{docs/overleaf/main.tex:2032}, \pf{:2059}). Model choice weighs
+recall against onboard processing time, which selected Model~3 (\pf{main.tex:2086}). Model~3 re-evaluated on the deployment
+laptop (\pf{main.tex:2185-2212}). \\
+\end{stdcard}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{confusion_matrix_normalized_reval.png}
+\caption[Per-class result of the chosen detector]{Per-class result of the chosen detector (Model~3, re-evaluated on the deployment laptop): true-positive rate per class
+from 0.82 (Healthy) to 0.95 (Early Blight, Powdery Mildew). Reporting each class separately follows ISO/IEC~25059.
+Source \pf{docs/overleaf/confusion_matrix_normalized_reval.png}.}
+\label{fig:cm}
+\end{figure}
+
+%---------------------------------------------------------------------
+\subsection{IEEE 7000, 7001 and 7003: Ethics, transparency and algorithmic bias \cite{ieee7000,ieee7001,ieee7003}}
+\begin{stdcard}
+Status & \GUIDE \\
+Where in the project & Cited in the thesis standards table (\pf{docs/overleaf/main.tex:511-512}). Transparency (7001):
+training configurations that did not work are reported, not hidden (\pf{main.tex:1984}). Bias (7003): per-class metrics
+expose the weak ``Healthy'' class instead of averaging it away (Figure~\ref{fig:cm}). \\
+\end{stdcard}
+
+%---------------------------------------------------------------------
+\subsection{ISO 16119: Sprayers \cite{iso16119}}
+\begin{stdcard}
+Status & \PLAN \\
+Where in the project & Linked in the thesis to vision accuracy for targeted spraying (\pf{docs/overleaf/main.tex:503},
+\pf{:652}). In the software the spray is still a stub: \texttt{TargetedSpray} subtree
+(\pf{greenhouse_bt/trees/main_tree.xml:186-190}) with \texttt{spray\_enabled: false} (\pf{greenhouse_bt/config/bt_executor.yaml:7}). \\
+\end{stdcard}
+
+%=====================================================================
+\section{Summary}
+%=====================================================================
+{\small\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}p{2.7cm}p{3.3cm}Xp{3.15cm}@{}}
+\toprule
+\textbf{Standard} & \textbf{Topic} & \textbf{Main evidence in the project} & \textbf{Status}\\
+\midrule
+REP 103 & Units, axes, optical frames & interface field names; \pf{greenhouse_robot_body.xacro:436-438}; \pf{generate_body.py:235} & \IMPL\\
+REP 105 & Mobile-base frames & \pf{controllers.yaml:48-49}; no \texttt{map} yet & \PART\\
+REP 144 & Package naming & 17 \texttt{greenhouse\_*} packages & \IMPL\\
+REP 149 & package.xml format 3 & 16 of 17 packages & \IMPL\\
+REP 2000 & Target platform & Humble, Ubuntu 22.04, Python 3.10 & \IMPL\\
+REP 145 & IMU conventions & IMU model = roadmap step 4 & \PLAN\\
+ROS 2 guidelines & Actions / services / topics, ros2\_control & \pf{greenhouse_interfaces/}; \pf{controllers.yaml:5} & \IMPL\\
+IEEE 754 & Floating point & \pf{protocol.hpp:5-6} & \IMPL\\
+ISO 12100 & Risk assessment & \pf{main.tex:683}, \pf{:799} & \GUIDE\\
+ISO 13849-1 & Safety-related control & 3 stop layers (Fig.~\ref{fig:safety}); no PL & \GUIDE\\
+ISO 13850 & Emergency stop & E-stop button; \pf{firmware_core.hpp:117-129} & \GUIDE\\
+ISO 4254-1, 18497 & Agricultural machines, loss of signal & 200\,ms watchdog \pf{hw_config.hpp:14} & \GUIDE\\
+ISO 10218 & Industrial robots & \pf{main.tex:422} & \REF\\
+ISO/IEC 22989, 25059 & AI terms and quality & per-class metrics, Model 3 choice & \GUIDE\\
+IEEE 7000/7001/7003 & Ethics, transparency, bias & open reporting \pf{main.tex:1984} & \GUIDE\\
+ISO 16119 & Sprayers & spray stub \pf{main_tree.xml:186-190} & \PLAN\\
+\bottomrule
+\end{tabularx}}
+
+%=====================================================================
+\section{Open items before a real deployment}
+%=====================================================================
+\begin{enumerate}
+\item \textbf{ISO 13849-1:} define the safety functions (E-stop, loss of signal, blade stop), assign a PLr to each, and
+verify the achieved PL (category, MTTFd, diagnostic coverage). Until then, the claim is ``guided by'', not ``compliant''.
+\item \textbf{ISO 13850:} confirm on the bench that the E-stop button cuts motor power independently of the software and that
+the lift holds its position.
+\item \textbf{REP 105:} publish the per-row \texttt{map}-role frame with the state estimator (roadmap step 6).
+\item \textbf{REP 145:} apply it when the IMU model is added (roadmap step 4).
+\item \textbf{REP 149:} delete the unused IKFast package or move it to format 3.
+\end{enumerate}
+
+%=====================================================================
+\begin{thebibliography}{99}\small
+%=====================================================================
+\bibitem{rep103} T.~Foote, M.~Purvis, \emph{REP 103: Standard Units of Measure and Coordinate Conventions}.
+\url{https://www.ros.org/reps/rep-0103.html}
+\bibitem{rep105} W.~Meeussen, \emph{REP 105: Coordinate Frames for Mobile Platforms}.
+\url{https://www.ros.org/reps/rep-0105.html}
+\bibitem{rep144} \emph{REP 144: ROS Package Naming}. \url{https://www.ros.org/reps/rep-0144.html}
+\bibitem{rep149} \emph{REP 149: Package Manifest Format Three Specification}. \url{https://www.ros.org/reps/rep-0149.html}
+\bibitem{rep2000} \emph{REP 2000: ROS 2 Releases and Target Platforms}. \url{https://www.ros.org/reps/rep-2000.html}
+\bibitem{rep145} \emph{REP 145: Conventions for IMU Sensor Drivers}. \url{https://www.ros.org/reps/rep-0145.html}
+\bibitem{ros2tsa} ROS~2 Humble documentation, \emph{Topics vs Services vs Actions}.
+\url{https://docs.ros.org/en/humble/How-To-Guides/Topics-Services-Actions.html}
+\bibitem{ieee754} IEEE 754-2019, \emph{IEEE Standard for Floating-Point Arithmetic}.
+\bibitem{cobs} S.~Cheshire, M.~Baker, ``Consistent Overhead Byte Stuffing'', \emph{IEEE/ACM Transactions on Networking},
+7(2), 1999.
+\bibitem{iso12100} ISO 12100, \emph{Safety of machinery --- General principles for design --- Risk assessment and risk
+reduction}.
+\bibitem{iso13849} ISO 13849-1, \emph{Safety of machinery --- Safety-related parts of control systems --- Part 1: General
+principles for design}.
+\bibitem{iso13850} ISO 13850, \emph{Safety of machinery --- Emergency stop function --- Principles for design}.
+\bibitem{iso4254} ISO 4254-1, \emph{Agricultural machinery --- Safety --- Part 1: General requirements}.
+\bibitem{iso18497} ISO 18497, \emph{Agricultural machinery and tractors --- Safety of highly automated agricultural machines
+--- Principles for design}.
+\bibitem{iso10218} ISO 10218, \emph{Robotics --- Safety requirements} (Parts 1 and 2).
+\bibitem{iso22989} ISO/IEC 22989, \emph{Information technology --- Artificial intelligence --- Artificial intelligence
+concepts and terminology}.
+\bibitem{iso25059} ISO/IEC 25059, \emph{Software engineering --- Systems and software Quality Requirements and Evaluation
+(SQuaRE) --- Quality model for AI systems}.
+\bibitem{ieee7000} IEEE 7000, \emph{IEEE Standard Model Process for Addressing Ethical Concerns during System Design}.
+\bibitem{ieee7001} IEEE 7001, \emph{IEEE Standard for Transparency of Autonomous Systems}.
+\bibitem{ieee7003} IEEE 7003, \emph{IEEE Standard for Algorithmic Bias Considerations}.
+\bibitem{iso16119} ISO 16119, \emph{Agricultural and forestry machinery --- Environmental requirements for sprayers}.
+\end{thebibliography}
+
+\end{document}
