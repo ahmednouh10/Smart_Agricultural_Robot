@@ -107,7 +107,7 @@ TEST(Tree, MainTreeLoadsWithEveryNodeRegistered)
   EXPECT_NO_THROW(t = fx.factory.createTree("Brain"));
   EXPECT_NO_THROW(greenhouse_bt::setGlobals(t.rootBlackboard(), execParams(greenhouse_bt::BtParams())));
   EXPECT_EQ(t.rootBlackboard()->get<int>("n_levels"), 4);          // 5 cm bands over 0.20..0.35
-  EXPECT_EQ(t.rootBlackboard()->get<unsigned int>("cut_timeout_ms"), 15000u);
+  EXPECT_EQ(t.rootBlackboard()->get<unsigned int>("cut_timeout_ms"), 60000u);
   EXPECT_TRUE(t.rootBlackboard()->get<bool>("ack_before_drive"));
   EXPECT_FALSE(t.rootBlackboard()->get<bool>("spray_enabled"));
 }

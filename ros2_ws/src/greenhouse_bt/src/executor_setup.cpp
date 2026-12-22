@@ -21,7 +21,7 @@ ExecutorParams declareAndLoadParams(rclcpp::Node & n)
   ExecutorParams e;
   BtParams & b = e.bt;
   b.band_height_m = param(n, "band_height_m", b.band_height_m);                 // student decision 7: 5 cm
-  b.cut_timeout_ms = param(n, "cut_timeout_ms", b.cut_timeout_ms);              // student decision 10: 15 s
+  b.cut_timeout_ms = param(n, "cut_timeout_ms", b.cut_timeout_ms);              // student 2026-12-22: 60 s (was 15 s)
   b.look_timeout_ms = param(n, "look_timeout_ms", b.look_timeout_ms);            // camera mode: longer hang guard (RULES a5_camera_real amendment 22)
   b.refine_timeout_s = param(n, "refine_timeout_s", b.refine_timeout_s);         // camera mode: longer hang guard (RULES a5_camera amendment 1)
   b.ack_before_drive = param(n, "ack_before_drive", b.ack_before_drive);        // student decision 9: before EVERY DriveSegment

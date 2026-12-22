@@ -48,7 +48,7 @@ struct BtParams
 {
   // student decisions 2026-12-05
   double band_height_m = 0.05;
-  int cut_timeout_ms = 15000;
+  int cut_timeout_ms = 60000;   // student 2026-12-22 (was 15000)
   // DIAGNOSTIC, SIMULATION ONLY (student request 2026-12-06 "bypass every safety guard for now"): SystemHealthy / the fault latch / the
   // homing gate log what they would have stopped and let the mission go on. Set only by a5_sim.launch.py safety_bypass:=true; never on
   // the real robot (real launches do not declare it). A run with it is context only, never a result.

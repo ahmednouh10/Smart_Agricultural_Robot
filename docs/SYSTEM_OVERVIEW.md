@@ -218,7 +218,8 @@ So a camera depth of 80–120 mm would put the cut point *at or behind the shear
 | Budget | Covers | Gate | Status |
 |---|---|---|---|
 | **Motor-only** | transit + 30 mm approach + shear close | **4 s** (the original per-leaf rule, unchanged) | gate stays |
-| **Camera-included leaf** | motor-only + capture, YOLO, petiole fit, Servo alignment | **≤ 10 s, hard maximum 15 s** | new gate (Q4) |
+| **One cut leaf, with the camera** | from the move to the close look until the cut is checked and the arm is back at its safe pose | **median ≤ 30 s, no leaf over 60 s** | rule K7, student 2026-12-22 (`ros2_ws/sim_results/a5_camera/RULES.md`, amendment 5) |
+| ~~Camera-included leaf~~ | motor-only + capture, YOLO, petiole fit, Servo alignment | ~~≤ 10 s, hard maximum 15 s~~ | Q4, dropped by the student 2026-12-22 |
 
 The original 4 s verdicts stay visible (section 7 and the cut-cycle results in 6.2). Note: the original cut-cycle rule counted a 0.5 s look budget *inside* the 4 s; the motor-only gate has no look term (question 3 in `DOCS_RECONCILIATION.md`).
 
@@ -351,6 +352,7 @@ The first four issues were open when this section was written. They are **resolv
 
 1. **4 s vs 10 s.** *(was: the original requirement is ≤ 4 s per leaf (hard maximum); the new perception budget is 10 s (max 15 s). Does it replace the 4 s rule once the camera is included?)*
    **Resolved by decision 2026-12-05 (Q4):** the 4 s stays as the gate on the **motor-only** part (transit + approach + cut). The **camera-included leaf** is gated at **10 s, hard maximum 15 s**. The original 4 s verdicts stay visible. Written as Amendment A5-T in `ros2_ws/sim_results/a5/RULES.md`.
+   **Changed 2026-12-22 (student):** the 10 s / 15 s limit is dropped. New rule K7: median at most 30 s per cut leaf, no leaf over 60 s (`ros2_ws/sim_results/a5_camera/RULES.md`, amendment 5). The 4 s motor-only gate stays.
    *Still to validate:* the measurement boundaries (phase start and end events) with S; whether the motor-only gate keeps the old 0.5 s look term (question 3 in `DOCS_RECONCILIATION.md`); a run that measures both budgets (Phase 2, pass rules after the student approves).
 2. **Lift speed (0.04 m/s).** *(was: looking down from ~12 cm above the cut point costs ~3 s each way; options: a lower tilted look pose, grouping leaves by height, or the faster lift 0.084 m/s)*
    **Resolved by decision 2026-12-05 (Q3):** tilted low look pose + height-band grouping (`ProcessLevel`); the lift speed 0.04 m/s is unchanged (approved limit). The faster lift (0.084 m/s) is not chosen.

@@ -566,3 +566,7 @@ Expected weak point, said before the run: a stalk that becomes visible only afte
 - **Kept:** the time of every closing is logged (`shear_load`, "unknown 0.10 s"). `shear_empty_close_s:=0.5` switches the decision on for diagnosis.
 - **Consequence for all earlier missions:** a wrong closing left the healthy leaf hanging, so the look after it said "still there". On a real plant a healthy leaf would be gone and the look could confirm a wrong cut. `a5_camera/CUTS.md` counts these closings as wrong cuts.
 - Rules 2 and 3 (one look, limit on the first sight) are not affected.
+
+### Amendment 31 (2026-12-22, student; before the next mission): time rule
+K7 of `sim_results/a5_camera/RULES.md` is a rule from the next mission on (its amendment 5): median at most 30 s per cut leaf, no leaf over 60 s, every really cut sick leaf counts, also one the robot did not notice.
+Earlier missions keep their verdicts; their times are in `sim_results/a5_camera/CUT_TIMES.md`. None of them met the limits in this scene, so a FAIL is expected until fewer attempts are lost.

@@ -17,6 +17,7 @@ import json
 import math
 import os
 import re
+import statistics
 import sys
 import xml.etree.ElementTree as ET
 
@@ -28,7 +29,8 @@ RULES = "ros2_ws/sim_results/a5/RULES.md (A5-P3, amendments 1-5, A5-T1, A5-CV2, 
 A1_LIMIT_S = 60.0                       # A5-P3 a1
 C1_MIN_RATE = 0.90                      # A5-P3 c1 (= C2 of mujoco_integrated): cut / attempted
 B8_MIN_STEM_M = 0.026                   # A5-P3 c1: no cut point closer than 26 mm to the stem
-T_LEAF_GATE_S, T_LEAF_MAX_S, T_MOTOR_GATE_S = 10.0, 15.0, 4.0   # A5-T / A5-T1
+T_LEAF_GATE_S, T_LEAF_MAX_S, T_MOTOR_GATE_S = 10.0, 15.0, 4.0   # A5-T / A5-T1; 10 s and 15 s only with --old-time-rule (dropped by the student 2026-12-22)
+T_CUT_MEDIAN_S, T_CUT_MAX_S = 30.0, 60.0                        # K7, a5_camera/RULES.md amendment 5
 BAND_CHANGE_M = 0.05                    # A5-T1: band change = lift difference MORE than 5 cm
 RTF_MIN = 0.9                           # A5-P3 validity
 PARK_MM, PARK_DEG = 5.0, 0.5            # old C1 check 3 (analyze.py), unchanged by A5-CV2
@@ -488,7 +490,7 @@ def leaf_times(R):
 
 
 def cutleaf_windows(R):
-    """CutLeaf subtree activations (RUNNING to SUCCESS/FAILURE): the window the tree's 15 s Timeout bounds (A5-P2)."""
+    """CutLeaf subtree activations (RUNNING to SUCCESS/FAILURE): the window the tree's Timeout bounds (15 s until 2026-12-22, then 60 s)."""
     out, open_ = [], {}
     for e in R["bt"] or []:
         if e.get("id") != "SubTree" or e.get("name") != "CutLeaf":
@@ -501,7 +503,28 @@ def cutleaf_windows(R):
     return out
 
 
-def check_c2(R):
+def cut_time(windows, cuts_t):
+    """Rule K7 (a5_camera/RULES.md amendment 5) over the CutLeaf attempts; cuts_t = when a sick leaf was really cut (simulator).
+    An attempt that cut the leaf counts whether the robot noticed it or not; attempts without a cut are reported, not graded."""
+    hit = [w for w in windows if any(w["t0"] <= t <= w["t1"] for t in cuts_t)]
+    d, lost = [w["dur_s"] for w in hit], [w["dur_s"] for w in windows if w not in hit]
+    untimed = sum(not any(w["t0"] <= t <= w["t1"] for w in windows) for t in cuts_t)
+    med, over = (statistics.median(d) if d else None), [x for x in d if x > T_CUT_MAX_S]
+    v = "NOT EVALUATED" if not d else "FAIL" if over or med > T_CUT_MEDIAN_S else "NOT EVALUATED" if untimed else "PASS"
+    return dict(verdict=v, leaves_cut=len(d), median_s=round(med, 1) if d else None, max_s=round(max(d), 1) if d else None, over_max_s=over,
+                not_noticed=sum(w["status"] != "SUCCESS" for w in hit), untimed_cuts=untimed, attempts_without_cut=len(lost), time_without_cut_s=round(sum(lost), 1),
+                attempt_time_per_cut_leaf_s=round((sum(d) + sum(lost)) / len(d), 1) if d else None)
+
+
+def cut_time_text(t):
+    if not t["leaves_cut"]:
+        return f"no sick leaf cut in {t['attempts_without_cut']} attempts ({t['time_without_cut_s']:g} s)"
+    return (f"median {t['median_s']:g} s (limit {T_CUT_MEDIAN_S:g}), longest {t['max_s']:g} s (limit {T_CUT_MAX_S:g}), {t['leaves_cut']} leaves, {t['not_noticed']} of them cut without the robot noticing"
+            + (f", {t['untimed_cuts']} cuts outside every attempt" if t["untimed_cuts"] else "")
+            + f"; {t['attempts_without_cut']} attempts without a cut took {t['time_without_cut_s']:g} s; all attempts together {t['attempt_time_per_cut_leaf_s']:g} s per cut leaf")
+
+
+def check_c2(R, old_rule=False):
     rows = leaf_times(R)
     if rows is None:
         return ne("no jaws_through events")
@@ -518,22 +541,29 @@ def check_c2(R):
         v10, v15, v4 = verdict(not over10), verdict(not over15), verdict(not over4)
     else:                                   # A5-T1: repositioning leaves are outside both gates; an empty gate is not a pass
         v10 = v15 = v4 = "NOT EVALUATED (no gated leaf: every leaf is a repositioning step)"
-    return dict(leaves=rows, gated_leaves=len(gated), repositioning_leaves=len(rows) - len(gated),
+    sick = targets(R["manifest"]) if R["manifest"] else {}
+    k7 = cut_time(cw, [c["t"] for c in R["cuts"] or [] if c["leaf"] in sick])
+    if old_rule:
+        total = "NOT EVALUATED" if not gated else verdict(not over10 and not over15 and not over4)
+    else:                                   # the 4 s motor gate and K7; a gate without a gated leaf is not a pass
+        parts = [v4, k7["verdict"]]
+        total = "FAIL" if "FAIL" in parts else "PASS" if parts == ["PASS"] * 2 else "NOT EVALUATED"
+    return dict(old_time_rule=old_rule, cut_time=k7, leaves=rows, gated_leaves=len(gated), repositioning_leaves=len(rows) - len(gated),
                 T_leaf_median_s=med, T_leaf_max_s=max(vals) if vals else None,
                 over_10s=over10, over_15s=over15, motor_over_4s=over4, jaws_not_through=bad_jaws,
                 cutleaf_windows=cw, cutleaf_median_s=cwv[len(cwv) // 2] if cwv else None, cutleaf_max_s=max(cwv) if cwv else None,
                 cutleaf_over_15s=[w for w in cw if w["dur_s"] > T_LEAF_MAX_S or w["status"] != "SUCCESS"],
                 verdict_T_leaf_10s=v10, verdict_T_leaf_15s=v15, verdict_T_motor_4s=v4,
-                verdict=("NOT EVALUATED" if not gated else verdict(not over10 and not over15 and not over4)) if not bad_jaws else "FAIL")
+                verdict=total if not bad_jaws else "FAIL")
 
 
 # ----------------------------------------------------------------------------------------------------------- report
-def evaluate(R):
+def evaluate(R, old_time_rule=False):
     validity = check_validity(R)
     chart = check_chart(R)
     res = dict(run=R["name"], rules=RULES, generator="ros2_ws/tools/a5_sim/p3_report.py",
                stand_ins="sim_hw_status (/safety/status), gt_perception_gateway (ground-truth cut targets): never perception or hardware evidence",
-               validity=validity, a1=check_a1(R), a2=check_a2(R), a3=check_a3(R), chart=chart, c1=check_c1(R, chart), c2=check_c2(R),
+               validity=validity, a1=check_a1(R), a2=check_a2(R), a3=check_a3(R), chart=chart, c1=check_c1(R, chart), c2=check_c2(R, old_time_rule),
                a4_information=dict(tree_nodes=len(R["tree"]), status_changes=len(R["bt"] or [])))
     return res
 
@@ -587,16 +617,20 @@ def summary_md(r):
     if "why" in c2:
         L.append(f"| c2 time | {c2['verdict']} | {c2['why']} |")
     else:
-        L.append(f"| c2 T_leaf <= {T_LEAF_GATE_S:g} s (gated leaves) | {c2['verdict_T_leaf_10s']} | {len(c2['over_10s'])} of {c2['gated_leaves']} over: "
-                 f"{', '.join(map(str, c2['over_10s'])) or 'none'} |")
-        L.append(f"| c2 T_leaf <= {T_LEAF_MAX_S:g} s (gated leaves) | {c2['verdict_T_leaf_15s']} | over: {', '.join(map(str, c2['over_15s'])) or 'none'} |")
+        if c2["old_time_rule"]:
+            L.append(f"| c2 T_leaf <= {T_LEAF_GATE_S:g} s (gated leaves) | {c2['verdict_T_leaf_10s']} | {len(c2['over_10s'])} of {c2['gated_leaves']} over: "
+                     f"{', '.join(map(str, c2['over_10s'])) or 'none'} |")
+            L.append(f"| c2 T_leaf <= {T_LEAF_MAX_S:g} s (gated leaves) | {c2['verdict_T_leaf_15s']} | over: {', '.join(map(str, c2['over_15s'])) or 'none'} |")
+        else:
+            L.append(f"| c2 time per cut leaf (K7) | {c2['cut_time']['verdict']} | {cut_time_text(c2['cut_time'])} |")
         L.append(f"| c2 T_motor <= {T_MOTOR_GATE_S:g} s (gated leaves) | {c2['verdict_T_motor_4s']} | {len(c2['motor_over_4s'])} of "
                  f"{c2['gated_leaves']} over (expected miss by design, A5-T1) |")
         L.append(f"| c2 repositioning leaves (reported, outside the gates) | reported | {c2['repositioning_leaves']} leaves; T_leaf median "
                  f"{fmt(c2['T_leaf_median_s'])} s, max {fmt(c2['T_leaf_max_s'])} s (includes scanning the bands between leaves) |")
-        L.append(f"| CutLeaf window vs the tree's {T_LEAF_MAX_S:g} s Timeout (A5-P2) | {verdict(not c2['cutleaf_over_15s']) if c2['cutleaf_windows'] else 'n/a'} | "
-                 f"{len(c2['cutleaf_windows'])} windows, median {fmt(c2['cutleaf_median_s'])} s, max {fmt(c2['cutleaf_max_s'])} s; "
-                 f"over or not SUCCESS: {len(c2['cutleaf_over_15s'])} |")
+        if c2["old_time_rule"]:
+            L.append(f"| CutLeaf window vs the tree's {T_LEAF_MAX_S:g} s Timeout (A5-P2) | {verdict(not c2['cutleaf_over_15s']) if c2['cutleaf_windows'] else 'n/a'} | "
+                     f"{len(c2['cutleaf_windows'])} windows, median {fmt(c2['cutleaf_median_s'])} s, max {fmt(c2['cutleaf_max_s'])} s; "
+                     f"over or not SUCCESS: {len(c2['cutleaf_over_15s'])} |")
     if "leaves" in c2:
         L += ["", "## Per leaf (A5-T1 times)", "",
               "| Leaf | T_leaf s | T_cam s | T_motor s | Lift m | Repositioning | Jaws |", "|---|---|---|---|---|---|---|"]
@@ -617,9 +651,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run_dir")
     ap.add_argument("--out", default="")
+    ap.add_argument("--old-time-rule", action="store_true", help="grade a run of before 2026-12-22 again with the 10 s / 15 s rule it was made under")
     a = ap.parse_args()
     R = load_run(a.run_dir)
-    res = evaluate(R)
+    res = evaluate(R, a.old_time_rule)
     out = a.out or os.path.join(WS, "sim_results", "a5", "p3", R["name"])
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, "results.json"), "w"), indent=1)

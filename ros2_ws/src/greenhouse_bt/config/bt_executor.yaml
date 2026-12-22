@@ -2,7 +2,7 @@
 bt_executor:
   ros__parameters:
     band_height_m: 0.05          # decision 7: 5 cm bands (mission.yaml 0.15 -> 0.05)
-    cut_timeout_ms: 15000        # decision 10: 15 s = camera-included hard maximum
+    cut_timeout_ms: 60000        # student 2026-12-22: no leaf over 60 s (was 15 s, decision 10); camera missions set 600000, a hang guard only
     ack_before_drive: true       # decision 9: operator ack before EVERY DriveSegment
     spray_enabled: false         # Q1: sprayer nodes are disabled stubs
     needs_homing_at_start: false # SafeStop / E-stop set it true (decision 8); the firmware's position_valid_arm also forces homing

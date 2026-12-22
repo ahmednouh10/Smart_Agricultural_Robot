@@ -160,3 +160,60 @@ def test_a_closing_beside_the_sick_leaf_is_counted_apart():
     R["cuts"] = R["cuts"][:1]
     q = with_bt(R, close(3.2), close(13.2))["cuts"]
     assert (q["right"], q["wrong"], q["still_on"]) == (1, 0, 1)
+
+
+# ---- K7: time per cut leaf (a5_camera/RULES.md amendment 5: median <= 30 s, longest <= 60 s)
+def win(t0, dur, status="SUCCESS"):
+    return dict(t0=t0, t1=t0 + dur, dur_s=dur, status=status)
+
+
+def cut_time(*w, cut=None):
+    """Every window cuts a leaf 1 s after its start unless `cut` says which ones do."""
+    return K.P.cut_time(list(w), [x["t0"] + 1 for i, x in enumerate(w) if cut is None or i in cut])
+
+
+def test_time_at_the_limits_passes():
+    r = cut_time(win(0, 30.0), win(100, 60.0), win(200, 20.0))
+    assert (r["verdict"], r["median_s"], r["max_s"], r["leaves_cut"]) == ("PASS", 30.0, 60.0, 3)
+
+
+def test_one_leaf_over_60_s_fails():
+    r = cut_time(win(0, 20.0), win(100, 20.0), win(200, 60.1))
+    assert (r["verdict"], r["over_max_s"]) == ("FAIL", [60.1])
+
+
+def test_median_over_30_s_fails():
+    assert cut_time(win(0, 31.0), win(100, 31.0), win(200, 10.0))["verdict"] == "FAIL"
+
+
+def test_a_cut_the_robot_did_not_notice_counts():
+    """real_c14 a1_R2: cut, not noticed, 209 s. Counting only the confirmed cuts would hide the slowest leaves."""
+    r = cut_time(win(0, 20.0), win(100, 209.0, "FAILURE"))
+    assert (r["verdict"], r["not_noticed"], r["max_s"]) == ("FAIL", 1, 209.0)
+
+
+def test_attempts_without_a_cut_are_reported_not_graded():
+    r = cut_time(win(0, 20.0), win(100, 200.0, "FAILURE"), win(400, 80.0, "IDLE"), cut=[0])
+    assert (r["verdict"], r["attempts_without_cut"], r["time_without_cut_s"], r["attempt_time_per_cut_leaf_s"]) == ("PASS", 2, 280.0, 300.0)
+
+
+def test_time_without_any_cut_or_with_an_untimed_cut_is_never_a_pass():
+    assert cut_time(win(0, 20.0, "FAILURE"), cut=[])["verdict"] == "NOT EVALUATED"
+    r = K.P.cut_time([win(0, 20.0)], [1.0, 500.0])                      # the second cut lies in no attempt
+    assert (r["verdict"], r["untimed_cuts"]) == ("NOT EVALUATED", 1)
+    assert K.P.cut_time([win(0, 70.0)], [1.0, 500.0])["verdict"] == "FAIL"
+
+
+def cutleaf(t0, t1, uid, status="SUCCESS"):
+    e = dict(id="SubTree", name="CutLeaf", uid=uid)
+    return [dict(e, prev="IDLE", status="RUNNING", t_ros=t0), dict(e, prev="RUNNING", status=status, t_ros=t1)]
+
+
+def test_report_grades_the_time():
+    R = run()                                                          # leaf i is cut at 10 i + 3
+    R["bt"] = [e for i in range(12) for e in cutleaf(10.0 * i + 2, 10.0 * i + 9, i)]
+    r = K.evaluate(R)
+    assert (r["K7"]["verdict"], r["K7"]["time"]["median_s"]) == ("PASS", 7.0)
+    assert "| K7 time per cut leaf | PASS | median 7 s (limit 30), longest 7 s (limit 60)" in K.summary(r, True)
+    R["cuts"] = [dict(c, leaf="healthy_1") for c in R["cuts"]]         # a wrong cut is not a quick leaf
+    assert K.evaluate(R)["K7"]["verdict"] == "NOT EVALUATED"

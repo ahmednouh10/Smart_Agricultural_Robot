@@ -212,7 +212,7 @@ TEST(Params, BandCount)
 {
   BtParams p;
   EXPECT_EQ(p.band_height_m, 0.05);                      // student decision 7
-  EXPECT_EQ(p.cut_timeout_ms, 15000);                    // decision 10
+  EXPECT_EQ(p.cut_timeout_ms, 60000);                    // student 2026-12-22 (was 15000, decision 10)
   EXPECT_TRUE(p.ack_before_drive);                       // decision 9
   EXPECT_FALSE(p.spray_enabled);                         // Q1
   EXPECT_EQ(levelCount(p), 4);

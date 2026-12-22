@@ -305,3 +305,10 @@ p3_valid1 and p3_valid3 a1 as written FAIL (62.6 s, 63.2 s from launch) stay as 
 **Student answer "2 b" on the c2 gates (recorded, not applied):** option (b) as offered ("count a one-band step as normal") would not make any
 leaf of the aisle scenario a gated leaf, because the second leaf of every side is 2-3 bands (0.12-0.16 m) below the first and the first leaf
 of a side always starts at StationReady. The reviewer framed the options wrongly; the question goes back to the student. No change to A5-T1.
+
+### A5-T2 (2026-12-22, AFTER the ground-truth campaign, before any new run): the 10 s / 15 s limit is dropped
+Student: "forget about the 15s limit I've set before for cutting a leaf", then "write the new rules accordingly".
+- **Dropped:** the camera-included leaf at 10 s, hard maximum 15 s (A5-T, A5-T1, c2), and the 15 s cut timeout (A5-P2). The texts above stay as they were written.
+- **New:** rule K7 of `sim_results/a5_camera/RULES.md`, amendment 5: median at most 30 s per cut leaf, no leaf over 60 s, timed over the `CutLeaf` attempt. The tree's cut timeout is 60 s (`bt_executor.yaml`).
+- **Unchanged:** the 4 s gate on the motor-only part, A5-T1's definitions of T_leaf, T_cam and T_motor (T_leaf is reported), every accuracy and safety limit.
+- **Old verdicts stay.** `p3_report.py --old-time-rule` grades a run of before this date again with the rule it was made under; without it the new rule applies.
