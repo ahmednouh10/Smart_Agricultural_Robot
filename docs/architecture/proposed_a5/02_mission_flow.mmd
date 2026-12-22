@@ -15,7 +15,7 @@ flowchart TD
   side --> top["Start at the top height band"]:::motion
   top --> scan["Scan this 5 cm band<br/>5 camera frames, a leaf must appear in 3"]:::perc
   scan --> has{"Diseased leaf here?"}:::brain
-  has -- "yes" --> cut["Cut the leaf, at most 15 s<br/>see the leaf pipeline"]:::motion
+  has -- "yes" --> cut["Cut the leaf<br/>see the leaf pipeline"]:::motion
   cut --> ok{"Leaf cut?"}:::brain
   ok -- "yes" --> scan
   ok -- "no" --> rec["Back off safely, mark the leaf<br/>to retry at the end of the area"]:::motion

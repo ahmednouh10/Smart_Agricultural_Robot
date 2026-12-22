@@ -262,7 +262,7 @@ flowchart TD
   side --&gt; top[&quot;Start at the top height band&quot;]:::motion
   top --&gt; scan[&quot;Scan this 5 cm band&lt;br/&gt;5 camera frames, a leaf must appear in 3&quot;]:::perc
   scan --&gt; has{&quot;Diseased leaf here?&quot;}:::brain
-  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf, at most 15 s&lt;br/&gt;see the leaf pipeline&quot;]:::motion
+  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf&lt;br/&gt;see the leaf pipeline&quot;]:::motion
   cut --&gt; ok{&quot;Leaf cut?&quot;}:::brain
   ok -- &quot;yes&quot; --&gt; scan
   ok -- &quot;no&quot; --&gt; rec[&quot;Back off safely, mark the leaf&lt;br/&gt;to retry at the end of the area&quot;]:::motion
@@ -301,7 +301,7 @@ flowchart TD
   side --&gt; top[&quot;Start at the top height band&quot;]:::motion
   top --&gt; scan[&quot;Scan this 5 cm band&lt;br/&gt;5 camera frames, a leaf must appear in 3&quot;]:::perc
   scan --&gt; has{&quot;Diseased leaf here?&quot;}:::brain
-  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf, at most 15 s&lt;br/&gt;see the leaf pipeline&quot;]:::motion
+  has -- &quot;yes&quot; --&gt; cut[&quot;Cut the leaf&lt;br/&gt;see the leaf pipeline&quot;]:::motion
   cut --&gt; ok{&quot;Leaf cut?&quot;}:::brain
   ok -- &quot;yes&quot; --&gt; scan
   ok -- &quot;no&quot; --&gt; rec[&quot;Back off safely, mark the leaf&lt;br/&gt;to retry at the end of the area&quot;]:::motion
@@ -374,7 +374,7 @@ flowchart TD
   pl --&gt; pl1[&quot;1 Let the arm settle&quot;]:::act
   pl --&gt; pl2[&quot;2 Scan the band&quot;]:::act
   pl --&gt; pl3[&quot;3 Repeat while a diseased leaf is found&quot;]:::deco
-  pl3 --&gt; ceb{&quot;Cut the leaf within 15 s and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
+  pl3 --&gt; ceb{&quot;Cut the leaf and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
   ceb --&gt; cl[[&quot;Cut one leaf&quot;]]:::sub
   pl --&gt; pl4[&quot;4 Spray: future extension&quot;]:::future
   pl --&gt; pl5[&quot;5 Step one band down,&lt;br/&gt;skipped at the lowest band&quot;]:::act
@@ -448,7 +448,7 @@ flowchart TD
   pl --&gt; pl1[&quot;1 Let the arm settle&quot;]:::act
   pl --&gt; pl2[&quot;2 Scan the band&quot;]:::act
   pl --&gt; pl3[&quot;3 Repeat while a diseased leaf is found&quot;]:::deco
-  pl3 --&gt; ceb{&quot;Cut the leaf within 15 s and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
+  pl3 --&gt; ceb{&quot;Cut the leaf and re-scan,&lt;br/&gt;else back off and mark it&quot;}:::fb
   ceb --&gt; cl[[&quot;Cut one leaf&quot;]]:::sub
   pl --&gt; pl4[&quot;4 Spray: future extension&quot;]:::future
   pl --&gt; pl5[&quot;5 Step one band down,&lt;br/&gt;skipped at the lowest band&quot;]:::act
@@ -810,7 +810,7 @@ flowchart LR
 </code></pre></div></section>
 <section class="band" id="decisions"><div class="wrap"><h2>Key design choices</h2>
 <p class="cap">The rules the diagrams follow.</p>
-<table class="stack"><thead><tr><th>Topic</th><th>Choice</th></tr></thead><tbody><tr><td>Computing</td><td>The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; two ESP32s run the motors, one for the arm and one for the base.</td></tr><tr><td>Base while cutting</td><td>The base is parked and the wheels are locked while the arm works an area.</td></tr><tr><td>Cutting order</td><td>Bands of 5 cm, from the top down, one side at a time.</td></tr><tr><td>Time per leaf</td><td>Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once.</td></tr><tr><td>Accuracy</td><td>Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut.</td></tr><tr><td>Driving</td><td>The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over.</td></tr><tr><td>Sprayer</td><td>Reserved in the design, switched off until the sprayer hardware exists.</td></tr></tbody></table></div></section>
+<table class="stack"><thead><tr><th>Topic</th><th>Choice</th></tr></thead><tbody><tr><td>Computing</td><td>The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; two ESP32s run the motors, one for the arm and one for the base.</td></tr><tr><td>Base while cutting</td><td>The base is parked and the wheels are locked while the arm works an area.</td></tr><tr><td>Cutting order</td><td>Bands of 5 cm, from the top down, one side at a time.</td></tr><tr><td>Time per leaf</td><td>Motors alone: under 4 s. With the camera: a median of at most 30 s per cut leaf and no leaf over 60 s. This grades the robot, it does not stop a cut. A failed cut is skipped and retried once.</td></tr><tr><td>Accuracy</td><td>Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut.</td></tr><tr><td>Driving</td><td>The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over.</td></tr><tr><td>Sprayer</td><td>Reserved in the design, switched off until the sprayer hardware exists.</td></tr></tbody></table></div></section>
 <section class="band" id="camera"><div class="wrap"><h2>Why the camera aligns from 30 mm away</h2>
 <p class="cap">Generated from the robot's geometry model by <code>d405_geometry.py</code>: the shear tip sits 119.8 mm ahead of the wrist camera and 60.8 mm below its axis. Image 640×360, vertical field of view 58°, depth valid from 70 mm.</p>
 <div class="scroll"><table><thead><tr><th>Point</th><th style="text-align:right">Depth mm</th><th style="text-align:right">Angle below axis °</th><th style="text-align:right">Image row</th><th>In view</th></tr></thead><tbody><tr><td>cut point, shear 120 mm away</td><td class=n>239.8</td><td class=n>14.2</td><td class=n>262.4</td><td>yes</td></tr><tr><td>cut point, shear 80 mm away</td><td class=n>199.8</td><td class=n>16.9</td><td class=n>278.9</td><td>yes</td></tr><tr><td>cut point, shear 30 mm away</td><td class=n>149.8</td><td class=n>22.1</td><td class=n>311.9</td><td>yes</td></tr><tr><td>cut point, shear 20 mm away</td><td class=n>139.8</td><td class=n>23.5</td><td class=n>321.3</td><td>yes</td></tr><tr><td>cut point, shear 10 mm away</td><td class=n>129.8</td><td class=n>25.1</td><td class=n>332.2</td><td>yes</td></tr><tr><td>cut point, shear at contact</td><td class=n>119.8</td><td class=n>26.9</td><td class=n>344.9</td><td>yes</td></tr><tr><td>shear pivot</td><td class=n>90.9</td><td class=n>31.9</td><td class=n>382.5</td><td>no</td></tr><tr><td>shear tips (estimate)</td><td class=n>132.5</td><td class=n>24.9</td><td class=n>330.9</td><td>yes</td></tr></tbody></table></div></div></section>

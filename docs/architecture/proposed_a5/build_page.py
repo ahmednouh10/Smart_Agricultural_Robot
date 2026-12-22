@@ -36,7 +36,7 @@ DECISIONS = [
     ("Computing", "The AI runs on a computer with an NVIDIA GPU; the Raspberry Pi 4 runs control; two ESP32s run the motors, one for the arm and one for the base."),
     ("Base while cutting", "The base is parked and the wheels are locked while the arm works an area."),
     ("Cutting order", "Bands of 5 cm, from the top down, one side at a time."),
-    ("Time per leaf", "Motors alone: under 4 s. With the camera checks: 10 s target, 15 s hard limit, then the leaf is skipped and retried once."),
+    ("Time per leaf", "Motors alone: under 4 s. With the camera: a median of at most 30 s per cut leaf and no leaf over 60 s. This grades the robot, it does not stop a cut. A failed cut is skipped and retried once."),
     ("Accuracy", "Fine alignment must hold within 1.2 mm for 4 frames in a row before the cut."),
     ("Driving", "The robot drives to the next area only after the operator confirms; if driving fails, the operator takes over."),
     ("Sprayer", "Reserved in the design, switched off until the sprayer hardware exists."),
